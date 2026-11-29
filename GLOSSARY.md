@@ -9,7 +9,7 @@ An adult who uses Suro to understand a material.
 _Avoid_: Student, user
 
 **Material**:
-A file that a learner uploads for Suro to teach.
+A PDF, a set of page photos, or pasted text that a learner gives Suro to teach.
 _Avoid_: Document, lesson, upload, source
 
 **Mastery**:
