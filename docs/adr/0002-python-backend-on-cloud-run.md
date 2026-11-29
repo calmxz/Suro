@@ -1,0 +1,27 @@
+---
+status: accepted
+---
+
+# Build the backend in Python with FastAPI, and host it on Google Cloud Run under a spending cap
+
+Suro's backend is Python with FastAPI. It runs on Google Cloud Run in Singapore, and the owner's monthly Google Cloud credits pay for it. A spending cap of $20 a month is set before any stranger gets the address. The React frontend is a static build on Cloudflare Pages. We chose Python because the portfolio must show AI engineering first. We chose Cloud Run because it accepts a 25 MB material, wakes fast, and can be capped.
+
+The decision was made on 2026-11-29 in [Which backend does Suro use?](https://github.com/calmxz/Suro/issues/13). That ticket holds the figures and the points that are not verified. Cloud Run is first on a shortlist. If it fails the tests in [Do the shortlisted hosting options pass real tests?](https://github.com/calmxz/Suro/issues/17), the next hosts are Railway Hobby and then Render Starter.
+
+## Considered options
+
+- **TypeScript on a Node server.** This gives one language across the frontend and the backend. We rejected it because Python is the language that AI engineering work expects. FastAPI publishes an OpenAPI schema, so the frontend still gets generated types.
+- **Vercel or Netlify functions.** We rejected them because they cap a request near 4.5 MB, and a material can be 25 MB. Vercel Hobby is also for non-commercial use only.
+- **Cloudflare Workers Free.** We rejected it because it allows 10 ms of CPU per request. Counting the pages of a 25 MB PDF is unlikely to fit.
+- **Render Free.** It needs no payment card and stops at $0. We rejected it because it sleeps after 15 idle minutes and wakes in about one minute. The owner met this delay, and the page needed a refresh.
+- **Fly.io.** We rejected it because it has no spending stop.
+
+## Consequences
+
+- Cloud Run needs a billing account with a payment card. The project otherwise prefers free plans with no card. The spending cap and the credits are what make this acceptable.
+- The cap counts the cost before credits and the free tier. At the cap, Suro is offline until the first day of the next month, unless the owner lifts the cap.
+- The cap is not instant, and Google bills any overage. The service also runs at most one copy at a time, to bound the cost.
+- The server sleeps when idle. The frontend must show a waiting message and retry by itself, so that a learner never needs a refresh.
+- One always-warm copy of the server goes on only if the measured wait is too long. The resolution of the ticket holds the rule.
+- Gotenberg runs as a second, private Cloud Run service in the same project. The same cap covers both services.
+- The owner learns Python and TypeScript at the same time.
