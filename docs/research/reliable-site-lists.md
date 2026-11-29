@@ -1,6 +1,6 @@
 # Public lists that rate websites as reliable or unreliable
 
-Research for issue #19. All pages and files were read on 2026-11-29.
+Research for issue #19. The author read all pages and files on 2026-11-29.
 
 In this file, a "source" is an outside page that a learner can open to check a fact.
 A "material" is what the learner uploads.
@@ -26,7 +26,7 @@ This research built two reference sets from Wikipedia pages:
 - **Outlet set:** 224 domains from the "Uses" column of the WikiProject Philippines source list.
 - **Fake-site set:** 158 domains from the table in the article "Fake news in the Philippines".
 
-Each downloadable list was then matched against both sets by exact domain.
+This research then matched each downloadable list against both sets by exact domain.
 The match is a lower bound. A list can hold a Philippine site under a subdomain or a different address.
 
 | List (snapshot read) | Size | Outlet set hits (of 224) | Fake-site set hits (of 158) |
@@ -54,7 +54,8 @@ Link: [Wikipedia:Reliable sources/Perennial sources](https://en.wikipedia.org/wi
 - **Size:** 494 rows. 155 are generally reliable, 146 generally unreliable, 111 no consensus, 56 deprecated, and 25 blacklisted.
 - **License:** CC BY-SA 4.0.
 - **Format:** A wiki table. A volunteer script, [RSP-to-JSON](https://en.wikipedia.org/wiki/User:SuperHamster/RSP-to-JSON), converts the table to JSON in a browser. No official data file exists.
-- **Philippine coverage:** Very low. Rappler is the only Philippine news outlet row that this research found. No row found concerns a site in Filipino.
+- **Philippine coverage:** Very low. This research found two Philippine rows: Rappler (generally reliable) and the blog LionhearTV (generally unreliable).
+- **Sites in Filipino:** None found.
 - **Whole site or topic:** Both. Some sites have several rows by topic or section.
 
 The page states its own limits:
@@ -84,7 +85,7 @@ This is the best public list of Philippine outlets that this research found.
 - **License:** CC BY-SA 4.0.
 - **Format:** Wiki tables with a name, media type, classification, notes, owner, and funding. A program must parse the wiki markup.
 - **Philippine coverage:** High. Sections cover national, local, student, and niche outlets, plus government, law, and polling sites.
-- **Sites in Filipino:** Present. Rows include Filipino-language tabloids such as Abante, Bandera, and Pilipino Star Ngayon.
+- **Sites in Filipino:** Present. Rows include Abante, Inquirer Bandera, and Pilipino Star Ngayon. Not verified: the language of each outlet.
 - **Whole site or topic:** Whole site, with topic notes. Some notes tell the reader to take care on named subjects.
 
 The page states: "Non-inclusion on this list does not imply the reliability or unreliability of a media outlet or a non-media source."
@@ -227,7 +228,7 @@ They list domains. They do not give a rating or a reason for each site, with one
 Notes on these lists:
 
 - **Super SEO Spam Suppressor** sorts its source files into folders such as "Junk news", "Slop", "Plagliarism" (as spelled), and "Scams". It also imports other lists, each with its own terms.
-- The same list has about 40 domains with essay-related words in the name. It has no essay-mill category.
+- The same list has 23 domains with "essay" in the name. It has no essay-mill category.
 - The same list has only six `.ph` domains. At least one looks like an ordinary company site, so false positives are possible.
 - **Huge AI Blocklist** targets sites with AI-generated images. Its goal is clean image search, not fact reliability.
 - **Bad Website Blocklist** is the exception on reasons. Its README says "every website that gets blocked has an issue explaining why".
@@ -242,7 +243,7 @@ These lists matter only if Suro shows journal articles as sources.
 
 | List | Maintainer and change rate | License | Format | Notes |
 |---|---|---|---|---|
-| [beallslist.net](https://beallslist.net/) | Anonymous. An archive of a list that a librarian created. Newest changelog entry: 2025-02-07 | Not stated on the pages read. Not verified | Web pages with publisher and journal names | Names and links, not clean domains |
+| [beallslist.net](https://beallslist.net/) | Maintainer not verified. An archive of a list that a librarian created. Newest changelog entry: 2025-02-07 | Not stated on the pages read. Not verified | Web pages with publisher and journal names | Names and links, not clean domains |
 | [predatoryjournals.org](https://www.predatoryjournals.org/) | "an organization made up of volunteer researchers". Pages are titled as 2025 lists | Not stated on the pages read. Not verified | Web pages on Google Sites | Change rate not verified |
 | [Stop Predatory Journals](https://github.com/stop-predatory-journals/stop-predatory-journals.github.io) | Volunteers on GitHub. Last change: 2022-05-28 | MIT | Not verified | Inactive |
 | Cabells Predatory Reports | A private company | Subscription. Not verified | Not verified | The product page did not load without a browser |
@@ -262,7 +263,6 @@ This research found no maintained, public list of unreliable sites from a Philip
 - **Vera Files and Rappler** publish fact-check articles about single claims. Neither publishes a list of rated sites that this research could find.
 - **Tsek.ph** is a fact-checking collaboration. Its [site](https://www.tsek.ph/) also publishes articles, not a site list.
 - **Fakeblok** was a browser plug-in from two Philippine media groups. A [2017 news report](https://www.gmanetwork.com/news/news/nation/635799/more-fake-news-sites-blacklisted-by-nujp-cmfr/story/) says it flagged "at least 48 websites". Not verified: whether the list still exists.
-- **A senator released a list in 2017.** [Vera Files reported](https://verafiles.org/articles/aquino-list-shows-many-fake-news-sites-bear-dutertes-name): "The list includes 87 websites, 95 Facebook and 56 Youtube pages."
 
 Lists from 2017 and 2018 feed the Wikipedia article table described above. This research found no group that maintains them now.
 
