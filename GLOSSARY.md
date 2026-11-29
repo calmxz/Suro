@@ -23,3 +23,15 @@ _Avoid_: Demonstrated understanding, completion, proficiency
 **Gap**:
 A concept in a material for which the learner has not yet reached mastery.
 _Avoid_: Weakness, mistake
+
+**Spending cap**:
+The most that Suro can spend on AI in one month, for the owner and all learners together.
+_Avoid_: Budget, limit, quota
+
+**Learner pool**:
+The part of the spending cap that all learners share.
+_Avoid_: Learner budget, shared budget
+
+**Learner allowance**:
+The part of the learner pool that one learner can use in one month.
+_Avoid_: Quota, credits, session limit
