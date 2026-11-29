@@ -4,7 +4,7 @@ status: accepted
 
 # Build the backend in Python with FastAPI, and host it on Google Cloud Run under a spending cap
 
-Suro's backend is Python with FastAPI. It runs on Google Cloud Run in Singapore, and the owner's monthly Google Cloud credits pay for it. A spending cap of $20 a month is set before any stranger gets the address. The React frontend is a static build on Cloudflare Pages. We chose Python because the portfolio must show AI engineering first. We chose Cloud Run because it accepts a 25 MB material, wakes fast, and can be capped.
+Suro's backend is Python with FastAPI. It runs on Google Cloud Run in Singapore, and the owner's monthly Google Cloud credits pay for it. A spending cap of $20 a month is set before any stranger gets the address. The React frontend is a static build on Cloudflare Pages. We chose Python because the portfolio must show AI engineering first. We chose Cloud Run because it accepts a 25 MB material, the credits pay for it, and its cost can be capped. Its wake-up time is not documented, so the hosting test measures it.
 
 The decision was made on 2026-11-29 in [Which backend does Suro use?](https://github.com/calmxz/Suro/issues/13). That ticket holds the figures and the points that are not verified. Cloud Run is first on a shortlist. If it fails the tests in [Do the shortlisted hosting options pass real tests?](https://github.com/calmxz/Suro/issues/17), the next hosts are Railway Hobby and then Render Starter.
 
