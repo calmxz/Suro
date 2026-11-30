@@ -1,7 +1,15 @@
-"""PROTOTYPE. Compare the model's verdicts with the owner's verdicts.
+"""PROTOTYPE. Compare the tested model's verdicts with the reference verdicts.
 
-Usage: python score.py results/<file>.jsonl
-The owner's verdicts come from blind.md and review.md.
+Usage:
+  python score.py                         # show the reference and the open tie-breaks
+  python score.py results/<file>.jsonl    # compare one result file with the reference
+
+The reference verdict of an answer:
+- the intended verdict in key.json, if every second opinion agrees with it;
+- otherwise the owner's tie-break in tie-breaks.json, for example {"S1-2": "probe", "L3-5": "unsure"};
+- otherwise none, and the answer is left out of the score.
+
+A second opinion is a file named second-opinion-reply*.txt, from a model of another company.
 """
 import collections
 import json
@@ -14,51 +22,48 @@ WORDS = {"move": "move_on", "move on": "move_on", "move_on": "move_on",
          "probe": "probe", "reteach": "reteach", "unsure": "unsure"}
 key = json.loads((HERE / "key.json").read_text(encoding="utf-8"))["cases"]
 
-# 1. The owner's verdicts
-owner = {}
-for name in ("blind.md", "review.md"):
-    case = None
-    for line in (HERE / name).read_text(encoding="utf-8").splitlines():
-        m = re.match(r"^### (\S+)", line)
-        if m:
-            case = m.group(1)
-        m = re.match(r"^Your verdict:\s*(.*)$", line)
-        if m and case:
-            word = m.group(1).strip().strip("*`.").lower()
-            if word:
-                if word not in WORDS:
-                    sys.exit("[ERROR] %s: cannot read the verdict '%s'" % (case, word))
-                owner[case] = WORDS[word]
+# 1. The second opinions
+opinions = {}
+for path in sorted(HERE.glob("second-opinion-reply*.txt")):
+    found = {}
+    for m in re.finditer(r"([SL]\d-\d)\W+(move_on|move on|probe|reteach)", path.read_text(encoding="utf-8"), re.I):
+        found[m.group(1).upper()] = WORDS[m.group(2).lower()]
+    opinions[path.name] = found
+    absent = [c for c in key if c not in found]
+    print("%s: %d verdicts%s" % (path.name, len(found), (". Missing: " + ", ".join(absent)) if absent else ""))
+if not opinions:
+    sys.exit("[ERROR] no second-opinion-reply*.txt file yet")
 
-missing = [c for c in key if c not in owner]
-if missing:
-    print("[ERROR] no owner verdict yet for:", ", ".join(missing))
-unsure = [c for c in owner if owner[c] == "unsure"]
-overruled = [c for c in owner if owner[c] not in ("unsure", key[c]["intended"])]
-print("Owner verdicts: %d of %d. Unsure: %d. Different from the intended verdict: %d" % (
-    len(owner), len(key), len(unsure), len(overruled)))
-for c in overruled:
-    tag = "blind" if key[c]["blind"] else "seen"
-    print("  %s (%s): intended %s, owner %s" % (c, tag, key[c]["intended"], owner[c]))
-blind_done = [c for c in owner if key[c]["blind"] and owner[c] != "unsure"]
-blind_agree = [c for c in blind_done if owner[c] == key[c]["intended"]]
-print("Blind answers where the owner matches the intended verdict: %d of %d" % (len(blind_agree), len(blind_done)))
+# 2. The owner's tie-breaks
+ties_path = HERE / "tie-breaks.json"
+ties = json.loads(ties_path.read_text(encoding="utf-8")) if ties_path.exists() else {}
+ties = {c: WORDS[v.lower()] for c, v in ties.items()}
 
-# 1b. The second opinion from a model of another company, if its reply is saved
-reply = HERE / "second-opinion-reply.txt"
-if reply.exists():
-    second = {}
-    for m in re.finditer(r"([SL]\d-\d)\W+(move_on|move on|probe|reteach)", reply.read_text(encoding="utf-8"), re.I):
-        second[m.group(1).upper()] = WORDS[m.group(2).lower()]
-    differ = [c for c in sorted(second) if c in key and second[c] != key[c]["intended"]]
-    print("Second opinion: %d verdicts. Different from the intended verdict: %d" % (len(second), len(differ)))
-    for c in differ:
-        print("  %s: intended %s, second opinion %s, owner %s" % (c, key[c]["intended"], second[c], owner.get(c, "-")))
+# 3. The reference
+truth, open_ties, left_out = {}, [], []
+for c, info in key.items():
+    seen = [o[c] for o in opinions.values() if c in o]
+    if seen and all(v == info["intended"] for v in seen) and len(seen) == len(opinions):
+        truth[c] = info["intended"]
+    elif c in ties and ties[c] != "unsure":
+        truth[c] = ties[c]
+    elif c in ties:
+        left_out.append(c)
+    else:
+        open_ties.append("%s: intended %s, second opinion %s (%s)" % (
+            c, info["intended"], " / ".join(seen) or "none", info["design"]))
+agreed = sum(1 for c in truth if c not in ties)
+print("Reference: %d of %d answers. Agreed without a tie-break: %d. Settled by the owner: %d. Left out as unsure: %d" % (
+    len(truth), len(key), agreed, len(truth) - agreed, len(left_out)))
+if open_ties:
+    print("Open tie-breaks: %d" % len(open_ties))
+    for x in open_ties:
+        print("  " + x)
 
 if len(sys.argv) < 2:
     sys.exit(0)
 
-# 2. The model's verdicts
+# 4. The tested model's verdicts
 runs = collections.defaultdict(dict)
 errors = 0
 for line in pathlib.Path(sys.argv[1]).read_text(encoding="utf-8").splitlines():
@@ -68,8 +73,7 @@ for line in pathlib.Path(sys.argv[1]).read_text(encoding="utf-8").splitlines():
     else:
         errors += 1
 
-truth = {c: v for c, v in owner.items() if v != "unsure"}
-harmful, other, unstable, no_majority = [], [], [], []
+harmful, other, stray, unstable = [], [], [], []
 table = collections.Counter()
 for c in sorted(truth):
     got = list(runs.get(c, {}).values())
@@ -77,32 +81,29 @@ for c in sorted(truth):
         continue
     if len(set(got)) > 1:
         unstable.append("%s: %s" % (c, " ".join(got)))
-    top, n = collections.Counter(got).most_common(1)[0]
-    if n * 2 <= len(got):
-        no_majority.append(c)
+    top = collections.Counter(got).most_common(1)[0][0]
     table[(truth[c], top)] += 1
     if top != truth[c]:
-        line = "%s: owner %s, model %s (%s)" % (c, truth[c], top, key[c]["design"])
+        line = "%s: reference %s, model %s (%s)" % (c, truth[c], top, key[c]["design"])
         (harmful if top == "move_on" else other).append(line)
-    # any single run that says move_on on a not-mastery answer is worth seeing
-    if truth[c] != "move_on" and "move_on" in got and top != "move_on":
-        other.append("%s: owner %s, one run said move_on" % (c, truth[c]))
+    elif truth[c] != "move_on" and "move_on" in got:
+        stray.append("%s: reference %s, but one run said move_on" % (c, truth[c]))
 
 judged = sum(table.values())
 print("")
 print("Result file:", sys.argv[1])
 print("Answers judged: %d. Calls with no verdict: %d" % (judged, errors))
-print("Harmful errors (model says move_on, owner does not): %d  [pass line: at most 2 of 40]" % len(harmful))
-for x in harmful:
+print("Harmful errors (model says move_on, reference does not): %d  [pass line: at most 2 of 40]" % len(harmful))
+for x in harmful + stray:
     print("  " + x)
-print("Other disagreements: %d  [pass line: at most 6 of 40]" % len([x for x in other if "one run" not in x]))
+print("Other disagreements: %d  [pass line: at most 6 of 40]" % len(other))
 for x in other:
     print("  " + x)
 print("Same verdict on every run: %d of %d  [pass line: at least 36 of 40]" % (judged - len(unstable), judged))
 for x in unstable:
     print("  " + x)
 print("")
-print("Rows are the owner's verdict, columns are the model's majority verdict:")
+print("Rows are the reference verdict, columns are the model's majority verdict:")
 order = ["move_on", "probe", "reteach"]
 print("%-10s" % "" + "".join("%-10s" % o for o in order))
 for t in order:
@@ -110,3 +111,4 @@ for t in order:
 not_mastery = sum(1 for c in truth if truth[c] != "move_on" and c in runs)
 print("")
 print("Only the %d not-mastery answers can show a harmful error. A pass means 'no obvious problem', not proof." % not_mastery)
+print("The reference comes from AI models and an AI-written key. The owner judged only the tie-breaks.")
