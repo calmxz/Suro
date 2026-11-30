@@ -108,12 +108,12 @@ def main():
     out_path = HERE / "results" / ("%s_%s_%s.jsonl" % (args.model, condition, args.effort))
 
     done = set()
-    spent = 0.0
-    if out_path.exists():
-        for line in out_path.read_text(encoding="utf-8").splitlines():
+    spent = 0.0  # across every result file, so that the limit covers the whole prototype
+    for path in (HERE / "results").glob("*.jsonl"):
+        for line in path.read_text(encoding="utf-8").splitlines():
             row = json.loads(line)
             spent += row.get("usd", 0.0)
-            if "verdict" in row:
+            if path == out_path and "verdict" in row:
                 done.add((row["case"], row["run"]))
 
     lock = threading.Lock()
@@ -163,6 +163,8 @@ def main():
                     row.update(json.loads(next(b.text for b in resp.content if b.type == "text")))
             except anthropic.APIError as e:
                 row["error"] = "%s: %s" % (type(e).__name__, str(e)[:200])
+                if job is jobs[0]:
+                    state["stopped"] = True  # do not let four workers each pay for a cache write
             with lock:
                 state["spent"] += row.get("usd", 0.0)
                 with open(out_path, "a", encoding="utf-8") as f:
@@ -179,8 +181,8 @@ def main():
         print("total: about $%.2f on %s, %s, effort %s" % (total_estimate, args.model, condition, args.effort))
     else:
         if state["stopped"]:
-            print("[ERROR] stopped at the spending limit of $%.2f" % args.max_usd)
-        print("spent about $%.2f in total for this result file" % state["spent"])
+            print("[ERROR] stopped early: the first call failed, or the spending limit of $%.2f was reached" % args.max_usd)
+        print("spent about $%.2f in total, across every result file" % state["spent"])
 
 
 if __name__ == "__main__":

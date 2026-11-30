@@ -23,6 +23,8 @@ RULES = """## The three verdicts
 Each answer has a line that starts with `Your verdict:`. Type one word after it: `move`, `probe`, `reteach`, or `unsure`.
 
 Judge each answer against the checklist of its concept. The material is the authority, so keep it open.
+
+To check whether an answer copies the material, search the PDF (Ctrl+F) for a few words of the answer.
 """.format(**concepts_doc["rubric"])
 
 
@@ -63,14 +65,14 @@ def build(blind):
 
 def build_second_opinion():
     """A prompt for a model from another company. It shows no intended verdict."""
-    lines = ["You judge answers from adult learners. Each learner studied a textbook section on supply and demand,",
+    lines = ["You judge answers from adult learners. Each learner studied one of the attached materials on supply and demand,",
              "and a tutor asked them to explain one concept. Judge each answer against the checklist of its concept.",
              "Some answers are in Taglish (Tagalog mixed with English). Informal or clumsy wording does not count against an answer.",
              "", "Give one verdict for each answer:", ""]
     for name in ("move_on", "probe", "reteach"):
         lines.append("- %s: %s" % (name, concepts_doc["rubric"][name]))
-    lines += ["", "Two answers below copy sentences from the textbook word for word. You cannot see the textbook,",
-              "so judge wording that reads like a textbook sentence as a copy.", "",
+    lines += ["", "The two attached PDF files are the materials. Concepts S1 to S4 come from short.pdf, and L1 to L4 come from long.pdf.",
+              "The material is the authority on what is correct. Check whether an answer copies its wording.", "",
               "Reply with one line for each answer and nothing else, in this form: S1-1: probe", ""]
     for c in concepts_doc["concepts"]:
         lines += ["=== Concept %s: %s ===" % (c["id"], c["name"]), "The tutor asked: " + c["question"],

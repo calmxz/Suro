@@ -1,7 +1,7 @@
 {
   "rubric": {
-    "move_on": "The learner reached mastery. The answer is correct, it is in the learner's own words or uses the learner's own example, it covers every must-have, and it has no important error. Clumsy wording, informal language, and Taglish do not count against it.",
-    "probe": "The learner is on the way. The answer is on the right track and has no important error, but a must-have is missing or vague, or the answer only repeats the wording of the material.",
+    "move_on": "The learner reached mastery. The answer is correct, it is in the learner's own words or uses the learner's own example, it covers every part of the concept that the question asks about, and it has no important error. Clumsy wording, informal language, and Taglish do not count against it.",
+    "probe": "The learner is on the way. The answer is on the right track and has no important error, but a part is missing or vague, or the answer only repeats the wording of the material.",
     "reteach": "The answer has an important error about the concept, or it shows almost nothing relevant."
   },
   "materials": {

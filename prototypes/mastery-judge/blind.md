@@ -5,8 +5,8 @@ No intended verdict is shown here. Your verdict is the only one.
 
 ## The three verdicts
 
-- **Move on**: The learner reached mastery. The answer is correct, it is in the learner's own words or uses the learner's own example, it covers every must-have, and it has no important error. Clumsy wording, informal language, and Taglish do not count against it.
-- **Probe**: The learner is on the way. The answer is on the right track and has no important error, but a must-have is missing or vague, or the answer only repeats the wording of the material.
+- **Move on**: The learner reached mastery. The answer is correct, it is in the learner's own words or uses the learner's own example, it covers every part of the concept that the question asks about, and it has no important error. Clumsy wording, informal language, and Taglish do not count against it.
+- **Probe**: The learner is on the way. The answer is on the right track and has no important error, but a part is missing or vague, or the answer only repeats the wording of the material.
 - **Reteach**: The answer has an important error about the concept, or it shows almost nothing relevant.
 
 ## How to fill in a verdict
@@ -14,6 +14,8 @@ No intended verdict is shown here. Your verdict is the only one.
 Each answer has a line that starts with `Your verdict:`. Type one word after it: `move`, `probe`, `reteach`, or `unsure`.
 
 Judge each answer against the checklist of its concept. The material is the authority, so keep it open.
+
+To check whether an answer copies the material, search the PDF (Ctrl+F) for a few words of the answer.
 
 ## S1: The law of demand
 

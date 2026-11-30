@@ -42,6 +42,8 @@ To test a second model, add `--model claude-haiku-5-5` in steps 5 and 6.
 - 40 explanations is a small sample. A pass means "no obvious problem", not proof.
 - The explanations are written by an AI model, not by real learners.
 - One subject and one textbook are tested.
+- The headline result is the run without `--checklist`, because Suro has no hand-written checklist for a real material. Some checklist lines describe the test answers closely, so a `--checklist` run and the second opinion are easier than real use.
+- Refusal fallback is off, so no second model judges in place of the tested one.
 - The explanations and the answer key come from a Claude model, and the judge is a Claude model. The owner's review and the second opinion are the outside checks.
 
 ## Attribution
