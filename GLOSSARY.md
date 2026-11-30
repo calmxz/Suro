@@ -16,6 +16,22 @@ _Avoid_: Document, lesson, upload, source
 What a material is about.
 _Avoid_: Subject
 
+**Session**:
+All of one learner's work on one material, from the upload onward. A session is in progress until the learner reaches mastery of the material, and then it is complete. A session can pause and continue on a later day, and it never closes. A learner can have more than one session in progress.
+_Avoid_: Conversation, chat, course
+
+**Step**:
+The smallest part of a session that Suro does not cut: one concept's explanation with its practice question, or one question with its verdict.
+_Avoid_: Turn, stage
+
+**Practice question**:
+A question that Suro asks while it teaches a concept. Suro uses the answer to adapt its teaching. The answer gets no verdict.
+_Avoid_: Check, exercise, drill
+
+**Missing idea**:
+An idea that a material assumes and that the learner lacks. It is not a concept of the material, so it has no mastery.
+_Avoid_: Prerequisite, background
+
 **Concept**:
 One idea in a material that Suro teaches and checks on its own.
 _Avoid_: Topic, subject, point
