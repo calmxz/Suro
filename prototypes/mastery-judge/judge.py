@@ -22,10 +22,13 @@ import anthropic
 HERE = pathlib.Path(__file__).parent
 
 # USD per million tokens: input, output, cache read. A cache write costs 1.25 times the input price.
-# Read from the Claude API skill on 2026-11-30. These are estimates, not a bill.
+# The input and output prices were read from the Claude API skill on 2026-11-30.
+# The Haiku cache-read price is an assumption: one tenth of the input price. Check it before a Haiku run.
+# Haiku 5.5 bills a prompt over 100,000 tokens at 5 times the price. cost_of applies that step.
+# These are estimates, not a bill.
 PRICES = {
     "claude-sonnet-5-5": {"in": 2.00, "out": 10.00, "read": 0.10},
-    "claude-haiku-5-5": {"in": 0.10, "out": 0.50, "read": 0.01},
+    "claude-haiku-5-5": {"in": 0.10, "out": 0.50, "read": 0.01, "step": 5},
     "claude-opus-5-5": {"in": 4.00, "out": 20.00, "read": 0.20},
 }
 
@@ -86,8 +89,11 @@ def messages_for(pdf_b64, text):
 
 
 def cost_of(usage, price):
-    return (usage["input"] * price["in"] + usage["write"] * price["in"] * 1.25
-            + usage["read"] * price["read"] + usage["output"] * price["out"]) / 1e6
+    usd = (usage["input"] * price["in"] + usage["write"] * price["in"] * 1.25
+           + usage["read"] * price["read"] + usage["output"] * price["out"]) / 1e6
+    if price.get("step") and usage["input"] + usage["write"] + usage["read"] > 100000:
+        usd *= price["step"]
+    return usd
 
 
 def main():
