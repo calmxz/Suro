@@ -9,20 +9,52 @@ An adult who uses Suro to understand a material.
 _Avoid_: Student, user
 
 **Material**:
-A PDF, a set of page photos, or pasted text that a learner gives Suro to teach.
+A PDF, a set of page photos, or pasted text that a learner gives Suro to teach. Files that a learner gives together count as one material.
 _Avoid_: Document, lesson, upload, source
+
+**Topic**:
+What a material is about.
+_Avoid_: Subject
+
+**Concept**:
+One idea in a material that Suro teaches and checks on its own.
+_Avoid_: Topic, subject, point
+
+**Objective**:
+A group of concepts that Suro teaches together and checks with one quiz. An objective has no mastery of its own.
+_Avoid_: Lesson, module, unit
+
+**Mastery criterion**:
+Suro's statement of the core idea that an answer must show for a concept to reach mastery.
+_Avoid_: Rubric, checklist, pass mark
 
 **Source**:
 A page outside the material that a learner can open to check a fact that Suro states.
 _Avoid_: Reference, citation, link
 
 **Mastery**:
-The state in which a learner has shown, by explaining or applying a concept, that they understand it.
+The state in which a learner has shown, by explaining or applying a concept, that they understand it. A learner reaches mastery of a material when every concept that is not skipped gets move on in the final assessment, or in a check after it.
 _Avoid_: Demonstrated understanding, completion, proficiency
 
+**Not checked**:
+The state of a concept before Suro gives a verdict on any answer about it. The concept is not a gap, and it is not at mastery.
+_Avoid_: Unknown, new
+
 **Gap**:
-A concept in a material for which the learner has not yet reached mastery.
+A concept that Suro has checked and for which the learner has not reached mastery.
 _Avoid_: Weakness, mistake
+
+**Skipped**:
+The state of a concept in an objective that the learner removed. Suro does not teach or check it.
+_Avoid_: Dropped, excluded
+
+**Quiz**:
+The questions that Suro asks at the end of an objective. Each concept in the objective gets a verdict.
+_Avoid_: Test, objective check
+
+**Final assessment**:
+The questions that Suro asks on every concept after the last objective. It decides mastery of the material.
+_Avoid_: Exam, final test
 
 **Verdict**:
 Suro's judgment of one answer in which a learner explains or applies a concept: move on, probe, or reteach.

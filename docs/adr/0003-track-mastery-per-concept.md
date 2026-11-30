@@ -1,0 +1,22 @@
+---
+status: accepted
+---
+
+# Track mastery per concept, and give an objective no record of its own
+
+Suro keeps one mastery record for each concept, for one learner and one material. An objective groups concepts for teaching, and its quiz gives one verdict for each concept. The objective holds no verdict and no state. Suro works out the progress of an objective from its concepts. We chose this because two records for the same understanding can disagree, and Suro then needs a rule for which one is right.
+
+The decision was made on 2026-11-30 in [What does Suro track about a learner's mastery of a material?](https://github.com/calmxz/Suro/issues/8). That ticket holds the full rules and the points that are not verified.
+
+## Considered options
+
+- **A record for each objective and for each concept.** The quiz is one broad question, and its verdict is stored on the objective. This matches how a course marks a quiz. We did not choose it because a learner can pass the broad question while one concept in the objective is still a gap. The two records then disagree.
+- **A record for each objective only.** We did not choose it because the judge was tested on one concept at a time, with one mastery criterion. A gap must also name the idea that the learner lacks, and an objective is too wide for that.
+
+## Consequences
+
+- A reader sees a course with objectives and quizzes, and can expect a mark for each objective. No such mark exists. "2 of 3" on the screen is a count of concepts.
+- A quiz can still ask one broad question. Suro then judges the answer against each concept that the question covers. The judge is not yet tested on one answer that covers several concepts.
+- Each concept needs a mastery criterion before its first check.
+- When a learner asks for a change to an objective, the records of the concepts that change return to not checked.
+- Mastery of a material is also worked out from the concepts. It needs a move on for every concept that is not skipped, in the final assessment or in a check after it.
