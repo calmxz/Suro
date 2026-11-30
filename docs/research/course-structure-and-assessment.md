@@ -23,10 +23,11 @@ An earlier file covers tutoring, question types, feedback, per-concept models, a
 - A good objective names one observable action. Asking it as a question before teaching helps more than showing it as a statement.
 - A check before teaching is common practice for placement. Pretest questions also improve learning of the tested content, but not of the untested content.
 - The cycle "check, correct, check again" is the core of the literature's "mastery learning." Reviews disagree on how large and how lasting its effect is.
-- A check passed right after teaching is weak evidence of lasting learning. This is the main argument for a later check across all objectives.
+- A check passed right after teaching is weak evidence of lasting learning. This is an indirect argument for a later check across all objectives.
+- No study here tests directly whether a final assessment shows more than the per-objective checks show.
 - Cumulative final exams go with better retention months later. The studies are few and are from college courses.
 - Courses commonly set the pass level at 80% to 90%. Tutoring systems use rules such as three correct answers in a row. No study here shows one best level.
-- Several LLM systems build questions or tutoring scripts from a given text. None of the studies here tests objectives that a model derives from a material the learner chose.
+- Several LLM systems build objectives, questions, or tutoring scripts from a given text. No study here tests such objectives for quality or for learning.
 
 ## How to read the labels
 
@@ -65,10 +66,10 @@ This file calls the people in studies "tutees" or "participants." The word "lear
 
 **Label: common practice.**
 
-- The Eberly Center gives three rules. Objectives are "student-centered," they break a task into component skills, and they use action verbs.
+- The Eberly Center gives four rules. Objectives are "student-centered," break down the task, use action verbs, and are measurable.
 - Its examples for a mathematics class are "state theorems," "prove theorems," and "apply theorems to solve problems."
 - Each verb implies a different kind of test.
-- One study states that objectives must focus on what a person achieves, name specific cognitive processes, and be measurable ([Sridhar and others, 2023](https://arxiv.org/abs/2306.17459)).
+- One study gives the same rules: focus on what a person achieves, name specific cognitive processes, and be measurable ([Sridhar and others, 2023](https://arxiv.org/abs/2306.17459)).
 - Winget and Persky (2022) describe an objective format that adds the condition and the acceptable level of performance.
 - Their example ends with "the acceptable level of performance as 80% correct." This format puts the pass level inside the objective.
 
@@ -86,7 +87,7 @@ This file calls the people in studies "tutees" or "participants." The word "lear
 
 **Label: mixed evidence.**
 
-- The Knowledge-Learning-Instruction framework treats a course as a set of "knowledge components" ([Koedinger, Corbett, and Perfetti, 2012](https://doi.org/10.1111/j.1551-6709.2012.01245.x)).
+- The Knowledge-Learning-Instruction framework calls for a detailed analysis of the knowledge that people acquire in a course ([Koedinger, Corbett, and Perfetti, 2012](https://doi.org/10.1111/j.1551-6709.2012.01245.x)).
 - It names three kinds of learning: memory and fluency, induction and refinement, and understanding and sense-making. Each kind suits different teaching.
 - Cognitive task analysis is a method to find what an expert knows and does. Designers use it to choose the content of a course.
 - A meta-analysis finds a large effect for training that is based on it, g = 0.871 ([Tofel-Grehl and Feldon, 2013](https://doi.org/10.1177/1555343412474821)).
@@ -194,13 +195,14 @@ This section keeps two questions apart. The first is whether a final assessment 
 
 ### 4.1 A check passed during learning is weak evidence of lasting learning
 
-**Label: strong evidence.** One integrative review of a large experimental literature.
+**Label: strong evidence** for the gap between performance and learning. Its use as an argument for a final assessment is reasoning.
 
 - Performance during teaching "is often an unreliable index" of long-term learning ([Soderstrom and Bjork, 2015](https://doi.org/10.1177/1745691615569000)).
 - Gains in performance can fail to produce learning. Some manipulations have opposite effects on performance and on learning.
 - People often take their performance during practice as a reliable guide to long-term learning. It is not.
+- The next two bullets are reasoning from this review, not findings.
 - A check right after teaching one objective measures performance in this sense.
-- A check after other objectives have intervened is later and is mixed with other content. It is closer to a measure of learning.
+- A check after other objectives have intervened is later and is mixed with other content. By this reasoning, it is closer to a measure of learning.
 
 ### 4.2 Gains on unit checks do not always show on later or broader tests
 
@@ -291,7 +293,7 @@ This section keeps two questions apart. The first is whether a final assessment 
 
 ## 6. How existing tutoring systems structure units, unit checks, and a final check
 
-**Label: common practice.** Every row comes from the system's own pages or from its authors' paper. An empty answer means that the pages I read do not say.
+**Label: common practice.** Every row comes from the system's own pages or from its authors' paper. "Not found" means that the pages I read do not say.
 
 | System | Check at the start | Check for each item | After a failed check | Check across items |
 |--------|--------------------|---------------------|----------------------|--------------------|
@@ -311,17 +313,19 @@ Notes on the table:
 - Math Academy states that 1 XP is about 1 minute of focused effort, so a quiz comes about every 150 minutes of work.
 - Math Academy schedules later reviews of each topic with spaced repetition (Math Academy).
 - Learn Your Way is a research system from Google. Its rows come from [LearnLM Team (2025)](https://arxiv.org/abs/2509.13348).
-- No system in the table describes one single final assessment that certifies a whole course. The closest are the Course Challenge and the Comprehensive Knowledge Check.
+- The pages I read do not describe one single final assessment that certifies a whole course. The closest are the Course Challenge and the Comprehensive Knowledge Check.
 
 ## 7. Which parts fit a single session, and which need several days
 
 **Label: mixed evidence.** This section states trade-offs, not a decision. The bullets apply the findings above to one session on a material of up to 50 pages.
 
-Parts with evidence from a single session:
+Parts that can run in one session:
 
 - Objectives or questions before teaching. The experiments in sections 1.3 and 2.2 present them just before the participant reads.
-- A check for each objective, with correction and a second check. The cycle in section 3.1 needs no gap between days.
-- Recall to a criterion. Rawson and Dunlosky (2011) reach 1 to 4 correct recalls for each item in the first session.
+- The abstracts of those experiments do not state how long after the reading the final test came.
+- A check for each objective, with correction and a second check. Nothing in the cycle needs a gap between days. This is reasoning.
+- The evidence for that cycle comes from courses of weeks or months (section 9), not from one session.
+- Recall to a criterion. Rawson and Dunlosky (2011) reach 1 to 4 correct recalls for each item in the first session. This is single-session evidence.
 - A check across all objectives at the end of the session. The Learn Your Way trial did this after 20 to 40 minutes of study (LearnLM Team, 2025).
 - [Section 6.1 of the earlier file](https://github.com/calmxz/Suro/blob/research/tutoring-and-gap-finding/docs/research/tutoring-and-gap-finding.md) reports a second single-session trial with a test right after the session.
 
@@ -340,7 +344,7 @@ Open points for a single session:
 
 ## 8. Systems that derive objectives from an uploaded material
 
-**Label: mixed evidence.** The systems exist. No study here tests the step that derives objectives.
+**Label: mixed evidence.** The systems exist. No study here tests the quality of the derived objectives, or their effect on learning.
 
 - Learn Your Way transforms a given textbook text with generative AI (LearnLM Team, 2025). It builds embedded questions and section quizzes from the text.
 - In its trial, 60 participants aged 15 to 18 studied one textbook chapter that the researchers chose.
@@ -355,12 +359,17 @@ Open points for a single session:
 - GPT-4 labeled multiple-choice questions with knowledge components ([Moore and others, 2024](https://doi.org/10.1145/3657604.3662030)).
 - Its labels matched the human labels for 56% of chemistry questions and 35% of e-learning questions.
 - Where the labels differed, expert evaluators preferred the GPT-4 label about two-thirds of the time.
+- One pipeline derives objectives from textbook sections in steps ([Sosnovsky, He, and Bekema, 2026](https://ceur-ws.org/Vol-4231/itb26_s2p1.pdf)).
+- It extracts key concepts, picks up to three Bloom's taxonomy verbs for each concept, and writes objectives. It then generates questions from the objectives.
+- Experts rated its questions higher than questions from prompts without these steps. The test used one statistics textbook.
+- The authors state that they did not evaluate the extracted concepts or the objectives themselves, and that they measured no learning.
 - NotebookLM makes flashcards and quizzes from files that a person uploads ([Google, 2025](https://blog.google/technology/google-labs/notebooklm-student-features/)). This is a product announcement, not a study.
 
 What I searched for and did not find:
 
 - A study in which a model derives objectives from a text that the tutee chose, and that measures learning.
 - A study that checks model-derived objectives from a text against objectives that an expert wrote for the same text.
+- I ran a small number of searches. A wider search can find more.
 
 ## 9. Limits of this evidence
 
@@ -380,16 +389,18 @@ These points connect the findings to Suro. They do not make the v1 decision.
 - The six signs of understanding in section 1.1 include "explain" and "apply." These are the two actions in the glossary meaning of mastery.
 - A start check has two separate uses. It places the learner, which is common practice. It also improves learning of the asked concepts, which has strong evidence.
 - A start check does not help the concepts that it does not ask about. Feedback on its answers lowered later scores in one paper.
-- After a failed check, the evidence favors a different explanation and then a new question on the same concept. More of the same practice can fail (section 3.3).
+- After a failed check, common practice is a different explanation and then a new question on the same concept. One paper finds that more of the same practice can fail (section 3.3).
 - The Reteach verdict and then a second judgment match the "corrective, then parallel check" pattern.
-- A final assessment across all concepts adds evidence that the per-concept checks cannot give. It is later and it is mixed with other concepts.
+- A final assessment across all concepts comes later than the per-concept checks and mixes the concepts. The argument that it adds evidence is indirect (section 4.1).
+- No study here tests that argument directly (section 4.2).
 - In one session, that added evidence is still short-term. A check on a later day is the only measure of retention in these studies.
 - A final assessment is also one more recall of each concept. Recall has strong evidence for retention, so its value does not depend only on the score.
 - The prototype puts one judgment at about 1 cent. The cost does not decide this. Learner time and the weak meaning of a same-session score are the trade-offs.
 - No study gives a pass level for judged explanations. Common course practice is 80% to 90% of items. Rawson and Dunlosky support repeated success over one success.
 - The glossary defines mastery for one concept. If Suro reports mastery of a whole material, it needs a rule that the glossary does not have yet.
 - Mature systems treat a passed item as provisional and can take it back after a later check. A Suro gap can reopen in the same way.
-- The step that derives concepts from the material has the least evidence. The closest result is 35% to 56% agreement with human labels.
+- The step that derives concepts from the material has the least evidence. The one pipeline that does it did not evaluate its concepts or objectives.
+- A related result is for labels on existing questions: 35% to 56% agreement with human labels (Moore and others, 2024).
 
 ## Not verified
 
@@ -453,6 +464,7 @@ Each entry ends with how it was read: full text, abstract only, or documentation
 - Simonsmeier, B. A., Flaig, M., Deiglmayr, A., Schalk, L., and Schneider, M. (2022). Domain-specific prior knowledge and learning: A meta-analysis. *Educational Psychologist*, 57(1), 31-54. https://doi.org/10.1080/00461520.2021.1939700 (abstract only)
 - Slavin, R. E. (1987). Mastery learning reconsidered. *Review of Educational Research*, 57(2), 175-213. https://doi.org/10.3102/00346543057002175 (full text, searched by keyword)
 - Soderstrom, N. C., and Bjork, R. A. (2015). Learning versus performance: An integrative review. *Perspectives on Psychological Science*, 10(2), 176-199. https://doi.org/10.1177/1745691615569000 (abstract only)
+- Sosnovsky, S., He, K., and Bekema, A. (2026). From concepts to learning objectives to questions: A pedagogically-aware prompting pipeline to generate questions from textbooks. *Seventh Workshop on Intelligent Textbooks*, CEUR Workshop Proceedings, Vol. 4231. https://ceur-ws.org/Vol-4231/itb26_s2p1.pdf (full text, searched by keyword)
 - Sridhar, P., Doyle, A., Agarwal, A., Bogart, C., Savelka, J., and Sakr, M. (2023). Harnessing LLMs in curricular design: Using GPT-4 to support authoring of learning objectives. https://arxiv.org/abs/2306.17459 (abstract only)
 - St. Hilaire, K. J., Chan, J. C. K., and Ahn, D. (2024). Guessing as a learning intervention: A meta-analytic review of the prequestion effect. *Psychonomic Bulletin and Review*, 31(2), 411-441. https://doi.org/10.3758/s13423-023-02353-8 (abstract only)
 - Szpunar, K. K., McDermott, K. B., and Roediger, H. L. (2007). Expectation of a final cumulative test enhances long-term retention. *Memory and Cognition*, 35(5), 1007-1013. https://doi.org/10.3758/BF03193473 (abstract only)
