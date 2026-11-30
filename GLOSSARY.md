@@ -24,6 +24,22 @@ _Avoid_: Demonstrated understanding, completion, proficiency
 A concept in a material for which the learner has not yet reached mastery.
 _Avoid_: Weakness, mistake
 
+**Verdict**:
+Suro's judgment of one answer in which a learner explains or applies a concept: move on, probe, or reteach.
+_Avoid_: Grade, score, result
+
+**Move on**:
+The verdict that the learner has reached mastery of the concept.
+_Avoid_: Pass, correct
+
+**Probe**:
+The verdict that the learner is on the way to mastery: the answer has no important error, but it is incomplete, vague, or only repeats the material. The concept is still a gap.
+_Avoid_: Partial, almost
+
+**Reteach**:
+The verdict that the answer has an important error or shows almost nothing about the concept. The concept is still a gap.
+_Avoid_: Fail, wrong
+
 **Spending cap**:
 The most that Suro can spend on AI in one month, for the owner and all learners together.
 _Avoid_: Budget, limit, quota

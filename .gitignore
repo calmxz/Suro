@@ -3,3 +3,6 @@ HANDOFF.md
 
 # Local Claude Code settings and agent worktrees
 .claude/
+
+# Local secrets, never committed
+.env
