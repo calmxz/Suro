@@ -8,7 +8,7 @@ import sys
 from pypdf import PdfReader, PdfWriter
 
 HERE = pathlib.Path(__file__).parent
-RANGES = {"short": (56, 61), "long": (55, 85)}  # PDF page numbers, inclusive
+RANGES = {"short": (56, 61), "long": (55, 100)}  # PDF page numbers, inclusive
 
 reader = PdfReader(sys.argv[1])
 for name, (first, last) in RANGES.items():

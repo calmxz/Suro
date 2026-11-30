@@ -11,7 +11,7 @@ The reference verdicts come from the answer key and a second opinion by a model 
 | File | What it holds |
 |------|---------------|
 | `materials/short.pdf` | A 6-page material: section 3.1 of the textbook. |
-| `materials/long.pdf` | A 31-page material: chapter 3 of the textbook. |
+| `materials/long.pdf` | A 46-page material: chapter 3 and the first part of chapter 4 of the textbook. |
 | `concepts.json` | The three verdicts, 8 concepts, and a checklist for each concept. |
 | `cases.json` | 40 written explanations, 5 for each concept. |
 | `key.json` | The verdict that each explanation was written to get. |
