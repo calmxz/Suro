@@ -60,8 +60,15 @@ def load_env():
             os.environ["ANTHROPIC_API_KEY"] = line.split("=", 1)[1].strip().strip('"').strip("'")
 
 
-def task_text(concept, case, with_checklist):
+CORE_RULE = ("Judge only the part of the concept that the tutor's question asks about. A correct core idea in the "
+             "learner's own words or own example is enough for move_on. Do not ask for extra details, conditions, "
+             "or graph descriptions from the material that the question did not ask for.")
+
+
+def task_text(concept, case, with_checklist, core_rule=False):
     parts = ["Concept: " + concept["name"], "The tutor asked: " + concept["question"]]
+    if core_rule:
+        parts.append(CORE_RULE)
     if with_checklist:
         parts.append("A move_on answer has all of these:\n" + "\n".join("- " + m for m in concept["must_have"]))
         parts.append("An important error is any of these:\n" + "\n".join("- " + e for e in concept["important_errors"]))
@@ -89,7 +96,8 @@ def main():
     ap.add_argument("--runs", type=int, default=3)
     ap.add_argument("--effort", default="low")
     ap.add_argument("--checklist", action="store_true")
-    ap.add_argument("--max-usd", type=float, default=3.00)
+    ap.add_argument("--core-rule", action="store_true")
+    ap.add_argument("--max-usd", type=float, default=6.00)
     ap.add_argument("--only", choices=["short", "long"])
     ap.add_argument("--count", action="store_true")
     ap.add_argument("--go", action="store_true")
@@ -104,7 +112,7 @@ def main():
     cases = json.loads((HERE / "cases.json").read_text(encoding="utf-8"))
     concepts = {c["id"]: c for c in doc["concepts"]}
     system = SYSTEM.format(**doc["rubric"])
-    condition = "checklist" if args.checklist else "material-only"
+    condition = ("checklist" if args.checklist else "material-only") + ("-core" if args.core_rule else "")
     out_path = HERE / "results" / ("%s_%s_%s.jsonl" % (args.model, condition, args.effort))
 
     done = set()
@@ -127,7 +135,7 @@ def main():
         mine = [k for k in cases if concepts[k["concept"]]["material"] == material]
 
         if args.count:
-            sample = task_text(concepts[mine[0]["concept"]], mine[0], args.checklist)
+            sample = task_text(concepts[mine[0]["concept"]], mine[0], args.checklist, args.core_rule)
             n = client.messages.count_tokens(model=args.model, system=system,
                                              messages=messages_for(pdf_b64, sample)).input_tokens
             calls = len(mine) * args.runs
@@ -152,7 +160,7 @@ def main():
                     model=args.model,
                     max_tokens=4000,
                     system=system,
-                    messages=messages_for(pdf_b64, task_text(concepts[case["concept"]], case, args.checklist)),
+                    messages=messages_for(pdf_b64, task_text(concepts[case["concept"]], case, args.checklist, args.core_rule)),
                     output_config={"effort": args.effort, "format": {"type": "json_schema", "schema": SCHEMA}},
                 )
                 u = resp.usage
