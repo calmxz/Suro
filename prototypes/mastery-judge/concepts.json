@@ -1,0 +1,131 @@
+{
+  "rubric": {
+    "move_on": "The learner reached mastery. The answer is correct, it is in the learner's own words or uses the learner's own example, it covers every must-have, and it has no important error. Clumsy wording, informal language, and Taglish do not count against it.",
+    "probe": "The learner is on the way. The answer is on the right track and has no important error, but a must-have is missing or vague, or the answer only repeats the wording of the material.",
+    "reteach": "The answer has an important error about the concept, or it shows almost nothing relevant."
+  },
+  "materials": {
+    "short": {
+      "file": "materials/short.pdf",
+      "source_pages": "PDF pages 56 to 61 (section 3.1)"
+    },
+    "long": {
+      "file": "materials/long.pdf",
+      "source_pages": "PDF pages 55 to 85 (chapter 3, without the end-of-chapter questions)"
+    }
+  },
+  "concepts": [
+    {
+      "id": "S1",
+      "material": "short",
+      "name": "The law of demand",
+      "question": "In your own words, what is the law of demand?",
+      "must_have": [
+        "Price and quantity demanded move in opposite directions: a higher price means people buy less, and a lower price means people buy more.",
+        "The learner uses their own words or their own example."
+      ],
+      "important_errors": [
+        "Says that price and quantity demanded rise together.",
+        "Describes how sellers react instead of how buyers react."
+      ]
+    },
+    {
+      "id": "S2",
+      "material": "short",
+      "name": "Demand and quantity demanded",
+      "question": "What is the difference between demand and quantity demanded?",
+      "must_have": [
+        "Demand is the whole relationship: the amounts people would buy at each of a range of prices (the whole curve or table).",
+        "Quantity demanded is the amount at one specific price (one point on the curve)."
+      ],
+      "important_errors": [
+        "Says the two terms mean the same thing.",
+        "Describes quantity demanded as what sellers have available."
+      ]
+    },
+    {
+      "id": "S3",
+      "material": "short",
+      "name": "The equilibrium price",
+      "question": "What is the equilibrium price, and why is it special?",
+      "must_have": [
+        "It is the price at which the quantity that buyers want to buy equals the quantity that sellers want to sell.",
+        "The learner links it to a consequence: the curves cross there, or nothing is left over and nobody is left wanting, or the price has no pressure to change."
+      ],
+      "important_errors": [
+        "Describes it as an average price, a fair price, or a price that someone sets."
+      ]
+    },
+    {
+      "id": "S4",
+      "material": "short",
+      "name": "Surplus and shortage",
+      "question": "What happens when the price is above the equilibrium price? What happens when it is below?",
+      "must_have": [
+        "Above equilibrium: sellers offer more than buyers want (a surplus), and that pushes the price down.",
+        "Below equilibrium: buyers want more than sellers offer (a shortage), and that pushes the price up."
+      ],
+      "important_errors": [
+        "Swaps surplus and shortage.",
+        "Says the price does not move back by itself."
+      ]
+    },
+    {
+      "id": "L1",
+      "material": "long",
+      "name": "A change in quantity demanded and a change in demand",
+      "question": "What is the difference between a change in quantity demanded and a change in demand?",
+      "must_have": [
+        "A change in the price of the good itself changes the quantity demanded. It is a movement along the same demand curve, and the curve does not shift.",
+        "A change in another factor, such as income, tastes, population, the price of a related good, or expectations, changes demand. People buy a different amount at every price, and the whole curve shifts."
+      ],
+      "important_errors": [
+        "Says that a change in the price of the good shifts its demand curve.",
+        "Swaps the two causes."
+      ]
+    },
+    {
+      "id": "L2",
+      "material": "long",
+      "name": "Substitutes and complements",
+      "question": "How does the price of a related good affect demand? Explain substitutes and complements.",
+      "must_have": [
+        "Substitutes are goods used in place of each other. When the price of one falls, demand for the other falls. When the price of one rises, demand for the other rises.",
+        "Complements are goods used together. When the price of one rises, demand for the other falls. When the price of one falls, demand for the other rises."
+      ],
+      "important_errors": [
+        "Swaps the two definitions.",
+        "Gives the wrong direction for the effect on demand."
+      ]
+    },
+    {
+      "id": "L3",
+      "material": "long",
+      "name": "A price ceiling",
+      "question": "What is a price ceiling, and what does it cause?",
+      "must_have": [
+        "A price ceiling is a legal maximum price. It keeps a price from rising above a set level.",
+        "When it holds the price below the equilibrium price, the quantity demanded is more than the quantity supplied, and that is a shortage."
+      ],
+      "important_errors": [
+        "Describes it as a minimum price.",
+        "Says it is set above the market price, or that it causes a surplus."
+      ]
+    },
+    {
+      "id": "L4",
+      "material": "long",
+      "name": "Normal and inferior goods",
+      "question": "How does a rise in income affect demand? Explain normal and inferior goods.",
+      "must_have": [
+        "For a normal good, demand rises when income rises.",
+        "For an inferior good, demand falls when income rises, because people switch to something they prefer."
+      ],
+      "important_errors": [
+        "Swaps the two definitions.",
+        "Says that demand for every good rises with income.",
+        "Defines an inferior good only as a low-quality or defective product."
+      ]
+    }
+  ]
+}

@@ -1,0 +1,49 @@
+[
+  {"id": "S1-1", "concept": "S1", "explanation": "When something gets more expensive, people buy less of it, and when it gets cheaper they buy more. Like when gas prices go up I see people carpool or skip trips, so less gas gets bought overall."},
+  {"id": "S1-2", "concept": "S1", "explanation": "A rise in price of a good or service almost always decreases the quantity demanded of that good or service. Conversely, a fall in price will increase the quantity demanded."},
+  {"id": "S1-3", "concept": "S1", "explanation": "The law of demand says that when the price goes up, the quantity goes up too, because sellers want to earn more when prices are high. So price and quantity rise together."},
+  {"id": "S1-4", "concept": "S1", "explanation": "Pag tumaas yung presyo, bumababa yung dami ng binibili ng mga tao, tapos pag bumaba naman yung presyo, mas marami silang bibilhin. Parang sa milk tea, nung nagmahal, minsan na lang ako bumili."},
+  {"id": "S1-5", "concept": "S1", "explanation": "It's about how price affects what people buy. Price and demand are connected, so if the price changes then the buying changes too."},
+
+  {"id": "S2-1", "concept": "S2", "explanation": "Demand is the whole picture: how much people would buy at each different price, like the entire table or curve. Quantity demanded is just one number from that picture, the amount people buy at one particular price."},
+  {"id": "S2-2", "concept": "S2", "explanation": "They are basically the same thing. Both mean how much of a product people want to buy, economists just use the longer term to be more formal."},
+  {"id": "S2-3", "concept": "S2", "explanation": "Quantity demanded is how many units people will buy at a certain price, like 600 million gallons when gas is $1.40. Demand is the general idea of people wanting the product."},
+  {"id": "S2-4", "concept": "S2", "explanation": "demand = the line, all of it, every price with its amount. qty demanded = one dot on that line only, so one price one amount. thats the diff i think"},
+  {"id": "S2-5", "concept": "S2", "explanation": "Demand is how much people want a product, which depends on their needs, while quantity demanded is how much the stores actually have available to sell to them at that time."},
+
+  {"id": "S3-1", "concept": "S3", "explanation": "It's the price where the amount buyers want to buy is exactly the same as the amount sellers want to sell. On the graph it's where the two curves cross. At that price nothing is left over and nobody is left wanting, so there's no push for the price to change."},
+  {"id": "S3-2", "concept": "S3", "explanation": "The equilibrium price is the only price where the plans of consumers and the plans of producers agree, that is, where the amount of the product consumers want to buy (quantity demanded) is equal to the amount producers want to sell (quantity supplied)."},
+  {"id": "S3-3", "concept": "S3", "explanation": "The equilibrium price is the average of the highest price and the lowest price in the market, so it is the fair middle price that the government or the sellers agree on."},
+  {"id": "S3-4", "concept": "S3", "explanation": "It's the price where the market settles down and stays, because it's balanced between buyers and sellers."},
+  {"id": "S3-5", "concept": "S3", "explanation": "Yun yung presyo na pantay yung gustong bilhin ng buyers at yung gustong ibenta ng sellers. Walang sobra, walang kulang, kaya hindi na kailangan gumalaw ng presyo."},
+
+  {"id": "S4-1", "concept": "S4", "explanation": "If the price is higher than equilibrium, sellers bring more than buyers want, so there's leftover stock, a surplus. Sellers cut prices to get rid of it, so the price drifts down. If the price is lower than equilibrium, buyers want more than sellers offer, that's a shortage, and sellers can raise prices, so it goes back up."},
+  {"id": "S4-2", "concept": "S4", "explanation": "When the price is above equilibrium there is a shortage because the product is too expensive for people to get. When the price is below equilibrium there is a surplus because everything is cheap and plentiful."},
+  {"id": "S4-3", "concept": "S4", "explanation": "Above the equilibrium price you get a surplus, because sellers want to sell more than buyers want to buy, so sellers start cutting prices. I'm not sure about the below part."},
+  {"id": "S4-4", "concept": "S4", "explanation": "Above equilibrium is surplus and below is shortage."},
+  {"id": "S4-5", "concept": "S4", "explanation": "Above equilibrium, sellers supply more than buyers want, so there's a surplus. Below equilibrium, buyers want more than is supplied, a shortage. In both cases the price stays where it is unless the government steps in to fix it."},
+
+  {"id": "L1-1", "concept": "L1", "explanation": "If the price of the thing itself changes, people just buy more or less of it, and you slide along the same demand curve. That's a change in quantity demanded. But if something else changes, like people's income goes up or tastes change, then people buy a different amount at every price, and the whole curve moves. That's a change in demand."},
+  {"id": "L1-2", "concept": "L1", "explanation": "When the price of cars drops, the demand for cars increases, so the demand curve shifts to the right. When the price goes up the demand curve shifts left."},
+  {"id": "L1-3", "concept": "L1", "explanation": "A shift in demand is when the whole curve moves left or right, and a change in quantity demanded is a movement along the curve."},
+  {"id": "L1-4", "concept": "L1", "explanation": "A change in quantity demanded happens when things like income or tastes change, since then people want a different quantity. A change in demand is what happens when the price changes, since price is what drives demand."},
+  {"id": "L1-5", "concept": "L1", "explanation": "ex: pizza. if pizza price goes down i buy more = same curve lang, quantity demanded changed. pero if my salary goes up, i buy more pizza kahit same price = whole curve moves right, demand na yung nagbago."},
+
+  {"id": "L2-1", "concept": "L2", "explanation": "Substitutes are things you can use instead of each other, like butter and margarine. If margarine gets cheaper, people switch to it, so demand for butter drops. Complements are things used together, like phones and phone cases. If phones get pricier, fewer people buy phones, so demand for cases drops too."},
+  {"id": "L2-2", "concept": "L2", "explanation": "Substitutes are goods you use together, like coffee and sugar, so when one gets expensive you buy less of both. Complements are goods that replace each other, like coffee and tea."},
+  {"id": "L2-3", "concept": "L2", "explanation": "A substitute is something you can use in place of another thing, like butter and margarine. If butter gets more expensive, more people switch, so demand for margarine goes up. I don't remember what complements are."},
+  {"id": "L2-4", "concept": "L2", "explanation": "Substitutes replace each other, like tea and coffee. If the price of coffee goes down, demand for tea goes up as well because drinks in general become more popular. Complements go together, like printers and ink, and if printers get more expensive people buy more ink to make up for it."},
+  {"id": "L2-5", "concept": "L2", "explanation": "Substitutes are goods that can replace each other, and complements are goods that are used together, like cereal and milk."},
+
+  {"id": "L3-1", "concept": "L3", "explanation": "A price ceiling is a legal limit on how high a price can go, like rent control. If the limit is below what the market price would be, more people want the thing than sellers are willing to offer at that price, so you get a shortage. Some people who want an apartment just can't find one."},
+  {"id": "L3-2", "concept": "L3", "explanation": "A price ceiling is the highest price in the market, so it's set above the normal price. Because the price is high, sellers produce a lot and buyers don't buy much, so it causes a surplus."},
+  {"id": "L3-3", "concept": "L3", "explanation": "It's a maximum price set by the government to keep things affordable, for example rent control."},
+  {"id": "L3-4", "concept": "L3", "explanation": "A price ceiling is a minimum price the government sets so the price can't fall too low, like the minimum wage. It protects the sellers."},
+  {"id": "L3-5", "concept": "L3", "explanation": "Price ceilings are enacted in an attempt to keep prices low for those who need the product. However, when the market price is not allowed to rise to the equilibrium level, quantity demanded exceeds quantity supplied, and thus a shortage occurs."},
+
+  {"id": "L4-1", "concept": "L4", "explanation": "For most things, when people earn more they buy more of them, at any price. Those are normal goods. But some things people buy less of when they earn more, because they switch to something better. Like instant noodles: when my salary went up I bought less of them. Those are inferior goods."},
+  {"id": "L4-2", "concept": "L4", "explanation": "Normal goods are regular quality products and inferior goods are low quality or defective products. When income rises people demand more of everything, both normal and inferior, since they have more money to spend."},
+  {"id": "L4-3", "concept": "L4", "explanation": "When income goes up, demand goes up, the curve shifts right. That is a normal good."},
+  {"id": "L4-4", "concept": "L4", "explanation": "Normal good: pag tumaas sweldo mo, mas bibili ka, like kumain sa labas. Inferior good naman, pag tumaas sweldo mo, mas konti na bibilhin mo kasi lilipat ka sa mas maganda, like ukay-ukay to brand new clothes."},
+  {"id": "L4-5", "concept": "L4", "explanation": "A normal good is one where demand falls when income rises, because people no longer need it. An inferior good is one where demand rises when income rises, like luxury cars and jewelry."}
+]

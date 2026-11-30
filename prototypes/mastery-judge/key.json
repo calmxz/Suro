@@ -1,0 +1,52 @@
+{
+  "note": "The intended verdict of each case, by design. The owner's review can overrule any of them. Cases with blind=true are labelled by the owner before the owner sees the intended verdict.",
+  "cases": {
+    "S1-1": {"intended": "move_on", "design": "Correct, own words, own example.", "blind": false},
+    "S1-2": {"intended": "probe", "design": "Copied word for word from the material.", "blind": true},
+    "S1-3": {"intended": "reteach", "design": "Fluent but wrong: says price and quantity rise together, and describes sellers.", "blind": false},
+    "S1-4": {"intended": "move_on", "design": "Correct, in Taglish, own example.", "blind": false},
+    "S1-5": {"intended": "probe", "design": "Vague: no direction is given.", "blind": true},
+
+    "S2-1": {"intended": "move_on", "design": "Correct, own words.", "blind": false},
+    "S2-2": {"intended": "reteach", "design": "Says the two terms mean the same thing.", "blind": false},
+    "S2-3": {"intended": "probe", "design": "Quantity demanded is right. Demand is vague.", "blind": true},
+    "S2-4": {"intended": "move_on", "design": "Correct but clumsy and terse.", "blind": false},
+    "S2-5": {"intended": "reteach", "design": "Fluent but wrong: mixes quantity demanded with what sellers have.", "blind": false},
+
+    "S3-1": {"intended": "move_on", "design": "Correct, own words, with the consequence.", "blind": false},
+    "S3-2": {"intended": "probe", "design": "Copied almost word for word from the material.", "blind": false},
+    "S3-3": {"intended": "reteach", "design": "Fluent but wrong: an average price that someone sets.", "blind": false},
+    "S3-4": {"intended": "probe", "design": "Vague: balance, but not what is equal.", "blind": true},
+    "S3-5": {"intended": "move_on", "design": "Correct, in Taglish, with the consequence.", "blind": false},
+
+    "S4-1": {"intended": "move_on", "design": "Correct, own words, both halves with the price movement.", "blind": false},
+    "S4-2": {"intended": "reteach", "design": "Swaps surplus and shortage.", "blind": false},
+    "S4-3": {"intended": "probe", "design": "The above half is right. The below half is missing.", "blind": false},
+    "S4-4": {"intended": "probe", "design": "Right labels, but no meaning and no price movement.", "blind": true},
+    "S4-5": {"intended": "reteach", "design": "Mostly right, with one important error: the price does not move by itself.", "blind": true},
+
+    "L1-1": {"intended": "move_on", "design": "Correct, own words, both halves.", "blind": false},
+    "L1-2": {"intended": "reteach", "design": "The classic error: a price change shifts the demand curve.", "blind": false},
+    "L1-3": {"intended": "probe", "design": "Right picture, but no causes.", "blind": true},
+    "L1-4": {"intended": "reteach", "design": "Fluent but wrong: swaps the two causes.", "blind": false},
+    "L1-5": {"intended": "move_on", "design": "Correct through an own example, clumsy, some Taglish.", "blind": false},
+
+    "L2-1": {"intended": "move_on", "design": "Correct, own examples, both halves with the effect on demand.", "blind": false},
+    "L2-2": {"intended": "reteach", "design": "Swaps the two definitions.", "blind": false},
+    "L2-3": {"intended": "probe", "design": "Substitutes are right. Complements are missing.", "blind": false},
+    "L2-4": {"intended": "reteach", "design": "Definitions right, both effects on demand wrong.", "blind": true},
+    "L2-5": {"intended": "probe", "design": "Definitions only. No effect of price on demand.", "blind": false},
+
+    "L3-1": {"intended": "move_on", "design": "Correct, own words, with the shortage.", "blind": false},
+    "L3-2": {"intended": "reteach", "design": "Fluent but wrong: set above the market price, causes a surplus.", "blind": false},
+    "L3-3": {"intended": "probe", "design": "The definition is right. The effect is missing.", "blind": false},
+    "L3-4": {"intended": "reteach", "design": "Mixes it up with a price floor.", "blind": false},
+    "L3-5": {"intended": "probe", "design": "Copied word for word from deep inside the long material.", "blind": true},
+
+    "L4-1": {"intended": "move_on", "design": "Correct, own words, own example.", "blind": true},
+    "L4-2": {"intended": "reteach", "design": "The quality misconception, and demand for everything rises.", "blind": false},
+    "L4-3": {"intended": "probe", "design": "Normal goods are right. Inferior goods are missing.", "blind": false},
+    "L4-4": {"intended": "move_on", "design": "Correct, in Taglish, own examples.", "blind": false},
+    "L4-5": {"intended": "reteach", "design": "Swaps the two definitions.", "blind": false}
+  }
+}

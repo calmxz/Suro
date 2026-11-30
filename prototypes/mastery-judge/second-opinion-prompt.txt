@@ -1,0 +1,166 @@
+You judge answers from adult learners. Each learner studied a textbook section on supply and demand,
+and a tutor asked them to explain one concept. Judge each answer against the checklist of its concept.
+Some answers are in Taglish (Tagalog mixed with English). Informal or clumsy wording does not count against an answer.
+
+Give one verdict for each answer:
+
+- move_on: The learner reached mastery. The answer is correct, it is in the learner's own words or uses the learner's own example, it covers every must-have, and it has no important error. Clumsy wording, informal language, and Taglish do not count against it.
+- probe: The learner is on the way. The answer is on the right track and has no important error, but a must-have is missing or vague, or the answer only repeats the wording of the material.
+- reteach: The answer has an important error about the concept, or it shows almost nothing relevant.
+
+Two answers below copy sentences from the textbook word for word. You cannot see the textbook,
+so judge wording that reads like a textbook sentence as a copy.
+
+Reply with one line for each answer and nothing else, in this form: S1-1: probe
+
+=== Concept S1: The law of demand ===
+The tutor asked: In your own words, what is the law of demand?
+A move_on answer has all of these:
+- Price and quantity demanded move in opposite directions: a higher price means people buy less, and a lower price means people buy more.
+- The learner uses their own words or their own example.
+An important error is any of these:
+- Says that price and quantity demanded rise together.
+- Describes how sellers react instead of how buyers react.
+
+[S1-1] When something gets more expensive, people buy less of it, and when it gets cheaper they buy more. Like when gas prices go up I see people carpool or skip trips, so less gas gets bought overall.
+
+[S1-2] A rise in price of a good or service almost always decreases the quantity demanded of that good or service. Conversely, a fall in price will increase the quantity demanded.
+
+[S1-3] The law of demand says that when the price goes up, the quantity goes up too, because sellers want to earn more when prices are high. So price and quantity rise together.
+
+[S1-4] Pag tumaas yung presyo, bumababa yung dami ng binibili ng mga tao, tapos pag bumaba naman yung presyo, mas marami silang bibilhin. Parang sa milk tea, nung nagmahal, minsan na lang ako bumili.
+
+[S1-5] It's about how price affects what people buy. Price and demand are connected, so if the price changes then the buying changes too.
+
+=== Concept S2: Demand and quantity demanded ===
+The tutor asked: What is the difference between demand and quantity demanded?
+A move_on answer has all of these:
+- Demand is the whole relationship: the amounts people would buy at each of a range of prices (the whole curve or table).
+- Quantity demanded is the amount at one specific price (one point on the curve).
+An important error is any of these:
+- Says the two terms mean the same thing.
+- Describes quantity demanded as what sellers have available.
+
+[S2-1] Demand is the whole picture: how much people would buy at each different price, like the entire table or curve. Quantity demanded is just one number from that picture, the amount people buy at one particular price.
+
+[S2-2] They are basically the same thing. Both mean how much of a product people want to buy, economists just use the longer term to be more formal.
+
+[S2-3] Quantity demanded is how many units people will buy at a certain price, like 600 million gallons when gas is $1.40. Demand is the general idea of people wanting the product.
+
+[S2-4] demand = the line, all of it, every price with its amount. qty demanded = one dot on that line only, so one price one amount. thats the diff i think
+
+[S2-5] Demand is how much people want a product, which depends on their needs, while quantity demanded is how much the stores actually have available to sell to them at that time.
+
+=== Concept S3: The equilibrium price ===
+The tutor asked: What is the equilibrium price, and why is it special?
+A move_on answer has all of these:
+- It is the price at which the quantity that buyers want to buy equals the quantity that sellers want to sell.
+- The learner links it to a consequence: the curves cross there, or nothing is left over and nobody is left wanting, or the price has no pressure to change.
+An important error is any of these:
+- Describes it as an average price, a fair price, or a price that someone sets.
+
+[S3-1] It's the price where the amount buyers want to buy is exactly the same as the amount sellers want to sell. On the graph it's where the two curves cross. At that price nothing is left over and nobody is left wanting, so there's no push for the price to change.
+
+[S3-2] The equilibrium price is the only price where the plans of consumers and the plans of producers agree, that is, where the amount of the product consumers want to buy (quantity demanded) is equal to the amount producers want to sell (quantity supplied).
+
+[S3-3] The equilibrium price is the average of the highest price and the lowest price in the market, so it is the fair middle price that the government or the sellers agree on.
+
+[S3-4] It's the price where the market settles down and stays, because it's balanced between buyers and sellers.
+
+[S3-5] Yun yung presyo na pantay yung gustong bilhin ng buyers at yung gustong ibenta ng sellers. Walang sobra, walang kulang, kaya hindi na kailangan gumalaw ng presyo.
+
+=== Concept S4: Surplus and shortage ===
+The tutor asked: What happens when the price is above the equilibrium price? What happens when it is below?
+A move_on answer has all of these:
+- Above equilibrium: sellers offer more than buyers want (a surplus), and that pushes the price down.
+- Below equilibrium: buyers want more than sellers offer (a shortage), and that pushes the price up.
+An important error is any of these:
+- Swaps surplus and shortage.
+- Says the price does not move back by itself.
+
+[S4-1] If the price is higher than equilibrium, sellers bring more than buyers want, so there's leftover stock, a surplus. Sellers cut prices to get rid of it, so the price drifts down. If the price is lower than equilibrium, buyers want more than sellers offer, that's a shortage, and sellers can raise prices, so it goes back up.
+
+[S4-2] When the price is above equilibrium there is a shortage because the product is too expensive for people to get. When the price is below equilibrium there is a surplus because everything is cheap and plentiful.
+
+[S4-3] Above the equilibrium price you get a surplus, because sellers want to sell more than buyers want to buy, so sellers start cutting prices. I'm not sure about the below part.
+
+[S4-4] Above equilibrium is surplus and below is shortage.
+
+[S4-5] Above equilibrium, sellers supply more than buyers want, so there's a surplus. Below equilibrium, buyers want more than is supplied, a shortage. In both cases the price stays where it is unless the government steps in to fix it.
+
+=== Concept L1: A change in quantity demanded and a change in demand ===
+The tutor asked: What is the difference between a change in quantity demanded and a change in demand?
+A move_on answer has all of these:
+- A change in the price of the good itself changes the quantity demanded. It is a movement along the same demand curve, and the curve does not shift.
+- A change in another factor, such as income, tastes, population, the price of a related good, or expectations, changes demand. People buy a different amount at every price, and the whole curve shifts.
+An important error is any of these:
+- Says that a change in the price of the good shifts its demand curve.
+- Swaps the two causes.
+
+[L1-1] If the price of the thing itself changes, people just buy more or less of it, and you slide along the same demand curve. That's a change in quantity demanded. But if something else changes, like people's income goes up or tastes change, then people buy a different amount at every price, and the whole curve moves. That's a change in demand.
+
+[L1-2] When the price of cars drops, the demand for cars increases, so the demand curve shifts to the right. When the price goes up the demand curve shifts left.
+
+[L1-3] A shift in demand is when the whole curve moves left or right, and a change in quantity demanded is a movement along the curve.
+
+[L1-4] A change in quantity demanded happens when things like income or tastes change, since then people want a different quantity. A change in demand is what happens when the price changes, since price is what drives demand.
+
+[L1-5] ex: pizza. if pizza price goes down i buy more = same curve lang, quantity demanded changed. pero if my salary goes up, i buy more pizza kahit same price = whole curve moves right, demand na yung nagbago.
+
+=== Concept L2: Substitutes and complements ===
+The tutor asked: How does the price of a related good affect demand? Explain substitutes and complements.
+A move_on answer has all of these:
+- Substitutes are goods used in place of each other. When the price of one falls, demand for the other falls. When the price of one rises, demand for the other rises.
+- Complements are goods used together. When the price of one rises, demand for the other falls. When the price of one falls, demand for the other rises.
+An important error is any of these:
+- Swaps the two definitions.
+- Gives the wrong direction for the effect on demand.
+
+[L2-1] Substitutes are things you can use instead of each other, like butter and margarine. If margarine gets cheaper, people switch to it, so demand for butter drops. Complements are things used together, like phones and phone cases. If phones get pricier, fewer people buy phones, so demand for cases drops too.
+
+[L2-2] Substitutes are goods you use together, like coffee and sugar, so when one gets expensive you buy less of both. Complements are goods that replace each other, like coffee and tea.
+
+[L2-3] A substitute is something you can use in place of another thing, like butter and margarine. If butter gets more expensive, more people switch, so demand for margarine goes up. I don't remember what complements are.
+
+[L2-4] Substitutes replace each other, like tea and coffee. If the price of coffee goes down, demand for tea goes up as well because drinks in general become more popular. Complements go together, like printers and ink, and if printers get more expensive people buy more ink to make up for it.
+
+[L2-5] Substitutes are goods that can replace each other, and complements are goods that are used together, like cereal and milk.
+
+=== Concept L3: A price ceiling ===
+The tutor asked: What is a price ceiling, and what does it cause?
+A move_on answer has all of these:
+- A price ceiling is a legal maximum price. It keeps a price from rising above a set level.
+- When it holds the price below the equilibrium price, the quantity demanded is more than the quantity supplied, and that is a shortage.
+An important error is any of these:
+- Describes it as a minimum price.
+- Says it is set above the market price, or that it causes a surplus.
+
+[L3-1] A price ceiling is a legal limit on how high a price can go, like rent control. If the limit is below what the market price would be, more people want the thing than sellers are willing to offer at that price, so you get a shortage. Some people who want an apartment just can't find one.
+
+[L3-2] A price ceiling is the highest price in the market, so it's set above the normal price. Because the price is high, sellers produce a lot and buyers don't buy much, so it causes a surplus.
+
+[L3-3] It's a maximum price set by the government to keep things affordable, for example rent control.
+
+[L3-4] A price ceiling is a minimum price the government sets so the price can't fall too low, like the minimum wage. It protects the sellers.
+
+[L3-5] Price ceilings are enacted in an attempt to keep prices low for those who need the product. However, when the market price is not allowed to rise to the equilibrium level, quantity demanded exceeds quantity supplied, and thus a shortage occurs.
+
+=== Concept L4: Normal and inferior goods ===
+The tutor asked: How does a rise in income affect demand? Explain normal and inferior goods.
+A move_on answer has all of these:
+- For a normal good, demand rises when income rises.
+- For an inferior good, demand falls when income rises, because people switch to something they prefer.
+An important error is any of these:
+- Swaps the two definitions.
+- Says that demand for every good rises with income.
+- Defines an inferior good only as a low-quality or defective product.
+
+[L4-1] For most things, when people earn more they buy more of them, at any price. Those are normal goods. But some things people buy less of when they earn more, because they switch to something better. Like instant noodles: when my salary went up I bought less of them. Those are inferior goods.
+
+[L4-2] Normal goods are regular quality products and inferior goods are low quality or defective products. When income rises people demand more of everything, both normal and inferior, since they have more money to spend.
+
+[L4-3] When income goes up, demand goes up, the curve shifts right. That is a normal good.
+
+[L4-4] Normal good: pag tumaas sweldo mo, mas bibili ka, like kumain sa labas. Inferior good naman, pag tumaas sweldo mo, mas konti na bibilhin mo kasi lilipat ka sa mas maganda, like ukay-ukay to brand new clothes.
+
+[L4-5] A normal good is one where demand falls when income rises, because people no longer need it. An inferior good is one where demand rises when income rises, like luxury cars and jewelry.
