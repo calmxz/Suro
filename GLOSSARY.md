@@ -83,3 +83,11 @@ _Avoid_: Learner budget, shared budget
 **Learner allowance**:
 The part of the learner pool that one learner can use in one month.
 _Avoid_: Quota, credits, session limit
+
+**Place**:
+The right of one learner to start sessions. Suro has a fixed number of places, and a place belongs to one email.
+_Avoid_: Slot, seat, spot
+
+**Waitlist**:
+The people who asked for a place when Suro was full, in the order they asked.
+_Avoid_: Queue, waiting list
