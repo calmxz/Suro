@@ -10,15 +10,19 @@ No public dataset meets all four points. Point 3 is the gap. No set with adult l
 
 The recommended pair is RiceChem and the English part of SAF.
 
-- **RiceChem** is the closest fit for points 1 and 2. College students wrote answers of about 120 words. Teaching assistants marked each answer TRUE or FALSE against each rubric item. Some rubric items name an error, so "incomplete" and "wrong" can be separated.
+- **RiceChem** is the closest fit for points 1 and 2. College students wrote answers of about 120 words. Teaching assistants marked each answer TRUE or FALSE against each rubric item. Each of the four questions has at least one error item. An error item separates "wrong" from "incomplete", but only for the errors that the rubric names.
 - **SAF (English)** is the closest fit for point 4, and a good fit for point 1. University students wrote answers of about 82 tokens. The licence is clear, and the download is open.
 
 What each one lacks:
 
-- RiceChem has no source text, no stated licence, and no published agreement between graders. The authors' own repo gives the data only through a request form. The open copy is a third-party copy on Hugging Face.
+- RiceChem has no source text, no stated licence, and no published agreement between graders. The authors' own repo gives the data only through a request form. The open copy is a third-party copy on Hugging Face, and no permission statement for it was found. The request form is the only route that the authors approve.
 - SAF has no source text. Its "partially correct" label comes from a score, so it mixes "a part is missing" with "a part is wrong".
 
-SemEval-2013 Beetle stays useful as a third, small check. It is the only open set where people labelled "incomplete" and "contradictory" as separate classes. Its learners were undergraduates, which the earlier shortlist did not know. Its answers are still about ten words long.
+The third candidate is I-STUDIO: college students, a rubric, a short scenario per question, and an open download. Its answers are short, with a median of 35 tokens.
+
+SemEval-2013 Beetle stays useful as a small extra check on the labels. It is the only set with an open, working download where people labelled "incomplete" and "contradictory" as separate classes. Its learners were undergraduates, which the earlier shortlist did not know. Its answers are still about ten words long, so it ranks below I-STUDIO.
+
+CLASSE is the only open set with a real source text. Use it only for a side test, because its scores are continuous.
 
 No public set labels answers against a mastery criterion. In every set, the mapping to Move on, Probe, and Reteach is a rule that you write. It is not a human verdict.
 
@@ -28,15 +32,15 @@ The four points are: (1) adult learners and answers longer than one sentence, (2
 
 | Candidate | 1. Learners and length | 2. Labels | 3. Source text | 4. Licence and download | Overall |
 |-----------|------------------------|-----------|----------------|-------------------------|---------|
-| RiceChem | Yes. College chemistry, mean 120 words | Yes. TRUE or FALSE per rubric item, with error items | No. Question text only | Partly. Open third-party copy, no licence stated | Best for 1 and 2 |
+| RiceChem | Yes. College chemistry, mean 120 words | Yes. TRUE or FALSE per rubric item, with error items | No. Question text only | Partly. Open third-party copy, no licence and no permission statement. Authors use a request form | Best for 1 and 2 |
 | SAF, English | Yes. University, mean 82 tokens | Partly. Score from 0 to 1, a 3-way label, and written feedback | No. Question and reference answer only | Yes. MIT on GitHub, CC BY 4.0 on Hugging Face | Best for 4 |
 | I-STUDIO | Partly. College, median 35 tokens | Partly. 3-way label from a detailed rubric | Partly. A short scenario per question, not a lesson | Mostly. Open zip, "public for research purposes", no formal licence | Third |
 | DT-Grade | Partly. College juniors, one or two sentences | Yes. Correct, correct but incomplete, contradictory, incorrect | Partly. Problem description and tutor question | No. Authors' link is dead. One unlicensed third-party copy | Best labels, weak access |
 | SemEval-2013 Beetle | Partly. Undergraduates, about 10 words | Yes. 5-way, with incomplete and contradictory | No. Lesson slides are not in the data | Mostly. Open third-party copy tagged CC BY 4.0 | Small extra check |
-| CLASSE (CommonLit) | No. Grades 3 to 12, mean about 75 words | No. Two continuous scores, content and wording | Yes. Full source text for each prompt | Yes. MIT on GitHub | Only set with real source text |
+| CLASSE (CommonLit) | Partly. Grades 3 to 12, about 6,858 summaries from grades 9 to 12, mean about 75 words | No. Two continuous scores, content and wording | Yes. Full source text for each prompt | Yes. MIT on GitHub | Only set with real source text |
 | OS dataset | Yes. Undergraduates, multi-sentence | Partly. Total score from three graders, criteria with points | Partly. Tutorial code files | No licence. Open on GitHub | Small, about 240 answers |
 | Mohler | Partly. Undergraduates, mean 18 words | No. Score from 0 to 5 only | No | Open third-party copy tagged CC BY 4.0 | Old and short |
-| ASAP-SAS | No. School grades 7, 8, and 10 | No. Score from 0 to 3 with a rubric | Some prompts | Licence not verified. Kaggle needs a login | Rejected |
+| ASAP-SAS | No. School grades 7, 8, and 10 | No. Score from 0 to 3 with a rubric | Some prompts | Licence not verified. The Kaggle page did not load. An open third-party copy exists | Rejected |
 | EngSAF | Yes. University exams | Partly. 3-way from marks | No | No. Request form, redistribution prohibited | Rejected on access |
 | SemEval-2013 SciEntsBank | No. Grades 3 to 6 | Yes. 5-way | No | Open copy | Rejected on learners |
 
@@ -60,9 +64,13 @@ Facts from the open copy, checked from the first rows of `Q1/train.csv` and `Q3/
 
 - The copy is not gated. It has no licence tag. It was created on 2025-08-18 and has about 100 downloads.
 - Each row holds the question text, the answer, a total score, and one TRUE or FALSE column per rubric item.
-- The rubric items include error items. Question 1 has `incorrect`, `Core charge calculation error`, and `partially explains relationship between potential energy and ionization energy`. Question 3 has `Correct response` and `Incorrect/Blank response`.
-- The README says the labels are removed from the test split. Use the train split.
-- The S-GRADES paper says: "For datasets that are not currently publicly hosted online, we obtained creator permission for research use and sharing." That is the only licence statement.
+- Every question has error items. The column headers of all four train files were read.
+  - Question 1: `incorrect`, `Core charge calculation error`, and `partially explains relationship between potential energy and ionization energy`.
+  - Question 2: `Incorrect statement included`, `Incorrect`, `Blank`, and one item that starts with `PARTIALLY explains`.
+  - Question 3: `Correct response` and `Incorrect/Blank response`.
+  - Question 4: `incorrect/misleading statement` and `incorrect/missing answer`.
+- The README says the labels are removed from the test split. The S-GRADES table gives 254 test answers. That leaves about 1,000 labelled answers in the train and validation splits. This count is an estimate.
+- No permission statement for this copy was found. The S-GRADES paper says it got creator permission for datasets "that are not currently publicly hosted online". Its table marks RiceChem as public, so that sentence does not cover RiceChem. The dataset card has no permission line.
 
 Mapping to verdicts:
 
@@ -75,7 +83,8 @@ Weaknesses:
 
 - No lesson or textbook passage. The judge gets the question and the rubric only.
 - One subject and four questions. A result here is narrow.
-- No stated licence. The authors gate the data, and the open copy relies on a permission that only the S-GRADES paper states.
+- No stated licence. The authors gate the data behind a form. The open copy states no permission. To be safe, send the authors' form, which the owner must do.
+- Move on is clear from the labels. Probe against Reteach is clear only when an error item is TRUE.
 - A FALSE on a "correct" item does not say why. The answer can be silent or wrong. Only the explicit error items settle that.
 - Some answers hold LaTeX markup and encoding damage from the learning platform.
 
@@ -85,11 +94,11 @@ Training-data exposure: low. This is an estimate. The authors never posted the d
 
 - Paper: [Your Answer is Incorrect... Would you like to know why? Introducing a Bilingual Short Answer Feedback Dataset](https://aclanthology.org/2022.acl-long.587), Filighera and others, ACL 2022.
 - Repo: [SebOchs/SAF](https://github.com/SebOchs/SAF), MIT licence. The paper says: "Our code, scoring rubrics and dataset are available at https://github.com/SebOchs/SAF under an MIT license".
-- Hugging Face: [Short-Answer-Feedback/saf_communication_networks_english](https://huggingface.co/datasets/Short-Answer-Feedback/saf_communication_networks_english), from the authors' organisation, tagged CC BY 4.0, not gated.
+- Hugging Face: [Short-Answer-Feedback/saf_communication_networks_english](https://huggingface.co/datasets/Short-Answer-Feedback/saf_communication_networks_english), from an organisation named Short-Answer-Feedback, tagged CC BY 4.0, not gated. The link between that organisation and the authors was not checked.
 
 Facts:
 
-- Size: 2,981 rows in the English set on Hugging Face. The splits are 1,700 train, 427 validation, 375 unseen answers, and 479 unseen questions. The paper counts 22 English questions.
+- Size: 2,981 rows in the English set on Hugging Face. The splits are 1,700 train, 427 validation, 375 unseen answers, and 479 unseen questions. The paper counts 22 English questions. The dataset card counts 31.
 - Learners: university students in a communication networks course. The questions cover "college-level communication network topics".
 - Length: 0 to 589 tokens, with an average of 82.2 and a median of 68.
 - Labels: a score from 0 to 1, a written feedback text, and a label. The label is automatic: Incorrect for score 0, Correct for score 1, and Partially Correct for every score between.
@@ -112,7 +121,7 @@ Weaknesses:
 
 ## I-STUDIO
 
-- Data: [Penn State Data Commons folder](https://www.datacommons.psu.edu/download/engineering/li-et-al-i-studio-a-reliable-statistical-automatic-short-answer-assessment-dataset-2023/). The folder lists a 1.1 MB zip and a [readme](https://www.datacommons.psu.edu/download/engineering/li-et-al-i-studio-a-reliable-statistical-automatic-short-answer-assessment-dataset-2023/readme.txt). The folder and the readme loaded without a login. The zip itself was not downloaded.
+- Data: [Penn State Data Commons folder](https://www.datacommons.psu.edu/download/engineering/li-et-al-i-studio-a-reliable-statistical-automatic-short-answer-assessment-dataset-2023/). The folder lists a 1.1 MB zip and a [readme](https://www.datacommons.psu.edu/download/engineering/li-et-al-i-studio-a-reliable-statistical-automatic-short-answer-assessment-dataset-2023/readme.txt). The folder and the readme loaded without a login. A request for the first two bytes of the zip succeeded. The zip itself was not downloaded.
 - Papers: [Answer-state Recurrent Relational Network (AsRRN)](https://aclanthology.org/2023.findings-emnlp.254), Li and others, Findings of EMNLP 2023. [Foundations for AI-Assisted Formative Assessment Feedback](https://par.nsf.gov/servlets/purl/10335034), Lloyd and others, 2022.
 
 Facts:
@@ -149,9 +158,11 @@ Mapping: correct to Move on, correct but incomplete to Probe, contradictory and 
 
 Weaknesses: no licence from the authors and no working official download. The answers are one or two sentences. About 25% need the dialogue context.
 
+Language: English. Published results for a current model: not checked. Training-data exposure: medium, as an estimate. The set is from 2016, but few copies exist.
+
 ## SemEval-2013 Beetle (update to the earlier shortlist)
 
-- The learner level is now verified. The [Beetle II system paper](https://aclanthology.org/P10-4003) says the 2009 study had 81 participants, "undergraduates recruited from a Southeastern University in the USA", with "little or no prior knowledge of the domain".
+- The learner level is now verified. The SemEval task paper does not state it. The [Beetle II system paper](https://aclanthology.org/P10-4003) says the 2009 study had 81 participants, "undergraduates recruited from a Southeastern University in the USA", with "little or no prior knowledge of the domain".
 - The same paper says students "read pre-authored curriculum slides". Those slides are not in the dataset copies that were checked.
 - The Hugging Face copy [nkazi/Beetle](https://huggingface.co/datasets/nkazi/Beetle) has 3,941 train, 439 unseen-answer, and 819 unseen-question rows. A third party uploaded it and tagged it CC BY 4.0. The licence from the original authors is not verified.
 - Published model result: [Kortemeyer (2023)](https://arxiv.org/abs/2309.09338) tested GPT-4 on the 2-way and 3-way labels, with and without the reference answer. It found GPT-4 "comparable to hand-engineered models, but worse than pre-trained LLMs that had specialized training". No 5-way result for a current model was found.
@@ -163,12 +174,15 @@ Weaknesses: no licence from the authors and no working official download. The an
 
 Facts:
 
-- Size: 11,213 summaries on six prompts. By the paper's grade table, 6,858 are from grades 9 to 12.
+- Size: 11,213 summaries on six prompts. By the paper's grade table, 6,858 are from grades 9 to 12. That figure was read from a text extraction of the table. `student_grade` in the file lets you filter by grade.
+- Language: English. The mean length is about 75 words.
 - Source text: `prompts.csv` has the full text that the students summarised.
 - Labels: two continuous scores, `content` and `wording`. The paper says raters scored six analytic items from 0 to 4. The file does not hold those item scores.
 - Agreement: quadratic weighted kappa from 0.532 (wording) to 0.694 (organization).
 
-This is the only open set with a real source text. It fails points 1 and 2. A continuous content score cannot say whether a summary has an error or only a gap. It could support a side test: does the judge rank answers about a text in the same order as people do?
+This is the only open set with a real source text. It meets point 1 only for the upper-secondary part, and it fails point 2. A continuous content score cannot say whether a summary has an error or only a gap. It could support a side test: does the judge rank answers about a text in the same order as people do?
+
+Published results for a current model: not checked. The corpus was a Kaggle competition with over 2,000 teams, and the paper describes a Longformer baseline. Training-data exposure: high, as an estimate.
 
 ## OS dataset
 
@@ -179,10 +193,12 @@ This is the only open set with a real source text. It fails points 1 and 2. A co
 
 The scores are totals only, so the per-criterion result is not recorded. The set is small.
 
+Language: English. Published model results: the paper tests its own grading system on this set, and S-GRADES includes five of the six questions. The figures were not extracted. Training-data exposure: not checked.
+
 ## Rejected
 
 - **SemEval-2013 SciEntsBank:** the learners are in grades 3 to 6.
-- **ASAP-SAS:** school students in grades 7, 8, and 10, and a score from 0 to 3 from two raters. The licence could not be read without a Kaggle login.
+- **ASAP-SAS:** school students in grades 7, 8, and 10, and a score from 0 to 3 from two raters. The Kaggle page did not load without JavaScript, so the licence was not read. An open third-party copy, [nlpatunt/D_ASAP-SAS](https://huggingface.co/datasets/nlpatunt/D_ASAP-SAS), has scores in its train rows.
 - **EngSAF:** the [authors' repo](https://github.com/dishankaggarwal/EngSAF) still requires a request form and prohibits redistribution. A third-party Hugging Face copy tagged Apache-2.0 does not change the authors' terms.
 - **Mohler (Texas) dataset:** undergraduate answers of about 18 words, with a score from 0 to 5 from two graders. There is no category for incomplete or wrong.
 - **ASAG2024:** a merge of older sets with grades from 0 to 1, as the earlier shortlist recorded.
@@ -202,10 +218,10 @@ The scores are totals only, so the per-criterion result is not recorded. The set
 
 ## Not verified
 
-- **The RiceChem licence.** No licence text exists. The permission is one sentence in the S-GRADES paper.
+- **The RiceChem licence and the right to use the open copy.** No licence text and no permission statement were found.
 - **Agreement between graders for RiceChem.** The paper does not report it.
 - **Labels in the RiceChem validation split.** Only the train split was checked.
-- **The ASAP-SAS licence and rules.** The Kaggle page needs JavaScript and a login. The grade levels come from a table in a later paper, not from Kaggle.
+- **The ASAP-SAS licence and rules.** The Kaggle page needs JavaScript. The grade levels come from a table in a later paper, not from Kaggle.
 - **The original licence of SemEval-2013 Task 7 and of the Mohler set.** The CC BY 4.0 tags are on third-party Hugging Face copies.
 - **Whether the DT-Grade copy on GitHub is complete and unchanged.** Only the first records were read.
 - **Model results on I-STUDIO.** The PDF tables did not extract cleanly. Read the two papers before you quote a number.
@@ -222,7 +238,7 @@ The scores are totals only, so the per-criterion result is not recorded. The set
 
 ## Method
 
-- Facts come from the papers, the dataset pages, the repos, and the licence files. Web search was used only to find candidates.
+- Facts in the candidate sections come from the papers, the dataset pages, the repos, and the licence files. Web search was used to find candidates. Some entries in "Rejected" and "Not verified" rest on search results or an abstract only, and they say so.
 - For each Hugging Face set, the dataset API gave the gated flag, the licence tag, and the file list. Only the first rows of a file were fetched.
 - For each GitHub repo, the API gave the licence and the file tree.
 - No sign-up, no request form, and no full dataset download was used.
