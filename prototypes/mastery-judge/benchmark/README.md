@@ -147,7 +147,7 @@ The 430 answers have 210 graded 6 or below and 110 graded 9 or above. Each cell 
 - `core` is the only prompt that passes the line for a wrong Move on and gives Move on to most good answers. It still fails the line for strictness.
 - `gapfirst` is stricter than `ideal` on every model. This test cannot separate the effect of its three changes.
 - No model and no effort level changes the order of the three prompts. The prompt, and the criterion behind it, matters far more than the model or the effort.
-- One call of 12,738 returned no verdict.
+- One call of the 11,466 in the matrix jobs returned no verdict.
 
 ### What a reading of the flagged answers shows
 
