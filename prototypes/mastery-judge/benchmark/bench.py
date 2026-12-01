@@ -232,16 +232,19 @@ def cmd_batch_submit(args):
     client = anthropic.Anthropic()
     rows = load_rows()
     sample = json.loads((HERE / ("sample_%s.json" % args.name)).read_text())
-    jobs = [(k, 1) for k in sample["ids"]] + [(k, r) for k in sample.get("repeat_ids", []) for r in (2, 3)]
+    jobs = [(k, 1) for k in sample["ids"]]
+    if not args.no_repeats:
+        jobs += [(k, r) for k in sample.get("repeat_ids", []) for r in (2, 3)]
     book_path = HERE / "results" / "batches.json"
     book = json.loads(book_path.read_text()) if book_path.exists() else []
     pending = sum(b["estimate_usd"] for b in book if not b.get("collected"))
     spent = all_spend()
     for model in args.models:
-        if any(b["name"] == args.name and b["model"] == model and b["variant"] == args.variant for b in book):
+        if any(b["name"] == args.name and b["model"] == model and b["variant"] == args.variant
+               and b["effort"] == args.effort for b in book):
             print("[skip] %s is already submitted" % model)
             continue
-        est = len(jobs) * PILOT_USD[model] / 2
+        est = len(jobs) * (args.usd_per_call or PILOT_USD[model]) / 2
         if spent + pending + est > args.max_usd:
             sys.exit("[ERROR] %s: the estimate of $%.2f would pass the limit ($%.2f spent, $%.2f pending, limit $%.2f)" % (
                 model, est, spent, pending, args.max_usd))
@@ -370,6 +373,8 @@ def main():
     bs.add_argument("--models", nargs="+", required=True)
     bs.add_argument("--effort", default="low")
     bs.add_argument("--max-usd", type=float, required=True)
+    bs.add_argument("--no-repeats", action="store_true")
+    bs.add_argument("--usd-per-call", type=float, help="measured USD per call at the standard price, for the estimate")
     sub.add_parser("batch-collect")
     c = sub.add_parser("score")
     c.add_argument("--name", required=True)
