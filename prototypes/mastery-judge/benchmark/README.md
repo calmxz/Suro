@@ -16,7 +16,7 @@ The dataset is not in this repository. `python bench.py fetch` downloads it into
 
 Cisneros-González, J., Gordo-Herrera, N., Barcia-Santos, I., Cerezo, Y., and Sánchez-Soriano, J. "A Multilingual Dataset of Student Answers, Human Grading, and Multi-LLM Evaluations for Automated Assessment Research Using JorGPT". *Data* 2026, 11, 59. https://doi.org/10.3390/data11030059
 
-The dataset is at https://doi.org/10.5281/zenodo.18369061, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The answers are used unchanged.
+The dataset is at https://doi.org/10.5281/zenodo.18369061. This test used the version at https://doi.org/10.5281/zenodo.18981627. It is licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The answers are used unchanged.
 
 ## What the owner decided before the runs
 
@@ -55,6 +55,8 @@ The ideal answers have 40 to 110 words and several points each. With the `ideal`
 
 ### Full run: 400 answers, the `core` prompt, through the Batch API
 
+**No model passed all three pass lines.** Sonnet 5.5 and Opus 5.5 passed two, and Haiku 5.5 passed one. Every model passed the line for a wrong Move on. Every model failed the line for strictness.
+
 The sample has 200 answers graded 6 or below, 100 graded 7 to 8.9, and 100 graded 9 or above. It leaves out the 30 pilot answers, because the prompt changed after the pilot. 60 answers have 3 runs.
 
 | Pass line | Sonnet 5.5 | Opus 5.5 | Haiku 5.5 |
@@ -62,6 +64,10 @@ The sample has 200 answers graded 6 or below, 100 graded 7 to 8.9, and 100 grade
 | Wrong Move on, at most 5% | 3 of 200 (1.5%), pass | 6 of 200 (3%), pass | 6 of 200 (3%), pass |
 | Graded 9 or above without Move on, at most 15% | 36 of 100, fail | 31 of 100, fail | 53 of 100, fail |
 | Same verdict on all 3 runs, at least 90% | 60 of 60, pass | 56 of 60 (93%), pass | 53 of 60 (88%), fail |
+
+The exact 95% range for a wrong Move on is 0.3% to 4.3% for Sonnet 5.5, and 1.1% to 6.4% for Opus 5.5 and Haiku 5.5. So only the Sonnet 5.5 result stays under the 5% line across its whole range.
+
+On the 81 answers graded 5 to 6 alone, the wrong Move on rate is 3.7% for Sonnet 5.5, 6.2% for Opus 5.5, and 7.4% for Haiku 5.5.
 
 Number of Move on verdicts for each teacher grade:
 
@@ -76,12 +82,27 @@ Number of Move on verdicts for each teacher grade:
 
 Sonnet 5.5 and Opus 5.5 gave the same verdict on 344 of 400 answers. Sonnet 5.5 and Haiku 5.5 gave the same verdict on 314 of 400.
 
+The Move on rate rises with the teacher's grade, but the judge does not separate an 8 from a 9. Sonnet 5.5 gives Move on to 44% of the answers graded 8 to 8.9, to 54% of those graded 9 to 9.9, and to 96% of those graded 10.
+
+### A baseline from the dataset
+
+No published result gives verdicts for this dataset. The file holds grades from three AI models and from an AI judge that combines them. As a rough baseline, count an AI grade of 9 or above as a Move on, on the same 400 answers.
+
+| Grader in the dataset | Wrong Move on | Graded 9 or above by the teacher, below 9 by the grader |
+|-----------------------|---------------|----------------------------------------------------------|
+| DeepSeek | 0 of 200 | 100 of 100 |
+| Qwen | 4 of 200 | 57 of 100 |
+| Gemini | 3 of 200 | 91 of 100 |
+| The dataset's AI judge | 0 of 200 | 98 of 100 |
+
+Those graders gave a grade, not a verdict, so the comparison is loose. It shows that strictness against this teacher is common, and that the mastery judge is less strict than each of them.
+
 ### What a reading of the flagged answers shows
 
-- The three wrong Move on verdicts of Sonnet 5.5 are all on answers graded 5 or 6. In one, the teacher's feedback says the core idea is right and details are missing. In two, the teacher names a real mistake that the judge let pass.
+- The three wrong Move on verdicts of Sonnet 5.5 are all on answers graded 5 or 6. In one, the teacher's feedback says the core idea is right and details are missing. In two, the teacher names a real mistake, and the judge wrote "Nothing" as the missing part: one answer reads "performance" as development speed, and one says that the client returns serialized data.
 - No model gave Move on to an answer graded below 5, except Opus 5.5 once.
 - Sonnet 5.5 sent 32 answers graded 9 to 9.9 to Probe. By a keyword check, the teacher's feedback names a missing part in 27 of them. The same check finds one in 29 of the 41 that got Move on, so the check is weak evidence.
-- Of the three answers graded 9 that Sonnet 5.5 sent to Reteach, one is a table that lost its layout in the dataset file.
+- Of the three answers graded 9 that Sonnet 5.5 sent to Reteach, one is a two-column table that lost its layout in the dataset file. The judge read its columns in the wrong order.
 
 ## Limits of this test
 
