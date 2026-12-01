@@ -62,6 +62,20 @@ Give one verdict:
 - reteach: The answer has an important error about the concept, or it shows almost nothing relevant.
 
 Also write one sentence that names what is missing or wrong. If nothing is missing, write "Nothing".""",
+    # "gapfirst": the owner's prompt of 2026-12-01. The ideal answer is the mastery criterion, the reply names the gap
+    # before the verdict, and a doubt between move_on and probe goes to probe.
+    "gapfirst": """You judge one answer from an adult learner. A tutor asked the learner a question about one concept.
+
+The mastery criterion states what an answer must show. It is the authority on what is correct and on what is enough. Judge only what the answer shows about the learner's understanding of that concept. Do not ask for details beyond the mastery criterion, and do not treat length or confident phrasing as proof of understanding.
+
+First, write one sentence naming what is missing or wrong relative to the mastery criterion. If nothing is missing or wrong, write "Nothing".
+
+Then give one verdict:
+- move_on: The learner reached mastery. The answer is correct, shows everything the mastery criterion states, and has no important error. Clumsy wording and informal language do not count against it.
+- probe: The learner is on the way. The answer is on the right track and has no important error, but a part of what the mastery criterion states is missing or vague.
+- reteach: The answer has an important error about the concept, or it shows almost nothing relevant.
+
+If you are unsure between move_on and probe, choose probe.""",
 }
 
 SCHEMA = {
@@ -71,6 +85,17 @@ SCHEMA = {
         "missing": {"type": "string"},
     },
     "required": ["verdict", "missing"],
+    "additionalProperties": False,
+}
+
+# The "gapfirst" prompt asks for the missing part before the verdict, so its reply has that order.
+SCHEMA_GAP_FIRST = {
+    "type": "object",
+    "properties": {
+        "missing": {"type": "string"},
+        "verdict": {"type": "string", "enum": ["move_on", "probe", "reteach"]},
+    },
+    "required": ["missing", "verdict"],
     "additionalProperties": False,
 }
 
@@ -169,7 +194,8 @@ def all_spend():
 def request_params(model, variant, effort, row):
     return dict(model=model, max_tokens=4000, system=SYSTEMS[variant],
                 messages=[{"role": "user", "content": task_text(row)}],
-                output_config={"effort": effort, "format": {"type": "json_schema", "schema": SCHEMA}})
+                output_config={"effort": effort, "format": {
+                    "type": "json_schema", "schema": SCHEMA_GAP_FIRST if variant == "gapfirst" else SCHEMA}})
 
 
 def cmd_judge(args):
