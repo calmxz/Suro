@@ -1,0 +1,29 @@
+[
+ {
+  "name": "full",
+  "variant": "core",
+  "model": "claude-sonnet-5-5",
+  "effort": "low",
+  "batch_id": "msgbatch_01RQ13echjB3T1B1TVmPdqqv",
+  "calls": 520,
+  "estimate_usd": 0.858
+ },
+ {
+  "name": "full",
+  "variant": "core",
+  "model": "claude-haiku-5-5",
+  "effort": "low",
+  "batch_id": "msgbatch_012QH3Jsr3KDNvi6Bog6Z3a9",
+  "calls": 520,
+  "estimate_usd": 0.078
+ },
+ {
+  "name": "full",
+  "variant": "core",
+  "model": "claude-opus-5-5",
+  "effort": "low",
+  "batch_id": "msgbatch_01RHSujYszdwM7vRMWP195iw",
+  "calls": 520,
+  "estimate_usd": 1.69
+ }
+]

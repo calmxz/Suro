@@ -2,12 +2,13 @@
 
 Usage:
   python bench.py fetch                          # download dataset_en.csv into data/ (not committed)
-  python bench.py sample --name pilot --per-zone 10
-  python bench.py judge --name pilot --model claude-sonnet-5-5 --max-usd 1.00
-  python bench.py score --name pilot
+  python bench.py sample --name pilot --mastery 10 --borderline 10 --no-mastery 10
+  python bench.py judge --name pilot --variant core --model claude-sonnet-5-5 --max-usd 1.00
+  python bench.py batch-submit --name full --variant core --models claude-sonnet-5-5 --max-usd 6.00
+  python bench.py batch-collect
+  python bench.py score --name full
 
 The key comes from ANTHROPIC_API_KEY, or from the .env file named by SURO_ENV.
-A result line is written after each call, so a stopped run continues where it stopped.
 """
 import argparse
 import collections
@@ -33,8 +34,11 @@ PRICES = {
     "claude-opus-5-5": {"in": 4.00, "out": 20.00},
 }
 
+# Mean USD per call at the standard price, measured in the pilot with the "core" prompt. A batch costs half.
+PILOT_USD = {"claude-sonnet-5-5": 0.0033, "claude-haiku-5-5": 0.0003, "claude-opus-5-5": 0.0065}
+
 # The first test's prompt, with two changes that the owner chose on 2026-12-01:
-# the ideal answer stands in for the material as the mastery criterion, and the "own words" rule is dropped.
+# the ideal answer stands in for the material, and the "own words" rule is dropped.
 SYSTEMS = {
     # "ideal": the teacher's ideal answer is given as the mastery criterion, and every part of it counts.
     "ideal": """You judge one answer from an adult learner. A tutor asked the learner a question about one concept.
@@ -70,6 +74,8 @@ SCHEMA = {
     "additionalProperties": False,
 }
 
+BANDS = ("below 5", "5 to 6", "7 to 7.9", "8 to 8.9", "9 to 9.9", "10")
+
 
 def zone(grade):
     """Owner's bands: 9 and above is mastery, 6 and below is no mastery, between is borderline."""
@@ -78,6 +84,20 @@ def zone(grade):
     if grade <= 6:
         return "no_mastery"
     return "borderline"
+
+
+def band(g):
+    if g < 5:
+        return "below 5"
+    if g <= 6:
+        return "5 to 6"
+    if g < 8:
+        return "7 to 7.9"
+    if g < 9:
+        return "8 to 8.9"
+    if g < 10:
+        return "9 to 9.9"
+    return "10"
 
 
 def load_rows():
@@ -102,24 +122,29 @@ def cmd_sample(args):
     for name in args.exclude or []:
         used |= set(json.loads((HERE / ("sample_%s.json" % name)).read_text())["ids"])
     rng = random.Random(SEED + sum(map(ord, args.name)))
-    ids = []
+    sizes = {"mastery": args.mastery, "borderline": args.borderline, "no_mastery": args.no_mastery}
+    ids, repeat_ids = [], []
     for z in ("mastery", "borderline", "no_mastery"):
         pool = sorted(k for k, r in rows.items() if zone(r["grade"]) == z and k not in used
                       and len(r["student_answer"].split()) >= 5)
         rng.shuffle(pool)
+        cap = -(-sizes[z] // 50) + 1  # spread over the 50 questions
         seen_q = collections.Counter()
         picked = []
-        for k in pool:  # spread over questions: at most ceil(n/50)+1 answers for each question
-            if len(picked) == args.per_zone:
-                break
-            if seen_q[rows[k]["question_id"]] <= args.per_zone // 50 + (1 if z != "mastery" else 3):
+        for k in pool:
+            if len(picked) < sizes[z] and seen_q[rows[k]["question_id"]] < cap:
                 picked.append(k)
                 seen_q[rows[k]["question_id"]] += 1
+        for k in pool:  # a zone with few questions: fill the rest without the cap
+            if len(picked) < sizes[z] and k not in picked:
+                picked.append(k)
         ids += picked
-        print("%s: %d picked from %d" % (z, len(picked), len(pool)))
+        repeat_ids += picked[:args.repeat]
+        print("%s: %d picked from %d, over %d questions" % (
+            z, len(picked), len(pool), len({rows[k]["question_id"] for k in picked})))
     out = HERE / ("sample_%s.json" % args.name)
-    out.write_text(json.dumps({"seed": SEED, "per_zone": args.per_zone, "ids": ids}, indent=1))
-    print("[OK] wrote %s with %d ids" % (out.name, len(ids)))
+    out.write_text(json.dumps({"seed": SEED, "sizes": sizes, "ids": ids, "repeat_ids": repeat_ids}, indent=1))
+    print("[OK] wrote %s with %d ids and %d repeat ids" % (out.name, len(ids), len(repeat_ids)))
 
 
 def task_text(r):
@@ -137,8 +162,14 @@ def load_env():
 
 
 def all_spend():
-    return sum(json.loads(l).get("usd", 0.0) for p in (HERE / "results").glob("*.jsonl")
-               for l in p.read_text(encoding="utf-8").splitlines())
+    return sum(json.loads(line).get("usd", 0.0) for p in (HERE / "results").glob("*.jsonl")
+               for line in p.read_text(encoding="utf-8").splitlines())
+
+
+def request_params(model, variant, effort, row):
+    return dict(model=model, max_tokens=4000, system=SYSTEMS[variant],
+                messages=[{"role": "user", "content": task_text(row)}],
+                output_config={"effort": effort, "format": {"type": "json_schema", "schema": SCHEMA}})
 
 
 def cmd_judge(args):
@@ -169,11 +200,7 @@ def cmd_judge(args):
                 return
         row = {"id": k, "run": run, "model": args.model, "effort": args.effort, "variant": args.variant}
         try:
-            resp = client.messages.create(
-                model=args.model, max_tokens=4000, system=SYSTEMS[args.variant],
-                messages=[{"role": "user", "content": task_text(rows[k])}],
-                output_config={"effort": args.effort, "format": {"type": "json_schema", "schema": SCHEMA}},
-            )
+            resp = client.messages.create(**request_params(args.model, args.variant, args.effort, rows[k]))
             u = resp.usage
             usd = (u.input_tokens * price["in"] + u.output_tokens * price["out"]) / 1e6
             row.update(input=u.input_tokens, output=u.output_tokens, usd=round(usd, 6), stop_reason=resp.stop_reason)
@@ -197,43 +224,124 @@ def cmd_judge(args):
     print("[OK] $%.3f spent so far across the benchmark" % state["spent"])
 
 
+def cmd_batch_submit(args):
+    import anthropic
+    from anthropic.types.message_create_params import MessageCreateParamsNonStreaming
+    from anthropic.types.messages.batch_create_params import Request
+    load_env()
+    client = anthropic.Anthropic()
+    rows = load_rows()
+    sample = json.loads((HERE / ("sample_%s.json" % args.name)).read_text())
+    jobs = [(k, 1) for k in sample["ids"]] + [(k, r) for k in sample.get("repeat_ids", []) for r in (2, 3)]
+    book_path = HERE / "results" / "batches.json"
+    book = json.loads(book_path.read_text()) if book_path.exists() else []
+    pending = sum(b["estimate_usd"] for b in book if not b.get("collected"))
+    spent = all_spend()
+    for model in args.models:
+        if any(b["name"] == args.name and b["model"] == model and b["variant"] == args.variant for b in book):
+            print("[skip] %s is already submitted" % model)
+            continue
+        est = len(jobs) * PILOT_USD[model] / 2
+        if spent + pending + est > args.max_usd:
+            sys.exit("[ERROR] %s: the estimate of $%.2f would pass the limit ($%.2f spent, $%.2f pending, limit $%.2f)" % (
+                model, est, spent, pending, args.max_usd))
+        batch = client.messages.batches.create(requests=[
+            Request(custom_id="%s-r%d" % (k, r),
+                    params=MessageCreateParamsNonStreaming(**request_params(model, args.variant, args.effort, rows[k])))
+            for k, r in jobs])
+        book.append({"name": args.name, "variant": args.variant, "model": model, "effort": args.effort,
+                     "batch_id": batch.id, "calls": len(jobs), "estimate_usd": round(est, 3)})
+        book_path.write_text(json.dumps(book, indent=1))
+        pending += est
+        print("[OK] %s: batch %s, %d calls, estimate $%.2f" % (model, batch.id, len(jobs), est))
+
+
+def cmd_batch_collect(args):
+    import anthropic
+    load_env()
+    client = anthropic.Anthropic()
+    book_path = HERE / "results" / "batches.json"
+    book = json.loads(book_path.read_text())
+    for b in book:
+        if b.get("collected"):
+            continue
+        batch = client.messages.batches.retrieve(b["batch_id"])
+        c = batch.request_counts
+        print("%s: %s (processing %d, succeeded %d, errored %d, expired %d)" % (
+            b["model"], batch.processing_status, c.processing, c.succeeded, c.errored, c.expired))
+        if batch.processing_status != "ended":
+            continue
+        price = PRICES[b["model"]]
+        out_path = HERE / "results" / ("%s_%s_%s_%s.jsonl" % (b["name"], b["variant"], b["model"], b["effort"]))
+        with open(out_path, "w", encoding="utf-8") as f:
+            for res in client.messages.batches.results(b["batch_id"]):
+                k, run = res.custom_id.rsplit("-r", 1)
+                row = {"id": k, "run": int(run), "model": b["model"], "effort": b["effort"],
+                       "variant": b["variant"], "batch": True}
+                if res.result.type == "succeeded":
+                    msg = res.result.message
+                    usd = (msg.usage.input_tokens * price["in"] + msg.usage.output_tokens * price["out"]) / 1e6 / 2
+                    row.update(input=msg.usage.input_tokens, output=msg.usage.output_tokens,
+                               usd=round(usd, 6), stop_reason=msg.stop_reason)
+                    if msg.stop_reason == "end_turn":
+                        row.update(json.loads(next(x.text for x in msg.content if x.type == "text")))
+                else:
+                    row["error"] = res.result.type
+                f.write(json.dumps(row) + "\n")
+        b["collected"] = True
+        book_path.write_text(json.dumps(book, indent=1))
+        print("[OK] wrote %s" % out_path.name)
+    print("[OK] $%.3f spent so far across the benchmark" % all_spend())
+
+
 def cmd_score(args):
     rows = load_rows()
     for path in sorted((HERE / "results").glob("%s_*.jsonl" % args.name)):
-        res = [json.loads(l) for l in path.read_text(encoding="utf-8").splitlines()]
+        res = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
         ok = [r for r in res if "verdict" in r]
         by_id = collections.defaultdict(list)
         for r in ok:
             by_id[r["id"]].append(r["verdict"])
+        # Run 1 is the headline. Runs 2 and 3 only measure stability.
+        first = {r["id"]: r for r in ok if r["run"] == 1}
+        n = max(1, len(res))
         print("\n== %s ==" % path.stem)
         print("calls %d, no verdict %d, cost $%.3f, mean $%.5f per call, mean tokens in %d out %d" % (
-            len(res), len(res) - len(ok), sum(r.get("usd", 0) for r in res),
-            sum(r.get("usd", 0) for r in res) / max(1, len(res)),
-            sum(r.get("input", 0) for r in res) / max(1, len(res)), sum(r.get("output", 0) for r in res) / max(1, len(res))))
+            len(res), len(res) - len(ok), sum(r.get("usd", 0) for r in res), sum(r.get("usd", 0) for r in res) / n,
+            sum(r.get("input", 0) for r in res) / n, sum(r.get("output", 0) for r in res) / n))
         table = collections.defaultdict(collections.Counter)
-        for k, vs in by_id.items():
-            major = collections.Counter(vs).most_common(1)[0][0]
-            table[zone(rows[k]["grade"])][major] += 1
+        bands = collections.defaultdict(collections.Counter)
+        for k, r in first.items():
+            table[zone(rows[k]["grade"])][r["verdict"]] += 1
+            bands[band(rows[k]["grade"])][r["verdict"]] += 1
         print("%-12s %8s %8s %8s" % ("teacher zone", "move_on", "probe", "reteach"))
         for z in ("mastery", "borderline", "no_mastery"):
             print("%-12s %8d %8d %8d" % (z, table[z]["move_on"], table[z]["probe"], table[z]["reteach"]))
         n_no = sum(table["no_mastery"].values())
         n_ma = sum(table["mastery"].values())
+        n_bo = sum(table["borderline"].values())
         print("wrong move_on (teacher 6 or below): %d of %d" % (table["no_mastery"]["move_on"], n_no))
         print("too strict (teacher 9 or above, no move_on): %d of %d" % (n_ma - table["mastery"]["move_on"], n_ma))
-        if any(len(v) > 1 for v in by_id.values()):
-            print("same verdict on every run: %d of %d" % (sum(1 for v in by_id.values() if len(set(v)) == 1), len(by_id)))
+        print("move_on in the borderline zone (teacher 7 to 8.9): %d of %d" % (table["borderline"]["move_on"], n_bo))
+        for name in BANDS:
+            c = bands[name]
+            print("   teacher %-9s n=%3d  move_on %3d  probe %3d  reteach %3d" % (
+                name, sum(c.values()), c["move_on"], c["probe"], c["reteach"]))
+        rep = {k: v for k, v in by_id.items() if len(v) >= 3}
+        if rep:
+            print("same verdict on all 3 runs: %d of %d" % (sum(1 for v in rep.values() if len(set(v)) == 1), len(rep)))
         if args.show:
-            for k, vs in by_id.items():
+            for k, r1 in first.items():
                 r = rows[k]
-                major = collections.Counter(vs).most_common(1)[0][0]
-                bad = (zone(r["grade"]) == "no_mastery" and major == "move_on") or (zone(r["grade"]) == "mastery" and major != "move_on")
+                z = zone(r["grade"])
+                bad = (z == "no_mastery" and r1["verdict"] == "move_on") or (
+                    args.strict and z == "mastery" and r1["verdict"] != "move_on")
                 if bad:
-                    miss = next(x["missing"] for x in ok if x["id"] == k)
-                    print("\n-- id %s, teacher %.1f, judge %s" % (k, r["grade"], major))
-                    for label, text in (("Q", r["question_text"]), ("criterion", r["ideal_answer"]), ("answer", r["student_answer"]),
-                                        ("teacher", r["teacher_feedback"]), ("judge", miss)):
-                        print("   %s: %s" % (label, text.encode("ascii", "replace").decode()[:700]))
+                    print("\n-- id %s, teacher %.1f, judge %s" % (k, r["grade"], r1["verdict"]))
+                    for label, text in (("Q", r["question_text"]), ("model answer", r["ideal_answer"]),
+                                        ("answer", r["student_answer"]), ("teacher", r["teacher_feedback"]),
+                                        ("judge", r1["missing"])):
+                        print("   %s: %s" % (label, text.encode("ascii", "replace").decode()[:args.width]))
 
 
 def main():
@@ -243,21 +351,34 @@ def main():
     sub.add_parser("fetch")
     s = sub.add_parser("sample")
     s.add_argument("--name", required=True)
-    s.add_argument("--per-zone", type=int, required=True)
+    s.add_argument("--mastery", type=int, required=True)
+    s.add_argument("--borderline", type=int, required=True)
+    s.add_argument("--no-mastery", type=int, required=True)
+    s.add_argument("--repeat", type=int, default=0, help="answers for each zone that get runs 2 and 3")
     s.add_argument("--exclude", nargs="*")
     j = sub.add_parser("judge")
     j.add_argument("--name", required=True)
+    j.add_argument("--variant", choices=sorted(SYSTEMS), required=True)
     j.add_argument("--model", default="claude-sonnet-5-5")
     j.add_argument("--effort", default="low")
-    j.add_argument("--variant", choices=sorted(SYSTEMS), required=True)
     j.add_argument("--runs", type=int, default=1)
     j.add_argument("--workers", type=int, default=4)
     j.add_argument("--max-usd", type=float, required=True)
+    bs = sub.add_parser("batch-submit")
+    bs.add_argument("--name", required=True)
+    bs.add_argument("--variant", choices=sorted(SYSTEMS), required=True)
+    bs.add_argument("--models", nargs="+", required=True)
+    bs.add_argument("--effort", default="low")
+    bs.add_argument("--max-usd", type=float, required=True)
+    sub.add_parser("batch-collect")
     c = sub.add_parser("score")
     c.add_argument("--name", required=True)
-    c.add_argument("--show", action="store_true")
+    c.add_argument("--show", action="store_true", help="print each wrong move_on")
+    c.add_argument("--strict", action="store_true", help="with --show, also print top-graded answers without move_on")
+    c.add_argument("--width", type=int, default=700)
     args = ap.parse_args()
-    {"fetch": cmd_fetch, "sample": cmd_sample, "judge": cmd_judge, "score": cmd_score}[args.cmd](args)
+    {"fetch": cmd_fetch, "sample": cmd_sample, "judge": cmd_judge, "score": cmd_score,
+     "batch-submit": cmd_batch_submit, "batch-collect": cmd_batch_collect}[args.cmd](args)
 
 
 if __name__ == "__main__":
