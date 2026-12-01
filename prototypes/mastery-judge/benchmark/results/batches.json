@@ -36,7 +36,8 @@
   "effort": "medium",
   "batch_id": "msgbatch_01KKADYZWEixv9oJiuSWiauz",
   "calls": 400,
-  "estimate_usd": 0.68
+  "estimate_usd": 0.68,
+  "collected": true
  },
  {
   "name": "full",
@@ -45,7 +46,8 @@
   "effort": "high",
   "batch_id": "msgbatch_01LRYsgKZZWcLv9o8PAHwu2a",
   "calls": 400,
-  "estimate_usd": 0.68
+  "estimate_usd": 0.68,
+  "collected": true
  },
  {
   "name": "full",
@@ -54,6 +56,7 @@
   "effort": "xhigh",
   "batch_id": "msgbatch_017LaUw9Woem8gJxg1xcyGKt",
   "calls": 400,
-  "estimate_usd": 1.12
+  "estimate_usd": 1.12,
+  "collected": true
  }
 ]

@@ -97,6 +97,30 @@ No published result gives verdicts for this dataset. The file holds grades from 
 
 Those graders gave a grade, not a verdict, so the comparison is loose. It shows that strictness against this teacher is common, and that the mastery judge is less strict than each of them.
 
+### Effort comparison: Sonnet 5.5, the same 400 answers, the `core` prompt
+
+The owner asked for this comparison after the full run. Each level has 1 run, with no repeat runs, to stay under the spending ceiling.
+
+| Effort | Wrong Move on | Graded 9 or above without Move on | Same verdict as low effort |
+|--------|---------------|-----------------------------------|----------------------------|
+| Low | 3 of 200 (1.5%) | 36 of 100 | - |
+| Medium | 3 of 200 (1.5%) | 35 of 100 | 390 of 400 |
+| High | 4 of 200 (2%) | 35 of 100 | 381 of 400 |
+| Xhigh | 9 of 200 (4.5%) | 35 of 100 | 342 of 400 |
+
+Number of Move on verdicts for each teacher grade:
+
+| Teacher grade | Answers | Low | Medium | High | Xhigh |
+|---------------|---------|-----|--------|------|-------|
+| Below 5 | 119 | 0 | 0 | 0 | 1 |
+| 5 to 6 | 81 | 3 | 3 | 4 | 8 |
+| 7 to 7.9 | 52 | 4 | 4 | 5 | 7 |
+| 8 to 8.9 | 48 | 21 | 23 | 24 | 28 |
+| 9 to 9.9 | 76 | 41 | 42 | 42 | 43 |
+| 10 | 24 | 23 | 23 | 23 | 22 |
+
+Higher effort does not help. The strictness on the answers graded 9 or above does not change. The three wrong Move on verdicts of low effort stay at every level, and xhigh adds six more on answers graded 6 or below. Xhigh costs about 1.6 times as much for each call.
+
 ### What a reading of the flagged answers shows
 
 - The three wrong Move on verdicts of Sonnet 5.5 are all on answers graded 5 or 6. In one, the teacher's feedback says the core idea is right and details are missing. In two, the teacher names a real mistake, and the judge wrote "Nothing" as the missing part: one answer reads "performance" as development speed, and one says that the client returns serialized data.
@@ -117,7 +141,7 @@ Those graders gave a grade, not a verdict, so the comparison is loose. It shows 
 
 ## Cost
 
-The total is about $3.18, by calculation from list prices and the token counts in the replies. The pilot cost $0.59. The full run cost $2.59 at the Batch API price: Sonnet 5.5 $0.85, Opus 5.5 $1.69, and Haiku 5.5 $0.05.
+The total is about $5.86, by calculation from list prices and the token counts in the replies. The pilot cost $0.59. The full run cost $2.59 at the Batch API price: Sonnet 5.5 $0.85, Opus 5.5 $1.69, and Haiku 5.5 $0.05. The effort comparison cost $2.68, with a probe of 6 answers for each level.
 
 ## How to run it
 
