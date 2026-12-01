@@ -24,7 +24,7 @@ The dataset is at https://doi.org/10.5281/zenodo.18369061. This test used the ve
 - **Stand-in for the material.** The dataset has no material. The judge reads the question, the teacher's ideal answer, and the student's answer.
 - **The "own words" rule.** The rule is dropped for this test. The teacher had no such rule, and the answers are translations.
 - **Models.** Sonnet 5.5, Haiku 5.5, and Opus 5.5, all at low effort, as in the first test.
-- **Spending ceiling.** $6.
+- **Spending ceiling.** $6, raised to $34 for the prompt matrix.
 - **Pass lines, for each model.** At most 5% wrong Move on. At most 15% of the answers graded 9 or above without Move on. At least 90% of the repeated answers with the same verdict on all 3 runs.
 
 A "wrong Move on" is a Move on for an answer that the teacher graded 6 or below.
@@ -121,6 +121,34 @@ Number of Move on verdicts for each teacher grade:
 
 Higher effort does not help. The strictness on the answers graded 9 or above does not change. The three wrong Move on verdicts of low effort stay at every level, and xhigh adds six more on answers graded 6 or below. Xhigh costs about 1.6 times as much for each call.
 
+### Prompt matrix: three prompts, three models, four effort levels, 430 answers
+
+The owner asked for every prompt on every model at every effort level, on the same 430 answers: the pilot sample and the full sample together. `matrix.py` runs it, and `python matrix.py report` prints every combination. Each combination has 1 run for each answer.
+
+The third prompt, `gapfirst`, is the owner's. It calls the ideal answer the mastery criterion, as `ideal` does. It asks for the missing part before the verdict, it warns against length and confident wording, and it sends a doubt between Move on and Probe to Probe.
+
+Opus 5.5 at xhigh did not run. It did not fit under the spending ceiling of $34.
+
+The 430 answers have 210 graded 6 or below and 110 graded 9 or above. Each cell shows the range over the effort levels.
+
+| Prompt | Model | Wrong Move on, of 210 | Graded 9 or above without Move on, of 110 |
+|--------|-------|-----------------------|--------------------------------------------|
+| `ideal` | Sonnet 5.5 | 0 | 89 to 96 |
+| `ideal` | Haiku 5.5 | 0 | 94 to 108 |
+| `ideal` | Opus 5.5 | 0 | 87 to 93 |
+| `core` | Sonnet 5.5 | 3 to 9 | 36 to 37 |
+| `core` | Haiku 5.5 | 5 to 8 | 54 to 59 |
+| `core` | Opus 5.5 | 5 to 6 | 33 to 37 |
+| `gapfirst` | Sonnet 5.5 | 0 | 97 to 106 |
+| `gapfirst` | Haiku 5.5 | 0 to 1 | 104 to 110 |
+| `gapfirst` | Opus 5.5 | 0 | 103 to 104 |
+
+- `ideal` and `gapfirst` give almost no Move on at all, so they give no wrong Move on. They fail 79% to 100% of the answers that the teacher graded 9 or above. With a long ideal answer as the mastery criterion, neither prompt is usable.
+- `core` is the only prompt that passes the line for a wrong Move on and gives Move on to most good answers. It still fails the line for strictness.
+- `gapfirst` is stricter than `ideal` on every model. This test cannot separate the effect of its three changes.
+- No model and no effort level changes the order of the three prompts. The prompt, and the criterion behind it, matters far more than the model or the effort.
+- One call of 12,738 returned no verdict.
+
 ### What a reading of the flagged answers shows
 
 - The three wrong Move on verdicts of Sonnet 5.5 are all on answers graded 5 or 6. In one, the teacher's feedback says the core idea is right and details are missing. In two, the teacher names a real mistake, and the judge wrote "Nothing" as the missing part: one answer reads "performance" as development speed, and one says that the client returns serialized data.
@@ -141,7 +169,7 @@ Higher effort does not help. The strictness on the answers graded 9 or above doe
 
 ## Cost
 
-The total is about $5.86, by calculation from list prices and the token counts in the replies. The pilot cost $0.59. The full run cost $2.59 at the Batch API price: Sonnet 5.5 $0.85, Opus 5.5 $1.69, and Haiku 5.5 $0.05. The effort comparison cost $2.68, with a probe of 6 answers for each level.
+The total is about $29.40, by calculation from list prices and the token counts in the replies. The pilot cost $0.59. The full run cost $2.59 at the Batch API price: Sonnet 5.5 $0.85, Opus 5.5 $1.69, and Haiku 5.5 $0.05. The effort comparison cost $2.68, with a probe of 6 answers for each level. The prompt matrix cost $23.54, with its probe. The owner raised the spending ceiling from $6 to $34 for the matrix.
 
 ## How to run it
 
