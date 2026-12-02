@@ -1,0 +1,59 @@
+{
+  "concepts": [
+    {
+      "id": "C1",
+      "short_answer": "Demand is the amount of a good or service consumers are willing and able to purchase at each price. It rests on needs and wants and also on ability to pay. A person who cannot pay has no effective demand, as with a homeless person and shelter.",
+      "mastery_criterion": "Demand requires both willingness (need or want) and ability to pay, so a person who cannot pay has no effective demand."
+    },
+    {
+      "id": "C2",
+      "short_answer": "Demand is the whole relationship between a range of prices and the quantities demanded at those prices, shown by a demand curve or schedule. Quantity demanded is only one specific point on the curve or one quantity on the schedule.",
+      "mastery_criterion": "Demand is the whole relationship between prices and quantities demanded (the curve), while quantity demanded is a single point on that curve."
+    },
+    {
+      "id": "C3",
+      "short_answer": "The law of demand is the inverse relationship between price and quantity demanded: when price rises, quantity demanded falls, and when price falls, quantity demanded rises. So when the gasoline price rises, people buy less gasoline, for example by carpooling or combining errands, if all other variables that affect demand are held constant.",
+      "mastery_criterion": "Price and quantity demanded move in opposite directions, so a higher gasoline price lowers the quantity bought."
+    },
+    {
+      "id": "C4",
+      "short_answer": "Supply is the whole relationship between a range of prices and the quantities supplied at those prices, shown by a supply curve or schedule. Quantity supplied is only one specific point on the curve or one quantity on the schedule.",
+      "mastery_criterion": "Supply is the whole relationship between prices and quantities supplied (the curve), while quantity supplied is a single point on that curve."
+    },
+    {
+      "id": "C5",
+      "short_answer": "The law of supply is the positive relationship between price and quantity supplied: a higher price leads to a higher quantity supplied, and a lower price to a lower quantity supplied. When the gasoline price rises, profit-seeking firms expand exploration, drilling, refining, and distribution, because the higher price makes more output profitable, if other variables that affect supply are held constant.",
+      "mastery_criterion": "Price and quantity supplied move in the same direction, so a higher price leads producers to supply more because it is more profitable."
+    },
+    {
+      "id": "C6",
+      "short_answer": "Put quantity demanded on the horizontal axis and price per gallon on the vertical axis. Plot the points ($1.00, 800), ($1.40, 600), and ($2.00, 460) and connect them. The curve slopes downward from left to right, showing the law of demand.",
+      "mastery_criterion": "The demand curve has price on the vertical axis and quantity on the horizontal axis and slopes downward from left to right."
+    },
+    {
+      "id": "C7",
+      "short_answer": "Put quantity supplied on the horizontal axis and price per gallon on the vertical axis, the same axes as the demand curve. Plot the points ($1.00, 500), ($1.40, 600), and ($2.00, 700) and connect them. The curve slopes upward from left to right, showing the law of supply.",
+      "mastery_criterion": "The supply curve has price on the vertical axis and quantity on the horizontal axis and slopes upward from left to right."
+    },
+    {
+      "id": "C8",
+      "short_answer": "Equilibrium is the point where the supply curve and demand curve cross. The equilibrium price is the only price where quantity demanded equals quantity supplied, and the common quantity at that price is the equilibrium quantity. At any other price quantity demanded does not equal quantity supplied, so the market is not in equilibrium.",
+      "mastery_criterion": "The equilibrium price is the only price where quantity demanded equals quantity supplied, and at any other price they are not equal."
+    },
+    {
+      "id": "C9",
+      "short_answer": "The equilibrium price is $1.40 and the equilibrium quantity is 600 million gallons. You find it by looking in the schedule for the price where quantity demanded equals quantity supplied, and at $1.40 both are 600.",
+      "mastery_criterion": "The equilibrium is at $1.40 and 600 million gallons because that is the price where quantity demanded equals quantity supplied."
+    },
+    {
+      "id": "C10",
+      "short_answer": "At $1.80, quantity supplied (680) exceeds quantity demanded (500), so there is excess supply, or a surplus. Unsold gasoline accumulates, so sellers cut prices to avoid not selling at all, and others follow. The price therefore falls toward the equilibrium.",
+      "mastery_criterion": "A surplus exists because quantity supplied exceeds quantity demanded, and unsold goods push sellers to cut the price toward equilibrium."
+    },
+    {
+      "id": "C11",
+      "short_answer": "At $1.20, quantity demanded (700) exceeds quantity supplied (550), so there is excess demand, or a shortage. Buyers find stations short of fuel, and sellers see they can earn higher profits by charging more. The price therefore rises toward the equilibrium.",
+      "mastery_criterion": "A shortage exists because quantity demanded exceeds quantity supplied, and sellers can profit from raising the price, so the price rises toward equilibrium."
+    }
+  ]
+}

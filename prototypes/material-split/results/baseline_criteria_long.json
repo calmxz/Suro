@@ -1,0 +1,24 @@
+{
+  "concepts": [
+    {
+      "id": "L1",
+      "short_answer": "A change in quantity demanded is a movement along a given demand curve, and it happens when the price of the good itself changes. A change in demand is a shift of the whole demand curve, and it happens when some factor other than price (such as income, tastes, population, prices of related goods, or expectations) changes the quantity demanded at every price.",
+      "mastery_criterion": "A change in the good's own price moves along the demand curve (change in quantity demanded), whereas a change in a non-price factor shifts the whole demand curve (change in demand)."
+    },
+    {
+      "id": "L2",
+      "short_answer": "A substitute is a good that can be used in place of another, so a higher price for a substitute raises demand for the other product and a lower price for a substitute lowers it. A complement is a good used together with another, so a higher price for a complement lowers demand for the other product and a lower price raises it.",
+      "mastery_criterion": "A price change for a substitute moves demand for the other good in the same direction, while a price change for a complement moves demand for the other good in the opposite direction."
+    },
+    {
+      "id": "L3",
+      "short_answer": "A price ceiling is a legal maximum price that can be charged for a good or service. When it is set below the equilibrium price, quantity demanded exceeds quantity supplied, so a shortage results.",
+      "mastery_criterion": "A price ceiling set below the equilibrium price causes a shortage because quantity demanded exceeds quantity supplied."
+    },
+    {
+      "id": "L4",
+      "short_answer": "A rise in income increases demand for a normal good, shifting its demand curve to the right, and a fall in income decreases it. For an inferior good, a rise in income decreases demand, shifting the curve to the left, as when people buy fewer generic groceries and more name brands.",
+      "mastery_criterion": "Demand for a normal good moves in the same direction as income, whereas demand for an inferior good moves in the opposite direction."
+    }
+  ]
+}

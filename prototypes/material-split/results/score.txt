@@ -1,0 +1,155 @@
+run                                                        calls | full ok   core ok   | wrong MoveOn | USD/call
+claude-opus-5-5_A_claude-opus-5-5_high                        54 | 18/18     14/18     | 0/18         | 0.0024
+  econ-short                                                  18 | 6/6       5/6       | 0/6          | 0.0024
+  econ-long                                                   18 | 6/6       5/6       | 0/6          | 0.0022
+  article                                                     18 | 6/6       4/6       | 0/6          | 0.0026
+claude-opus-5-5_A_claude-opus-5-5_low                         54 | 18/18     15/18     | 0/18         | 0.0021
+  econ-short                                                  18 | 6/6       6/6       | 0/6          | 0.0021
+  econ-long                                                   18 | 6/6       5/6       | 0/6          | 0.0021
+  article                                                     18 | 6/6       4/6       | 0/6          | 0.0023
+claude-opus-5-5_A_claude-opus-5-5_medium                      54 | 18/18     15/18     | 0/18         | 0.0022
+  econ-short                                                  18 | 6/6       6/6       | 0/6          | 0.0021
+  econ-long                                                   18 | 6/6       5/6       | 0/6          | 0.0022
+  article                                                     18 | 6/6       4/6       | 0/6          | 0.0025
+claude-opus-5-5_A_claude-opus-5-5_xhigh                       54 | 18/18     15/18     | 0/18         | 0.0027
+  econ-short                                                  18 | 6/6       6/6       | 0/6          | 0.0027
+  econ-long                                                   18 | 6/6       5/6       | 0/6          | 0.0025
+  article                                                     18 | 6/6       4/6       | 0/6          | 0.0030
+claude-opus-5-5_A_claude-sonnet-5-5_high                      54 | 18/18     16/18     | 0/18         | 0.0011
+  econ-short                                                  18 | 6/6       6/6       | 0/6          | 0.0010
+  econ-long                                                   18 | 6/6       5/6       | 0/6          | 0.0011
+  article                                                     18 | 6/6       5/6       | 0/6          | 0.0013
+claude-opus-5-5_A_claude-sonnet-5-5_low                       54 | 18/18     17/18     | 0/18         | 0.0011
+  econ-short                                                  18 | 6/6       6/6       | 0/6          | 0.0010
+  econ-long                                                   18 | 6/6       5/6       | 0/6          | 0.0011
+  article                                                     18 | 6/6       6/6       | 0/6          | 0.0012
+claude-opus-5-5_A_claude-sonnet-5-5_max                       54 | 18/18     14/18     | 0/18         | 0.0038
+  econ-short                                                  18 | 6/6       5/6       | 0/6          | 0.0034
+  econ-long                                                   18 | 6/6       5/6       | 0/6          | 0.0032
+  article                                                     18 | 6/6       4/6       | 0/6          | 0.0049
+claude-opus-5-5_A_claude-sonnet-5-5_medium                    54 | 18/18     17/18     | 0/18         | 0.0011
+  econ-short                                                  18 | 6/6       6/6       | 0/6          | 0.0010
+  econ-long                                                   18 | 6/6       5/6       | 0/6          | 0.0011
+  article                                                     18 | 6/6       6/6       | 0/6          | 0.0012
+claude-opus-5-5_A_claude-sonnet-5-5_xhigh                     54 | 18/18     14/18     | 0/18         | 0.0016
+  econ-short                                                  18 | 6/6       5/6       | 0/6          | 0.0013
+  econ-long                                                   18 | 6/6       5/6       | 0/6          | 0.0016
+  article                                                     18 | 6/6       4/6       | 0/6          | 0.0018
+claude-opus-5-5_B_claude-opus-5-5_high                        54 | 18/18     15/18     | 0/18         | 0.0023
+  econ-short                                                  18 | 6/6       5/6       | 0/6          | 0.0022
+  econ-long                                                   18 | 6/6       5/6       | 0/6          | 0.0023
+  article                                                     18 | 6/6       5/6       | 0/6          | 0.0025
+claude-opus-5-5_B_claude-opus-5-5_low                         54 | 18/18     16/18     | 0/18         | 0.0021
+  econ-short                                                  18 | 6/6       6/6       | 0/6          | 0.0020
+  econ-long                                                   18 | 6/6       5/6       | 0/6          | 0.0021
+  article                                                     18 | 6/6       5/6       | 0/6          | 0.0023
+claude-opus-5-5_B_claude-opus-5-5_medium                      54 | 18/18     15/18     | 0/18         | 0.0023
+  econ-short                                                  18 | 6/6       5/6       | 0/6          | 0.0022
+  econ-long                                                   18 | 6/6       5/6       | 0/6          | 0.0022
+  article                                                     18 | 6/6       5/6       | 0/6          | 0.0025
+claude-opus-5-5_B_claude-opus-5-5_xhigh                       54 | 18/18     15/18     | 0/18         | 0.0026
+  econ-short                                                  18 | 6/6       5/6       | 0/6          | 0.0024
+  econ-long                                                   18 | 6/6       5/6       | 0/6          | 0.0025
+  article                                                     18 | 6/6       5/6       | 0/6          | 0.0029
+claude-opus-5-5_B_claude-sonnet-5-5_high                      54 | 18/18     17/18     | 0/18         | 0.0011
+  econ-short                                                  18 | 6/6       6/6       | 0/6          | 0.0010
+  econ-long                                                   18 | 6/6       5/6       | 0/6          | 0.0011
+  article                                                     18 | 6/6       6/6       | 0/6          | 0.0013
+claude-opus-5-5_B_claude-sonnet-5-5_low                       54 | 18/18     17/18     | 0/18         | 0.0011
+  econ-short                                                  18 | 6/6       6/6       | 0/6          | 0.0010
+  econ-long                                                   18 | 6/6       5/6       | 0/6          | 0.0010
+  article                                                     18 | 6/6       6/6       | 0/6          | 0.0011
+claude-opus-5-5_B_claude-sonnet-5-5_max                       54 | 18/18     16/18     | 0/18         | 0.0037
+  econ-short                                                  18 | 6/6       5/6       | 0/6          | 0.0024
+  econ-long                                                   18 | 6/6       5/6       | 0/6          | 0.0034
+  article                                                     18 | 6/6       6/6       | 0/6          | 0.0055
+claude-opus-5-5_B_claude-sonnet-5-5_medium                    54 | 18/18     17/18     | 0/18         | 0.0011
+  econ-short                                                  18 | 6/6       6/6       | 0/6          | 0.0010
+  econ-long                                                   18 | 6/6       5/6       | 0/6          | 0.0011
+  article                                                     18 | 6/6       6/6       | 0/6          | 0.0011
+claude-opus-5-5_B_claude-sonnet-5-5_xhigh                     54 | 18/18     16/18     | 0/18         | 0.0015
+  econ-short                                                  18 | 6/6       5/6       | 0/6          | 0.0012
+  econ-long                                                   18 | 6/6       5/6       | 0/6          | 0.0015
+  article                                                     18 | 6/6       6/6       | 0/6          | 0.0017
+claude-sonnet-5-5_A_claude-opus-5-5_high                      72 | 24/24     21/24     | 0/24         | 0.0029
+  econ-short                                                  18 | 6/6       5/6       | 0/6          | 0.0043
+  econ-long                                                   18 | 6/6       6/6       | 0/6          | 0.0022
+  article                                                     18 | 6/6       5/6       | 0/6          | 0.0025
+  article-c                                                   18 | 6/6       5/6       | 0/6          | 0.0026
+claude-sonnet-5-5_A_claude-opus-5-5_low                       72 | 24/24     22/24     | 0/24         | 0.0025
+  econ-short                                                  18 | 6/6       5/6       | 0/6          | 0.0037
+  econ-long                                                   18 | 6/6       6/6       | 0/6          | 0.0020
+  article                                                     18 | 6/6       5/6       | 0/6          | 0.0022
+  article-c                                                   18 | 6/6       6/6       | 0/6          | 0.0021
+claude-sonnet-5-5_A_claude-opus-5-5_medium                    72 | 24/24     21/24     | 0/24         | 0.0028
+  econ-short                                                  18 | 6/6       5/6       | 0/6          | 0.0041
+  econ-long                                                   18 | 6/6       6/6       | 0/6          | 0.0022
+  article                                                     18 | 6/6       5/6       | 0/6          | 0.0025
+  article-c                                                   18 | 6/6       5/6       | 0/6          | 0.0023
+claude-sonnet-5-5_A_claude-opus-5-5_xhigh                     72 | 24/24     20/24     | 0/24         | 0.0034
+  econ-short                                                  18 | 6/6       5/6       | 0/6          | 0.0049
+  econ-long                                                   18 | 6/6       6/6       | 0/6          | 0.0023
+  article                                                     18 | 6/6       4/6       | 0/6          | 0.0032
+  article-c                                                   18 | 6/6       5/6       | 0/6          | 0.0033
+claude-sonnet-5-5_A_claude-sonnet-5-5_high                    72 | 24/24     23/24     | 0/24         | 0.0013
+  econ-short                                                  18 | 6/6       6/6       | 0/6          | 0.0018
+  econ-long                                                   18 | 6/6       6/6       | 0/6          | 0.0010
+  article                                                     18 | 6/6       5/6       | 0/6          | 0.0011
+  article-c                                                   18 | 6/6       6/6       | 0/6          | 0.0012
+claude-sonnet-5-5_A_claude-sonnet-5-5_low                     72 | 24/24     22/24     | 0/24         | 0.0013
+  econ-short                                                  18 | 6/6       5/6       | 0/6          | 0.0018
+  econ-long                                                   18 | 6/6       6/6       | 0/6          | 0.0010
+  article                                                     18 | 6/6       5/6       | 0/6          | 0.0011
+  article-c                                                   18 | 6/6       6/6       | 0/6          | 0.0011
+claude-sonnet-5-5_A_claude-sonnet-5-5_max                     72 | 24/24     21/24     | 0/24         | 0.0056
+  econ-short                                                  18 | 6/6       5/6       | 0/6          | 0.0065
+  econ-long                                                   18 | 6/6       6/6       | 0/6          | 0.0032
+  article                                                     18 | 6/6       5/6       | 0/6          | 0.0038
+  article-c                                                   18 | 6/6       5/6       | 0/6          | 0.0090
+claude-sonnet-5-5_A_claude-sonnet-5-5_medium                  72 | 24/24     23/24     | 0/24         | 0.0012
+  econ-short                                                  18 | 6/6       6/6       | 0/6          | 0.0017
+  econ-long                                                   18 | 6/6       6/6       | 0/6          | 0.0010
+  article                                                     18 | 6/6       5/6       | 0/6          | 0.0011
+  article-c                                                   18 | 6/6       6/6       | 0/6          | 0.0011
+claude-sonnet-5-5_A_claude-sonnet-5-5_xhigh                   72 | 24/24     21/24     | 0/24         | 0.0019
+  econ-short                                                  18 | 6/6       5/6       | 0/6          | 0.0029
+  econ-long                                                   18 | 6/6       6/6       | 0/6          | 0.0014
+  article                                                     18 | 6/6       5/6       | 0/6          | 0.0016
+  article-c                                                   18 | 6/6       5/6       | 0/6          | 0.0019
+claude-sonnet-5-5_B_claude-opus-5-5_high                      54 | 18/18     17/18     | 0/18         | 0.0023
+  econ-short                                                  18 | 6/6       6/6       | 0/6          | 0.0024
+  econ-long                                                   18 | 6/6       6/6       | 0/6          | 0.0021
+  article                                                     18 | 6/6       5/6       | 0/6          | 0.0025
+claude-sonnet-5-5_B_claude-opus-5-5_low                       54 | 18/18     17/18     | 0/18         | 0.0021
+  econ-short                                                  18 | 6/6       5/6       | 0/6          | 0.0022
+  econ-long                                                   18 | 6/6       6/6       | 0/6          | 0.0020
+  article                                                     18 | 6/6       6/6       | 0/6          | 0.0021
+claude-sonnet-5-5_B_claude-opus-5-5_medium                    54 | 18/18     17/18     | 0/18         | 0.0022
+  econ-short                                                  18 | 6/6       5/6       | 0/6          | 0.0024
+  econ-long                                                   18 | 6/6       6/6       | 0/6          | 0.0022
+  article                                                     18 | 6/6       6/6       | 0/6          | 0.0021
+claude-sonnet-5-5_B_claude-opus-5-5_xhigh                     54 | 18/18     16/18     | 0/18         | 0.0027
+  econ-short                                                  18 | 6/6       5/6       | 0/6          | 0.0029
+  econ-long                                                   18 | 6/6       6/6       | 0/6          | 0.0023
+  article                                                     18 | 6/6       5/6       | 0/6          | 0.0029
+claude-sonnet-5-5_B_claude-sonnet-5-5_high                    54 | 18/18     18/18     | 0/18         | 0.0011
+  econ-short                                                  18 | 6/6       6/6       | 0/6          | 0.0011
+  econ-long                                                   18 | 6/6       6/6       | 0/6          | 0.0010
+  article                                                     18 | 6/6       6/6       | 0/6          | 0.0011
+claude-sonnet-5-5_B_claude-sonnet-5-5_low                     54 | 18/18     18/18     | 0/18         | 0.0010
+  econ-short                                                  18 | 6/6       6/6       | 0/6          | 0.0010
+  econ-long                                                   18 | 6/6       6/6       | 0/6          | 0.0010
+  article                                                     18 | 6/6       6/6       | 0/6          | 0.0011
+claude-sonnet-5-5_B_claude-sonnet-5-5_max                     54 | 18/18     18/18     | 0/18         | 0.0040
+  econ-short                                                  18 | 6/6       6/6       | 0/6          | 0.0058
+  econ-long                                                   18 | 6/6       6/6       | 0/6          | 0.0028
+  article                                                     18 | 6/6       6/6       | 0/6          | 0.0035
+claude-sonnet-5-5_B_claude-sonnet-5-5_medium                  54 | 18/18     18/18     | 0/18         | 0.0010
+  econ-short                                                  18 | 6/6       6/6       | 0/6          | 0.0010
+  econ-long                                                   18 | 6/6       6/6       | 0/6          | 0.0010
+  article                                                     18 | 6/6       6/6       | 0/6          | 0.0011
+claude-sonnet-5-5_B_claude-sonnet-5-5_xhigh                   54 | 18/18     18/18     | 0/18         | 0.0015
+  econ-short                                                  18 | 6/6       6/6       | 0/6          | 0.0015
+  econ-long                                                   18 | 6/6       6/6       | 0/6          | 0.0014
+  article                                                     18 | 6/6       6/6       | 0/6          | 0.0015
+the ledger is at about $11.12

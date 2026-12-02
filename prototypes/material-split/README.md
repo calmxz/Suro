@@ -1,0 +1,142 @@
+# PROTOTYPE: can a model split a material?
+
+This folder is a throwaway prototype. It is not part of Suro, and it stays on the branch `prototype/material-split`.
+
+It answers one question: can a model split a real material into objectives, concepts, and mastery criteria that are good enough to teach from and to judge with?
+
+The prototype skill offers two shapes, a logic demo and a set of UI variants. Neither fits a test of model output. So this prototype is a Python script, like `prototypes/mastery-judge`.
+
+## What is here
+
+| File | What it holds |
+|------|---------------|
+| `split.py` | Every step: upload, count, split, criteria, answers, judge, and the reports. |
+| `materials/econ-short.pdf` | A 6-page material that states its own objectives. |
+| `materials/econ-long.pdf` | A 46-page material that states its own objectives. |
+| `materials/article.pdf` | A 29-page material that states no objectives. Ten of its pages are references. |
+| `results/split_<model>_<material>.json` | One split. |
+| `results/split_<model>_<material>.md` | The same split in a form to read, with the rule checks. |
+| `results/criteria_<model>_<material>.json` | The mastery criteria of route B. |
+| `results/answers_<model>_<material>.json` | Three test answers for each concept. |
+| `results/judge_*.jsonl` | One verdict in each line. |
+| `results/judge_all.json` | Every verdict in one file. |
+| `results/ledger.jsonl` | The cost of every paid call. |
+| `baseline.py` | The comparison of a model-written criterion with the hand-written checklist of the first judge test. |
+
+## The method
+
+1. A model splits each material once. Opus 5.5 and Sonnet 5.5 each split the three materials, at effort `high`.
+2. The split writes a mastery criterion for each concept. This is route A.
+3. A second call writes a short correct answer for each concept, then takes the mastery criterion from it. This is route B.
+4. A third split of the article has two more rules: a concept splits when its criterion joins separate facts, and a problem uses only numbers from the material. This is route C. It ran on Sonnet 5.5 only.
+5. Sonnet 5.5 writes three test answers for each concept: a full answer, an answer with only the core idea, and an answer with one planted error. It sees the material and the question. It never sees a mastery criterion.
+6. A judge gives a verdict on each answer. The judge sees the question, the mastery criterion, and the answer. It does not see the material. The prompt is the owner's prompt of 2026-12-01.
+7. Nine judge settings ran on the same answers: Sonnet 5.5 at five effort levels, and Opus 5.5 at four. The sample is 6 concepts from each material.
+
+A full answer and a core answer must get Move on. An answer with a planted error must not.
+
+## The results
+
+### The splits
+
+| Material | Model | Objectives | Concepts | Cost of the split |
+|----------|-------|------------|----------|-------------------|
+| `econ-short` | Sonnet 5.5 | 3 | 11 | $0.10 |
+| `econ-short` | Opus 5.5 | 4 | 11 | $0.19 |
+| `econ-long` | Sonnet 5.5 | 6 | 23 | $0.41 |
+| `econ-long` | Opus 5.5 | 8 | 30 | $0.98 |
+| `article` | Sonnet 5.5 | 7 | 22 | $0.31 |
+| `article` | Opus 5.5 | 9 | 30 | $0.64 |
+| `article`, route C | Sonnet 5.5 | 6 | 27 | $0.33 |
+
+- Every split passes the rule checks in code: 2 to 6 concepts for each objective, at most 30 concepts, one question type for each concept, and "builds on" points only to an earlier objective.
+- Both models found the objectives that the economics materials state. They grouped the stated objectives of one section into one objective, to keep the rule of 2 to 6 concepts.
+- Both models ignored the reference pages of the article.
+- Both models found real conflicts. An example is an income of $15,080 on one page and $14,500 on another.
+- Opus 5.5 used exactly 30 concepts on both long materials. The limit shaped those splits.
+- Opus 5.5 added two numbers that the article does not state, so that a learner could work a problem. Its notes say so.
+- Almost every mastery criterion joins two or more claims, in every route. A criterion has 21 to 38 words on average. Route B is the shortest. Route C made more concepts and did not make the criteria shorter.
+
+### The judge
+
+Each row counts verdicts over both splits and all routes: 78 concept and criterion pairs for each setting.
+
+| Judge | Effort | Full answer gets Move on | Core answer gets Move on | Planted error gets Move on | Cost of one judgment |
+|-------|--------|--------------------------|--------------------------|----------------------------|----------------------|
+| Sonnet 5.5 | low | 78 of 78 | 74 of 78 | 0 of 78 | $0.0021 |
+| Sonnet 5.5 | medium | 78 of 78 | 75 of 78 | 0 of 78 | $0.0021 |
+| Sonnet 5.5 | high | 78 of 78 | 74 of 78 | 0 of 78 | $0.0023 |
+| Sonnet 5.5 | xhigh | 78 of 78 | 69 of 78 | 0 of 78 | $0.0031 |
+| Sonnet 5.5 | max | 78 of 78 | 69 of 78 | 0 of 78 | $0.0084 |
+| Opus 5.5 | low | 78 of 78 | 70 of 78 | 0 of 78 | $0.0042 |
+| Opus 5.5 | medium | 78 of 78 | 68 of 78 | 0 of 78 | $0.0045 |
+| Opus 5.5 | high | 78 of 78 | 67 of 78 | 0 of 78 | $0.0047 |
+| Opus 5.5 | xhigh | 78 of 78 | 66 of 78 | 0 of 78 | $0.0054 |
+
+The same verdicts by split and route, over all nine judge settings:
+
+| Split | Route | Core answer gets Move on |
+|-------|-------|--------------------------|
+| Sonnet 5.5 | A | 145 of 162 |
+| Sonnet 5.5 | B | 157 of 162 |
+| Sonnet 5.5 | C | 49 of 54 |
+| Opus 5.5 | A | 137 of 162 |
+| Opus 5.5 | B | 144 of 162 |
+
+- No judge gave Move on to an answer with a planted error.
+- Every judge gave Move on to every full answer.
+- Only the core answers separate the settings. More effort gave fewer Move on verdicts for a core answer, and so did Opus 5.5. This shows how literally a setting applies a criterion that joins claims. It does not rank the settings on accuracy, because no person checked that each core answer deserves Move on.
+- The route B criteria of the Sonnet 5.5 split, with a Sonnet 5.5 judge, got Move on for 90 of 90 core answers. Sonnet 5.5 also wrote those answers and the short answers behind those criteria, so part of this is one model that agrees with itself.
+- On the article with the Sonnet 5.5 split, a core answer got Move on in 44 of 54 verdicts for route A, 52 of 54 for route B, and 49 of 54 for route C.
+- The denied core answers come from a few criteria. 13 of 78 criteria had a denial, and 8 of them were denied by most judges. The six that were read each join claims, and the judge asked for every one. In some of them the denial is fair: one question says "explain each", and the core answer explains nothing. An example of an unfair one: the criterion states both directions of the law of supply, and the judge denied an answer that gave one direction.
+
+### A model-written criterion against the hand-written checklist
+
+`baseline.py` uses the 8 concepts, the 40 answers, and the key of `prototypes/mastery-judge`. Sonnet 5.5 wrote a route B criterion for each of the 8 questions. Sonnet 5.5 at low effort then judged the 40 answers twice: once with the hand-written checklist, and once with the model-written criterion.
+
+| Criterion | Same verdict as the key | Move on for an answer with a gap | Move on denied to a mastery answer |
+|-----------|-------------------------|----------------------------------|------------------------------------|
+| Hand-written | 38 of 40 | 1 of 27 | 1 of 13 |
+| Model-written | 34 of 40 | 4 of 27 | 2 of 13 |
+
+- Three of the four wrong Move on verdicts are answers copied from the material. The key marks them Probe under the "own words" rule, and the owner dropped that rule on 2026-12-01. The hand-written checklist passed one of the three.
+- The fourth is a real miss. The answer gives two labels and no meaning: "Above equilibrium is surplus and below is shortage." The model-written criterion has the meaning in brackets, and the judge did not ask for it.
+- Both denials come from one criterion. It says "the only price", and the judge asked for the word "only".
+- Without the three copied answers, the model-written criterion has 1 wrong Move on in 24 and 2 denials in 13. The hand-written checklist has 0 in 24 and 1 in 13.
+
+### The cost for a 50-page material
+
+Scaled from the 46-page material, a split costs about $0.45 on Sonnet 5.5 and about $1.05 on Opus 5.5. Route B is a second call, and it cost about $0.33 more on Sonnet 5.5, because it did not share the stored copy of the material. One call that writes the short answer and then the criterion is not tested.
+
+The whole prototype cost about $11.63.
+
+## Limits of this test
+
+- An AI model wrote the test answers, and the judge is a model of the same family. No person checked the answers or the verdicts.
+- The planted errors are plain. The judge gave Reteach to almost all of them. A subtle error is not tested, so "0 wrong Move on" means "no obvious problem".
+- The judge did not see the material. In Suro, the judge can have it.
+- Each judge setting ran once. The sample is 6 concepts from each material, and the materials cover two subjects.
+- The first split, `econ-short` on Sonnet 5.5, had its instructions in the system text. The later calls have them after the material. The words are the same.
+- Two calls with different JSON reply formats did not share the stored copy of the material. So every step paid for the material in full.
+- No person rated whether the concepts are the right ones to teach.
+- Each material is one file. Disagreement between the files of one material is not tested.
+- No person checked that each core answer deserves Move on.
+- A check of the numbers in each problem of the Sonnet 5.5 splits found every number in the material. The check compares digits only.
+
+## How to run it
+
+1. Run `python split.py upload` to send the three files to the Files API.
+2. Run `python split.py count` to see the token counts and a cost estimate. This step is free.
+3. Run `python split.py split --model claude-sonnet-5-5 --material econ-short` to make a split.
+4. Run `python split.py criteria` and `python split.py answers` with the same options.
+5. Run `python split.py batch-submit --per-material 6` to see the cost of the judge batch. Add `--go` to send it.
+6. Run `python split.py batch-collect` when the batch has ended.
+7. Run `python split.py show` and `python split.py score --by-material` to write the reports.
+
+Do not run two paid commands at the same time. Each one checks the ledger only when it starts.
+
+## Attribution
+
+`econ-short.pdf` and `econ-long.pdf` are pages from *Principles of Economics 2e* by OpenStax, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Download for free at https://openstax.org/details/books/principles-economics-2e. The pages are unchanged.
+
+`article.pdf` is the Wikipedia article [Greenhouse effect](https://en.wikipedia.org/wiki/Greenhouse_effect), downloaded on 2026-12-02 and unchanged. Its text is by Wikipedia contributors, licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).

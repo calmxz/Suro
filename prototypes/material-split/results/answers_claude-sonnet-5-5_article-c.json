@@ -1,0 +1,193 @@
+{
+  "answers": [
+    {
+      "id": "C1",
+      "full": "Sunlight is mostly shortwave, so it passes through the greenhouse gases and warms the ground. The warm ground then gives off longwave heat radiation. Greenhouse gases soak up most of that outgoing radiation, so it can't escape to space easily. That slows how fast Earth cools, and the surface ends up warmer than it would be otherwise.",
+      "core": "Sunlight passes through and heats the surface, and greenhouse gases absorb the longwave radiation the surface gives off, so Earth cools more slowly and stays warmer.",
+      "flawed": "Greenhouse gases work by absorbing the incoming sunlight before it gets to the ground, which heats the atmosphere. The warm air then radiates heat down onto the surface. The longwave radiation from the surface just goes straight out to space, so it plays little part.",
+      "flaw": "It says greenhouse gases mainly absorb incoming sunlight, when sunlight passes through and the gases absorb the surface's outgoing longwave radiation."
+    },
+    {
+      "id": "C2",
+      "full": "What wavelength an object radiates depends on how hot it is. The Sun is extremely hot, around 5,500 °C at the surface, so it puts out short wavelengths like visible light and near-infrared. Earth's surface is far cooler, so what it emits is longer wavelength infrared. Hotter things give off shorter wavelengths.",
+      "core": "Hotter objects emit shorter wavelengths, and the Sun is much hotter than Earth, so it emits shortwave while Earth emits longwave.",
+      "flawed": "The Sun emits shortwave radiation because it is so far away and the light travels a long way through space. Earth is close to its own surface, so what it emits stays long wavelength. Temperature matters a little, but distance is the main reason for the difference.",
+      "flaw": "It attributes the wavelength difference to distance, when it is caused by the different surface temperatures of the Sun and Earth."
+    },
+    {
+      "id": "C3",
+      "full": "A garden greenhouse keeps heat mainly by stopping air from moving, so the warm air stays trapped inside and can't mix with outside air. The greenhouse effect works differently. The gases in the atmosphere block radiation, so the heat the surface emits as thermal radiation doesn't get out into space as fast. So the name is just an analogy, since both keep heat but through different physics.",
+      "core": "A garden greenhouse blocks convection, i.e. air movement, while the greenhouse effect slows radiative heat loss into space.",
+      "flawed": "Both a garden greenhouse and the greenhouse effect work the same way. The glass traps infrared radiation inside, just like greenhouse gases do. That is why the analogy was chosen. Both stop heat radiating away.",
+      "flaw": "It says both work by trapping radiation, but a garden greenhouse mainly blocks convection, unlike the greenhouse effect."
+    },
+    {
+      "id": "C4",
+      "full": "The natural greenhouse effect is the warming from gases that were already in the atmosphere, like water vapor and CO2. The enhanced greenhouse effect is what happens when people add more greenhouse gases, mostly by burning fossil fuels. With higher concentrations the natural effect gets stronger. So it's the same process, just amplified by human activity.",
+      "core": "The natural effect comes from gases naturally present, while the enhanced effect is the strengthening of it caused by human-added greenhouse gases.",
+      "flawed": "The enhanced greenhouse effect is a different process from the natural one, caused by pollution gases that reflect sunlight. The natural effect traps heat, but the enhanced effect comes from human gases bouncing sunlight back down. Together they produce global warming.",
+      "flaw": "It treats the enhanced effect as a separate sunlight-reflecting process, when it is the same effect intensified by more human-added greenhouse gases."
+    },
+    {
+      "id": "C5",
+      "full": "Gases only act as greenhouse gases if they can absorb and emit longwave radiation. That depends on the molecule's shape. Nitrogen and oxygen have two identical atoms, so they're symmetrical and have no dipole moment, so they let that radiation pass. Water and CO2 have three atoms and their vibrations change the charge distribution, so they absorb it.",
+      "core": "N2 and O2 are symmetrical molecules that don't absorb longwave radiation, while water vapor and CO2 have asymmetry that lets them absorb it.",
+      "flawed": "Nitrogen and oxygen are too light and make up too much of the air to hold heat well. Carbon dioxide and water vapor are heavier molecules, so they hold heat. Being a small fraction of the air doesn't matter for them. It's about mass.",
+      "flaw": "It attributes the difference to molecular mass, when it is due to molecular symmetry and dipole moment, which determine infrared absorption."
+    },
+    {
+      "id": "C6",
+      "full": "The molecule doesn't just send the photon back out again. Because it's colliding with other molecules billions of times a second, it passes the energy to them as kinetic energy, which warms the air. Separately, greenhouse gases emit longwave radiation at a rate set by the air temperature.",
+      "core": "The energy is quickly shared with surrounding air molecules through collisions, becoming thermal energy, rather than being re-emitted as a photon.",
+      "flawed": "The molecule absorbs the photon and then re-emits it right away in a random direction, sending some back to the ground. That's how heat gets sent back down. Collisions barely matter.",
+      "flaw": "It claims the molecule re-emits the absorbed photon, when collisions redistribute the energy to other molecules first."
+    },
+    {
+      "id": "C7",
+      "full": "At higher pressure there are more molecules packed together, so collisions happen much more often. Those collisions broaden the absorption lines of a gas. Wider lines mean the molecule can absorb across a broader range of wavelengths. So each molecule traps more radiation at high pressure, like on Venus.",
+      "core": "Higher pressure means more frequent collisions, which broaden the absorption lines so the molecule can absorb a wider range of wavelengths.",
+      "flawed": "With higher pressure the molecules are squeezed closer together, so they get hotter and radiate more strongly. That extra heat lets each molecule absorb more. Pressure raises the temperature, which is why absorption goes up.",
+      "flaw": "It explains it by pressure heating the gas, when the cause is collision-driven pressure broadening of absorption lines."
+    },
+    {
+      "id": "C8",
+      "full": "Both, it depends. Clouds and aerosols can reflect sunlight back to space, which cools. They can also trap thermal radiation, which warms. On average clouds have a strong net cooling effect, but thin cirrus clouds can warm. Aerosols are the biggest source of uncertainty in future predictions.",
+      "core": "They can do both: reflecting sunlight cools and trapping thermal radiation warms, with clouds cooling on average.",
+      "flawed": "Clouds and aerosols only cool the planet because they reflect sunlight back into space. They don't affect thermal radiation. That's why more clouds always means a cooler Earth, including thin cirrus clouds.",
+      "flaw": "It says they only cool, ignoring that they also trap thermal radiation and some clouds like thin cirrus warm."
+    },
+    {
+      "id": "C9",
+      "full": "A planet's temperature depends on incoming absorbed sunlight versus outgoing longwave radiation. If it takes in more than it sends out, it warms. If it sends out more, it cools. It tends toward radiative equilibrium where the two are equal. The difference between them is the energy imbalance.",
+      "core": "If absorbed solar radiation exceeds outgoing longwave radiation the planet warms, if less it cools, and it tends toward equality.",
+      "flawed": "A planet warms when outgoing longwave radiation is greater than the absorbed sunlight, since more heat is being released into the atmosphere. If incoming is bigger it cools because the energy gets spread out. Equilibrium is when they match.",
+      "flaw": "It reverses the direction: a planet warms when absorbed incoming radiation exceeds outgoing, not the other way around."
+    },
+    {
+      "id": "C10",
+      "full": "The greenhouse effect is the difference between the actual temperature and the one without absorption. That is 15 minus -18, which gives 33 °C. So it warms the surface by about 33 °C.",
+      "core": "It's about 33 °C of warming (15 − (−18)).",
+      "flawed": "The greenhouse effect is the temperature difference, which is 15 plus 18 minus the freezing point, so about 18 °C. The -18 is the amount it cools without gases. So Earth is roughly 18 °C warmer.",
+      "flaw": "It gives about 18 °C by misusing the numbers, when the difference between 15 °C and −18 °C is 33 °C."
+    },
+    {
+      "id": "C11",
+      "full": "The greenhouse effect as an energy flow is the surface emission minus what reaches space. That's 398 minus 239, which is 159 W/m2. That's the amount of longwave radiation that gets held back by the atmosphere.",
+      "core": "G = 398 − 239 = 159 W/m2.",
+      "flawed": "The greenhouse effect is the sum of the two flows, 398 plus 239, so about 637 W/m2. That's the total energy in the longwave system. The larger it is the stronger the effect.",
+      "flaw": "It adds the two fluxes, when G is their difference (surface emission minus outgoing radiation), 159 W/m2."
+    },
+    {
+      "id": "C12",
+      "full": "You divide the greenhouse effect by what the surface emits. G is 398 minus 239, which is 159, and 159 over 398 is about 0.40. That means about 40 percent of the longwave radiation leaving the surface doesn't make it to space.",
+      "core": "159/398 ≈ 0.40, meaning about 40% of surface-emitted longwave radiation does not reach space.",
+      "flawed": "You divide 239 by 398 to get about 0.60. That means 60 percent of the radiation is trapped by the greenhouse effect, and 40 percent escapes. So the normalized greenhouse effect is 0.60.",
+      "flaw": "It uses the fraction reaching space (0.60) as the effect, when the normalized effect is the fraction that does not reach space, about 0.40."
+    },
+    {
+      "id": "C13",
+      "full": "The effective temperature is the temperature a perfect blackbody would need to radiate the same amount of energy as the planet. For Earth, using what it emits to space, it comes to about -18 °C. This is lower than the actual surface temperature.",
+      "core": "It's the temperature a blackbody would need to emit the same radiation, and for Earth's emissions to space it's about −18 °C.",
+      "flawed": "Effective temperature is the average temperature at Earth's surface, which is about 15 °C. It describes how warm the planet effectively is after the greenhouse effect. The -18 value is only for a world with no air.",
+      "flaw": "It equates effective temperature with the actual surface temperature (15 °C), when Earth's effective temperature from emissions to space is about −18 °C."
+    },
+    {
+      "id": "C14",
+      "full": "Planet A would have the warmer surface. The effective surface temperature equals the overall effective temperature plus the greenhouse effect temperature difference. With the same effective temperature, the one with the larger greenhouse effect is warmer. So A is warmer.",
+      "core": "Planet A is warmer, since surface temperature is the effective temperature plus the greenhouse effect, and A's is bigger.",
+      "flawed": "They'd have the same surface temperature, since the effective temperature fixes how warm a planet is. The greenhouse effect only changes the upper atmosphere. So A and B would be equal at the surface.",
+      "flaw": "It claims the greenhouse effect doesn't affect surface temperature, when surface temperature equals effective temperature plus the greenhouse effect."
+    },
+    {
+      "id": "C15",
+      "full": "The lapse rate is how air temperature falls with altitude in the troposphere, about 6.5 °C per km. It's caused by convection: warm air rises, expands and cools, while other air sinks and warms. This is essential because the greenhouse effect needs the upper atmosphere to be colder than the surface. If the lapse rate were zero there would be no greenhouse effect.",
+      "core": "It's the drop in air temperature with height (about 6.5 °C/km) caused by convection, and without it there'd be no greenhouse effect.",
+      "flawed": "The lapse rate is how much temperature falls with altitude, about 6.5 °C per km. It's caused by the air getting farther from the Sun, so less sunlight heats it. It matters because greenhouse gases get thinner higher up.",
+      "flaw": "It says the lapse rate is caused by distance from the Sun, when it is caused by convection with rising air expanding and cooling."
+    },
+    {
+      "id": "C16",
+      "full": "Greenhouse gases make the air near the surface opaque, so radiation reaching space comes from higher up. At that altitude the air is colder because of the lapse rate. Colder air emits less radiation. So what escapes to space is emitted at a lower rate than the warm surface emits.",
+      "core": "Escaping radiation is emitted from colder, higher layers of the atmosphere, which radiate less than the warm surface.",
+      "flawed": "Less radiation reaches space because greenhouse gases destroy some of the energy as it travels upward. The absorbed radiation is lost, so what's left at the top is smaller. The surface still emits the full amount.",
+      "flaw": "It says energy is destroyed, when it is absorbed and re-emitted from colder higher layers that radiate less, conserving energy."
+    },
+    {
+      "id": "C17",
+      "full": "More greenhouse gases would reduce the longwave radiation getting out to space. Earth would then be absorbing more than it emits, creating an energy imbalance. This extra energy would warm the surface until outgoing radiation matches incoming again. So the surface gets warmer.",
+      "core": "Less longwave radiation escapes to space, creating an imbalance that warms the surface until balance is restored.",
+      "flawed": "More greenhouse gases would increase the longwave radiation escaping to space, since more molecules emit heat out. But the surface would still warm because the gases send more radiation downward. The outgoing flow would rise.",
+      "flaw": "It says outgoing radiation to space would increase, when more greenhouse gases reduce it."
+    },
+    {
+      "id": "C18",
+      "full": "It isn't sound. It focuses on the surface budget instead of the top of the atmosphere. Even if the lower air is nearly opaque, more CO2 still reduces the thermal radiation reaching space. That creates a top-of-atmosphere energy imbalance, which leads to warming.",
+      "core": "Not sound, because what matters is the top-of-atmosphere budget: more CO2 reduces radiation reaching space and causes an imbalance.",
+      "flawed": "It is sound, since if the air near the surface already absorbs almost everything, adding CO2 can't do anything more. The warming comes from the downward radiation, and that's already saturated. So extra CO2 gives no further warming.",
+      "flaw": "It accepts the surface budget fallacy, ignoring that more CO2 still reduces outgoing radiation at the top of the atmosphere."
+    },
+    {
+      "id": "C19",
+      "full": "The idea is a misunderstanding. Heat is the net energy flow once radiation in both directions is counted. The surface is warmer than the atmosphere, so net heat still goes from surface to atmosphere and space. The downward radiation from the atmosphere just reduces the net upward flow, so it reduces cooling.",
+      "core": "Net heat flow still goes from warm surface to cooler atmosphere; the downward radiation just reduces the net cooling.",
+      "flawed": "The skeptic is partly right, but the second law only applies to conduction, not to radiation. So the atmosphere can actually send heat down to the warmer surface, and that's how the surface gets warmer. Radiation isn't covered by it.",
+      "flaw": "It claims radiation isn't covered by the second law and that net heat flows to the surface, when net heat still flows from warm to cool."
+    },
+    {
+      "id": "C20",
+      "full": "The claim is wrong. Venus is closer to the Sun, but it reflects about 77% of sunlight while Earth reflects about 30%, so it actually absorbs less sunlight. Without a greenhouse effect Venus would be around 232 K, which is cooler than Earth's. Its heat comes from its very dense CO2 atmosphere and huge greenhouse effect.",
+      "core": "Wrong; Venus absorbs less sunlight because it reflects 77%, and its heat comes from its dense CO2 greenhouse effect.",
+      "flawed": "That's mostly correct. Venus is closer, so it receives more sunlight, and it also has a thick atmosphere that adds heat. Closeness is the main reason, with the atmosphere helping.",
+      "flaw": "It endorses closeness to the Sun as the main reason, when Venus absorbs less sunlight and its heat comes from the greenhouse effect."
+    },
+    {
+      "id": "C21",
+      "full": "The amount of CO2 isn't the only thing. Mars's atmosphere is very thin, with pressure of about 0.0063 atm, so pressure broadening is small and each molecule absorbs little. It also lacks water vapor. So despite lots of CO2 the greenhouse effect is small.",
+      "core": "Mars's atmosphere is very thin and lacks water vapor, so the CO2 does little despite its quantity.",
+      "flawed": "Mars is much farther from the Sun, so there isn't enough sunlight for the CO2 to trap. Greenhouse gases need strong sunlight to work, so the effect is small. Its CO2 amount doesn't change that.",
+      "flaw": "It blames distance from the Sun, when the small effect is due to Mars's thin atmosphere and lack of water vapor."
+    },
+    {
+      "id": "C22",
+      "full": "The net is the difference between the two effects. The greenhouse gases warm Titan by 21 K, and the haze cools by about 9 K. So 21 minus 9 gives 12 K of net warming. Titan's surface is 12 K warmer than if it had no atmosphere.",
+      "core": "21 K − 9 K = 12 K net warming.",
+      "flawed": "You add them together since both are effects of the atmosphere. 21 plus 9 gives about 30 K of net warming for Titan. The haze just adds to the warmth.",
+      "flaw": "It adds the anti-greenhouse effect instead of subtracting it, when the haze cools so net warming is 12 K."
+    },
+    {
+      "id": "C23",
+      "full": "It can happen where there is a strong temperature inversion, with air warmer than the surface, like over parts of Antarctica. Then greenhouse gases in the warmer air emit more radiation to space than the surface emits. So the gases increase radiative cooling to space, and the local greenhouse effect is negative.",
+      "core": "With a strong temperature inversion (air warmer than surface, as in Antarctica), greenhouse gases increase cooling to space.",
+      "flawed": "A negative greenhouse effect happens when the surface is much warmer than the air, such as in deserts at night. Then the gases cool the surface. This is common at the equator.",
+      "flaw": "It places the negative effect where the surface is warmer than the air, when it requires an inversion with air warmer than the surface."
+    },
+    {
+      "id": "C24",
+      "full": "The Sun is slowly getting brighter. In about a billion years it will be 10% brighter, and Earth's surface would reach about 47 °C. A runaway greenhouse would follow and the oceans would boil away. Earth would become like Venus is today.",
+      "core": "As the Sun brightens, Earth will undergo a runaway greenhouse effect, losing its oceans and becoming like Venus.",
+      "flawed": "As the Sun ages it will get dimmer, and Earth will cool into a runaway greenhouse that freezes the oceans. That's how Venus ended up the way it is, a frozen runaway greenhouse planet.",
+      "flaw": "It says the Sun dims and the planet freezes, when the Sun brightens and the oceans boil away like Venus."
+    },
+    {
+      "id": "C25",
+      "full": "Foote showed in 1856 that air with water vapor warms more in the sun than dry air, and carbon dioxide warms even more. Tyndall from 1859 measured infrared absorption of gases. He found the main gases had no effect and it was due to a small share of the atmosphere, mainly water vapor with some hydrocarbons and CO2.",
+      "core": "They showed that water vapor and carbon dioxide (not the main gases) trap heat.",
+      "flawed": "Foote and Tyndall showed that oxygen and nitrogen, as the most abundant gases, are what trap most of the heat. Water vapor and CO2 have only a tiny effect because there is so little of them.",
+      "flaw": "It says nitrogen and oxygen cause the trapping, when the experiments showed they have no effect and water vapor and CO2 cause it."
+    },
+    {
+      "id": "C26",
+      "full": "In 1896 Arrhenius made the first quantitative prediction of global warming from CO2. He calculated that doubling CO2 would warm the planet by about 5 to 6 degrees Celsius. He also worked out that halving CO2 would cool things enough for an ice age.",
+      "core": "He made the first quantitative estimate that doubling atmospheric CO2 would warm Earth by about 5–6 °C.",
+      "flawed": "Arrhenius was the one who first coined the term greenhouse in 1896 and showed that CO2 doubling would warm Earth by about 1 °C. He argued that CO2 had little effect.",
+      "flaw": "It credits Arrhenius with naming the greenhouse effect and a 1 °C estimate, when Ekholm named it in 1901 and Arrhenius predicted 5–6 °C."
+    },
+    {
+      "id": "C27",
+      "full": "Measurements at Mauna Loa show CO2 rose from about 313 ppm in 1960 to over 400 ppm in 2013. Ice cores over the last 800,000 years show it varied between about 180 and 270 ppm pre-industrially. So current levels are above anything in the geological record, whose maxima were around 300 ppm.",
+      "core": "CO2 has risen from about 313 ppm in 1960 to over 400 ppm, higher than the ice core record's maximum of about 300 ppm.",
+      "flawed": "CO2 has risen from about 313 ppm in 1960 to over 400 ppm, which is high, but ice cores show it has hit similar levels of 400 ppm and higher many times in the last 800,000 years. So it's within the natural range.",
+      "flaw": "It claims past levels reached 400 ppm, when ice cores show a maximum around 300 ppm, so today's level exceeds the record."
+    }
+  ]
+}

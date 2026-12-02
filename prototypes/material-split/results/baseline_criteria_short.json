@@ -1,0 +1,24 @@
+{
+  "concepts": [
+    {
+      "id": "S1",
+      "short_answer": "The law of demand says there is an inverse relationship between price and quantity demanded: when the price of a good or service rises, the quantity demanded almost always falls, and when the price falls, the quantity demanded rises. This holds when all other variables that affect demand are held constant.",
+      "mastery_criterion": "The answer states that price and quantity demanded move in opposite directions (a higher price lowers quantity demanded, a lower price raises it)."
+    },
+    {
+      "id": "S2",
+      "short_answer": "Demand is the whole relationship between a range of prices and the quantities demanded at those prices, shown by a demand curve or demand schedule. Quantity demanded is only one specific point on that curve, or one quantity on the schedule, at a particular price.",
+      "mastery_criterion": "The answer states that demand is the whole relationship (the curve or schedule) between prices and quantities, while quantity demanded is a single point or quantity at one specific price."
+    },
+    {
+      "id": "S3",
+      "short_answer": "The equilibrium price is the price where the demand curve and supply curve cross, so the quantity consumers want to buy equals the quantity producers want to sell. It is special because it is the only price where the plans of consumers and producers agree, and at any other price quantity demanded does not equal quantity supplied.",
+      "mastery_criterion": "The answer states that the equilibrium price is the only price at which quantity demanded equals quantity supplied."
+    },
+    {
+      "id": "S4",
+      "short_answer": "Above the equilibrium price, quantity supplied exceeds quantity demanded, creating an excess supply or surplus, which pressures sellers to cut prices so the price falls toward equilibrium. Below the equilibrium price, quantity demanded exceeds quantity supplied, creating an excess demand or shortage, which lets sellers raise prices so the price rises toward equilibrium.",
+      "mastery_criterion": "The answer states that a price above equilibrium creates a surplus (quantity supplied exceeds quantity demanded) and a price below equilibrium creates a shortage (quantity demanded exceeds quantity supplied)."
+    }
+  ]
+}

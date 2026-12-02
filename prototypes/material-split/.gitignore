@@ -1,0 +1,4 @@
+results/files.json
+results/batch.json
+results/*.log
+__pycache__/

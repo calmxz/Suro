@@ -1,0 +1,214 @@
+{
+  "answers": [
+    {
+      "id": "C1",
+      "full": "The law of demand says that when the price of something goes up, people want to buy less of it, and when the price goes down they want to buy more. Price and quantity demanded move in opposite directions. This only holds if everything else that affects demand, like income and tastes, stays the same.",
+      "core": "A higher price means a lower quantity demanded and a lower price means a higher quantity demanded, as long as everything else stays constant.",
+      "flawed": "The law of demand says that when price goes up, people buy less, and when price goes down they buy more. It always works this way no matter what else is happening, like changes in income or tastes. That's why the demand curve always slopes down.",
+      "flaw": "It claims the law holds regardless of other factors, leaving out the condition that all other variables affecting demand are held constant."
+    },
+    {
+      "id": "C2",
+      "full": "The law of supply says that when the price of a good rises, producers want to supply more of it, and when price falls they supply less. Price and quantity supplied move together in the same direction. This is true only when everything else that affects supply, like input costs and technology, stays unchanged.",
+      "core": "A higher price leads producers to supply a larger quantity and a lower price leads to a smaller quantity, with all other factors held constant.",
+      "flawed": "The law of supply says that when price goes up, producers supply less because they can earn the same money by selling fewer units. When price drops they supply more to make up the difference. This holds as long as other things like costs stay the same.",
+      "flaw": "It reverses the relationship, saying quantity supplied falls when price rises, when the law of supply is a positive relationship."
+    },
+    {
+      "id": "C3",
+      "full": "Demand is the whole relationship between prices and the quantities people would buy at each price, which is shown by the whole demand curve or schedule. Quantity demanded is just one particular amount at one particular price, so one point on the curve. The same distinction works for supply: supply is the whole curve or schedule and quantity supplied is a single point on it.",
+      "core": "Demand is the whole curve or schedule of prices and quantities, while quantity demanded is one point on it. Supply and quantity supplied work the same way.",
+      "flawed": "Demand is the whole curve showing prices and quantities, while quantity demanded is just one point on it. Supply is different though: supply and quantity supplied mean the same thing, since a firm just supplies whatever amount it has.",
+      "flaw": "It says the distinction does not apply to supply, when supply (the curve) and quantity supplied (a point) are distinguished just like demand."
+    },
+    {
+      "id": "C4",
+      "full": "The line sloping down from left to right is the demand curve, and the line sloping up from left to right is the supply curve. Demand slopes down because a higher price means buyers want less. Supply slopes up because a higher price makes producers want to sell more.",
+      "core": "The downward-sloping line is demand and the upward-sloping line is supply, because higher prices reduce quantity demanded but increase quantity supplied.",
+      "flawed": "The upward-sloping line is the demand curve because as people want more of something the price goes up. The downward-sloping line is the supply curve because producers lower the price as they make more.",
+      "flaw": "It swaps the curves, labeling the upward line as demand and the downward line as supply, contrary to the laws of demand and supply."
+    },
+    {
+      "id": "C5",
+      "full": "The equilibrium price is $3 and the equilibrium quantity is 80 cases. That's the only price where the amount buyers want equals the amount sellers offer, both 80. At $2 buyers want more than sellers offer and at $4 sellers offer more than buyers want, so those prices don't balance.",
+      "core": "Equilibrium price is $3 and quantity is 80 cases, because that is where quantity demanded equals quantity supplied.",
+      "flawed": "The equilibrium price is $3 and the quantity is 80 cases, since that's the middle row. It's the equilibrium because it is the price where the market sells the most juice, which is the highest quantity in the table.",
+      "flaw": "It justifies equilibrium by saying it is where the most is sold, when the reason is that quantity demanded equals quantity supplied (and 100 cases at $2 or $4 is not traded demanded-wise)."
+    },
+    {
+      "id": "C6",
+      "full": "At $1.80 there is a surplus, or excess supply, because sellers want to sell 680 million but buyers only want 500 million. That's a surplus of 180 million gallons. At $1.20 there is a shortage, or excess demand, because buyers want 700 million but sellers only offer 550 million, a shortage of 150 million gallons.",
+      "core": "At $1.80 there is a surplus of 180 million gallons, and at $1.20 there is a shortage of 150 million gallons.",
+      "flawed": "At $1.80 there is a surplus because sellers want to sell more than buyers want, and it's 180 million gallons. At $1.20 there is a shortage, and it's 700 million gallons, since that is how much buyers want and sellers can't cover it.",
+      "flaw": "It gives the shortage as the quantity demanded (700 million) rather than the gap between quantity demanded and quantity supplied (150 million)."
+    },
+    {
+      "id": "C7",
+      "full": "If the price starts above equilibrium, sellers offer more than buyers want, so there's a surplus. Unsold goods pile up and sellers cut prices to get rid of them, so the price falls toward equilibrium. If the price starts below equilibrium, buyers want more than sellers offer, so there's a shortage. Sellers see they can charge more, so the price rises toward equilibrium.",
+      "core": "Above equilibrium there is a surplus and the price falls; below equilibrium there is a shortage and the price rises, both toward equilibrium.",
+      "flawed": "If the price is above equilibrium, there's a surplus, so sellers cut prices and it drops toward equilibrium. If the price is below equilibrium, there's a shortage, but the price stays stuck low because buyers are happy with the cheap price and sellers have no reason to raise it.",
+      "flaw": "It claims the price does not rise in a shortage, when sellers' incentive to charge more pushes price up toward equilibrium."
+    },
+    {
+      "id": "C8",
+      "full": "Ceteris paribus means other things being equal. Economists look at the effect of one factor at a time while assuming all the other factors stay fixed. So if price rises and income falls together, they first work out the effect of the higher price alone, then the effect of the lower income alone, and then combine the two. Both push the amount consumers buy down.",
+      "core": "Ceteris paribus means other things being equal: economists analyze one factor at a time holding the rest constant, then combine the results.",
+      "flawed": "Ceteris paribus means other things being equal, so economists assume that nothing else ever changes in the real world. If price rises and income falls at the same time, they just ignore the income change and only look at price.",
+      "flaw": "It says economists ignore the other change, when they analyze each factor separately and then combine the results."
+    },
+    {
+      "id": "C9",
+      "full": "When incomes rise, demand for a normal good increases, so its demand curve shifts to the right. Demand for an inferior good decreases, so its curve shifts to the left. People with more money buy more of things like new cars but less of things like generic groceries or used cars.",
+      "core": "Higher income shifts demand for a normal good right (increase) and demand for an inferior good left (decrease).",
+      "flawed": "Higher income shifts the demand curve to the right for both types of goods, because people have more money to spend. The only difference is that a normal good shifts more than an inferior good does.",
+      "flaw": "It says inferior-good demand also rises with income, when it actually falls and shifts left."
+    },
+    {
+      "id": "C10",
+      "full": "Cream is a complement to coffee, since they're used together. When coffee gets pricier people buy less coffee, so they need less cream and demand for cream decreases, shifting left. Tea is a substitute, so when coffee's price rises people switch to tea and demand for tea increases, shifting right.",
+      "core": "Demand for cream (a complement) decreases, and demand for tea (a substitute) increases.",
+      "flawed": "Tea is a substitute, so demand for tea goes up when coffee's price rises. Cream is a complement, so people will buy more cream to make their expensive coffee go further, and its demand increases as well.",
+      "flaw": "It says demand for a complement rises when the other good's price rises, when it should fall as people buy less coffee."
+    },
+    {
+      "id": "C11",
+      "full": "(a) Demand for beef decreases, since a change in tastes away from beef means less is wanted at every price. (b) Demand for hearing aids increases, because more elderly people need them. (c) Demand for coffee today increases, because people expect higher prices and stock up now.",
+      "core": "(a) beef demand decreases; (b) hearing aid demand increases; (c) coffee demand today increases.",
+      "flawed": "(a) Demand for beef decreases because tastes moved to chicken. (b) Demand for hearing aids increases with more elderly people. (c) Demand for coffee today decreases, because if the price will be higher next month people will cut back on coffee now.",
+      "flaw": "It says expecting a future price rise lowers current demand, when people buy more now, so current demand increases."
+    },
+    {
+      "id": "C12",
+      "full": "This is a shift of the demand curve, to the left. At every one of the same prices, buyers now want fewer cars than before, for example 14.4 million instead of 18 million at $20,000. A movement along the curve would only happen if price changed. Here the price is the same and the quantity changed because income fell, so demand has decreased.",
+      "core": "It is a leftward shift, a decrease in demand, because the quantity demanded is lower at every price.",
+      "flawed": "This is a movement along the demand curve to a lower quantity, because the quantity demanded of cars fell. The curve itself stays where it was, and fewer cars are bought since incomes dropped.",
+      "flaw": "It calls it a movement along the curve, when a change in quantity at the same prices caused by income is a shift of the curve."
+    },
+    {
+      "id": "C13",
+      "full": "Lower costs mean the firm earns higher profit at any given price. Since higher profit makes it more attractive to produce, the firm is willing to supply more at every price. So at each price the quantity supplied is larger, which is a shift of the supply curve to the right. The delivery company with cheaper gas can serve a bigger area.",
+      "core": "Lower costs raise profit at any given price, so the firm supplies more at every price, shifting supply right.",
+      "flawed": "When costs fall the firm can lower its price, so it moves down along its supply curve and supplies less. This is why cheaper gasoline just means a lower price rather than a shift.",
+      "flaw": "It treats a cost change as a movement along the curve to a lower quantity, instead of a rightward shift with more supplied at every price."
+    },
+    {
+      "id": "C14",
+      "full": "(a) A drought decreases supply of wheat. (b) The new seed increases the supply of rice because it lowers cost per unit. (c) The new tax decreases supply of alcoholic beverages, since taxes act like extra costs. (d) The subsidy increases supply of solar panels because it lowers production costs.",
+      "core": "(a) decreases; (b) increases; (c) decreases; (d) increases.",
+      "flawed": "(a) A drought decreases wheat supply. (b) The new seed increases rice supply. (c) A tax on alcohol producers increases supply, since the government takes the money and firms try to make up for it by producing more. (d) A subsidy increases solar panel supply.",
+      "flaw": "It says a tax increases supply, when a tax raises costs and decreases supply."
+    },
+    {
+      "id": "C15",
+      "full": "The shop's cost goes up by $0.75 per pizza and it wants the same profit, so it now wants $10.75 for 100 pizzas. That's a point directly above the old one on the graph. So the supply curve shifts upward, which is the same as shifting to the left, meaning less is supplied at any given price.",
+      "core": "It will want $10.75, and the supply curve shifts up (left).",
+      "flawed": "The shop will want $10.75 for 100 pizzas, since cost rose by $0.75. That shifts the supply curve upward, which means it shifts to the right and the shop supplies more pizzas at each price.",
+      "flaw": "It says the upward shift is a rightward shift with more supplied, when higher costs shift supply left and reduce quantity at each price."
+    },
+    {
+      "id": "C16",
+      "full": "Step 1: draw the orange market with a downward demand curve and upward supply curve, giving an original equilibrium price and quantity. Step 2: a frost is a natural condition, so it affects supply. Step 3: the frost reduces the amount supplied at every price, so supply shifts left. Step 4: the new equilibrium is at a higher price and a lower quantity than before.",
+      "core": "The frost shifts supply left, so equilibrium price rises and equilibrium quantity falls.",
+      "flawed": "First draw the original market. The frost hits the oranges, which is a supply factor, and it shifts supply left. Then the new equilibrium has a higher price and a higher quantity, since the higher price encourages growers to produce more oranges.",
+      "flaw": "It says equilibrium quantity rises, when with a leftward supply shift along the demand curve quantity falls."
+    },
+    {
+      "id": "C17",
+      "full": "Higher pay raises costs, which shifts supply left. The shift to email lowers demand, shifting demand left. Both shifts decrease the equilibrium quantity, so quantity definitely falls. But the supply shift pushes price up and the demand shift pushes price down, so without knowing which is bigger the effect on price is unclear.",
+      "core": "Equilibrium quantity definitely falls, but the effect on price is uncertain because the two shifts push it in opposite directions.",
+      "flawed": "Both shifts go left so quantity definitely falls. Price definitely falls too, since the drop in demand matters more when people stop using the mail, so the higher labor cost is outweighed.",
+      "flaw": "It asserts price definitely falls, when the price effect is ambiguous without knowing the relative sizes of the shifts."
+    },
+    {
+      "id": "C18",
+      "full": "The first step is right, since the drought shifts supply left and raises the price. The mistake is the rest. A change in price never shifts the supply or demand curve for that good; it causes a movement along the curve. The higher price means a movement along the supply curve and along the demand curve, so the curves don't shift again just because price rose.",
+      "core": "A price change only moves you along the curves; it never shifts the supply or demand curve, so the extra shifts are wrong.",
+      "flawed": "The student is wrong because the drought doesn't shift supply at all. A drought just raises the price, and the higher price then moves the market along the supply curve, so the rest of the reasoning is right.",
+      "flaw": "It denies the drought shifts supply, when the drought is a valid supply shifter and the error is shifting curves in response to price."
+    },
+    {
+      "id": "C19",
+      "full": "At $500 renters want 19,000 units but landlords only offer 15,000, so there's a shortage of 4,000 units. Only 15,000 units get rented, versus 17,000 at the $600 market rent. So the price ceiling actually leaves 2,000 fewer apartments rented than without it.",
+      "core": "A shortage of 4,000 units arises, and 15,000 are rented, which is 2,000 fewer than the 17,000 at $600.",
+      "flawed": "At $500 there's a shortage of 4,000 units. Since renters want 19,000 units and that is more than the 17,000 rented at the market rent, the cap results in more apartments rented than without it.",
+      "flaw": "It says more apartments are rented, when only 15,000 (the quantity supplied) are rented, fewer than 17,000."
+    },
+    {
+      "id": "C20",
+      "full": "With a price floor above equilibrium, farmers want to supply more because the price is higher, so quantity supplied rises. Buyers want less at the higher price, so quantity demanded falls. Quantity supplied then exceeds quantity demanded, so there's a surplus of wheat. The government often has to buy up the extra.",
+      "core": "Quantity supplied rises and quantity demanded falls, which creates a surplus.",
+      "flawed": "A floor above equilibrium means quantity supplied rises and quantity demanded falls, so there's a shortage of wheat. Buyers can't find enough wheat at the higher price.",
+      "flaw": "It calls the result a shortage, when supply exceeding demand is a surplus."
+    },
+    {
+      "id": "C21",
+      "full": "Under rent control there's a shortage, so fewer apartments are available than at the market rent. Some landlords convert rentals to condos or co-ops, so some renters lose their housing. Landlords who stay in business spend less on maintenance, heat and hot water, so quality drops. People who get the cheap rent may end up with worse housing, and others can't find any apartment.",
+      "core": "Rent control creates a shortage and lower quality, so some renters lose housing or get poorer apartments.",
+      "flawed": "Rent control just moves money from landlords to renters, so every renter is better off and only landlords lose. Renters pay less for the same apartment and the only cost falls on the landlords' profits.",
+      "flaw": "It ignores the shortage and quality decline, assuming renters are all better off, when some lose housing or get lower quality."
+    },
+    {
+      "id": "C22",
+      "full": "Consumer surplus is what the buyer would pay minus what they paid: $90 − $80 = $10. Producer surplus is the price received minus the seller's cost: $80 − $45 = $35. Social surplus is the sum, $10 + $35 = $45.",
+      "core": "Consumer surplus is $10, producer surplus is $35, and social surplus is $45.",
+      "flawed": "Consumer surplus is $10 since $90 − $80. Producer surplus is $35 since $80 − $45. Social surplus is the difference between those two, $25.",
+      "flaw": "It computes social surplus as the difference of consumer and producer surplus, when it is their sum."
+    },
+    {
+      "id": "C23",
+      "full": "At the equilibrium, social surplus, the consumer plus producer surplus, is as large as it can be. All the trades that benefit both a buyer and a seller happen, so all possible gains from trade are realized. You can't make a buyer better off without making a seller worse off, or the other way round. So resources are being used to produce the right amount of the good.",
+      "core": "At equilibrium, total surplus is at its maximum and all gains from trade are captured, so no one can gain without someone else losing.",
+      "flawed": "The market equilibrium is efficient because consumer surplus is maximized there. Buyers get the biggest gains and the sellers' gains don't count in efficiency.",
+      "flaw": "It says efficiency means maximum consumer surplus alone, when it is total (consumer plus producer) surplus that is maximized."
+    },
+    {
+      "id": "C24",
+      "full": "Deadweight loss is the loss in total surplus that happens when a market produces at an inefficient quantity. With the price ceiling, firms make less of the drug than the equilibrium amount, so some trades that both buyers and sellers would have gladly made don't happen. That lost surplus benefits no one, like money thrown away.",
+      "core": "Deadweight loss is lost total surplus from producing an inefficient quantity; the ceiling cuts output below equilibrium so mutually beneficial trades are blocked.",
+      "flawed": "Deadweight loss is the surplus that producers lose when price is capped. The ceiling takes money from firms, but consumers get all of it, so that lost surplus is the deadweight loss.",
+      "flaw": "It treats deadweight loss as surplus transferred to consumers, when it is surplus lost to everyone from blocked trades."
+    },
+    {
+      "id": "C25",
+      "full": "The price floor transfers some surplus from consumers to producers, since theaters now get $12 instead of $8 on the tickets still sold. Buyers lose area H and the sellers gain it. Theater owners may favor it for that reason, even though fewer tickets are sold and there's deadweight loss.",
+      "core": "The floor transfers surplus from consumers to producers, which is why theater owners may favor it.",
+      "flawed": "The floor transfers surplus from producers to consumers because the higher price means moviegoers get more value. Theater owners would favor it because it keeps them in business.",
+      "flaw": "It reverses the direction of the transfer; a price floor moves surplus from consumers to producers."
+    },
+    {
+      "id": "C26",
+      "full": "The frost shifts the coffee supply left, so the price of coffee rises. Coffee addicts keep drinking and pay the higher price, while others switch to tea or soft drinks. So the price itself rations the limited coffee to those who value it most. No government commission is needed to decide who gets what.",
+      "core": "The higher price rations the coffee: those willing to pay more keep buying and others switch to alternatives, with no central planning.",
+      "flawed": "The market decides by having the government set quotas for which cities and stores get coffee. Once the frost hits, planners need to allocate the remaining coffee fairly, and prices then follow.",
+      "flaw": "It says government allocation is needed, when the price mechanism does the allocating without central planning."
+    },
+    {
+      "id": "C27",
+      "full": "Labor demand is derived from demand for the product. When demand for restaurant meals rises, restaurants need more chefs, so demand for chefs shifts right. That raises the equilibrium wage for chefs and also increases the number of chefs employed.",
+      "core": "Demand for chefs shifts right, raising both the equilibrium wage and the number of chefs employed.",
+      "flawed": "Demand for chefs increases because meal demand rises, so the wage for chefs rises. But employment of chefs falls, because the higher wage makes restaurants hire fewer of them.",
+      "flaw": "It says employment falls, when a rightward demand shift along the supply curve raises both wage and quantity employed."
+    },
+    {
+      "id": "C28",
+      "full": "(a) Subsidizing nursing schools makes it cheaper to train, so the supply of nurses increases and shifts right. (b) Tougher licensing means fewer people qualify at any wage, so the supply of nurses decreases and shifts left.",
+      "core": "(a) supply of nurses increases (shifts right); (b) supply decreases (shifts left).",
+      "flawed": "(a) The subsidy increases the supply of nurses. (b) Tougher licensing rules increase the supply of nurses, because requiring more training makes nurses more skilled and so more nurses are available.",
+      "flaw": "It says stricter requirements increase supply, when they reduce the number of qualified workers at any wage."
+    },
+    {
+      "id": "C29",
+      "full": "The technology substitutes for low-skill workers like file clerks, so demand for them shifts left, which lowers their wage and employment. For high-skill workers like managers it's a complement, so demand for them shifts right, raising wages and employment. So the wage gap between high-skill and low-skill widens.",
+      "core": "Low-skill demand falls, so their wages and employment fall; high-skill demand rises, so their wages and employment rise.",
+      "flawed": "The technology lowers demand for low-skill workers, so their wages drop. For high-skill workers the supply of labor increases because they learn the technology, so their wages rise and the gap widens.",
+      "flaw": "It attributes the high-skill effect to a supply increase, when the technology raises demand for them, and more supply would not raise wages."
+    },
+    {
+      "id": "C30",
+      "full": "At $12 there's a surplus of labor, because 1,600 people want jobs and the city only hires 700, so 900 more workers want jobs than are available. Employment falls from 1,200 to 700 workers. Those who keep jobs are better off at the higher wage, but those who lose jobs are not.",
+      "core": "There's a labor surplus of 900 workers, and city employment drops from 1,200 to 700.",
+      "flawed": "At $12 there's a surplus of 900 workers, since 1,600 want jobs and only 700 are hired. The city will still hire 1,200 workers though, since the law makes the city keep its original staff.",
+      "flaw": "It says employment stays at 1,200, when employment falls to the 700 quantity the city demands at the higher wage."
+    }
+  ]
+}
