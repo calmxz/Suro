@@ -23,8 +23,8 @@ These names are for the build. They are not glossary terms, because a learner me
 3. The judge is its own call, separate from the tutor. It returns a verdict and a short reason that names the missing part of the answer.
 4. The judge does not read the whole material. It gets the question, the answer, the mastery criterion, the passage for the concept, Suro's explanation, and the earlier tries on the concept.
 5. The tutor searches for a missing idea inside its own conversation, when code starts the search. The search is not a separate job.
-6. Every call that reads the material in a session has one model, one system text, one effort level, and one reply format. The instruction for the job comes after the material.
-7. No job uses the advisor tool. Where a second opinion is needed, code calls a stronger model directly.
+6. Every tutor call in a session has one model, one system text, one effort level, and one reply format. The instruction for the job comes after the material. Any later job that reads the material follows the same rule. The split is the exception: it runs once, and it pays for its own read of the material.
+7. No job uses the advisor tool in v1. Where a second opinion is needed, code calls a stronger model directly. Look at the tool again if Suro sends only the pages of the current objective.
 8. Plain code builds the note after a pause from the saved records.
 
 Points 4 and 8 are provisional, and so is the split as two calls. Each one waits for a test.
@@ -41,7 +41,7 @@ Points 4 and 8 are provisional, and so is the split as two calls. Each one waits
 ## Consequences
 
 - The split must save the passage, or the pages, for each concept. The judge needs it.
-- The tutor cannot raise its effort for one hard message. A change of effort or of reply format discards the stored copy of the material, and Suro then pays for one more full read.
+- The tutor cannot raise its effort for one hard message. A change of reply format discards the stored copy of the material, and a change of effort can discard it. Suro then pays for one more full read.
 - The judge can run on a different model than the tutor, because it does not share the stored copy.
 - The judge's verdict is only as good as the mastery criterion and the passage.
 - The tutor reports what it notices, such as a learner who says they are under 18. Code writes the flag.
