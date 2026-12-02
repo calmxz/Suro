@@ -2206,3 +2206,225 @@
 {"step": "baseline-judge", "model": "claude-sonnet-5-5", "usage": {"input": 805, "write": 0, "read": 0, "output": 23}, "usd": 0.00184}
 {"step": "baseline-judge", "model": "claude-sonnet-5-5", "usage": {"input": 760, "write": 0, "read": 0, "output": 73}, "usd": 0.00225}
 {"step": "baseline-judge", "model": "claude-sonnet-5-5", "usage": {"input": 757, "write": 0, "read": 0, "output": 74}, "usd": 0.00225}
+{"step": "advisor-criteria", "model": "claude-sonnet-5-5", "material": "econ-short", "usd": 0.21295, "executor_usd": 0.07563, "advisor_usd": 0.13732, "consults": 1, "advisor_tokens": [{"input": 19384, "read": 0, "output": 2989}]}
+{"step": "advisor-criteria", "model": "claude-sonnet-5-5", "material": "econ-long", "usd": 0.90075, "executor_usd": 0.35712, "advisor_usd": 0.54363, "consults": 1, "advisor_tokens": [{"input": 118923, "read": 0, "output": 3397}]}
+{"step": "baseline-judge", "model": "claude-sonnet-5-5", "usage": {"input": 744, "write": 0, "read": 0, "output": 23}, "usd": 0.00172}
+{"step": "baseline-judge", "model": "claude-sonnet-5-5", "usage": {"input": 732, "write": 0, "read": 0, "output": 23}, "usd": 0.00169}
+{"step": "baseline-judge", "model": "claude-sonnet-5-5", "usage": {"input": 730, "write": 0, "read": 0, "output": 87}, "usd": 0.00233}
+{"step": "baseline-judge", "model": "claude-sonnet-5-5", "usage": {"input": 774, "write": 0, "read": 0, "output": 23}, "usd": 0.00178}
+{"step": "baseline-judge", "model": "claude-sonnet-5-5", "usage": {"input": 717, "write": 0, "read": 0, "output": 60}, "usd": 0.00203}
+{"step": "baseline-judge", "model": "claude-sonnet-5-5", "usage": {"input": 763, "write": 0, "read": 0, "output": 23}, "usd": 0.00176}
+{"step": "baseline-judge", "model": "claude-sonnet-5-5", "usage": {"input": 743, "write": 0, "read": 0, "output": 83}, "usd": 0.00232}
+{"step": "baseline-judge", "model": "claude-sonnet-5-5", "usage": {"input": 759, "write": 0, "read": 0, "output": 86}, "usd": 0.00238}
+{"step": "baseline-judge", "model": "claude-sonnet-5-5", "usage": {"input": 750, "write": 0, "read": 0, "output": 23}, "usd": 0.00173}
+{"step": "baseline-judge", "model": "claude-sonnet-5-5", "usage": {"input": 750, "write": 0, "read": 0, "output": 98}, "usd": 0.00248}
+{"step": "baseline-judge", "model": "claude-sonnet-5-5", "usage": {"input": 765, "write": 0, "read": 0, "output": 82}, "usd": 0.00235}
+{"step": "baseline-judge", "model": "claude-sonnet-5-5", "usage": {"input": 763, "write": 0, "read": 0, "output": 23}, "usd": 0.00176}
+{"step": "baseline-judge", "model": "claude-sonnet-5-5", "usage": {"input": 734, "write": 0, "read": 0, "output": 78}, "usd": 0.00225}
+{"step": "baseline-judge", "model": "claude-sonnet-5-5", "usage": {"input": 717, "write": 0, "read": 0, "output": 78}, "usd": 0.00221}
+{"step": "baseline-judge", "model": "claude-sonnet-5-5", "usage": {"input": 765, "write": 0, "read": 0, "output": 63}, "usd": 0.00216}
+{"step": "baseline-judge", "model": "claude-sonnet-5-5", "usage": {"input": 817, "write": 0, "read": 0, "output": 23}, "usd": 0.00186}
+{"step": "baseline-judge", "model": "claude-sonnet-5-5", "usage": {"input": 764, "write": 0, "read": 0, "output": 73}, "usd": 0.00226}
+{"step": "baseline-judge", "model": "claude-sonnet-5-5", "usage": {"input": 762, "write": 0, "read": 0, "output": 47}, "usd": 0.00199}
+{"step": "baseline-judge", "model": "claude-sonnet-5-5", "usage": {"input": 724, "write": 0, "read": 0, "output": 63}, "usd": 0.00208}
+{"step": "baseline-judge", "model": "claude-sonnet-5-5", "usage": {"input": 781, "write": 0, "read": 0, "output": 87}, "usd": 0.00243}
+{"step": "baseline-judge", "model": "claude-sonnet-5-5", "usage": {"input": 820, "write": 0, "read": 0, "output": 23}, "usd": 0.00187}
+{"step": "baseline-judge", "model": "claude-sonnet-5-5", "usage": {"input": 772, "write": 0, "read": 0, "output": 85}, "usd": 0.00239}
+{"step": "baseline-judge", "model": "claude-sonnet-5-5", "usage": {"input": 763, "write": 0, "read": 0, "output": 63}, "usd": 0.00216}
+{"step": "baseline-judge", "model": "claude-sonnet-5-5", "usage": {"input": 780, "write": 0, "read": 0, "output": 82}, "usd": 0.00238}
+{"step": "baseline-judge", "model": "claude-sonnet-5-5", "usage": {"input": 801, "write": 0, "read": 0, "output": 23}, "usd": 0.00183}
+{"step": "baseline-judge", "model": "claude-sonnet-5-5", "usage": {"input": 791, "write": 0, "read": 0, "output": 23}, "usd": 0.00181}
+{"step": "baseline-judge", "model": "claude-sonnet-5-5", "usage": {"input": 753, "write": 0, "read": 0, "output": 69}, "usd": 0.0022}
+{"step": "baseline-judge", "model": "claude-sonnet-5-5", "usage": {"input": 757, "write": 0, "read": 0, "output": 62}, "usd": 0.00213}
+{"step": "baseline-judge", "model": "claude-sonnet-5-5", "usage": {"input": 781, "write": 0, "read": 0, "output": 91}, "usd": 0.00247}
+{"step": "baseline-judge", "model": "claude-sonnet-5-5", "usage": {"input": 731, "write": 0, "read": 0, "output": 69}, "usd": 0.00215}
+{"step": "baseline-judge", "model": "claude-sonnet-5-5", "usage": {"input": 786, "write": 0, "read": 0, "output": 23}, "usd": 0.0018}
+{"step": "baseline-judge", "model": "claude-sonnet-5-5", "usage": {"input": 764, "write": 0, "read": 0, "output": 79}, "usd": 0.00232}
+{"step": "baseline-judge", "model": "claude-sonnet-5-5", "usage": {"input": 730, "write": 0, "read": 0, "output": 83}, "usd": 0.00229}
+{"step": "baseline-judge", "model": "claude-sonnet-5-5", "usage": {"input": 747, "write": 0, "read": 0, "output": 71}, "usd": 0.0022}
+{"step": "baseline-judge", "model": "claude-sonnet-5-5", "usage": {"input": 784, "write": 0, "read": 0, "output": 107}, "usd": 0.00264}
+{"step": "baseline-judge", "model": "claude-sonnet-5-5", "usage": {"input": 774, "write": 0, "read": 0, "output": 23}, "usd": 0.00178}
+{"step": "baseline-judge", "model": "claude-sonnet-5-5", "usage": {"input": 749, "write": 0, "read": 0, "output": 83}, "usd": 0.00233}
+{"step": "baseline-judge", "model": "claude-sonnet-5-5", "usage": {"input": 721, "write": 0, "read": 0, "output": 49}, "usd": 0.00193}
+{"step": "baseline-judge", "model": "claude-sonnet-5-5", "usage": {"input": 795, "write": 0, "read": 0, "output": 23}, "usd": 0.00182}
+{"step": "baseline-judge", "model": "claude-sonnet-5-5", "usage": {"input": 747, "write": 0, "read": 0, "output": 72}, "usd": 0.00221}
+{"step": "judge-batch", "model": "claude-opus-5-5", "usage": {"input": 795, "write": 0, "read": 0, "output": 87}, "usd": 0.00246, "effort": "high"}
+{"step": "judge-batch", "model": "claude-sonnet-5-5", "usage": {"input": 808, "write": 0, "read": 0, "output": 86}, "usd": 0.00124, "effort": "medium"}
+{"step": "judge-batch", "model": "claude-opus-5-5", "usage": {"input": 749, "write": 0, "read": 0, "output": 23}, "usd": 0.00173, "effort": "medium"}
+{"step": "judge-batch", "model": "claude-sonnet-5-5", "usage": {"input": 830, "write": 0, "read": 0, "output": 23}, "usd": 0.00094, "effort": "medium"}
+{"step": "judge-batch", "model": "claude-opus-5-5", "usage": {"input": 886, "write": 0, "read": 0, "output": 23}, "usd": 0.002, "effort": "medium"}
+{"step": "judge-batch", "model": "claude-sonnet-5-5", "usage": {"input": 829, "write": 0, "read": 0, "output": 23}, "usd": 0.00094, "effort": "high"}
+{"step": "judge-batch", "model": "claude-opus-5-5", "usage": {"input": 878, "write": 0, "read": 0, "output": 23}, "usd": 0.00199, "effort": "medium"}
+{"step": "judge-batch", "model": "claude-sonnet-5-5", "usage": {"input": 760, "write": 0, "read": 0, "output": 23}, "usd": 0.00088, "effort": "high"}
+{"step": "judge-batch", "model": "claude-opus-5-5", "usage": {"input": 848, "write": 0, "read": 0, "output": 23}, "usd": 0.00193, "effort": "high"}
+{"step": "judge-batch", "model": "claude-sonnet-5-5", "usage": {"input": 830, "write": 0, "read": 0, "output": 23}, "usd": 0.00094, "effort": "low"}
+{"step": "judge-batch", "model": "claude-sonnet-5-5", "usage": {"input": 795, "write": 0, "read": 0, "output": 74}, "usd": 0.00117, "effort": "low"}
+{"step": "judge-batch", "model": "claude-sonnet-5-5", "usage": {"input": 816, "write": 0, "read": 0, "output": 78}, "usd": 0.00121, "effort": "medium"}
+{"step": "judge-batch", "model": "claude-sonnet-5-5", "usage": {"input": 774, "write": 0, "read": 0, "output": 23}, "usd": 0.00089, "effort": "high"}
+{"step": "judge-batch", "model": "claude-opus-5-5", "usage": {"input": 760, "write": 0, "read": 0, "output": 23}, "usd": 0.00175, "effort": "high"}
+{"step": "judge-batch", "model": "claude-sonnet-5-5", "usage": {"input": 749, "write": 0, "read": 0, "output": 23}, "usd": 0.00086, "effort": "medium"}
+{"step": "judge-batch", "model": "claude-opus-5-5", "usage": {"input": 865, "write": 0, "read": 0, "output": 76}, "usd": 0.00249, "effort": "high"}
+{"step": "judge-batch", "model": "claude-sonnet-5-5", "usage": {"input": 794, "write": 0, "read": 0, "output": 91}, "usd": 0.00125, "effort": "medium"}
+{"step": "judge-batch", "model": "claude-sonnet-5-5", "usage": {"input": 865, "write": 0, "read": 0, "output": 77}, "usd": 0.00125, "effort": "low"}
+{"step": "judge-batch", "model": "claude-opus-5-5", "usage": {"input": 794, "write": 0, "read": 0, "output": 204}, "usd": 0.00363, "effort": "high"}
+{"step": "judge-batch", "model": "claude-sonnet-5-5", "usage": {"input": 865, "write": 0, "read": 0, "output": 23}, "usd": 0.00098, "effort": "low"}
+{"step": "judge-batch", "model": "claude-opus-5-5", "usage": {"input": 865, "write": 0, "read": 0, "output": 23}, "usd": 0.00196, "effort": "high"}
+{"step": "judge-batch", "model": "claude-sonnet-5-5", "usage": {"input": 813, "write": 0, "read": 0, "output": 23}, "usd": 0.00093, "effort": "medium"}
+{"step": "judge-batch", "model": "claude-sonnet-5-5", "usage": {"input": 821, "write": 0, "read": 0, "output": 23}, "usd": 0.00094, "effort": "low"}
+{"step": "judge-batch", "model": "claude-opus-5-5", "usage": {"input": 804, "write": 0, "read": 0, "output": 23}, "usd": 0.00184, "effort": "high"}
+{"step": "judge-batch", "model": "claude-opus-5-5", "usage": {"input": 819, "write": 0, "read": 0, "output": 23}, "usd": 0.00187, "effort": "high"}
+{"step": "judge-batch", "model": "claude-sonnet-5-5", "usage": {"input": 816, "write": 0, "read": 0, "output": 81}, "usd": 0.00122, "effort": "high"}
+{"step": "judge-batch", "model": "claude-opus-5-5", "usage": {"input": 762, "write": 0, "read": 0, "output": 23}, "usd": 0.00175, "effort": "high"}
+{"step": "judge-batch", "model": "claude-sonnet-5-5", "usage": {"input": 762, "write": 0, "read": 0, "output": 23}, "usd": 0.00088, "effort": "high"}
+{"step": "judge-batch", "model": "claude-opus-5-5", "usage": {"input": 804, "write": 0, "read": 0, "output": 23}, "usd": 0.00184, "effort": "medium"}
+{"step": "judge-batch", "model": "claude-sonnet-5-5", "usage": {"input": 821, "write": 0, "read": 0, "output": 23}, "usd": 0.00094, "effort": "medium"}
+{"step": "judge-batch", "model": "claude-opus-5-5", "usage": {"input": 795, "write": 0, "read": 0, "output": 84}, "usd": 0.00243, "effort": "medium"}
+{"step": "judge-batch", "model": "claude-sonnet-5-5", "usage": {"input": 804, "write": 0, "read": 0, "output": 23}, "usd": 0.00092, "effort": "high"}
+{"step": "judge-batch", "model": "claude-opus-5-5", "usage": {"input": 808, "write": 0, "read": 0, "output": 87}, "usd": 0.00249, "effort": "medium"}
+{"step": "judge-batch", "model": "claude-sonnet-5-5", "usage": {"input": 749, "write": 0, "read": 0, "output": 23}, "usd": 0.00086, "effort": "low"}
+{"step": "judge-batch", "model": "claude-sonnet-5-5", "usage": {"input": 844, "write": 0, "read": 0, "output": 77}, "usd": 0.00123, "effort": "medium"}
+{"step": "judge-batch", "model": "claude-opus-5-5", "usage": {"input": 784, "write": 0, "read": 0, "output": 86}, "usd": 0.00243, "effort": "medium"}
+{"step": "judge-batch", "model": "claude-opus-5-5", "usage": {"input": 749, "write": 0, "read": 0, "output": 23}, "usd": 0.00173, "effort": "high"}
+{"step": "judge-batch", "model": "claude-sonnet-5-5", "usage": {"input": 816, "write": 0, "read": 0, "output": 70}, "usd": 0.00117, "effort": "low"}
+{"step": "judge-batch", "model": "claude-opus-5-5", "usage": {"input": 836, "write": 0, "read": 0, "output": 23}, "usd": 0.0019, "effort": "high"}
+{"step": "judge-batch", "model": "claude-opus-5-5", "usage": {"input": 774, "write": 0, "read": 0, "output": 23}, "usd": 0.00178, "effort": "high"}
+{"step": "judge-batch", "model": "claude-sonnet-5-5", "usage": {"input": 865, "write": 0, "read": 0, "output": 23}, "usd": 0.00098, "effort": "medium"}
+{"step": "judge-batch", "model": "claude-opus-5-5", "usage": {"input": 815, "write": 0, "read": 0, "output": 23}, "usd": 0.00186, "effort": "medium"}
+{"step": "judge-batch", "model": "claude-sonnet-5-5", "usage": {"input": 836, "write": 0, "read": 0, "output": 23}, "usd": 0.00095, "effort": "medium"}
+{"step": "judge-batch", "model": "claude-sonnet-5-5", "usage": {"input": 848, "write": 0, "read": 0, "output": 23}, "usd": 0.00096, "effort": "low"}
+{"step": "judge-batch", "model": "claude-sonnet-5-5", "usage": {"input": 780, "write": 0, "read": 0, "output": 23}, "usd": 0.00089, "effort": "low"}
+{"step": "judge-batch", "model": "claude-opus-5-5", "usage": {"input": 886, "write": 0, "read": 0, "output": 23}, "usd": 0.002, "effort": "high"}
+{"step": "judge-batch", "model": "claude-opus-5-5", "usage": {"input": 760, "write": 0, "read": 0, "output": 23}, "usd": 0.00175, "effort": "medium"}
+{"step": "judge-batch", "model": "claude-opus-5-5", "usage": {"input": 821, "write": 0, "read": 0, "output": 23}, "usd": 0.00187, "effort": "medium"}
+{"step": "judge-batch", "model": "claude-opus-5-5", "usage": {"input": 844, "write": 0, "read": 0, "output": 81}, "usd": 0.0025, "effort": "high"}
+{"step": "judge-batch", "model": "claude-sonnet-5-5", "usage": {"input": 878, "write": 0, "read": 0, "output": 23}, "usd": 0.00099, "effort": "high"}
+{"step": "judge-batch", "model": "claude-opus-5-5", "usage": {"input": 816, "write": 0, "read": 0, "output": 77}, "usd": 0.0024, "effort": "high"}
+{"step": "judge-batch", "model": "claude-sonnet-5-5", "usage": {"input": 762, "write": 0, "read": 0, "output": 23}, "usd": 0.00088, "effort": "low"}
+{"step": "judge-batch", "model": "claude-sonnet-5-5", "usage": {"input": 819, "write": 0, "read": 0, "output": 23}, "usd": 0.00093, "effort": "high"}
+{"step": "judge-batch", "model": "claude-sonnet-5-5", "usage": {"input": 865, "write": 0, "read": 0, "output": 80}, "usd": 0.00127, "effort": "high"}
+{"step": "judge-batch", "model": "claude-opus-5-5", "usage": {"input": 815, "write": 0, "read": 0, "output": 23}, "usd": 0.00186, "effort": "high"}
+{"step": "judge-batch", "model": "claude-opus-5-5", "usage": {"input": 821, "write": 0, "read": 0, "output": 23}, "usd": 0.00187, "effort": "high"}
+{"step": "judge-batch", "model": "claude-sonnet-5-5", "usage": {"input": 774, "write": 0, "read": 0, "output": 23}, "usd": 0.00089, "effort": "low"}
+{"step": "judge-batch", "model": "claude-sonnet-5-5", "usage": {"input": 760, "write": 0, "read": 0, "output": 23}, "usd": 0.00088, "effort": "medium"}
+{"step": "judge-batch", "model": "claude-opus-5-5", "usage": {"input": 757, "write": 0, "read": 0, "output": 23}, "usd": 0.00174, "effort": "high"}
+{"step": "judge-batch", "model": "claude-sonnet-5-5", "usage": {"input": 789, "write": 0, "read": 0, "output": 105}, "usd": 0.00131, "effort": "low"}
+{"step": "judge-batch", "model": "claude-sonnet-5-5", "usage": {"input": 795, "write": 0, "read": 0, "output": 81}, "usd": 0.0012, "effort": "medium"}
+{"step": "judge-batch", "model": "claude-sonnet-5-5", "usage": {"input": 776, "write": 0, "read": 0, "output": 23}, "usd": 0.00089, "effort": "high"}
+{"step": "judge-batch", "model": "claude-sonnet-5-5", "usage": {"input": 749, "write": 0, "read": 0, "output": 23}, "usd": 0.00086, "effort": "high"}
+{"step": "judge-batch", "model": "claude-sonnet-5-5", "usage": {"input": 808, "write": 0, "read": 0, "output": 86}, "usd": 0.00124, "effort": "low"}
+{"step": "judge-batch", "model": "claude-sonnet-5-5", "usage": {"input": 789, "write": 0, "read": 0, "output": 122}, "usd": 0.0014, "effort": "high"}
+{"step": "judge-batch", "model": "claude-sonnet-5-5", "usage": {"input": 878, "write": 0, "read": 0, "output": 23}, "usd": 0.00099, "effort": "medium"}
+{"step": "judge-batch", "model": "claude-opus-5-5", "usage": {"input": 757, "write": 0, "read": 0, "output": 23}, "usd": 0.00174, "effort": "medium"}
+{"step": "judge-batch", "model": "claude-sonnet-5-5", "usage": {"input": 815, "write": 0, "read": 0, "output": 23}, "usd": 0.00093, "effort": "low"}
+{"step": "judge-batch", "model": "claude-sonnet-5-5", "usage": {"input": 783, "write": 0, "read": 0, "output": 68}, "usd": 0.00112, "effort": "low"}
+{"step": "judge-batch", "model": "claude-opus-5-5", "usage": {"input": 760, "write": 0, "read": 0, "output": 23}, "usd": 0.00175, "effort": "high"}
+{"step": "judge-batch", "model": "claude-sonnet-5-5", "usage": {"input": 821, "write": 0, "read": 0, "output": 23}, "usd": 0.00094, "effort": "high"}
+{"step": "judge-batch", "model": "claude-sonnet-5-5", "usage": {"input": 829, "write": 0, "read": 0, "output": 23}, "usd": 0.00094, "effort": "low"}
+{"step": "judge-batch", "model": "claude-opus-5-5", "usage": {"input": 794, "write": 0, "read": 0, "output": 204}, "usd": 0.00363, "effort": "medium"}
+{"step": "judge-batch", "model": "claude-sonnet-5-5", "usage": {"input": 808, "write": 0, "read": 0, "output": 84}, "usd": 0.00123, "effort": "high"}
+{"step": "judge-batch", "model": "claude-sonnet-5-5", "usage": {"input": 780, "write": 0, "read": 0, "output": 23}, "usd": 0.00089, "effort": "low"}
+{"step": "judge-batch", "model": "claude-sonnet-5-5", "usage": {"input": 806, "write": 0, "read": 0, "output": 101}, "usd": 0.00131, "effort": "medium"}
+{"step": "judge-batch", "model": "claude-sonnet-5-5", "usage": {"input": 760, "write": 0, "read": 0, "output": 23}, "usd": 0.00088, "effort": "low"}
+{"step": "judge-batch", "model": "claude-sonnet-5-5", "usage": {"input": 789, "write": 0, "read": 0, "output": 109}, "usd": 0.00133, "effort": "medium"}
+{"step": "judge-batch", "model": "claude-sonnet-5-5", "usage": {"input": 815, "write": 0, "read": 0, "output": 23}, "usd": 0.00093, "effort": "medium"}
+{"step": "judge-batch", "model": "claude-opus-5-5", "usage": {"input": 780, "write": 0, "read": 0, "output": 23}, "usd": 0.00179, "effort": "high"}
+{"step": "judge-batch", "model": "claude-sonnet-5-5", "usage": {"input": 829, "write": 0, "read": 0, "output": 23}, "usd": 0.00094, "effort": "medium"}
+{"step": "judge-batch", "model": "claude-sonnet-5-5", "usage": {"input": 821, "write": 0, "read": 0, "output": 23}, "usd": 0.00094, "effort": "medium"}
+{"step": "judge-batch", "model": "claude-sonnet-5-5", "usage": {"input": 830, "write": 0, "read": 0, "output": 23}, "usd": 0.00094, "effort": "high"}
+{"step": "judge-batch", "model": "claude-sonnet-5-5", "usage": {"input": 806, "write": 0, "read": 0, "output": 87}, "usd": 0.00124, "effort": "low"}
+{"step": "judge-batch", "model": "claude-sonnet-5-5", "usage": {"input": 757, "write": 0, "read": 0, "output": 23}, "usd": 0.00087, "effort": "medium"}
+{"step": "judge-batch", "model": "claude-sonnet-5-5", "usage": {"input": 796, "write": 0, "read": 0, "output": 73}, "usd": 0.00116, "effort": "medium"}
+{"step": "judge-batch", "model": "claude-sonnet-5-5", "usage": {"input": 776, "write": 0, "read": 0, "output": 23}, "usd": 0.00089, "effort": "medium"}
+{"step": "judge-batch", "model": "claude-opus-5-5", "usage": {"input": 760, "write": 0, "read": 0, "output": 23}, "usd": 0.00175, "effort": "medium"}
+{"step": "judge-batch", "model": "claude-sonnet-5-5", "usage": {"input": 796, "write": 0, "read": 0, "output": 78}, "usd": 0.00119, "effort": "high"}
+{"step": "judge-batch", "model": "claude-sonnet-5-5", "usage": {"input": 774, "write": 0, "read": 0, "output": 23}, "usd": 0.00089, "effort": "medium"}
+{"step": "judge-batch", "model": "claude-sonnet-5-5", "usage": {"input": 749, "write": 0, "read": 0, "output": 23}, "usd": 0.00086, "effort": "medium"}
+{"step": "judge-batch", "model": "claude-sonnet-5-5", "usage": {"input": 821, "write": 0, "read": 0, "output": 23}, "usd": 0.00094, "effort": "low"}
+{"step": "judge-batch", "model": "claude-opus-5-5", "usage": {"input": 795, "write": 0, "read": 0, "output": 74}, "usd": 0.00233, "effort": "medium"}
+{"step": "judge-batch", "model": "claude-opus-5-5", "usage": {"input": 878, "write": 0, "read": 0, "output": 23}, "usd": 0.00199, "effort": "high"}
+{"step": "judge-batch", "model": "claude-sonnet-5-5", "usage": {"input": 848, "write": 0, "read": 0, "output": 23}, "usd": 0.00096, "effort": "medium"}
+{"step": "judge-batch", "model": "claude-sonnet-5-5", "usage": {"input": 865, "write": 0, "read": 0, "output": 76}, "usd": 0.00125, "effort": "medium"}
+{"step": "judge-batch", "model": "claude-sonnet-5-5", "usage": {"input": 836, "write": 0, "read": 0, "output": 23}, "usd": 0.00095, "effort": "high"}
+{"step": "judge-batch", "model": "claude-sonnet-5-5", "usage": {"input": 776, "write": 0, "read": 0, "output": 23}, "usd": 0.00089, "effort": "low"}
+{"step": "judge-batch", "model": "claude-opus-5-5", "usage": {"input": 776, "write": 0, "read": 0, "output": 23}, "usd": 0.00178, "effort": "medium"}
+{"step": "judge-batch", "model": "claude-opus-5-5", "usage": {"input": 819, "write": 0, "read": 0, "output": 23}, "usd": 0.00187, "effort": "medium"}
+{"step": "judge-batch", "model": "claude-opus-5-5", "usage": {"input": 806, "write": 0, "read": 0, "output": 101}, "usd": 0.00262, "effort": "medium"}
+{"step": "judge-batch", "model": "claude-opus-5-5", "usage": {"input": 774, "write": 0, "read": 0, "output": 23}, "usd": 0.00178, "effort": "medium"}
+{"step": "judge-batch", "model": "claude-sonnet-5-5", "usage": {"input": 844, "write": 0, "read": 0, "output": 81}, "usd": 0.00125, "effort": "high"}
+{"step": "judge-batch", "model": "claude-opus-5-5", "usage": {"input": 813, "write": 0, "read": 0, "output": 23}, "usd": 0.00186, "effort": "medium"}
+{"step": "judge-batch", "model": "claude-sonnet-5-5", "usage": {"input": 795, "write": 0, "read": 0, "output": 83}, "usd": 0.00121, "effort": "low"}
+{"step": "judge-batch", "model": "claude-opus-5-5", "usage": {"input": 762, "write": 0, "read": 0, "output": 23}, "usd": 0.00175, "effort": "medium"}
+{"step": "judge-batch", "model": "claude-sonnet-5-5", "usage": {"input": 796, "write": 0, "read": 0, "output": 80}, "usd": 0.0012, "effort": "low"}
+{"step": "judge-batch", "model": "claude-opus-5-5", "usage": {"input": 776, "write": 0, "read": 0, "output": 23}, "usd": 0.00178, "effort": "high"}
+{"step": "judge-batch", "model": "claude-opus-5-5", "usage": {"input": 796, "write": 0, "read": 0, "output": 248}, "usd": 0.00407, "effort": "medium"}
+{"step": "judge-batch", "model": "claude-sonnet-5-5", "usage": {"input": 813, "write": 0, "read": 0, "output": 23}, "usd": 0.00093, "effort": "high"}
+{"step": "judge-batch", "model": "claude-opus-5-5", "usage": {"input": 749, "write": 0, "read": 0, "output": 23}, "usd": 0.00173, "effort": "medium"}
+{"step": "judge-batch", "model": "claude-sonnet-5-5", "usage": {"input": 848, "write": 0, "read": 0, "output": 23}, "usd": 0.00096, "effort": "high"}
+{"step": "judge-batch", "model": "claude-sonnet-5-5", "usage": {"input": 795, "write": 0, "read": 0, "output": 74}, "usd": 0.00117, "effort": "medium"}
+{"step": "judge-batch", "model": "claude-opus-5-5", "usage": {"input": 865, "write": 0, "read": 0, "output": 75}, "usd": 0.00248, "effort": "medium"}
+{"step": "judge-batch", "model": "claude-sonnet-5-5", "usage": {"input": 762, "write": 0, "read": 0, "output": 23}, "usd": 0.00088, "effort": "medium"}
+{"step": "judge-batch", "model": "claude-opus-5-5", "usage": {"input": 821, "write": 0, "read": 0, "output": 23}, "usd": 0.00187, "effort": "high"}
+{"step": "judge-batch", "model": "claude-sonnet-5-5", "usage": {"input": 783, "write": 0, "read": 0, "output": 68}, "usd": 0.00112, "effort": "high"}
+{"step": "judge-batch", "model": "claude-sonnet-5-5", "usage": {"input": 821, "write": 0, "read": 0, "output": 23}, "usd": 0.00094, "effort": "high"}
+{"step": "judge-batch", "model": "claude-sonnet-5-5", "usage": {"input": 757, "write": 0, "read": 0, "output": 23}, "usd": 0.00087, "effort": "low"}
+{"step": "judge-batch", "model": "claude-sonnet-5-5", "usage": {"input": 865, "write": 0, "read": 0, "output": 23}, "usd": 0.00098, "effort": "high"}
+{"step": "judge-batch", "model": "claude-sonnet-5-5", "usage": {"input": 760, "write": 0, "read": 0, "output": 23}, "usd": 0.00088, "effort": "medium"}
+{"step": "judge-batch", "model": "claude-sonnet-5-5", "usage": {"input": 806, "write": 0, "read": 0, "output": 98}, "usd": 0.0013, "effort": "high"}
+{"step": "judge-batch", "model": "claude-sonnet-5-5", "usage": {"input": 798, "write": 0, "read": 0, "output": 23}, "usd": 0.00091, "effort": "low"}
+{"step": "judge-batch", "model": "claude-sonnet-5-5", "usage": {"input": 836, "write": 0, "read": 0, "output": 23}, "usd": 0.00095, "effort": "low"}
+{"step": "judge-batch", "model": "claude-opus-5-5", "usage": {"input": 784, "write": 0, "read": 0, "output": 87}, "usd": 0.00244, "effort": "high"}
+{"step": "judge-batch", "model": "claude-sonnet-5-5", "usage": {"input": 819, "write": 0, "read": 0, "output": 23}, "usd": 0.00093, "effort": "medium"}
+{"step": "judge-batch", "model": "claude-sonnet-5-5", "usage": {"input": 798, "write": 0, "read": 0, "output": 23}, "usd": 0.00091, "effort": "medium"}
+{"step": "judge-batch", "model": "claude-opus-5-5", "usage": {"input": 795, "write": 0, "read": 0, "output": 77}, "usd": 0.00236, "effort": "high"}
+{"step": "judge-batch", "model": "claude-sonnet-5-5", "usage": {"input": 784, "write": 0, "read": 0, "output": 97}, "usd": 0.00127, "effort": "low"}
+{"step": "judge-batch", "model": "claude-sonnet-5-5", "usage": {"input": 798, "write": 0, "read": 0, "output": 23}, "usd": 0.00091, "effort": "high"}
+{"step": "judge-batch", "model": "claude-sonnet-5-5", "usage": {"input": 749, "write": 0, "read": 0, "output": 23}, "usd": 0.00086, "effort": "low"}
+{"step": "judge-batch", "model": "claude-opus-5-5", "usage": {"input": 749, "write": 0, "read": 0, "output": 23}, "usd": 0.00173, "effort": "high"}
+{"step": "judge-batch", "model": "claude-opus-5-5", "usage": {"input": 816, "write": 0, "read": 0, "output": 64}, "usd": 0.00227, "effort": "medium"}
+{"step": "judge-batch", "model": "claude-sonnet-5-5", "usage": {"input": 813, "write": 0, "read": 0, "output": 23}, "usd": 0.00093, "effort": "low"}
+{"step": "judge-batch", "model": "claude-sonnet-5-5", "usage": {"input": 760, "write": 0, "read": 0, "output": 23}, "usd": 0.00088, "effort": "high"}
+{"step": "judge-batch", "model": "claude-sonnet-5-5", "usage": {"input": 780, "write": 0, "read": 0, "output": 23}, "usd": 0.00089, "effort": "high"}
+{"step": "judge-batch", "model": "claude-opus-5-5", "usage": {"input": 844, "write": 0, "read": 0, "output": 75}, "usd": 0.00244, "effort": "medium"}
+{"step": "judge-batch", "model": "claude-sonnet-5-5", "usage": {"input": 780, "write": 0, "read": 0, "output": 23}, "usd": 0.00089, "effort": "high"}
+{"step": "judge-batch", "model": "claude-opus-5-5", "usage": {"input": 865, "write": 0, "read": 0, "output": 23}, "usd": 0.00196, "effort": "medium"}
+{"step": "judge-batch", "model": "claude-opus-5-5", "usage": {"input": 780, "write": 0, "read": 0, "output": 23}, "usd": 0.00179, "effort": "high"}
+{"step": "judge-batch", "model": "claude-sonnet-5-5", "usage": {"input": 819, "write": 0, "read": 0, "output": 23}, "usd": 0.00093, "effort": "low"}
+{"step": "judge-batch", "model": "claude-sonnet-5-5", "usage": {"input": 749, "write": 0, "read": 0, "output": 23}, "usd": 0.00086, "effort": "high"}
+{"step": "judge-batch", "model": "claude-sonnet-5-5", "usage": {"input": 784, "write": 0, "read": 0, "output": 98}, "usd": 0.00127, "effort": "medium"}
+{"step": "judge-batch", "model": "claude-opus-5-5", "usage": {"input": 780, "write": 0, "read": 0, "output": 23}, "usd": 0.00179, "effort": "medium"}
+{"step": "judge-batch", "model": "claude-sonnet-5-5", "usage": {"input": 783, "write": 0, "read": 0, "output": 79}, "usd": 0.00118, "effort": "medium"}
+{"step": "judge-batch", "model": "claude-sonnet-5-5", "usage": {"input": 794, "write": 0, "read": 0, "output": 84}, "usd": 0.00121, "effort": "low"}
+{"step": "judge-batch", "model": "claude-opus-5-5", "usage": {"input": 813, "write": 0, "read": 0, "output": 23}, "usd": 0.00186, "effort": "high"}
+{"step": "judge-batch", "model": "claude-sonnet-5-5", "usage": {"input": 804, "write": 0, "read": 0, "output": 23}, "usd": 0.00092, "effort": "medium"}
+{"step": "judge-batch", "model": "claude-opus-5-5", "usage": {"input": 783, "write": 0, "read": 0, "output": 63}, "usd": 0.0022, "effort": "high"}
+{"step": "judge-batch", "model": "claude-opus-5-5", "usage": {"input": 796, "write": 0, "read": 0, "output": 333}, "usd": 0.00492, "effort": "high"}
+{"step": "judge-batch", "model": "claude-sonnet-5-5", "usage": {"input": 886, "write": 0, "read": 0, "output": 161}, "usd": 0.00169, "effort": "high"}
+{"step": "judge-batch", "model": "claude-opus-5-5", "usage": {"input": 806, "write": 0, "read": 0, "output": 105}, "usd": 0.00266, "effort": "high"}
+{"step": "judge-batch", "model": "claude-sonnet-5-5", "usage": {"input": 757, "write": 0, "read": 0, "output": 23}, "usd": 0.00087, "effort": "high"}
+{"step": "judge-batch", "model": "claude-sonnet-5-5", "usage": {"input": 804, "write": 0, "read": 0, "output": 23}, "usd": 0.00092, "effort": "low"}
+{"step": "judge-batch", "model": "claude-sonnet-5-5", "usage": {"input": 815, "write": 0, "read": 0, "output": 23}, "usd": 0.00093, "effort": "high"}
+{"step": "judge-batch", "model": "claude-opus-5-5", "usage": {"input": 829, "write": 0, "read": 0, "output": 113}, "usd": 0.00279, "effort": "medium"}
+{"step": "judge-batch", "model": "claude-sonnet-5-5", "usage": {"input": 844, "write": 0, "read": 0, "output": 75}, "usd": 0.00122, "effort": "low"}
+{"step": "judge-batch", "model": "claude-opus-5-5", "usage": {"input": 789, "write": 0, "read": 0, "output": 89}, "usd": 0.00247, "effort": "high"}
+{"step": "judge-batch", "model": "claude-opus-5-5", "usage": {"input": 780, "write": 0, "read": 0, "output": 23}, "usd": 0.00179, "effort": "medium"}
+{"step": "judge-batch", "model": "claude-opus-5-5", "usage": {"input": 808, "write": 0, "read": 0, "output": 86}, "usd": 0.00248, "effort": "high"}
+{"step": "judge-batch", "model": "claude-sonnet-5-5", "usage": {"input": 780, "write": 0, "read": 0, "output": 23}, "usd": 0.00089, "effort": "medium"}
+{"step": "judge-batch", "model": "claude-sonnet-5-5", "usage": {"input": 780, "write": 0, "read": 0, "output": 23}, "usd": 0.00089, "effort": "medium"}
+{"step": "judge-batch", "model": "claude-sonnet-5-5", "usage": {"input": 886, "write": 0, "read": 0, "output": 23}, "usd": 0.001, "effort": "low"}
+{"step": "judge-batch", "model": "claude-opus-5-5", "usage": {"input": 821, "write": 0, "read": 0, "output": 23}, "usd": 0.00187, "effort": "medium"}
+{"step": "judge-batch", "model": "claude-sonnet-5-5", "usage": {"input": 886, "write": 0, "read": 0, "output": 23}, "usd": 0.001, "effort": "medium"}
+{"step": "judge-batch", "model": "claude-sonnet-5-5", "usage": {"input": 794, "write": 0, "read": 0, "output": 80}, "usd": 0.00119, "effort": "high"}
+{"step": "judge-batch", "model": "claude-opus-5-5", "usage": {"input": 829, "write": 0, "read": 0, "output": 131}, "usd": 0.00297, "effort": "high"}
+{"step": "judge-batch", "model": "claude-opus-5-5", "usage": {"input": 789, "write": 0, "read": 0, "output": 89}, "usd": 0.00247, "effort": "medium"}
+{"step": "judge-batch", "model": "claude-opus-5-5", "usage": {"input": 836, "write": 0, "read": 0, "output": 23}, "usd": 0.0019, "effort": "medium"}
+{"step": "judge-batch", "model": "claude-sonnet-5-5", "usage": {"input": 784, "write": 0, "read": 0, "output": 101}, "usd": 0.00129, "effort": "high"}
+{"step": "judge-batch", "model": "claude-opus-5-5", "usage": {"input": 830, "write": 0, "read": 0, "output": 23}, "usd": 0.00189, "effort": "medium"}
+{"step": "judge-batch", "model": "claude-sonnet-5-5", "usage": {"input": 795, "write": 0, "read": 0, "output": 83}, "usd": 0.00121, "effort": "high"}
+{"step": "judge-batch", "model": "claude-sonnet-5-5", "usage": {"input": 760, "write": 0, "read": 0, "output": 23}, "usd": 0.00088, "effort": "low"}
+{"step": "judge-batch", "model": "claude-opus-5-5", "usage": {"input": 783, "write": 0, "read": 0, "output": 63}, "usd": 0.0022, "effort": "medium"}
+{"step": "judge-batch", "model": "claude-sonnet-5-5", "usage": {"input": 878, "write": 0, "read": 0, "output": 23}, "usd": 0.00099, "effort": "low"}
+{"step": "judge-batch", "model": "claude-opus-5-5", "usage": {"input": 798, "write": 0, "read": 0, "output": 23}, "usd": 0.00183, "effort": "high"}
+{"step": "judge-batch", "model": "claude-opus-5-5", "usage": {"input": 798, "write": 0, "read": 0, "output": 23}, "usd": 0.00183, "effort": "medium"}
+{"step": "judge-batch", "model": "claude-sonnet-5-5", "usage": {"input": 795, "write": 0, "read": 0, "output": 85}, "usd": 0.00122, "effort": "high"}
+{"step": "judge-batch", "model": "claude-opus-5-5", "usage": {"input": 830, "write": 0, "read": 0, "output": 23}, "usd": 0.00189, "effort": "high"}
+{"step": "judge-batch", "model": "claude-opus-5-5", "usage": {"input": 848, "write": 0, "read": 0, "output": 23}, "usd": 0.00193, "effort": "medium"}

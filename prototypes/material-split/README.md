@@ -21,6 +21,7 @@ The prototype skill offers two shapes, a logic demo and a set of UI variants. Ne
 | `results/judge_*.jsonl` | One verdict in each line. |
 | `results/judge_all.json` | Every verdict in one file. |
 | `results/ledger.jsonl` | The cost of every paid call. |
+| `advisor.py` | The later trial of Sonnet 5.5 with an Opus 5.5 advisor. |
 | `baseline.py` | The comparison of a model-written criterion with the hand-written checklist of the first judge test. |
 
 ## The method
@@ -109,6 +110,29 @@ The same verdicts by split and route, over all nine judge settings:
 Scaled from the 46-page material, a split costs about $0.45 on Sonnet 5.5 and about $1.05 on Opus 5.5. Route B is a second call, and it cost about $0.33 more on Sonnet 5.5, because it did not share the stored copy of the material. One call that writes the short answer and then the criterion is not tested.
 
 The whole prototype cost about $11.63.
+
+## A later trial: Sonnet 5.5 with an Opus 5.5 advisor
+
+The owner asked on 2026-12-02 whether the advisor tool improves Sonnet 5.5. `advisor.py` holds this trial.
+
+Sonnet 5.5 kept its own concepts and questions. With the advisor tool, it wrote the route B criteria again for `econ-short` and `econ-long`. It consulted the advisor once in each call. The same test answers and the same judge then compared the two sets of criteria, on 12 concepts and five judge settings.
+
+| | Sonnet 5.5 alone | With the advisor |
+|---|---|---|
+| Cost of the criteria call, 6 pages | $0.06 | $0.21 |
+| Cost of the criteria call, 46 pages | $0.33 | $0.90 |
+| Words in a criterion, 6 pages and 46 pages | 21 and 27 | 25 and 24 |
+| Full answer gets Move on, five judge settings | 60 of 60 | 60 of 60 |
+| Core answer gets Move on | 59 of 60 | 60 of 60 |
+| Planted error gets Move on | 0 of 60 | 0 of 60 |
+| The 40 answers of the first judge test: same verdict as the key | 34 of 40 | 35 of 40 |
+
+- The billing, from the usage reports: each consult is a separate call at the Opus 5.5 price, and the PDF counts as its input. The advisor read 19,384 tokens for the 6-page material and 118,923 for the 46-page one. Its output was about 3,000 tokens for each consult.
+- The advisor's tokens are not in the normal usage totals of the reply. They are in `usage.iterations`.
+- The 12-concept test cannot show a difference, because both sets of criteria pass almost everything.
+- On the 40 older answers, the advisor criteria fixed the one real miss of the model-written criteria. The criterion for surplus and shortage now asks for the price movement, so the answer with two labels no longer gets Move on. The three other wrong Move on verdicts are the copied answers. The two denials stay.
+- So the advisor made one criterion better out of 8, for about 3 times the cost of the call. The sample is small, and each call ran once.
+- The advisor trial cost about $1.47. The whole prototype cost about $13.10.
 
 ## Limits of this test
 

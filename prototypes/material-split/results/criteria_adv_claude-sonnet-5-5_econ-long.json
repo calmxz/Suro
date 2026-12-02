@@ -1,0 +1,139 @@
+{
+  "concepts": [
+    {
+      "id": "C1",
+      "short_answer": "Demand is the whole relationship between a range of prices and the quantities demanded at those prices, shown by a demand curve or schedule. Quantity demanded is the amount at one specific price, a single point on the curve. The law of demand says a higher price leads to a lower quantity demanded, and a lower price to a higher one, with other factors held constant.",
+      "mastery_criterion": "States that demand is the whole price-quantity relationship (the curve or schedule), while quantity demanded is the amount at one specific price (a point on the curve)."
+    },
+    {
+      "id": "C2",
+      "short_answer": "Supply is the whole relationship between a range of prices and the quantities supplied at those prices, shown by a supply curve or schedule. Quantity supplied is the amount at one specific price, a single point on the curve. The law of supply says a higher price leads to a higher quantity supplied, and a lower price to a lower one, with other factors held constant.",
+      "mastery_criterion": "States that supply is the whole price-quantity relationship (the curve or schedule), while quantity supplied is the amount at one specific price (a point on the curve)."
+    },
+    {
+      "id": "C3",
+      "short_answer": "You plot each price-quantity pair from the table as a point, with price on the vertical axis and quantity on the horizontal axis, and connect the points to make the curve. The demand curve slopes downward from left to right. The supply curve slopes upward from left to right.",
+      "mastery_criterion": "States that each price-quantity pair from the table is plotted with price on the vertical axis and quantity on the horizontal axis, and that demand slopes down while supply slopes up."
+    },
+    {
+      "id": "C4",
+      "short_answer": "The equilibrium is at $1.40 per gallon and 600 million gallons, where quantity demanded equals quantity supplied. At $1.80, quantity supplied (680) exceeds quantity demanded (500), so there is excess supply, or a surplus, of 180 million gallons.",
+      "mastery_criterion": "States that equilibrium is $1.40 and 600 million gallons, and that at $1.80 there is a surplus (excess supply) of 180 million gallons."
+    },
+    {
+      "id": "C5",
+      "short_answer": "Above the equilibrium price, quantity supplied exceeds quantity demanded, so a surplus forms and sellers cut prices, pushing the price down toward equilibrium. Below the equilibrium price, quantity demanded exceeds quantity supplied, so a shortage forms and sellers can charge more, pushing the price up toward equilibrium.",
+      "mastery_criterion": "States that a price above equilibrium creates a surplus that pushes price down, and a price below equilibrium creates a shortage that pushes price up."
+    },
+    {
+      "id": "C6",
+      "short_answer": "Ceteris paribus means \"other things being equal\": all factors other than the one being studied are held constant. When several factors change at once, economists analyze each one separately while holding the others constant, then combine the results to see the net effect.",
+      "mastery_criterion": "States that ceteris paribus means holding all other factors constant, so each factor's effect is analyzed one at a time and the results are then combined."
+    },
+    {
+      "id": "C7",
+      "short_answer": "Golf balls are a complement to golf clubs. When clubs get more expensive, the quantity of clubs demanded falls, so demand for golf balls decreases. The demand curve for golf balls shifts to the left.",
+      "mastery_criterion": "States that the demand curve for golf balls shifts left (demand decreases), because golf balls are a complement and fewer clubs are bought at the higher price."
+    },
+    {
+      "id": "C8",
+      "short_answer": "Steel is an input, so a higher steel price raises the cost of producing cars. Car makers earn lower profits at any given price and supply a smaller quantity at every price. The supply curve of cars shifts to the left.",
+      "mastery_criterion": "States that the supply curve of cars shifts left (supply decreases), because higher input costs lower profit and the quantity supplied at every price."
+    },
+    {
+      "id": "C9",
+      "short_answer": "For a normal good, a rise in income increases demand, so the demand curve shifts to the right. For an inferior good, a rise in income decreases demand, so the demand curve shifts to the left.",
+      "mastery_criterion": "States that a rise in income shifts the demand curve right for a normal good and left for an inferior good."
+    },
+    {
+      "id": "C10",
+      "short_answer": "Good weather affects supply, not demand, because it is a natural condition that lowers production costs. The supply curve shifts to the right, so the new equilibrium has a lower price and a higher quantity of salmon.",
+      "mastery_criterion": "States that good weather shifts the supply curve right, giving a lower equilibrium price and a higher equilibrium quantity."
+    },
+    {
+      "id": "C11",
+      "short_answer": "Higher labor compensation shifts supply left, which lowers quantity and raises price. The shift in tastes shifts demand left, which lowers both quantity and price. Both shifts lower the equilibrium quantity, so quantity definitely falls. The two effects on price go in opposite directions, so the overall effect on price is unclear without knowing their sizes.",
+      "mastery_criterion": "States that equilibrium quantity definitely falls, while the overall effect on equilibrium price is indeterminate because the two shifts push price in opposite directions."
+    },
+    {
+      "id": "C12",
+      "short_answer": "A shift of a curve is a change in the quantity at every price, caused by a non-price factor. A movement along a curve is a change in quantity caused by a change in price. The drought shifts the supply curve left, and the resulting higher price causes only a movement along the demand curve, not a shift of any curve.",
+      "mastery_criterion": "States that a change in the good's own price causes a movement along a curve and never shifts the demand or supply curve, which shifts only from non-price factors."
+    },
+    {
+      "id": "C13",
+      "short_answer": "At the $500 ceiling, quantity demanded (19,000) exceeds quantity supplied (15,000), so there is a shortage of 4,000 units. Fewer units are rented at the ceiling (15,000) than at the market price of $600 (17,000).",
+      "mastery_criterion": "States that the ceiling creates a shortage of 4,000 units, and that fewer units are rented (15,000) than at the $600 market price (17,000)."
+    },
+    {
+      "id": "C14",
+      "short_answer": "A price floor above the equilibrium price raises quantity supplied and lowers quantity demanded. Quantity supplied then exceeds quantity demanded, so a surplus (excess supply) exists, and the market cannot move to equilibrium.",
+      "mastery_criterion": "States that a price floor above equilibrium makes quantity supplied exceed quantity demanded, creating a surplus."
+    },
+    {
+      "id": "C15",
+      "short_answer": "The frost shifts the supply curve of coffee to the left, which raises the price of coffee. The higher price rations the smaller supply: coffee addicts keep buying at the higher price, while others switch to tea or soft drinks. No government commission is needed to direct the adjustment.",
+      "mastery_criterion": "States that the supply shift raises the price, and that the higher price itself adjusts quantities as buyers decide whether to keep buying or switch, with no government direction."
+    },
+    {
+      "id": "C16",
+      "short_answer": "Consumer surplus is what buyers would have been willing to pay minus what they actually paid. Producer surplus is the price sellers receive minus the least they would have accepted, which relates to their costs. Social surplus is the sum of consumer surplus and producer surplus.",
+      "mastery_criterion": "States that consumer surplus is willingness to pay minus price paid, producer surplus is price received minus the minimum the seller would accept, and social surplus is their sum."
+    },
+    {
+      "id": "C17",
+      "short_answer": "Social (total) surplus is larger at the equilibrium quantity and price than at any other quantity. At that point all possible gains from trade are achieved, so the economy gets the most benefit from its scarce resources.",
+      "mastery_criterion": "States that social (total) surplus is at its maximum at the equilibrium quantity, so all possible gains from trade are achieved."
+    },
+    {
+      "id": "C18",
+      "short_answer": "A price ceiling or floor prevents the market from reaching equilibrium and blocks transactions that buyers and sellers would both be willing to make. This shrinks total surplus and creates a deadweight loss. It also transfers surplus: a ceiling moves some producer surplus to consumers, and a floor moves some consumer surplus to producers.",
+      "mastery_criterion": "States that a price ceiling or floor blocks mutually beneficial trades, which reduces total surplus (deadweight loss)."
+    },
+    {
+      "id": "C19",
+      "short_answer": "The equilibrium salary is $70,000 and the equilibrium quantity is 34,000 nurses, where quantity demanded equals quantity supplied. At $75,000, quantity supplied (38,000) exceeds quantity demanded (33,000), so there is a surplus of 5,000 nurses.",
+      "mastery_criterion": "States that equilibrium is $70,000 and 34,000 nurses, and that at $75,000 there is a surplus of 5,000 nurses."
+    },
+    {
+      "id": "C20",
+      "short_answer": "Derived demand means the demand for labor comes from the demand for the good or service the labor produces. A rise in demand for restaurant meals therefore increases the demand for chefs, shifting the labor demand curve to the right.",
+      "mastery_criterion": "States that labor demand is derived from demand for the output, so higher demand for restaurant meals shifts the demand for chefs to the right."
+    },
+    {
+      "id": "C21",
+      "short_answer": "A government subsidy for nursing school lowers the cost of training, so the supply curve of nurses shifts to the right. An aging population that is retiring reduces the number of workers, so the supply curve of labor shifts to the left.",
+      "mastery_criterion": "States that the nursing school subsidy shifts labor supply right and the aging, retiring population shifts labor supply left."
+    },
+    {
+      "id": "C22",
+      "short_answer": "New computer technology substitutes for low-skill labor, so demand for low-skill workers shifts left and their wage and quantity hired fall. It complements high-skill labor, so demand for high-skill workers shifts right and their wage and quantity hired rise.",
+      "mastery_criterion": "States that the technology shifts demand left for low-skill labor (lower wage and quantity) and right for high-skill labor (higher wage and quantity)."
+    },
+    {
+      "id": "C23",
+      "short_answer": "At the $12 price floor, quantity of labor supplied (1,600) exceeds quantity demanded (700), so there is a labor surplus of 900 workers. Workers who keep their jobs at the higher wage are better off. Workers who would have worked at $10 but lose their jobs, since employment falls from 1,200 to 700, are worse off.",
+      "mastery_criterion": "States that there is a labor surplus of 900 workers, with workers who keep jobs better off and workers who lose jobs (employment falls from 1,200 to 700) worse off."
+    },
+    {
+      "id": "L1",
+      "short_answer": "A change in quantity demanded is a movement along the same demand curve, caused by a change in the good's own price. A change in demand is a shift of the whole demand curve, caused by a non-price factor such as income or tastes.",
+      "mastery_criterion": "States that a change in quantity demanded is a movement along the demand curve caused by the good's own price, while a change in demand is a shift of the whole curve caused by a non-price factor."
+    },
+    {
+      "id": "L2",
+      "short_answer": "A higher price for a substitute raises demand for the good, shifting its demand curve right, while a lower price for a substitute lowers demand. A higher price for a complement lowers demand for the good, shifting its demand curve left, while a lower price for a complement raises demand.",
+      "mastery_criterion": "States that a higher price of a substitute increases demand for the good, while a higher price of a complement decreases it."
+    },
+    {
+      "id": "L3",
+      "short_answer": "A price ceiling is a legal maximum price. When it is set below the equilibrium price, quantity demanded exceeds quantity supplied, so it causes a shortage.",
+      "mastery_criterion": "States that a price ceiling is a legal maximum price that, when set below equilibrium, causes a shortage (quantity demanded exceeds quantity supplied)."
+    },
+    {
+      "id": "L4",
+      "short_answer": "For a normal good, demand rises when income rises, so the demand curve shifts right. For an inferior good, demand falls when income rises, so the demand curve shifts left.",
+      "mastery_criterion": "States that a rise in income increases demand for a normal good and decreases demand for an inferior good."
+    }
+  ]
+}
