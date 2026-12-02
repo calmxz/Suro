@@ -49,7 +49,7 @@ A page outside the material that a learner can open to check a fact that Suro st
 _Avoid_: Reference, citation, link
 
 **Mastery**:
-The state in which a learner has shown, by explaining or applying a concept, that they understand it. A learner reaches mastery of a material when every concept that is not skipped gets move on in the final assessment, or in a check after it.
+The state in which a learner has shown, by explaining or applying a concept, that they understand it. A concept reaches mastery when the latest verdict on each of its quiz questions is move on. A learner reaches mastery of a material when every concept that is not skipped is at mastery.
 _Avoid_: Demonstrated understanding, completion, proficiency
 
 **Not checked**:
@@ -65,11 +65,11 @@ The state of a concept in an objective that the learner removed. Suro does not t
 _Avoid_: Dropped, excluded
 
 **Quiz**:
-The questions that Suro asks at the end of an objective. Each concept in the objective gets a verdict.
+The questions that Suro asks at the end of an objective. Each concept in the objective gets one or two questions, and each answer gets a verdict.
 _Avoid_: Test, objective check
 
 **Final assessment**:
-The questions that Suro asks on every concept after the last objective. It decides mastery of the material.
+The questions that Suro asks on every concept after the last objective, when the learner chooses to take it. Suro suggests it. It does not decide mastery of the material, but a verdict in it can make a concept a gap again.
 _Avoid_: Exam, final test
 
 **Verdict**:
@@ -77,7 +77,7 @@ Suro's judgment of one answer in which a learner explains or applies a concept: 
 _Avoid_: Grade, score, result
 
 **Move on**:
-The verdict that the learner has reached mastery of the concept.
+The verdict that the answer shows what its question asks about the concept. A concept reaches mastery when each of its quiz questions has a move on.
 _Avoid_: Pass, correct
 
 **Probe**:

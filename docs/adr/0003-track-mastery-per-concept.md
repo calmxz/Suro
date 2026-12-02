@@ -19,4 +19,5 @@ The decision was made on 2026-11-30 in [What does Suro track about a learner's m
 - A quiz can still ask one broad question. Suro then judges the answer against each concept that the question covers. The judge is not yet tested on one answer that covers several concepts.
 - Each concept needs a mastery criterion before its first check.
 - When a learner asks for a change to an objective, the records of the concepts that change return to not checked.
-- Mastery of a material is also worked out from the concepts. It needs a move on for every concept that is not skipped, in the final assessment or in a check after it.
+- Mastery of a material is also worked out from the concepts. It needs every concept that is not skipped at mastery. Until 2026-12-02, this line also required a move on in the final assessment. The owner then made the final assessment optional, as a trial. [How does a tutoring session run from upload to mastery?](https://github.com/calmxz/Suro/issues/9) has the decision.
+- A concept can have two quiz questions, by the same decision. The record of a concept then holds the latest verdict for each question, and the concept is a gap while either lacks a move on.
