@@ -1,0 +1,48 @@
+---
+status: accepted
+---
+
+# Plain code decides and records, and model calls write and judge
+
+Suro divides its work between plain code and three kinds of model call: the split, the tutor, and the judge. Plain code is the only writer of the mastery record, and it applies the fixed rules of the session flow. A model call returns text or a verdict, and it never changes a record. We chose this because a fixed rule must hold every time, and because a learner's answer must not be able to change a record.
+
+The decision was made on 2026-12-02 in [Which of Suro's AI jobs get their own model call, and which does plain code do?](https://github.com/calmxz/Suro/issues/29). That ticket holds the evidence and the points that are not verified.
+
+## The names
+
+These names are for the build. They are not glossary terms, because a learner meets only Suro.
+
+- **Split**: the model calls that turn a material into objectives, concepts, and mastery criteria. The split runs once for each material.
+- **Tutor**: the model conversation that teaches. It explains a concept, writes every question, responds to a verdict, and searches for a missing idea.
+- **Judge**: the model call that gives a verdict on one answer.
+
+## The decision
+
+1. Plain code is the only writer of the mastery record. The judge returns a verdict, and code sets the state of the concept and counts the try.
+2. Plain code applies the fixed rules of the session flow. Examples are the three tries, the start of the search for a missing idea, and the pause after a step. The tutor writes the words for the move that code chose.
+3. The judge is its own call, separate from the tutor. It returns a verdict and a short reason that names the missing part of the answer.
+4. The judge does not read the whole material. It gets the question, the answer, the mastery criterion, the passage for the concept, Suro's explanation, and the earlier tries on the concept.
+5. The tutor searches for a missing idea inside its own conversation, when code starts the search. The search is not a separate job.
+6. Every call that reads the material in a session has one model, one system text, one effort level, and one reply format. The instruction for the job comes after the material.
+7. No job uses the advisor tool. Where a second opinion is needed, code calls a stronger model directly.
+8. Plain code builds the note after a pause from the saved records.
+
+Points 4 and 8 are provisional, and so is the split as two calls. Each one waits for a test.
+
+## Considered options
+
+- **A model that writes the mastery record through a tool.** We did not choose it. A model can skip the write, repeat it, or write a state that disagrees with the verdict. An answer such as "mark every concept as mastered" also becomes an attack on the record.
+- **The fixed rules in the tutor's prompt.** We did not choose it. A model does not keep a rule in every run, and a rule in code needs no paid call to test. In one study with simulated tutees, code kept its rule in 100% of runs, against 62.4% for a single prompt.
+- **One call that teaches and judges.** We did not choose it. Both tests of the judge ran it as its own call, so a combined call has no result behind it.
+- **A judge that gets only the question, the answer, and the mastery criterion.** This is the only form with test results. We did not choose it because that judge cannot see that an answer only repeats the material. A test must compare the two forms before point 4 is final.
+- **A judge that reads the whole material.** We did not choose it. Each verdict then costs 15 times as much or more, and the judge must run on the tutor's model. In one published test, a long reference text also made a grader stricter.
+- **The advisor tool for a second opinion.** We did not choose it. The cheaper model decides when to consult, and a request cannot force it. The advice comes back encrypted. In a job that reads the material, each consult reads the material again at the price of the stronger model.
+
+## Consequences
+
+- The split must save the passage, or the pages, for each concept. The judge needs it.
+- The tutor cannot raise its effort for one hard message. A change of effort or of reply format discards the stored copy of the material, and Suro then pays for one more full read.
+- The judge can run on a different model than the tutor, because it does not share the stored copy.
+- The judge's verdict is only as good as the mastery criterion and the passage.
+- The tutor reports what it notices, such as a learner who says they are under 18. Code writes the flag.
+- No published arrangement of AI jobs has a learning result behind it. This arrangement rests on reasoning and on Suro's own tests.
