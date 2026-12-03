@@ -1,0 +1,88 @@
+{
+  "answers": [
+    {
+      "id": "C6.q1",
+      "full": "A shift in demand means that at every price people now want to buy a different amount than before, so the whole demand curve moves right or left. Things that cause it are anything besides the good's own price. That includes income, tastes and preferences, the number or makeup of the population, prices of substitutes and complements, and expectations about the future.",
+      "core": "A shift in demand is the whole demand curve moving so that a different quantity is wanted at every price. It's caused by non-price things like income, tastes, population, related goods' prices, and expectations.",
+      "flawed": "A shift in demand is when the whole curve moves right or left, so people buy a different amount at every price. Things that cause it include income, tastes, population, expectations, and the price of the good itself. When the price rises, the curve slides left because people want less.",
+      "flaw": "It lists the good's own price as a cause of a demand shift, when a price change only moves you along the curve."
+    },
+    {
+      "id": "C6.q2",
+      "full": "A taste change moves the whole demand curve, so I'd draw a new curve for each. For chicken people now want more at every price, so the curve shifts to the right. For beef people want less at every price, so the curve shifts left. It's not a move along the curve since the price isn't what caused it.",
+      "core": "Chicken's demand curve shifts right and beef's demand curve shifts left, because tastes changed the quantity wanted at every price.",
+      "flawed": "Since people now like chicken more, I'd shift chicken's demand curve to the right, and beef's would shift left. The shift happens because chicken got cheaper and beef got more expensive, so people bought more chicken. That is why the curves move in opposite directions.",
+      "flaw": "It says the shifts were caused by price changes in chicken and beef, when the shifts come from changes in tastes, not the good's own price."
+    },
+    {
+      "id": "C20.q1",
+      "full": "Price ceilings and floors stop the market from reaching its equilibrium price and quantity, so some trades that both buyer and seller would be happy with don't happen. That lost total surplus is the deadweight loss. They also move surplus around: a ceiling shifts some producer surplus to consumers, and a floor shifts some consumer surplus to producers. The gain to one side is smaller than the loss to the other, and the difference is the deadweight loss.",
+      "core": "They block mutually beneficial trades, so total surplus shrinks, which is deadweight loss. They also transfer surplus between consumers and producers.",
+      "flawed": "Price controls block trades that buyers and sellers would both have made, which creates deadweight loss. A ceiling moves some consumer surplus over to producers, and a floor moves some producer surplus over to consumers. The gain to one side is smaller than the loss to the other, which is why the total shrinks.",
+      "flaw": "It reverses the direction of the transfer: ceilings shift surplus to consumers and floors shift it to producers."
+    },
+    {
+      "id": "C20.q2",
+      "full": "With the $12 floor, producers gain area H, which used to be consumer surplus, because they get a higher price on the tickets still sold. Consumers are left with only area G. The 400 tickets that no longer sell, between 1,400 and 1,800, are a deadweight loss of J + K, which is surplus lost by both consumers and producers that nobody gets.",
+      "core": "Producers gain area H taken from consumers, and the deadweight loss of J + K is lost to everyone because 400 tickets no longer sell.",
+      "flawed": "The theaters gain area H, which moves over from consumer surplus, and consumers keep only G. The deadweight loss is just area K, the producer surplus lost on the 400 tickets that no longer sell. Consumers don't lose anything else from those missing tickets.",
+      "flaw": "It says the deadweight loss is only K, but it is J + K, since both consumers and producers lose surplus on the unsold tickets."
+    },
+    {
+      "id": "C10.q1",
+      "full": "Firms care about profit, which is revenue minus cost. If costs of inputs fall and the selling price stays the same, profit per unit goes up. That makes them want to produce more, so at every price they supply a larger quantity. That means the whole supply curve shifts right.",
+      "core": "Lower costs raise profit at any given price, so firms supply more at every price and the supply curve shifts right.",
+      "flawed": "When costs of production fall, firms make more profit on each unit at any given price, so they supply more at every price. That is why the supply curve shifts right. The lower costs also push the price down, and that price fall is what moves the curve.",
+      "flaw": "It claims the price fall moves the supply curve, but a price change only moves along the curve; the shift comes from the cost change."
+    },
+    {
+      "id": "C10.q2",
+      "full": "Steel is an input, so a higher steel price makes it more expensive to build cars. At any given selling price, the carmakers earn less profit. So they produce fewer cars at each price, and the supply curve shifts to the left. For example at $20,000 the quantity supplied falls from 18 million to 16.5 million.",
+      "core": "The supply curve for cars shifts left, because higher input costs cut profit so firms supply less at every price.",
+      "flawed": "The higher steel price makes cars more expensive to make, so carmakers will supply less at every price. That shows up as the supply curve shifting to the right. At $20,000 the quantity supplied drops, for example from 18 million to 16.5 million.",
+      "flaw": "It says the supply curve shifts right when reduced supply is a leftward shift."
+    },
+    {
+      "id": "C1.q1",
+      "full": "The law of demand says that when the price of something goes up, people buy less of it, and when the price goes down they buy more. So price and quantity demanded move in opposite directions. This only works if everything else that affects demand, like income, tastes, and other prices, stays the same.",
+      "core": "A higher price means a lower quantity demanded, and a lower price means a higher one, as long as everything else affecting demand is held constant.",
+      "flawed": "The law of demand says a higher price leads to a lower quantity demanded, and a lower price to a higher one. It applies as long as the price of the good is held constant, since that keeps the relationship steady. Then you can see how other factors like income move the quantity.",
+      "flaw": "It says price must be held constant, when the law holds all other variables except price constant."
+    },
+    {
+      "id": "C1.q2",
+      "full": "When gas gets more expensive, the quantity demanded should fall. People respond by cutting back, like combining errands, carpooling or taking transit, or taking vacations closer to home. It's a move up along the same demand curve, not a shift of the curve.",
+      "core": "The quantity demanded should fall, for example by people carpooling or combining errands.",
+      "flawed": "The quantity demanded of gas should fall when the price rises, and people might carpool or combine errands to use less. Since this is a response to the price, it means the demand curve shifts to the left. That shows demand has decreased.",
+      "flaw": "It treats a price-driven drop in quantity demanded as a leftward shift of the demand curve, rather than a movement along it."
+    },
+    {
+      "id": "C5.q1",
+      "full": "If the price is above equilibrium, sellers want to sell more than buyers want to buy, so there's a surplus. Unsold goods pile up, so sellers cut prices to get rid of them and others follow, pushing the price down toward equilibrium. If the price is below equilibrium, buyers want more than sellers supply, so there's a shortage. Sellers see they can charge more, so the price rises toward equilibrium.",
+      "core": "Above equilibrium there is a surplus, so sellers cut prices and the price falls. Below equilibrium there is a shortage, so the price rises.",
+      "flawed": "Above equilibrium there is a surplus, so sellers cut prices to get rid of the extra, and the price drifts down toward equilibrium. Below equilibrium there is a shortage, and that makes the price rise. The shortage happens because the lower price makes quantity supplied bigger than quantity demanded.",
+      "flaw": "It reverses the shortage condition: below equilibrium quantity demanded exceeds quantity supplied."
+    },
+    {
+      "id": "C5.q2",
+      "full": "At $1.80 quantity supplied (680 million) is greater than quantity demanded (500 million), so there is a surplus. It is 680 minus 500, which is 180 million gallons. Sellers are stuck with unsold gasoline, so they will cut prices, and the price should fall toward the equilibrium of $1.40.",
+      "core": "There's a surplus of 180 million gallons, so the price will fall toward $1.40.",
+      "flawed": "At $1.80 quantity supplied is 680 million and quantity demanded is 500 million, so there's a surplus. The surplus is 680 plus 500, which is 1,180 million gallons. Sellers will cut prices, so the price falls toward $1.40.",
+      "flaw": "It adds the quantities instead of subtracting them to get the surplus; it should be 180 million gallons."
+    },
+    {
+      "id": "C17.q1",
+      "full": "A price floor above equilibrium keeps the price from falling to where it would naturally settle. At that higher price, producers want to supply more, but buyers want to buy less. Quantity supplied ends up bigger than quantity demanded, so a surplus piles up. The price can't fall to clear it because the floor makes lower prices illegal.",
+      "core": "At a price above equilibrium, producers supply more and buyers demand less, so quantity supplied exceeds quantity demanded.",
+      "flawed": "A floor above equilibrium keeps the price high, so producers want to supply more and buyers want to buy less, and so there's a surplus. The surplus builds because the floor shifts the demand curve left. That is why the quantity demanded ends up lower than the quantity supplied.",
+      "flaw": "It says the floor shifts the demand curve, when the floor only moves the price and quantity demanded changes along the existing curve."
+    },
+    {
+      "id": "C17.q2",
+      "full": "With a floor above equilibrium, farmers supply more than people want to buy, so quantity supplied exceeds quantity demanded and there's a surplus. If the government buys the excess to keep the price up, farmers benefit. The cost falls on taxpayers, and consumers also pay through higher food prices.",
+      "core": "Quantity supplied exceeds quantity demanded, a surplus, and taxpayers and consumers pay the cost if the government buys the excess.",
+      "flawed": "Quantity supplied ends up bigger than quantity demanded, so there's a surplus. If the government buys up the excess, farmers benefit while the cost is covered by the farmers themselves through lower profits. Consumers aren't affected.",
+      "flaw": "It says farmers bear the cost, but taxpayers and consumers of food bear it."
+    }
+  ]
+}

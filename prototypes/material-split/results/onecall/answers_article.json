@@ -1,0 +1,81 @@
+{
+  "answers": [
+    {
+      "id": "C6.q1",
+      "full": "When a greenhouse gas molecule absorbs radiation, the energy doesn't just sit there or get sent straight back out. It gets handed to the surrounding air as ordinary thermal energy, meaning the other molecules start moving faster. This happens through collisions between the gas molecule and its neighbours.",
+      "core": "The energy gets passed on to nearby air molecules through collisions, so it becomes regular heat in the air.",
+      "flawed": "When a greenhouse gas molecule absorbs radiation, it holds on to the energy for a moment and then shoots a new photon back out in a random direction, a lot of it downward. That re-emitted radiation is what warms the surface. The molecule basically acts like a tiny mirror that delays the energy.",
+      "flaw": "It claims the absorbed energy is re-emitted as a photon, when really it is transferred to other air molecules by collisions as thermal energy."
+    },
+    {
+      "id": "C6.q2",
+      "full": "That's a common claim, but it isn't really what happens. Each molecule bumps into other molecules billions of times every second. So the energy from an absorbed photon gets passed to other molecules long before the molecule has time to emit a photon of its own. Greenhouse gases do emit radiation, but that is a separate process that depends on the air temperature.",
+      "core": "Collisions happen billions of times per second, so the energy gets shared with other molecules before a photon could be re-emitted. Emission is a separate process driven by air temperature.",
+      "flawed": "That's mostly right. After absorbing, a molecule does re-emit the photon, but it takes a while because molecules collide so often. The collisions just slow the process down a bit, and eventually the photon goes out, half up and half down. That's why the surface gets extra warmth.",
+      "flaw": "It says the collisions only delay a re-emitted photon, when in fact the energy is redistributed to other molecules so absorbed photons are not re-emitted."
+    },
+    {
+      "id": "C20.q1",
+      "full": "Higher total pressure means each greenhouse gas molecule can absorb more thermal radiation, and lower pressure means less. The reason is pressure broadening. At higher pressure molecules collide more often, and the collisions widen the absorption lines. Wider lines let the molecule soak up radiation across a broader range of wavelengths.",
+      "core": "Higher pressure means more absorption, because more frequent collisions broaden the absorption lines so more wavelengths can be absorbed.",
+      "flawed": "Higher pressure means each molecule absorbs less thermal radiation, since the gas is packed tighter and the molecules crowd each other out. Pressure broadening makes the absorption lines narrower, so fewer wavelengths get absorbed. Low pressure lets each molecule absorb more freely.",
+      "flaw": "It reverses the relationship: higher pressure widens absorption lines and increases absorption per molecule, not decreases it."
+    },
+    {
+      "id": "C20.q2",
+      "full": "Mars has lots of CO2, but its atmosphere is very thin at about 0.0063 atm, and it also lacks water vapor. With such low pressure, pressure broadening is weak, so each CO2 molecule absorbs only a narrow range of wavelengths. Venus has about 92 atm, so collisions are very frequent, the lines are broad, and the CO2 absorbs over a huge range. That's why Venus has a giant greenhouse effect and Mars only about 6 K.",
+      "core": "Mars's atmosphere is very thin, so weak pressure broadening makes its CO2 poor at absorbing. Venus's very high pressure broadens the lines so its CO2 absorbs far more.",
+      "flawed": "Mars has more CO2 than Earth, but it is so far from the Sun that it doesn't get enough sunlight for the gas to matter. Venus is much closer, so it gets more sunlight and its CO2 traps more heat. Pressure only plays a small part in the difference.",
+      "flaw": "It attributes the difference mainly to distance from the Sun rather than to atmospheric pressure and pressure broadening."
+    },
+    {
+      "id": "C10.q1",
+      "full": "G is the surface longwave minus what reaches space, so G = 398 − 239 = 159 W/m2. Then the normalized value is g̃ = G/SLR = 159/398, which comes out to about 0.40. So the greenhouse effect is 159 W/m2, or about 40 percent.",
+      "core": "G = 398 − 239 = 159 W/m2, and g̃ = 159/398 ≈ 0.40.",
+      "flawed": "G = SLR − OLR = 398 − 239 = 159 W/m2. For the normalized version I divide by the radiation reaching space, so g̃ = 159/239, which is about 0.67. That means the greenhouse effect is around 67 percent.",
+      "flaw": "It divides G by OLR instead of by SLR, giving 0.67 instead of about 0.40."
+    },
+    {
+      "id": "C10.q2",
+      "full": "A normalized greenhouse effect of 0.40 means that 40 percent of the longwave radiation leaving the surface never makes it out to space. It gets absorbed or blocked on the way. Put another way, space receives 40 percent less thermal radiation than what the surface emits.",
+      "core": "It means 40% of the longwave radiation the surface emits doesn't reach space.",
+      "flawed": "It means the greenhouse gases are 40 percent of the atmosphere, and they trap heat. The rest of the air does nothing. So 0.40 describes how much of the air is made of greenhouse gases.",
+      "flaw": "It treats 0.40 as the share of the atmosphere made of greenhouse gases, when it is the fraction of surface-emitted longwave radiation that does not reach space."
+    },
+    {
+      "id": "C1.q1",
+      "full": "The Sun gives off shortwave radiation, basically sunlight, and it passes through greenhouse gases to warm the surface. The warm surface then gives off longwave radiation. Greenhouse gases absorb most of that, so less of it escapes to space and the planet cools more slowly. That leaves the surface warmer than it would otherwise be.",
+      "core": "Shortwave sunlight heats the surface, and the surface emits longwave radiation that greenhouse gases mostly absorb, slowing cooling to space.",
+      "flawed": "The Sun gives off longwave radiation that goes through the atmosphere and heats the surface. The surface then sends out shortwave radiation, which greenhouse gases absorb so it can't escape to space. That slows heat loss and keeps the planet warm.",
+      "flaw": "It swaps the two radiation types: the Sun emits shortwave and the Earth's surface emits longwave."
+    },
+    {
+      "id": "C1.q2",
+      "full": "The surface would be able to cool much faster. Right now greenhouse gases absorb most of the longwave radiation the surface sends out, so it escapes to space slowly. Without them, nearly all of that radiation would go straight out. The surface would lose more energy than the sunlight brings in, so it would cool down until it was much colder, around −18 °C.",
+      "core": "The surface would cool faster, because the longwave radiation it emits would escape straight to space instead of being absorbed.",
+      "flawed": "The surface would cool more slowly, because without greenhouse gases the atmosphere could no longer carry heat away. The sunlight would keep coming in and the heat would pile up near the ground. So the planet would get warmer.",
+      "flaw": "It says cooling would slow down, when removing longwave-absorbing gases lets radiation escape freely so the surface cools faster."
+    },
+    {
+      "id": "C5.q1",
+      "full": "CO2 and H2O have three atoms, and when those molecules vibrate it changes how the electric charge is spread out, giving them a dipole moment. That lets them absorb and emit longwave radiation. N2 and O2 have two identical atoms, so they are symmetrical and have no dipole moment. They are basically transparent to longwave radiation, even though they make up over 99 percent of dry air.",
+      "core": "CO2 and H2O vibrate in ways that change their charge asymmetry so they absorb longwave radiation, while N2 and O2 are symmetrical and are transparent to it.",
+      "flawed": "CO2 and H2O are greenhouse gases because they are heavier molecules than N2 and O2, so they hold more heat. N2 and O2 are too light to absorb anything. It comes down to the mass of the molecule.",
+      "flaw": "It explains greenhouse behaviour by molecular mass instead of by molecular symmetry and whether vibrations change the dipole moment."
+    },
+    {
+      "id": "C5.q2",
+      "full": "I'd expect carbon monoxide to act as a greenhouse gas and argon not to. Carbon monoxide has two different atoms, so it's asymmetric, and its vibrations change the dipole moment, which lets it absorb longwave radiation. Argon is a single atom, so there's no dipole moment and it's transparent to longwave radiation.",
+      "core": "Carbon monoxide would, because its two different atoms give it a dipole that changes when it vibrates. Argon is a single atom with no dipole, so it wouldn't.",
+      "flawed": "Neither of them would, since a molecule needs at least three atoms to be a greenhouse gas. Argon has one atom and carbon monoxide has only two, so both are transparent to longwave radiation. Only things like CO2 and H2O qualify.",
+      "flaw": "It claims a molecule needs three or more atoms, but two different atoms (like CO) also gives a dipole moment and makes it a greenhouse gas."
+    },
+    {
+      "id": "C17.q1",
+      "full": "The enhanced greenhouse effect is the strengthening of the natural greenhouse effect because humans have added more greenhouse gases to the atmosphere. With higher concentrations, more longwave radiation gets absorbed and the planet retains more heat. The gas mainly responsible is carbon dioxide, which comes from burning fossil fuels and things like cement production and deforestation.",
+      "core": "It's the extra strengthening of the greenhouse effect from human-added greenhouse gases, mainly carbon dioxide.",
+      "flawed": "The enhanced greenhouse effect is the natural greenhouse effect that keeps Earth at about 15 °C instead of −18 °C. Water vapor is mainly responsible, since it is the most abundant greenhouse gas. It happens with or without human activity.",
+      "flaw": "It describes the natural greenhouse effect rather than the human-driven strengthening, and names water vapor instead of carbon dioxide as the main gas."
+    }
+  ]
+}

@@ -1,0 +1,134 @@
+{
+  "concepts": [
+    {
+      "id": "C1",
+      "short_answer": "The law of demand says that price and quantity demanded move in opposite directions. A higher price lowers the quantity demanded, and a lower price raises it. It applies only when all other variables that affect demand are held constant.",
+      "mastery_criterion": "The answer states that price and quantity demanded have an inverse relationship, with a higher price meaning a lower quantity demanded, while all other factors are held constant."
+    },
+    {
+      "id": "C2",
+      "short_answer": "A demand curve graphs the relationship between price and quantity demanded, and a supply curve graphs the relationship between price and quantity supplied. For both, price goes on the vertical axis and quantity on the horizontal axis. The demand curve slopes down from left to right and the supply curve slopes up.",
+      "mastery_criterion": "The answer states that both curves put price on the vertical axis and quantity on the horizontal axis, with demand sloping downward and supply sloping upward."
+    },
+    {
+      "id": "C3",
+      "short_answer": "The law of supply says that a higher price leads to a higher quantity supplied and a lower price leads to a lower quantity supplied, with all other variables held constant. Producers respond this way because a higher price makes it more profitable to expand output.",
+      "mastery_criterion": "The answer states that a higher price leads to a higher quantity supplied because it makes producing more profitable for producers."
+    },
+    {
+      "id": "C4",
+      "short_answer": "Equilibrium is the situation where quantity demanded equals quantity supplied, so there is no pressure from surpluses or shortages to change price or quantity. On a graph it is the point where the demand curve and the supply curve cross. That point gives the equilibrium price and equilibrium quantity.",
+      "mastery_criterion": "The answer states that equilibrium is where quantity demanded equals quantity supplied, found at the intersection of the demand and supply curves."
+    },
+    {
+      "id": "C5",
+      "short_answer": "Above the equilibrium price, quantity supplied exceeds quantity demanded, so a surplus builds up and sellers cut prices to avoid unsold goods, which pushes the price down toward equilibrium. Below equilibrium, quantity demanded exceeds quantity supplied, creating a shortage, and sellers raise prices, so the price rises toward equilibrium.",
+      "mastery_criterion": "The answer states that a price above equilibrium creates a surplus that pushes sellers to cut prices, while a price below equilibrium creates a shortage that pushes the price up, so either way price moves toward equilibrium."
+    },
+    {
+      "id": "C6",
+      "short_answer": "A shift in demand happens when a change in some factor other than price causes a different quantity to be demanded at every price. Such factors include income, tastes and preferences, population size or composition, prices of related goods (substitutes and complements), and expectations about the future.",
+      "mastery_criterion": "The answer states that a shift in demand is a change in the quantity demanded at every price caused by a factor other than the good's own price, such as income, tastes, population, related-good prices, or expectations."
+    },
+    {
+      "id": "C7",
+      "short_answer": "Ceteris paribus is Latin for other things being equal. Economists use it because a demand or supply curve shows a relationship between only two variables, price and quantity, so all other relevant factors are assumed to stay constant. Factors are examined one at a time and the results are then combined.",
+      "mastery_criterion": "The answer states that ceteris paribus means holding all other factors constant so that a curve isolates the relationship between price and quantity alone."
+    },
+    {
+      "id": "C8",
+      "short_answer": "For a normal good, demand rises when income rises and falls when income falls; luxury cars or vacations in Europe are examples. For an inferior good, demand falls when income rises and rises when income falls; generic brand groceries or used cars are examples.",
+      "mastery_criterion": "The answer states that demand for a normal good rises with income while demand for an inferior good falls with income."
+    },
+    {
+      "id": "C9",
+      "short_answer": "Tablets and laptops are substitutes. When the price of tablets falls, people buy more tablets and so buy fewer laptops, which decreases the demand for laptops and shifts the laptop demand curve to the left.",
+      "mastery_criterion": "The answer states that demand for laptops decreases (shifts left) because tablets are a substitute and their lower price leads people to buy tablets instead."
+    },
+    {
+      "id": "C10",
+      "short_answer": "Firms are motivated by profit, which is revenue minus costs. If production costs fall while the price stays the same, profit rises, so firms are willing to supply a larger quantity at any given price, which shifts the supply curve to the right.",
+      "mastery_criterion": "The answer states that lower production costs raise profit at any given price, so firms supply a larger quantity at every price."
+    },
+    {
+      "id": "C11",
+      "short_answer": "Step 1: draw the demand and supply model before the event and find the initial equilibrium. Step 2: decide whether the event affects demand or supply. Step 3: decide whether the curve shifts right or left and sketch the new curve. Step 4: identify the new equilibrium and compare its price and quantity to the original.",
+      "mastery_criterion": "The answer lists the four steps in order: draw the initial model, decide whether the event affects demand or supply, decide the direction of the shift, and compare the new equilibrium with the original."
+    },
+    {
+      "id": "C12",
+      "short_answer": "The original equilibrium is a price of $3.25 per pound and a quantity of 250 thousand fish, where quantity supplied and demanded are both 250. After the good weather, quantity supplied equals quantity demanded at 550 at a price of $2.50. So the new equilibrium is $2.50 and 550 thousand fish.",
+      "mastery_criterion": "The answer states that the original equilibrium is $3.25 and 250 thousand fish and the new equilibrium is $2.50 and 550 thousand fish."
+    },
+    {
+      "id": "C13",
+      "short_answer": "When both curves shift, you can usually determine the effect on either price or quantity, but not on both. For example, two leftward shifts clearly lower quantity, but they push price in opposite directions, so the price effect is unclear unless you know the size of each shift.",
+      "mastery_criterion": "The answer states that with both curves shifting, the effect on one of price or quantity can usually be determined but the other is unclear, because the two shifts push it in opposite directions."
+    },
+    {
+      "id": "C14",
+      "short_answer": "A shift of a demand or supply curve means a different quantity at every price, and it is caused by a change in a factor other than the good's own price. A movement along a curve is a change in quantity demanded or supplied and is caused by a change in the good's own price.",
+      "mastery_criterion": "The answer states that a change in the good's own price causes a movement along a curve, while a change in some other factor causes the whole curve to shift."
+    },
+    {
+      "id": "C15",
+      "short_answer": "Price controls are government laws that regulate prices instead of letting market forces determine them. A price ceiling is a legal maximum price that keeps the price from rising above a certain level, while a price floor is a legal minimum price that keeps the price from falling below a certain level.",
+      "mastery_criterion": "The answer states that a price ceiling is a legal maximum price and a price floor is a legal minimum price, both being government price controls."
+    },
+    {
+      "id": "C16",
+      "short_answer": "When a ceiling is set below the equilibrium price, the price cannot rise to equilibrium. At that lower price quantity demanded rises and quantity supplied falls, so quantity demanded exceeds quantity supplied, which is a shortage.",
+      "mastery_criterion": "The answer states that a ceiling below equilibrium holds the price down so quantity demanded exceeds quantity supplied."
+    },
+    {
+      "id": "C17",
+      "short_answer": "When a floor is set above the equilibrium price, the price cannot fall to equilibrium. At that higher price quantity supplied rises and quantity demanded falls, so quantity supplied exceeds quantity demanded, which is a surplus.",
+      "mastery_criterion": "The answer states that a floor above equilibrium holds the price up so quantity supplied exceeds quantity demanded."
+    },
+    {
+      "id": "C18",
+      "short_answer": "Consumer surplus is the amount consumers would have been willing to pay minus what they actually paid. It is the area above the market price and below the demand curve. Producer surplus is the price a seller receives minus the seller's cost, shown as the area between the market price and the supply curve below it.",
+      "mastery_criterion": "The answer states that consumer surplus is what buyers were willing to pay minus what they paid, and producer surplus is what sellers received minus their cost, and gives the area locations: consumer surplus under the demand curve above the price, producer surplus above the supply curve below the price."
+    },
+    {
+      "id": "C19",
+      "short_answer": "Social surplus is the sum of consumer surplus and producer surplus. It is larger at the equilibrium quantity and price than at any other quantity. At that point it is impossible to raise consumer surplus without lowering producer surplus, or the reverse, which shows the equilibrium is efficient.",
+      "mastery_criterion": "The answer states that social surplus, the sum of consumer and producer surplus, is largest at the equilibrium quantity, which shows the equilibrium is efficient."
+    },
+    {
+      "id": "C20",
+      "short_answer": "Price ceilings and floors stop the market from reaching its equilibrium quantity, blocking transactions that buyers and sellers would both be willing to make, which reduces total surplus as deadweight loss. They also transfer surplus: a ceiling moves some producer surplus to consumers, and a floor moves some consumer surplus to producers.",
+      "mastery_criterion": "The answer states that price ceilings and floors block transactions that buyers and sellers would be willing to make, which reduces total surplus and creates deadweight loss."
+    },
+    {
+      "id": "C21",
+      "short_answer": "Prices are set by both demand and supply together, like both blades of a pair of scissors cutting paper, not by one alone. In a market economy, adjustments occur through price changes without government direction: for example, when frost shifts the coffee supply left, the price rises and buyers and sellers adjust.",
+      "mastery_criterion": "The answer states that price is determined by the interaction of both demand and supply, and that price changes lead buyers and sellers to adjust without government direction."
+    },
+    {
+      "id": "C22",
+      "short_answer": "At $75,000 the quantity supplied (38,000) exceeds the quantity demanded (33,000), so there is a surplus of 5,000 nurses. With many applicants for each opening, employers have an incentive to offer lower pay, so the salary moves down toward the $70,000 equilibrium.",
+      "mastery_criterion": "The answer states that there is a surplus of 5,000 nurses and that the salary will fall toward the $70,000 equilibrium."
+    },
+    {
+      "id": "C23",
+      "short_answer": "Derived demand means the demand for labor depends on the demand for the good or service the labor produces. When demand for the output rises, the demand for labor shifts to the right, and when demand for the output falls, the demand for labor shifts to the left.",
+      "mastery_criterion": "The answer states that labor demand depends on demand for the output the labor produces, so a change in output demand shifts labor demand in the same direction."
+    },
+    {
+      "id": "C24",
+      "short_answer": "Factors that shift labor supply include the number of workers (immigration, population growth, aging, more women working), required education, and government policies such as licensing rules, training subsidies, and unemployment or child care benefits. A change in the wage does not shift the supply curve; it moves along it.",
+      "mastery_criterion": "The answer states that factors other than the wage, such as number of workers, required education, or government policies, shift labor supply, while a wage change only moves along the supply curve."
+    },
+    {
+      "id": "C25",
+      "short_answer": "Technology can substitute for low-skill labor, such as file clerks, which shifts demand for that labor left and lowers its wage and quantity hired. It can also complement high-skill labor, such as managers or IT professionals, which shifts demand right and raises their wage and quantity hired.",
+      "mastery_criterion": "The answer states that technology that substitutes for labor lowers demand and wages for that labor, while technology that complements labor raises demand and wages for that labor."
+    },
+    {
+      "id": "C26",
+      "short_answer": "At $12, 1,600 workers seek jobs but the city will hire 700, so there is a labor surplus of 900 workers. Workers who keep their jobs at the higher wage are better off, while those willing to work at the old wage who lost their jobs are not better off.",
+      "mastery_criterion": "The answer states that the labor surplus is 900 workers, with workers who keep jobs at the higher wage better off and workers who lose jobs worse off."
+    }
+  ]
+}

@@ -134,6 +134,36 @@ Sonnet 5.5 kept its own concepts and questions. With the advisor tool, it wrote 
 - So the advisor made one criterion better out of 8, for about 3 times the cost of the call. The sample is small, and each call ran once.
 - The advisor trial cost about $1.47. The whole prototype cost about $13.10.
 
+## A later test: the whole split in one call
+
+This test answers the ticket "Can the split write the mastery criteria in the same call?". `onecall.py` holds it, and it ran on 2026-12-03.
+
+One call on Sonnet 5.5 at effort `high` returns everything for a material: the session name, the objectives, and the concepts. Each concept has a kind, the pages, a quote, one or two questions, a short answer, and the mastery criterion taken from that answer. A fact gets one question. An idea or a procedure gets two questions of different types.
+
+| File | What it holds |
+|------|---------------|
+| `onecall.py` | Every step of this test. |
+| `results/onecall/report.md` | The results. |
+| `results/onecall/splits-to-read.md` | Every concept of run 1, in a form to read. |
+| `results/onecall/split_<material>_run<n>.json` | One split. Each material ran twice. |
+| `results/onecall/criteria2_<material>.json` | The criteria that a second call wrote for the concepts of run 1. |
+| `results/onecall/judge.jsonl` and `judge2.jsonl` | One verdict in each line, for the one-call criteria and the second-call criteria. |
+| `results/onecall/ledger.jsonl` | The cost of every paid call of this test. |
+
+The owner fixed a pass line before the run. The one-call form did not pass it: a core answer got Move on from the Sonnet 5.5 judges in 134 of 165 verdicts, and the line was 95%.
+
+A paired test then judged the same answers against criteria from a second call. On the first question, the two forms are equal: 80 of 90 and 81 of 90 core answers got Move on. So the single call is not the cause.
+
+The second question is the cause. One mastery criterion does not serve two questions in either form. The only wrong Move on was an answer to a second question, with its error in a part that the criterion does not cover.
+
+Other results:
+
+- All 121 quotes are word for word on a page that the split named.
+- All six splits pass the rule checks.
+- Two runs gave the same kind to 28 of 30 matched concepts in the economics materials, and to 11 of 18 in the article.
+- One call cost $0.54 for the 46-page material. The split and a second call cost $0.88.
+- This test cost $7.41, under a ceiling of $8.
+
 ## Limits of this test
 
 - An AI model wrote the test answers, and the judge is a model of the same family. No person checked the answers or the verdicts.

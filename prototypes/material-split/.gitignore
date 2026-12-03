@@ -3,3 +3,6 @@ results/batch.json
 results/*.log
 __pycache__/
 _baseline_src/
+results/onecall/files.json
+results/onecall/batch.json
+results/onecall/batch2.json

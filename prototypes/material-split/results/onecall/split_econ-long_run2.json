@@ -1,0 +1,627 @@
+{
+  "session_name": "Demand, Supply, and Markets",
+  "material_states_objectives": true,
+  "stated_objectives_found": [
+    "Explain demand, quantity demanded, and the law of demand",
+    "Identify a demand curve and a supply curve",
+    "Explain supply, quantity supplied, and the law of supply",
+    "Explain equilibrium, equilibrium price, and equilibrium quantity",
+    "Identify factors that affect demand",
+    "Graph demand curves and demand shifts",
+    "Identify factors that affect supply",
+    "Graph supply curves and supply shifts",
+    "Identify equilibrium price and quantity through the four-step process",
+    "Graph equilibrium price and quantity",
+    "Contrast shifts of demand or supply and movements along a demand or supply curve",
+    "Graph demand and supply curves, including equilibrium price and quantity, based on real-world examples",
+    "Explain price controls, price ceilings, and price floors",
+    "Analyze demand and supply as a social adjustment mechanism",
+    "Contrast consumer surplus, producer surplus, and social surplus",
+    "Explain why price floors and price ceilings can be inefficient",
+    "Predict shifts in the demand and supply curves of the labor market",
+    "Explain the impact of new technology on the demand and supply curves of the labor market",
+    "Explain price floors in the labor market such as minimum wage or a living wage"
+  ],
+  "objectives": [
+    {
+      "id": "O1",
+      "title": "Demand, supply, and equilibrium (explain demand, quantity demanded, supply, quantity supplied, the laws, curves, and equilibrium)",
+      "from_material": true,
+      "builds_on": [],
+      "concepts": [
+        {
+          "id": "C1",
+          "name": "Law of demand",
+          "kind": "idea",
+          "pages": [
+            3
+          ],
+          "quote": "Economists call this inverse relationship between price and quantity demanded the law of demand. The law of demand assumes that all other variables that affect demand (which we explain in the next module) are held constant.",
+          "questions": [
+            {
+              "type": "explain",
+              "question": "What is the law of demand, and how do buyers behave when the price of a good rises?"
+            },
+            {
+              "type": "apply",
+              "question": "The price of a gallon of gasoline rises from $1.40 to $1.80. According to the law of demand, what happens to the quantity of gasoline demanded, and what might drivers do in response?"
+            }
+          ],
+          "short_answer": "The law of demand says price and quantity demanded move in opposite directions, with other variables held constant. When the price rises, buyers cut the quantity they purchase, for example by carpooling or combining errands.",
+          "mastery_criterion": "Price and quantity demanded have an inverse relationship, so a higher price lowers the quantity demanded when other variables are held constant."
+        },
+        {
+          "id": "C2",
+          "name": "Demand versus quantity demanded",
+          "kind": "fact_or_definition",
+          "pages": [
+            4,
+            5
+          ],
+          "quote": "In short, demand refers to the curve and quantity demanded refers to the (specific) point on the curve.",
+          "questions": [
+            {
+              "type": "compare",
+              "question": "How does demand differ from quantity demanded, and how is the difference shown on a demand curve graph?"
+            }
+          ],
+          "short_answer": "Demand is the whole relationship between a range of prices and the quantities demanded at those prices, shown by the entire demand curve or demand schedule. Quantity demanded is only one point on the curve, one quantity at one price.",
+          "mastery_criterion": "Demand is the whole curve or schedule of price and quantity pairs, while quantity demanded is one specific point on that curve."
+        },
+        {
+          "id": "C3",
+          "name": "Law of supply",
+          "kind": "idea",
+          "pages": [
+            4
+          ],
+          "quote": "Economists call this positive relationship between price and quantity supplied—that a higher price leads to a higher quantity supplied and a lower price leads to a lower quantity supplied—the law of supply.",
+          "questions": [
+            {
+              "type": "explain",
+              "question": "What is the law of supply, and why do producers respond this way to a higher price?"
+            },
+            {
+              "type": "apply",
+              "question": "The price of gasoline rises. Describe two actions that profit-seeking firms might take and say what this shows about the law of supply."
+            }
+          ],
+          "short_answer": "The law of supply says price and quantity supplied move in the same direction, with other variables held constant. A higher price makes it more profitable to produce, so firms supply more, for example by drilling for more oil or building refineries.",
+          "mastery_criterion": "Price and quantity supplied have a positive relationship, so a higher price leads to a higher quantity supplied when other variables are held constant."
+        },
+        {
+          "id": "C4",
+          "name": "Demand and supply curves and schedules",
+          "kind": "fact_or_definition",
+          "pages": [
+            3,
+            4,
+            5,
+            6
+          ],
+          "quote": "Nearly all demand curves share the fundamental similarity that they slope down from left to right.",
+          "questions": [
+            {
+              "type": "compare",
+              "question": "Compare a demand curve and a supply curve: what is on each axis, and in which direction does each slope?"
+            }
+          ],
+          "short_answer": "Both curves put price on the vertical axis and quantity on the horizontal axis. The demand curve slopes down from left to right, showing the law of demand, while the supply curve slopes up, showing the law of supply.",
+          "mastery_criterion": "Demand and supply curves both have price on the vertical axis and quantity on the horizontal axis, but the demand curve slopes down while the supply curve slopes up."
+        },
+        {
+          "id": "C5",
+          "name": "Equilibrium price and quantity",
+          "kind": "idea",
+          "pages": [
+            6,
+            7
+          ],
+          "quote": "The equilibrium price is the only price where the plans of consumers and the plans of producers agree—that is, where the amount of the product consumers want to buy (quantity demanded) is equal to the amount producers want to sell (quantity supplied).",
+          "questions": [
+            {
+              "type": "explain",
+              "question": "What are equilibrium price and equilibrium quantity, and why does a market at equilibrium have no reason to move away from it?"
+            },
+            {
+              "type": "work_a_problem",
+              "question": "A gasoline market has these figures. At $1.20 per gallon, quantity demanded is 700 and quantity supplied is 550. At $1.40, quantity demanded is 600 and quantity supplied is 600. At $1.60, quantity demanded is 550 and quantity supplied is 640. What are the equilibrium price and quantity, and how did you find them?"
+            }
+          ],
+          "short_answer": "The equilibrium price is the one price where quantity demanded equals quantity supplied, and the common quantity is the equilibrium quantity. At that point the plans of buyers and sellers agree, so no surplus or shortage pushes the price to change.",
+          "mastery_criterion": "Equilibrium is the price and quantity at which quantity demanded equals quantity supplied, so buyers' and sellers' plans agree and nothing pushes the market to change."
+        },
+        {
+          "id": "C6",
+          "name": "Surplus, shortage, and movement toward equilibrium",
+          "kind": "idea",
+          "pages": [
+            7
+          ],
+          "quote": "Therefore, if the price is above the equilibrium level, incentives built into the structure of demand and supply will create pressures for the price to fall toward the equilibrium.",
+          "questions": [
+            {
+              "type": "explain",
+              "question": "Why does a price above the equilibrium level tend to fall toward equilibrium?"
+            },
+            {
+              "type": "apply",
+              "question": "Gasoline sells at $1.20 per gallon, below its equilibrium price of $1.40. At this price quantity demanded is 700 million gallons and quantity supplied is 550 million gallons. What condition exists, and what will happen to the price?"
+            }
+          ],
+          "short_answer": "Above equilibrium, quantity supplied exceeds quantity demanded, so a surplus builds up. Unsold goods push sellers to cut prices, which raises quantity demanded, so the price falls toward equilibrium.",
+          "mastery_criterion": "A price above equilibrium creates a surplus that pushes the price down, and a price below equilibrium creates a shortage that pushes the price up, in both cases toward equilibrium."
+        }
+      ]
+    },
+    {
+      "id": "O2",
+      "title": "Factors that shift demand and supply (identify factors and graph shifts)",
+      "from_material": true,
+      "builds_on": [
+        "C1",
+        "C3",
+        "C5"
+      ],
+      "concepts": [
+        {
+          "id": "C7",
+          "name": "Ceteris paribus assumption",
+          "kind": "idea",
+          "pages": [
+            8,
+            9
+          ],
+          "quote": "A demand curve or a supply curve is a relationship between two, and only two, variables when all other variables are kept constant.",
+          "questions": [
+            {
+              "type": "explain",
+              "question": "What does the ceteris paribus assumption mean, and why do economists use it with demand and supply curves?"
+            },
+            {
+              "type": "apply",
+              "question": "Price rises and income falls at the same time. How would an economist use ceteris paribus to analyze the effect on how much consumers buy?"
+            }
+          ],
+          "short_answer": "Ceteris paribus means other things being equal: a demand or supply curve shows only the link between price and quantity while all other factors are held constant. When several factors change, economists examine them one at a time and then combine the results.",
+          "mastery_criterion": "Ceteris paribus means analyzing the effect of one factor at a time while all other factors are held constant."
+        },
+        {
+          "id": "C8",
+          "name": "Shift in demand and the effect of income",
+          "kind": "idea",
+          "pages": [
+            9,
+            10,
+            11
+          ],
+          "quote": "Therefore, a shift in demand happens when a change in some economic factor (other than price) causes a different quantity to be demanded at every price.",
+          "questions": [
+            {
+              "type": "explain",
+              "question": "What is a shift in demand, and how does a rise in income move the demand curve for a normal good compared with an inferior good?"
+            },
+            {
+              "type": "apply",
+              "question": "At a price of $20,000, 18 million cars are demanded on the original demand curve. Incomes then rise, and 20 million cars are demanded at $20,000. What happened to demand, and which way did the curve move?"
+            }
+          ],
+          "short_answer": "A shift in demand is a change in the quantity demanded at every price caused by a factor other than price, shown by the whole curve moving. A rise in income shifts demand right for a normal good and left for an inferior good.",
+          "mastery_criterion": "A shift in demand is a change in the quantity demanded at every price caused by a non-price factor, shown as the whole demand curve moving right for an increase or left for a decrease."
+        },
+        {
+          "id": "C9",
+          "name": "Other factors that shift demand",
+          "kind": "idea",
+          "pages": [
+            10,
+            11,
+            13
+          ],
+          "quote": "Other factors that change demand include tastes and preferences, the composition or size of the population, the prices of related goods, and even expectations.",
+          "questions": [
+            {
+              "type": "apply",
+              "question": "The price of golf clubs rises. What happens to the demand for golf balls, and why?"
+            },
+            {
+              "type": "compare",
+              "question": "Compare how a fall in the price of a substitute and a fall in the price of a complement affect the demand for a good."
+            }
+          ],
+          "short_answer": "A higher price for golf clubs lowers the quantity of clubs demanded. Because balls and clubs are complements, the demand for golf balls decreases and its curve shifts left.",
+          "mastery_criterion": "Non-price factors such as tastes, population, expectations, and the prices of substitutes or complements shift the whole demand curve."
+        },
+        {
+          "id": "C10",
+          "name": "Production costs and shifts in supply",
+          "kind": "idea",
+          "pages": [
+            13,
+            14
+          ],
+          "quote": "When costs of production fall, a firm will tend to supply a larger quantity at any given price for its output. We can show this by the supply curve shifting to the right.",
+          "questions": [
+            {
+              "type": "explain",
+              "question": "How does a fall in the cost of an input change the supply curve, and why?"
+            },
+            {
+              "type": "work_a_problem",
+              "question": "At a price of $20,000, car makers supply 18 million cars on the original supply curve. The price of steel rises, and they now supply 16.5 million cars at $20,000. By how much did the quantity supplied at $20,000 change, and which way did the supply curve shift?"
+            }
+          ],
+          "short_answer": "Lower input costs raise profits at any given selling price, so firms are motivated to supply more at every price. The supply curve therefore shifts right, and higher costs shift it left.",
+          "mastery_criterion": "Lower production costs raise profit at any given price so firms supply more at every price, shifting the supply curve right, while higher costs shift it left."
+        },
+        {
+          "id": "C11",
+          "name": "Other factors that shift supply",
+          "kind": "idea",
+          "pages": [
+            14,
+            15,
+            17
+          ],
+          "quote": "Several other things affect the cost of production, too, such as changes in weather or other natural conditions, new technologies for production, and some government policies.",
+          "questions": [
+            {
+              "type": "apply",
+              "question": "A severe drought hits a wheat-growing region. What happens to the supply curve for wheat, and why?"
+            },
+            {
+              "type": "compare",
+              "question": "Compare how a government tax on producers and a government subsidy to producers affect the supply curve."
+            }
+          ],
+          "short_answer": "A drought raises the cost of producing agricultural products, so at any given price a lower quantity is supplied. The supply curve of wheat shifts to the left.",
+          "mastery_criterion": "Weather and natural conditions, technology, and government taxes, regulations, or subsidies shift the supply curve by changing the cost of production."
+        }
+      ]
+    },
+    {
+      "id": "O3",
+      "title": "Changes in equilibrium: the four-step process (identify, graph, and contrast shifts with movements)",
+      "from_material": true,
+      "builds_on": [
+        "C5",
+        "C6",
+        "C7",
+        "C8",
+        "C10"
+      ],
+      "concepts": [
+        {
+          "id": "C12",
+          "name": "Four-step process",
+          "kind": "procedure_or_calculation",
+          "pages": [
+            17,
+            18,
+            19,
+            33
+          ],
+          "quote": "(2) decide whether the event will affect supply or demand; (3) decide whether the effect on supply or demand is negative or positive, and draw the appropriate shifted supply or demand curve; (4) compare the new equilibrium price and quantity to the original ones.",
+          "questions": [
+            {
+              "type": "work_a_problem",
+              "question": "In the salmon market, the original equilibrium is $3.25 per pound and 250,000 fish. Good weather then raises the quantity supplied at every price. At $2.50 per pound, quantity demanded is 550,000 and the new quantity supplied is also 550,000. Use the four steps to say what happens to equilibrium price and quantity."
+            },
+            {
+              "type": "apply",
+              "question": "Use the four steps to predict how a switch in tastes from print news to digital news affects the equilibrium price and quantity of print news."
+            }
+          ],
+          "short_answer": "Step 1 shows the original equilibrium of $3.25 and 250,000 fish. Steps 2 and 3 note that good weather affects supply and shifts it right. Step 4 finds the new equilibrium of $2.50 and 550,000, so price falls and quantity rises.",
+          "mastery_criterion": "Analyze an event by deciding whether it shifts supply or demand, deciding the direction of the shift, and comparing the new equilibrium price and quantity with the original."
+        },
+        {
+          "id": "C13",
+          "name": "Shifts versus movements along a curve",
+          "kind": "idea",
+          "pages": [
+            12,
+            22,
+            23
+          ],
+          "quote": "Remember, a change in the price of a good never causes the demand or supply curve for that good to shift.",
+          "questions": [
+            {
+              "type": "explain",
+              "question": "What is the difference between a shift of a demand or supply curve and a movement along it, and what causes each?"
+            },
+            {
+              "type": "apply",
+              "question": "A drought shifts the supply curve of wheat left and raises the price. A student then says the higher price shifts the supply curve right. Explain what is wrong with this reasoning."
+            }
+          ],
+          "short_answer": "A change in the good's own price causes a movement along a given curve, a change in quantity demanded or supplied. A shift happens only when a non-price factor changes.",
+          "mastery_criterion": "A change in the good's own price moves the market along a given curve, while only a change in a non-price factor shifts the curve."
+        },
+        {
+          "id": "C14",
+          "name": "When both demand and supply shift",
+          "kind": "idea",
+          "pages": [
+            21,
+            22
+          ],
+          "quote": "This is not unusual. When both curves shift, typically we can determine the overall effect on price or on quantity, but not on both.",
+          "questions": [
+            {
+              "type": "apply",
+              "question": "Postal workers get higher pay, which shifts supply of postal services left. At the same time, people switch to email, which shifts demand left. What happens to the equilibrium quantity and to the equilibrium price?"
+            },
+            {
+              "type": "explain",
+              "question": "Organic food demand and supply have both shifted right. What can we say for sure about equilibrium quantity and price?"
+            }
+          ],
+          "short_answer": "Both shifts are to the left, so equilibrium quantity definitely falls. The supply shift raises the price and the demand shift lowers it, so the overall price effect is unclear unless we know the sizes of the shifts.",
+          "mastery_criterion": "When demand and supply both shift, a variable moved in the same direction by both shifts has a determinate change, while a variable moved in opposite directions is indeterminate unless the sizes of the shifts are known."
+        }
+      ]
+    },
+    {
+      "id": "O4",
+      "title": "Explain price controls, price ceilings, and price floors",
+      "from_material": true,
+      "builds_on": [
+        "C5",
+        "C6"
+      ],
+      "concepts": [
+        {
+          "id": "C15",
+          "name": "Price ceilings",
+          "kind": "idea",
+          "pages": [
+            24,
+            25
+          ],
+          "quote": "Price ceilings are enacted in an attempt to keep prices low for those who need the product. However, when the market price is not allowed to rise to the equilibrium level, quantity demanded exceeds quantity supplied, and thus a shortage occurs.",
+          "questions": [
+            {
+              "type": "explain",
+              "question": "What is a price ceiling, and why does one set below the equilibrium price cause a shortage?"
+            },
+            {
+              "type": "work_a_problem",
+              "question": "A city holds rent at $500 with rent control. At $500, quantity supplied is 15,000 units and, after demand rises, quantity demanded is 19,000 units. At the new market rent of $600, 17,000 units are rented. How large is the shortage, and how many more units would be rented at the market rent than under the ceiling?"
+            }
+          ],
+          "short_answer": "A price ceiling is a legal maximum price. If it is below equilibrium, the price cannot rise to equilibrium, so quantity demanded exceeds quantity supplied and a shortage results.",
+          "mastery_criterion": "A price ceiling set below the equilibrium price makes quantity demanded exceed quantity supplied, creating a shortage."
+        },
+        {
+          "id": "C16",
+          "name": "Price floors",
+          "kind": "idea",
+          "pages": [
+            24,
+            25,
+            26,
+            33
+          ],
+          "quote": "Price floors prevent a price from falling below a certain level. When a price floor is set above the equilibrium price, quantity supplied will exceed quantity demanded, and excess supply or surpluses will result.",
+          "questions": [
+            {
+              "type": "explain",
+              "question": "What is a price floor, and why does one set above the equilibrium price cause a surplus?"
+            },
+            {
+              "type": "apply",
+              "question": "The European Union holds the price of wheat at Pf, above the equilibrium price. What result follows, and who pays if the government buys the excess supply?"
+            }
+          ],
+          "short_answer": "A price floor is a legal minimum price. If it is above equilibrium, the price cannot fall, so quantity supplied exceeds quantity demanded and a surplus results.",
+          "mastery_criterion": "A price floor set above the equilibrium price makes quantity supplied exceed quantity demanded, creating a surplus."
+        }
+      ]
+    },
+    {
+      "id": "O5",
+      "title": "Surplus, efficiency, and social adjustment (contrast surpluses, price control inefficiency, and demand and supply as a social adjustment mechanism)",
+      "from_material": true,
+      "builds_on": [
+        "C4",
+        "C5",
+        "C15",
+        "C16"
+      ],
+      "concepts": [
+        {
+          "id": "C17",
+          "name": "Consumer, producer, and social surplus",
+          "kind": "fact_or_definition",
+          "pages": [
+            27,
+            28
+          ],
+          "quote": "The sum of consumer surplus and producer surplus is social surplus, also referred to as economic surplus or total surplus.",
+          "questions": [
+            {
+              "type": "compare",
+              "question": "Define consumer surplus, producer surplus, and social surplus, and say how they relate to each other."
+            }
+          ],
+          "short_answer": "Consumer surplus is what buyers would have been willing to pay minus what they paid, and producer surplus is what sellers received minus their cost. Social surplus is the sum of the two.",
+          "mastery_criterion": "Consumer surplus is willingness to pay minus price paid, producer surplus is price received minus cost, and social surplus is the sum of the two."
+        },
+        {
+          "id": "C18",
+          "name": "Deadweight loss and inefficiency of price controls",
+          "kind": "idea",
+          "pages": [
+            28,
+            29
+          ],
+          "quote": "The loss in social surplus that occurs when the economy produces at an inefficient quantity is called deadweight loss.",
+          "questions": [
+            {
+              "type": "explain",
+              "question": "Why do price ceilings and price floors create inefficiency, and what is deadweight loss?"
+            },
+            {
+              "type": "apply",
+              "question": "A city imposes a $12 price floor on movie tickets, above the $8 equilibrium, and attendance falls from 1,800 to 1,400. What happens to surplus as a result?"
+            }
+          ],
+          "short_answer": "Price controls stop the market from reaching equilibrium and block some trades that buyers and sellers would both accept. Total surplus falls by the deadweight loss, while some surplus is transferred between consumers and producers.",
+          "mastery_criterion": "Price ceilings and floors block some mutually beneficial transactions, so total surplus falls by a deadweight loss even though some surplus is transferred between consumers and producers."
+        },
+        {
+          "id": "C19",
+          "name": "Demand and supply as a social adjustment mechanism",
+          "kind": "idea",
+          "pages": [
+            29,
+            30
+          ],
+          "quote": "The demand and supply model emphasizes that prices are not set only by demand or only by supply, but by the interaction between the two.",
+          "questions": [
+            {
+              "type": "explain",
+              "question": "How do demand and supply act as a social adjustment mechanism in a market economy?"
+            },
+            {
+              "type": "apply",
+              "question": "A frost damages the Brazilian coffee crop. Describe how the market adjusts without government direction."
+            }
+          ],
+          "short_answer": "Prices come from the interaction of demand and supply. When conditions change, the price changes and buyers and sellers adjust, answering what is produced, how, and for whom without central direction.",
+          "mastery_criterion": "Markets use price changes arising from the interaction of demand and supply to adjust what is produced and consumed without central direction."
+        }
+      ]
+    },
+    {
+      "id": "O6",
+      "title": "Demand and supply in labor markets (predict shifts, effects of technology, and wage floors)",
+      "from_material": true,
+      "builds_on": [
+        "C1",
+        "C3",
+        "C5",
+        "C6",
+        "C8",
+        "C10",
+        "C16"
+      ],
+      "concepts": [
+        {
+          "id": "C20",
+          "name": "Equilibrium in the labor market",
+          "kind": "idea",
+          "pages": [
+            40,
+            41,
+            42
+          ],
+          "quote": "At equilibrium, the quantity supplied and the quantity demanded are equal. Thus, every employer who wants to hire a nurse at this equilibrium wage can find a willing worker, and every nurse who wants to work at this equilibrium salary can find a job.",
+          "questions": [
+            {
+              "type": "explain",
+              "question": "If the wage in a labor market is above equilibrium, what happens and how does the wage move?"
+            },
+            {
+              "type": "work_a_problem",
+              "question": "For nurses, at a salary of $70,000 quantity demanded is 34,000 and quantity supplied is 34,000. At $75,000, quantity demanded is 33,000 and quantity supplied is 38,000. What is the equilibrium, and how large is the surplus at $75,000?"
+            }
+          ],
+          "short_answer": "Above equilibrium, more people want to work than employers want to hire, so there is excess supply of labor. Employers can offer lower wages, so the wage falls toward the level where quantity supplied equals quantity demanded.",
+          "mastery_criterion": "In a labor market the wage adjusts toward the level where quantity of labor supplied equals quantity demanded, falling when there is a surplus and rising when there is a shortage."
+        },
+        {
+          "id": "C21",
+          "name": "Shifts in labor demand",
+          "kind": "idea",
+          "pages": [
+            42,
+            43
+          ],
+          "quote": "One key reason is that the demand for labor is based on the demand for the good or service that is produced.",
+          "questions": [
+            {
+              "type": "explain",
+              "question": "What is derived demand for labor, and how does it shift the labor demand curve?"
+            },
+            {
+              "type": "apply",
+              "question": "Demand for restaurant meals falls. What happens to the demand for chefs?"
+            }
+          ],
+          "short_answer": "Demand for labor is derived from demand for the good or service the workers produce. When demand for the output rises, labor demand shifts right, and when it falls, labor demand shifts left.",
+          "mastery_criterion": "Labor demand is derived from demand for the product, so a change in demand for output shifts the demand for labor in the same direction."
+        },
+        {
+          "id": "C22",
+          "name": "Shifts in labor supply",
+          "kind": "idea",
+          "pages": [
+            44
+          ],
+          "quote": "An increased number of workers will cause the supply curve to shift to the right.",
+          "questions": [
+            {
+              "type": "explain",
+              "question": "Name factors that shift the supply of labor and say which way each moves the curve."
+            },
+            {
+              "type": "apply",
+              "question": "The government offers subsidies for nursing schools. What happens to the supply curve of nurses?"
+            }
+          ],
+          "short_answer": "More workers from immigration, population growth, or more women working shifts supply right, and a retiring population shifts it left. Higher required education lowers supply, and government subsidies for training shift it right.",
+          "mastery_criterion": "Changes in the number of workers, required education, or government policies shift the labor supply curve."
+        },
+        {
+          "id": "C23",
+          "name": "Technology and wage inequality",
+          "kind": "idea",
+          "pages": [
+            43,
+            45
+          ],
+          "quote": "Thus, the demand and supply model predicts that the new computer and communications technologies will raise the pay of high-skill workers but reduce the pay of low-skill workers.",
+          "questions": [
+            {
+              "type": "explain",
+              "question": "How do new technologies affect wages and employment of low-skill and high-skill workers?"
+            },
+            {
+              "type": "compare",
+              "question": "Compare what happens to labor demand when technology is a substitute for a type of labor and when it is a complement."
+            }
+          ],
+          "short_answer": "Technology that substitutes for low-skill workers shifts their labor demand left, lowering their wage and quantity hired. Technology that complements high-skill workers shifts their labor demand right, raising their wage and quantity hired.",
+          "mastery_criterion": "Technology that substitutes for labor shifts labor demand left and lowers its wage, while technology that complements labor shifts demand right and raises its wage."
+        },
+        {
+          "id": "C24",
+          "name": "Minimum wage and living wage as price floors",
+          "kind": "idea",
+          "pages": [
+            46
+          ],
+          "quote": "The U.S. government sets a minimum wage, a price floor that makes it illegal for an employer to pay employees less than a certain hourly rate.",
+          "questions": [
+            {
+              "type": "explain",
+              "question": "How does a minimum wage or living wage set above the equilibrium wage affect the labor market?"
+            },
+            {
+              "type": "work_a_problem",
+              "question": "A city's equilibrium wage is $10 per hour with 1,200 workers hired. A living wage law sets a $12 minimum, at which 1,600 workers seek jobs and the city is willing to hire 700. How large is the labor surplus?"
+            }
+          ],
+          "short_answer": "A wage floor above equilibrium makes the quantity of labor supplied exceed the quantity demanded, so a surplus of labor exists. Workers who keep jobs gain a higher wage, while others lose jobs.",
+          "mastery_criterion": "A wage floor set above the equilibrium wage makes the quantity of labor supplied exceed the quantity demanded, creating a surplus of labor."
+        }
+      ]
+    }
+  ],
+  "conflicts": [
+    "Page 26 says the federal minimum wage of $7.25 yields an annual income of $15,080 for a single person, while page 46 says the same wage yields $14,500 (the two use different assumptions about weeks worked)."
+  ],
+  "notes": "Chapter 3 sections 3.1 to 3.5 and chapter 4 section 4.1 state objectives. Section 3.4 and 3.5 share one stated objective, which is listed once. The file ends within section 4.1, so the financial markets and information sections are not covered. Review questions, problems, and Link It Up features were ignored."
+}

@@ -1,0 +1,114 @@
+{
+  "concepts": [
+    {
+      "id": "C1",
+      "short_answer": "The Sun emits shortwave radiation (sunlight) that passes through greenhouse gases and heats Earth's surface. The surface emits longwave radiation, which greenhouse gases mostly absorb, so Earth loses heat to space more slowly and its surface becomes warmer.",
+      "mastery_criterion": "Greenhouse gases absorb the longwave radiation emitted by Earth's surface, which reduces the rate at which Earth loses heat to space and so raises the surface temperature."
+    },
+    {
+      "id": "C2",
+      "short_answer": "A garden greenhouse retains heat mainly by blocking convection, the movement of air. The greenhouse effect retains heat by restricting radiative transfer through the air, which reduces the rate at which thermal radiation is emitted into space.",
+      "mastery_criterion": "A garden greenhouse retains heat by blocking convection (air movement), whereas the greenhouse effect retains heat by restricting radiative transfer and so reducing thermal radiation emitted to space."
+    },
+    {
+      "id": "C3",
+      "short_answer": "From 1859 onwards Tyndall was the first to measure the infrared absorption and emission of various gases, showing that the effect came from a very small part of the atmosphere, mainly water vapor, with small amounts of hydrocarbons and CO2 also significant. In 1896 Arrhenius quantified the effect and made the first quantitative prediction of global warming from a doubling of atmospheric CO2.",
+      "mastery_criterion": "Tyndall measured the infrared absorption of various gases and showed that it comes from a small proportion of the atmosphere, while Arrhenius in 1896 made the first quantitative prediction of warming from a doubling of CO2."
+    },
+    {
+      "id": "C4",
+      "short_answer": "Hotter matter emits shorter wavelengths of radiation. The Sun's surface is very hot (about 5,500 °C), so it emits shortwave radiation, while Earth's surface is much cooler, so it emits longwave radiation.",
+      "mastery_criterion": "The wavelength of emitted radiation depends on the emitter's temperature, with hotter matter emitting shorter wavelengths, so the hot Sun emits shortwave radiation and the cooler Earth emits longwave radiation."
+    },
+    {
+      "id": "C5",
+      "short_answer": "A gas is infrared active, and so acts as a greenhouse gas, if it can absorb and emit longwave radiation. Molecules with three or more atoms, such as CO2 and H2O, have vibrations that change the molecular dipole moment, so they are infrared active. N2 and O2 have two identical atoms, are symmetrical with no dipole moment, and are transparent to longwave radiation.",
+      "mastery_criterion": "CO2 and H2O molecules have vibrations that change their dipole moment (asymmetric charge distribution) and so absorb longwave radiation, while the symmetrical N2 and O2 molecules have no dipole moment and do not absorb it."
+    },
+    {
+      "id": "C6",
+      "short_answer": "The absorbed energy is passed on to the surrounding air as thermal energy, meaning the kinetic energy of gas molecules, through molecular collisions. Greenhouse gas molecules do not re-emit the absorbed photon, because collisions redistribute the energy before a new photon can be emitted.",
+      "mastery_criterion": "The absorbed energy is transferred to surrounding air molecules as thermal energy through molecular collisions rather than being re-emitted as a photon."
+    },
+    {
+      "id": "C7",
+      "short_answer": "A planet warms if incoming radiation exceeds outgoing radiation and cools if outgoing radiation exceeds incoming radiation. A planet tends toward radiative equilibrium, the state in which the power of outgoing radiation equals the power of absorbed incoming radiation.",
+      "mastery_criterion": "Whether a planet warms or cools depends on the balance between absorbed incoming radiation and outgoing radiation, and radiative equilibrium is the state in which the two are equal."
+    },
+    {
+      "id": "C8",
+      "short_answer": "The effective temperature of a planet is the temperature a blackbody with uniform temperature would need to have to radiate the same amount of energy. Earth's overall effective temperature of −18 °C is based on its emissions of longwave radiation to space.",
+      "mastery_criterion": "Effective temperature is the temperature a blackbody would need in order to radiate the same amount of energy, and Earth's −18 °C is the temperature matching its longwave emissions to space."
+    },
+    {
+      "id": "C9",
+      "short_answer": "The greenhouse effect is measured as the difference between 15 °C and −18 °C. That is a temperature change of 33 °C (59 °F).",
+      "mastery_criterion": "Earth's greenhouse effect measured as a temperature change is 33 °C, the difference between the surface temperature with absorption (15 °C) and without it (−18 °C)."
+    },
+    {
+      "id": "C10",
+      "short_answer": "G = SLR − OLR = 398 − 239 = 159 W/m². The normalized effect is g̃ = G/SLR = 159/398, which is about 0.40, or 40%.",
+      "mastery_criterion": "G equals 159 W/m² (398 − 239) and g̃ is about 0.40 (159/398), meaning about 40% of the surface-emitted longwave radiation does not reach space."
+    },
+    {
+      "id": "C11",
+      "short_answer": "The lapse rate is the rate at which air temperature changes with altitude, and in the troposphere temperature decreases with height, on average by about 6.5 °C/km. It is caused by convection: air warmed by the surface rises, expands and cools, while other air descends, compresses and warms. It is essential because if the lapse rate were zero, there would be no greenhouse effect.",
+      "mastery_criterion": "The lapse rate is the decrease of air temperature with altitude, caused by convection, and the greenhouse effect would be zero without it."
+    },
+    {
+      "id": "C12",
+      "short_answer": "Greenhouse gases make the air near the surface mostly opaque to longwave radiation, so the radiation reaching space comes from a layer in the mid-troposphere rather than from the surface. Because of the lapse rate, that layer is colder than the surface and emits less radiation. This temperature difference between the surface and the emitting layer explains why less radiation reaches space than the surface emits.",
+      "mastery_criterion": "The longwave radiation reaching space is emitted from a colder layer high in the atmosphere (mid-troposphere) rather than from the warm surface, so it is less intense than surface emissions."
+    },
+    {
+      "id": "C13",
+      "short_answer": "Greenhouse gases reduce the flux of longwave radiation emitted to space for a given surface temperature, which changes the top-of-atmosphere energy balance. For outgoing energy to balance incoming sunlight, the surface must therefore be warmer than the planet's effective temperature.",
+      "mastery_criterion": "Greenhouse gases reduce the longwave radiation emitted to space at a given surface temperature, so the surface must be warmer than the effective temperature for outgoing energy to balance incoming sunlight."
+    },
+    {
+      "id": "C14",
+      "short_answer": "The surface budget fallacy is the belief that more CO2 can warm the planet only by increasing downward thermal radiation to the surface, so it could not warm if the near-surface air is already nearly opaque. This is a mistake because it focuses on the surface energy budget instead of the top-of-atmosphere budget. Whatever happens at the surface, more CO2 reduces the thermal radiation reaching space, creating a TOA energy imbalance that leads to warming.",
+      "mastery_criterion": "The fallacy is focusing on the surface energy budget rather than the top-of-atmosphere budget, since increased CO2 reduces the radiation reaching space and so causes a TOA imbalance and warming regardless of surface effects."
+    },
+    {
+      "id": "C15",
+      "short_answer": "Radiation heat flow is the net energy flow after radiation in both directions is accounted for. The net flow goes from the warmer surface to the cooler atmosphere and space, as the second law requires. The downward radiation from greenhouse gases only reduces the net upward flow, so it reduces cooling rather than sending heat from cold to warm.",
+      "mastery_criterion": "The net radiation heat flow still goes from the warmer surface to the cooler atmosphere and space, and the downward radiation only reduces this net upward flow."
+    },
+    {
+      "id": "C16",
+      "short_answer": "Clouds and aerosols have cooling effects by reflecting sunlight back to space and warming effects by trapping thermal radiation. On average, clouds have a strong net cooling effect, although thin cirrus clouds can have a net warming effect.",
+      "mastery_criterion": "Clouds and aerosols cool by reflecting sunlight and warm by trapping thermal radiation, and on average clouds have a net cooling effect."
+    },
+    {
+      "id": "C17",
+      "short_answer": "The enhanced greenhouse effect is the strengthening of the natural greenhouse effect caused by human activities that increase the concentration of greenhouse gases in the atmosphere. It is attributable mainly to increased atmospheric carbon dioxide.",
+      "mastery_criterion": "The enhanced greenhouse effect is the strengthening of the natural greenhouse effect by human-caused increases in greenhouse gases, mainly carbon dioxide."
+    },
+    {
+      "id": "C18",
+      "short_answer": "Atmospheric CO2 has risen from about 313 ppm in 1960 and passed 400 ppm in 2013. Ice core data show it varied between about 180 and 270 ppm over the past 800,000 years, and today's level exceeds the geological record maxima of about 300 ppm.",
+      "mastery_criterion": "CO2 has risen from about 313 ppm in 1960 to above 400 ppm, which exceeds the maximum levels (about 300 ppm) in the ice core record."
+    },
+    {
+      "id": "C19",
+      "short_answer": "Venus has a very dense atmosphere of about 97% carbon dioxide, which creates a very large greenhouse effect of about 503 K. Venus absorbs less sunlight than Earth because it reflects 77% of incident sunlight, while Earth reflects about 30%. So being closer to the Sun is not the reason Venus is warmer.",
+      "mastery_criterion": "Venus is hotter because of its very dense, CO2-dominated atmosphere producing a huge greenhouse effect, not because of its distance from the Sun, since it actually absorbs less sunlight than Earth."
+    },
+    {
+      "id": "C20",
+      "short_answer": "Higher total atmospheric pressure makes each greenhouse gas molecule absorb more thermal radiation, and lower pressure makes it absorb less. The mechanism is pressure broadening: at higher pressure, collisions between molecules are more frequent and broaden the absorption lines, so the gas absorbs over a wider range of wavelengths.",
+      "mastery_criterion": "Higher pressure increases absorption because more frequent molecular collisions broaden the absorption lines (pressure broadening), letting the gas absorb a wider range of wavelengths."
+    },
+    {
+      "id": "C21",
+      "short_answer": "The net warming is the greenhouse effect minus the anti-greenhouse effect: 21 K − 9 K = 12 K. So Titan's surface is 12 K warmer than it would be with no atmosphere.",
+      "mastery_criterion": "Titan's net warming is 12 K, found by subtracting the 9 K anti-greenhouse effect from the 21 K greenhouse effect."
+    },
+    {
+      "id": "C22",
+      "short_answer": "The local greenhouse effect can be negative where there is a strong temperature inversion, so that the air is warmer than the surface, as seen over parts of Antarctica. A negative value means greenhouse gases increase the rate of radiative cooling to space, so more thermal radiation is emitted to space than the surface emits.",
+      "mastery_criterion": "The greenhouse effect can be negative where a strong temperature inversion makes the air warmer than the surface, and a negative value means greenhouse gases increase radiative cooling to space."
+    }
+  ]
+}

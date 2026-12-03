@@ -1,0 +1,622 @@
+{
+  "session_name": "The Greenhouse Effect Explained",
+  "material_states_objectives": false,
+  "stated_objectives_found": [],
+  "objectives": [
+    {
+      "id": "O1",
+      "title": "How the greenhouse effect works",
+      "from_material": false,
+      "builds_on": [],
+      "concepts": [
+        {
+          "id": "C1",
+          "name": "Definition of the greenhouse effect",
+          "kind": "fact_or_definition",
+          "pages": [
+            1,
+            2,
+            4
+          ],
+          "quote": "prevent the planet from losing heat to space, raising its surface temperature",
+          "questions": [
+            {
+              "type": "explain",
+              "question": "What is the greenhouse effect?"
+            }
+          ],
+          "short_answer": "The greenhouse effect occurs when heat-trapping gases in a planet's atmosphere prevent the planet from losing heat to space, which raises its surface temperature. The heating can come from an internal source or from an external source such as a host star like the Sun.",
+          "mastery_criterion": "The answer states that heat-trapping gases in the atmosphere keep the planet from losing heat to space, which raises its surface temperature."
+        },
+        {
+          "id": "C2",
+          "name": "Shortwave radiation in, longwave radiation out",
+          "kind": "idea",
+          "pages": [
+            1,
+            2,
+            5
+          ],
+          "quote": "In the case of Earth, the Sun emits shortwave radiation (sunlight) that passes through greenhouse gases to heat the Earth's surface. In response, the Earth's surface emits longwave radiation that is mostly absorbed by greenhouse gases, reducing the rate at which the Earth can cool off.",
+          "questions": [
+            {
+              "type": "explain",
+              "question": "Why does the Sun emit mostly shortwave radiation while Earth emits longwave radiation, and how do greenhouse gases treat each kind?"
+            },
+            {
+              "type": "compare",
+              "question": "Compare how Earth's atmosphere deals with incoming sunlight and with the radiation emitted by Earth's surface."
+            }
+          ],
+          "short_answer": "Hotter matter emits shorter wavelengths, so the hot Sun emits shortwave sunlight and the much cooler Earth emits longwave infrared radiation. Sunlight largely passes through greenhouse gases to heat the surface, while the atmosphere absorbs about 90% of the longwave radiation from the surface, which slows Earth's cooling.",
+          "mastery_criterion": "The answer states that the Sun emits shortwave radiation that largely passes through greenhouse gases, while Earth emits longwave radiation that greenhouse gases mostly absorb."
+        },
+        {
+          "id": "C3",
+          "name": "Which gases are greenhouse gases",
+          "kind": "idea",
+          "pages": [
+            10
+          ],
+          "quote": "Most gases whose molecules have two different atoms (such as carbon monoxide, CO), and all gases with three or more atoms (including H2O and CO2), are infrared active and act as greenhouse gases.",
+          "questions": [
+            {
+              "type": "explain",
+              "question": "What makes a gas a greenhouse gas, and why are nitrogen and oxygen not greenhouse gases?"
+            },
+            {
+              "type": "choose_and_give_reason",
+              "question": "Which of these gases act as greenhouse gases: argon (Ar), carbon monoxide (CO), carbon dioxide (CO2), oxygen (O2)? Give a reason for each choice."
+            }
+          ],
+          "short_answer": "A gas is a greenhouse gas if it can absorb and emit longwave radiation, which is called being infrared active. Molecules with two different atoms or with three or more atoms, such as CO, H2O and CO2, are infrared active, while single-atom gases and gases with two identical atoms, such as Ar, N2 and O2, are symmetrical, have no dipole moment and are transparent to longwave radiation.",
+          "mastery_criterion": "The answer states that a gas acts as a greenhouse gas if it absorbs and emits longwave radiation, which molecules with two different atoms or with three or more atoms do and single-atom or two-identical-atom molecules do not."
+        },
+        {
+          "id": "C4",
+          "name": "How absorbed energy is passed on",
+          "kind": "idea",
+          "pages": [
+            10,
+            15
+          ],
+          "quote": "Because each molecule experiences billions of collisions per second, any energy a greenhouse gas molecule receives by absorbing a photon will be redistributed to other molecules before there is a chance for a new photon to be emitted.",
+          "questions": [
+            {
+              "type": "explain",
+              "question": "When a greenhouse gas molecule absorbs longwave radiation, what happens to that energy?"
+            },
+            {
+              "type": "apply",
+              "question": "A learner says that greenhouse gases absorb a photon and then re-emit that same photon back downward. How would you correct this?"
+            }
+          ],
+          "short_answer": "The absorbed energy is passed to surrounding air molecules as thermal energy through molecular collisions, because each molecule has billions of collisions per second. Greenhouse gases emit longwave radiation in a separate process, at a rate set by the air temperature.",
+          "mastery_criterion": "The answer states that a greenhouse gas molecule passes absorbed energy to other molecules through collisions instead of re-emitting the photon."
+        },
+        {
+          "id": "C5",
+          "name": "Greenhouse effect versus a real greenhouse",
+          "kind": "fact_or_definition",
+          "pages": [
+            2
+          ],
+          "quote": "In contrast, the greenhouse effect retains heat by restricting radiative transfer through the air and reducing the rate at which thermal radiation is emitted into space",
+          "questions": [
+            {
+              "type": "compare",
+              "question": "How does the way a garden greenhouse retains heat differ from the way the greenhouse effect retains heat?"
+            }
+          ],
+          "short_answer": "A garden greenhouse retains heat mainly by blocking convection, the movement of air. The greenhouse effect retains heat by restricting radiative transfer through the air and reducing the rate at which thermal radiation is emitted into space.",
+          "mastery_criterion": "The answer states that a greenhouse retains heat by blocking convection while the greenhouse effect retains heat by restricting radiative transfer and reducing thermal radiation emitted to space."
+        }
+      ]
+    },
+    {
+      "id": "O2",
+      "title": "Measuring the size of the greenhouse effect",
+      "from_material": false,
+      "builds_on": [
+        "C1",
+        "C2"
+      ],
+      "concepts": [
+        {
+          "id": "C6",
+          "name": "Greenhouse effect as a temperature change",
+          "kind": "fact_or_definition",
+          "pages": [
+            1,
+            4
+          ],
+          "quote": "Without this absorption, Earth's surface would have an average temperature of −18 °C (−0.4 °F). However, because some of the radiation is absorbed, Earth's average surface temperature is around 15 °C (59 °F).",
+          "questions": [
+            {
+              "type": "explain",
+              "question": "By about how much does the greenhouse effect warm Earth's surface, and which two average temperatures give that figure?"
+            }
+          ],
+          "short_answer": "Without the greenhouse effect Earth's average surface temperature would be about −18 °C, but with it the average is around 15 °C. The difference of about 33 °C is the greenhouse effect measured as a temperature change.",
+          "mastery_criterion": "The answer states that the greenhouse effect warms Earth's surface by about 33 °C, from about −18 °C to about 15 °C."
+        },
+        {
+          "id": "C7",
+          "name": "Greenhouse effect as an energy flow (G and normalized G)",
+          "kind": "procedure_or_calculation",
+          "pages": [
+            4,
+            12
+          ],
+          "quote": "The normalized greenhouse effect is the fraction of the amount of thermal radiation emitted by the surface that does not reach space.",
+          "questions": [
+            {
+              "type": "work_a_problem",
+              "question": "Longwave radiation leaves Earth's surface at an average rate of 398 W/m2 (SLR), and 239 W/m2 reaches space (OLR). Calculate the greenhouse effect G and the normalized greenhouse effect."
+            },
+            {
+              "type": "explain",
+              "question": "What does the normalized greenhouse effect tell you about the thermal radiation leaving the surface?"
+            }
+          ],
+          "short_answer": "G = SLR − OLR = 398 − 239 = 159 W/m2. The normalized effect is G/SLR = 159/398, about 0.40, so about 40% of the longwave radiation leaving the surface does not reach space.",
+          "mastery_criterion": "The answer states that the greenhouse effect is the longwave flux leaving the surface minus the longwave flux reaching space, which is 159 W/m2 or 0.40 of the surface flux."
+        },
+        {
+          "id": "C8",
+          "name": "Effective temperature",
+          "kind": "idea",
+          "pages": [
+            4,
+            6,
+            12
+          ],
+          "quote": "The effective temperature is the temperature that a planet radiating with a uniform temperature (a blackbody) would need to have in order to radiate the same amount of energy.",
+          "questions": [
+            {
+              "type": "explain",
+              "question": "What is effective temperature, and why can Earth be given two different effective temperatures?"
+            },
+            {
+              "type": "compare",
+              "question": "Compare Earth's overall effective temperature with its effective surface temperature, and say which is warmer and by how much."
+            }
+          ],
+          "short_answer": "Effective temperature is the temperature a blackbody would need to have to emit the same amount of thermal radiation. Earth's overall effective temperature, based on emissions to space, is −18 °C, while its effective surface temperature, based on surface emissions, is about 16 °C, which is 34 °C warmer.",
+          "mastery_criterion": "The answer states that effective temperature is the temperature a blackbody would need to have to emit the same amount of thermal radiation as the planet or surface actually emits."
+        },
+        {
+          "id": "C9",
+          "name": "The greenhouse effect as a temperature difference",
+          "kind": "idea",
+          "pages": [
+            13,
+            14
+          ],
+          "quote": "The greenhouse effect measures how much warmer the surface is than the overall effective temperature of the planet.",
+          "questions": [
+            {
+              "type": "work_a_problem",
+              "question": "Earth's effective surface temperature is about 16 °C and its overall effective temperature is −18 °C. Using the temperature-difference definition of the greenhouse effect, what is its value, and what does it mean?"
+            },
+            {
+              "type": "compare",
+              "question": "How does the formal technical way of expressing the greenhouse effect as a temperature differ from the informal comparison with a planet that has no greenhouse gases?"
+            }
+          ],
+          "short_answer": "The greenhouse effect as a temperature difference is the effective surface temperature minus the overall effective temperature, here 16 − (−18) = 34 °C. It shows how much warmer the surface is than the planet's overall effective temperature, and formally it compares the surface with the top of the atmosphere rather than comparing reality with a hypothetical situation.",
+          "mastery_criterion": "The answer states that the temperature measure of the greenhouse effect is the effective surface temperature minus the overall effective temperature, showing how much warmer the surface is than the planet's overall effective temperature."
+        }
+      ]
+    },
+    {
+      "id": "O3",
+      "title": "Why the greenhouse effect occurs: altitude, temperature and pressure",
+      "from_material": false,
+      "builds_on": [
+        "C3",
+        "C8"
+      ],
+      "concepts": [
+        {
+          "id": "C10",
+          "name": "Lapse rate and its role",
+          "kind": "idea",
+          "pages": [
+            7,
+            8
+          ],
+          "quote": "This vertical temperature gradient is essential to the greenhouse effect. If the lapse rate was zero (so that the atmospheric temperature did not vary with altitude and was the same as the surface temperature) then there would be no greenhouse effect (i.e., its value would be zero).",
+          "questions": [
+            {
+              "type": "explain",
+              "question": "What causes the lapse rate, and why is it essential to the greenhouse effect?"
+            },
+            {
+              "type": "apply",
+              "question": "Suppose an atmosphere had the same temperature at every altitude as at the surface. What would its greenhouse effect be, and why?"
+            }
+          ],
+          "short_answer": "The lapse rate is the decrease of air temperature with altitude in the troposphere, about 6.5 °C per km on average, and it is caused by convection: rising air expands and cools while descending air compresses and warms. This vertical temperature gradient is essential, and with a lapse rate of zero there would be no greenhouse effect.",
+          "mastery_criterion": "The answer states that the decrease of air temperature with altitude, the lapse rate, is essential to the greenhouse effect, which would be zero without it."
+        },
+        {
+          "id": "C11",
+          "name": "Emission altitude and the radiating layer",
+          "kind": "idea",
+          "pages": [
+            8,
+            9,
+            16
+          ],
+          "quote": "Rather than thinking of longwave radiation headed to space as coming from the surface itself, it is more realistic to think of this outgoing radiation as being emitted by a layer in the mid-troposphere, which is effectively coupled to the surface by a lapse rate.",
+          "questions": [
+            {
+              "type": "explain",
+              "question": "Why does the longwave radiation that reaches space come from a layer higher in the atmosphere rather than from the surface, and how does this give rise to the greenhouse effect?"
+            },
+            {
+              "type": "compare",
+              "question": "Compare the temperature of the surface that emits longwave radiation with that of the layer that emits to space, and say what the difference explains."
+            }
+          ],
+          "short_answer": "The air near the surface is mostly opaque to longwave radiation, so the radiation that reaches space is emitted by a layer in the mid-troposphere that is coupled to the surface by the lapse rate. That layer is cooler than the surface, so it emits to space at a lower rate than the surface emits; this temperature difference explains the greenhouse effect.",
+          "mastery_criterion": "The answer states that radiation reaching space is emitted by a cooler, higher layer of the atmosphere, and the temperature difference between that layer and the surface explains the greenhouse effect."
+        },
+        {
+          "id": "C12",
+          "name": "Greenhouse gases and the top-of-atmosphere energy balance",
+          "kind": "idea",
+          "pages": [
+            11,
+            15
+          ],
+          "quote": "Greenhouse gases impact the top-of-atmosphere (TOA) energy budget by reducing the flux of longwave radiation emitted to space, for a given surface temperature.",
+          "questions": [
+            {
+              "type": "explain",
+              "question": "How do greenhouse gases change the top-of-atmosphere energy balance, and why must the surface temperature end up higher as a result?"
+            },
+            {
+              "type": "choose_and_give_reason",
+              "question": "When reasoning about the warming effect of greenhouse gases, should you focus on the surface energy budget or the top-of-atmosphere energy budget? Give a reason."
+            }
+          ],
+          "short_answer": "Greenhouse gases reduce the flux of longwave radiation emitted to space for a given surface temperature. The surface temperature therefore has to be higher than the planet's effective temperature so that outgoing energy can balance the incoming energy from sunlight.",
+          "mastery_criterion": "The answer states that greenhouse gases reduce the longwave radiation emitted to space for a given surface temperature, so the surface must be warmer than the effective temperature to balance incoming sunlight."
+        },
+        {
+          "id": "C13",
+          "name": "Pressure broadening",
+          "kind": "idea",
+          "pages": [
+            8,
+            18,
+            19
+          ],
+          "quote": "Collisions broaden the width of absorption lines, allowing a greenhouse gas to absorb thermal radiation over a broader range of wavelengths.",
+          "questions": [
+            {
+              "type": "explain",
+              "question": "What is pressure broadening, and how does it affect how much thermal radiation a greenhouse gas absorbs?"
+            },
+            {
+              "type": "compare",
+              "question": "Compare how effective a greenhouse gas molecule is at trapping thermal radiation on Venus and on Mars, and give the reason."
+            }
+          ],
+          "short_answer": "When total pressure is higher, molecules collide more often, and the collisions broaden absorption lines so a greenhouse gas absorbs over a wider range of wavelengths. Each molecule therefore traps more radiation at high pressure, as on Venus, and less at low pressure, as on Mars.",
+          "mastery_criterion": "The answer states that higher atmospheric pressure causes more collisions that broaden absorption lines, so each greenhouse gas molecule absorbs a broader range of wavelengths."
+        }
+      ]
+    },
+    {
+      "id": "O4",
+      "title": "Radiative balance, energy imbalance and human influence",
+      "from_material": false,
+      "builds_on": [
+        "C8",
+        "C9"
+      ],
+      "concepts": [
+        {
+          "id": "C14",
+          "name": "Radiative equilibrium",
+          "kind": "idea",
+          "pages": [
+            7,
+            13,
+            14
+          ],
+          "quote": "A planet will tend towards a state of radiative equilibrium, in which the power of outgoing radiation equals the power of absorbed incoming radiation.",
+          "questions": [
+            {
+              "type": "explain",
+              "question": "What happens to a planet's temperature when absorbed incoming radiation exceeds outgoing radiation, and what state does the planet tend toward?"
+            },
+            {
+              "type": "apply",
+              "question": "Suppose a planet's outgoing radiation is greater than its absorbed incoming radiation. What will happen to its temperature, and what state is it moving toward?"
+            }
+          ],
+          "short_answer": "If incoming radiation exceeds outgoing radiation the planet warms, and if outgoing radiation exceeds incoming radiation it cools. A planet tends toward radiative equilibrium, in which the power of outgoing radiation equals the power of absorbed incoming radiation.",
+          "mastery_criterion": "The answer states that a planet warms when incoming radiation exceeds outgoing and cools when outgoing exceeds incoming, tending toward radiative equilibrium where the two are equal."
+        },
+        {
+          "id": "C15",
+          "name": "Earth's energy imbalance (EEI)",
+          "kind": "procedure_or_calculation",
+          "pages": [
+            7,
+            13,
+            16
+          ],
+          "quote": "Earth's top-of-atmosphere (TOA) energy imbalance (EEI) is the amount by which the power of incoming radiation exceeds the power of outgoing radiation:",
+          "questions": [
+            {
+              "type": "work_a_problem",
+              "question": "Earth absorbs solar radiation at 240.5 W/m2 and emits longwave radiation to space at 239.9 W/m2. What is the energy imbalance EEI, and is Earth warming or cooling?"
+            },
+            {
+              "type": "explain",
+              "question": "Where does most of the energy that Earth retains because of a positive energy imbalance go?"
+            }
+          ],
+          "short_answer": "EEI = ASR − OLR = 240.5 − 239.9 = 0.6 W/m2. This is positive, so Earth absorbs more energy than it loses and is accumulating thermal energy and warming.",
+          "mastery_criterion": "The answer states that EEI equals absorbed solar radiation minus outgoing longwave radiation, which is 0.6 W/m2 here, and the positive value means Earth is warming."
+        },
+        {
+          "id": "C16",
+          "name": "The enhanced greenhouse effect and CO2",
+          "kind": "idea",
+          "pages": [
+            2,
+            4,
+            5
+          ],
+          "quote": "Strengthening of the greenhouse effect through additional greenhouse gases from human activities is known as the enhanced greenhouse effect",
+          "questions": [
+            {
+              "type": "explain",
+              "question": "What is the enhanced greenhouse effect, and what mainly causes it?"
+            },
+            {
+              "type": "apply",
+              "question": "CO2 was about 313 ppm in 1960 and passed 400 ppm in 2013, while ice core data show a geological maximum of about 300 ppm. What does this indicate about the greenhouse effect today?"
+            }
+          ],
+          "short_answer": "The enhanced greenhouse effect is the strengthening of the natural greenhouse effect by extra greenhouse gases from human activities, mainly more atmospheric CO2 from fossil fuel burning, cement production and deforestation. CO2 has risen from about 313 ppm in 1960 to above 400 ppm in 2013, beyond the geological maximum of about 300 ppm.",
+          "mastery_criterion": "The answer states that the enhanced greenhouse effect is the strengthening of the greenhouse effect by additional greenhouse gases from human activities, mainly increased CO2."
+        }
+      ]
+    },
+    {
+      "id": "O5",
+      "title": "Common misconceptions about the greenhouse effect",
+      "from_material": false,
+      "builds_on": [
+        "C4",
+        "C12"
+      ],
+      "concepts": [
+        {
+          "id": "C17",
+          "name": "The surface budget fallacy",
+          "kind": "idea",
+          "pages": [
+            15
+          ],
+          "quote": "However, it is a mistake to focus on the surface energy budget rather than the top-of-atmosphere energy budget.",
+          "questions": [
+            {
+              "type": "explain",
+              "question": "What is the surface budget fallacy, and why is it wrong?"
+            },
+            {
+              "type": "apply",
+              "question": "A learner argues that the air near the surface is already almost opaque to thermal radiation, so adding CO2 cannot raise temperatures. How would you answer?"
+            }
+          ],
+          "short_answer": "The surface budget fallacy is thinking that more CO2 could only warm by increasing downward radiation to the surface, so that nearly opaque air would block any further warming. It is wrong because more CO2 reduces the thermal radiation reaching space, which creates a top-of-atmosphere energy imbalance that leads to warming.",
+          "mastery_criterion": "The answer states that increased CO2 reduces the outgoing longwave radiation reaching space, creating a top-of-atmosphere energy imbalance that causes warming regardless of what happens at the surface."
+        },
+        {
+          "id": "C18",
+          "name": "Greenhouse effect and the second law of thermodynamics",
+          "kind": "idea",
+          "pages": [
+            15
+          ],
+          "quote": "The downward thermal radiation simply reduces the upward thermal radiation net energy flow (radiation heat flow), i.e., it reduces cooling.",
+          "questions": [
+            {
+              "type": "explain",
+              "question": "Someone says the greenhouse effect violates the second law of thermodynamics because the cool atmosphere sends heat to the warm surface. How would you respond?"
+            },
+            {
+              "type": "compare",
+              "question": "Compare the downward thermal radiation from greenhouse gases with the net radiation heat flow, and say what direction the net flow goes."
+            }
+          ],
+          "short_answer": "Radiation heat flow is the net energy flow after radiation in both directions is taken into account, and it goes from the warmer surface to the cooler atmosphere and space. Downward thermal radiation from greenhouse gases only reduces that net upward flow, meaning it reduces cooling, so the second law is not violated.",
+          "mastery_criterion": "The answer states that the net heat flow still goes from the warmer surface to the cooler atmosphere and space, and the downward radiation only reduces that net upward flow."
+        }
+      ]
+    },
+    {
+      "id": "O6",
+      "title": "Greenhouse effects on other bodies and special cases",
+      "from_material": false,
+      "builds_on": [
+        "C9",
+        "C12",
+        "C13"
+      ],
+      "concepts": [
+        {
+          "id": "C19",
+          "name": "Why Venus is so hot",
+          "kind": "idea",
+          "pages": [
+            17,
+            18
+          ],
+          "quote": "Although Venus is about 30% closer to the Sun, it absorbs (and is warmed by) less sunlight than Earth, because Venus reflects 77% of incident sunlight while Earth reflects around 30%.",
+          "questions": [
+            {
+              "type": "explain",
+              "question": "Why is Venus's surface much hotter than Earth's even though Venus absorbs less sunlight?"
+            },
+            {
+              "type": "apply",
+              "question": "A learner says Venus is hotter than Earth because it is closer to the Sun. Use the material to correct this."
+            }
+          ],
+          "short_answer": "Venus has a very large greenhouse effect because of its very dense atmosphere, which is mostly carbon dioxide, and its high pressure causes broad continuum absorption. It is closer to the Sun but reflects 77% of sunlight against Earth's about 30%, so it absorbs less sunlight, and without a greenhouse effect it would be about 232 K.",
+          "mastery_criterion": "The answer states that Venus is hotter because of a very large greenhouse effect from its dense carbon dioxide atmosphere, not because it is closer to the Sun."
+        },
+        {
+          "id": "C20",
+          "name": "Greenhouse effect size depends on more than gas amount (Mars)",
+          "kind": "idea",
+          "pages": [
+            17,
+            18,
+            19
+          ],
+          "quote": "The greenhouse effect is small due to the lack of water vapor and the overall thinness of the atmosphere.",
+          "questions": [
+            {
+              "type": "explain",
+              "question": "Mars has about 70 times as much carbon dioxide as Earth but a small greenhouse effect. Why?"
+            },
+            {
+              "type": "apply",
+              "question": "A student claims the planet with the most greenhouse gas must have the largest greenhouse effect. Use Mars to respond."
+            }
+          ],
+          "short_answer": "Mars has only a small greenhouse effect, about 6 K, because it lacks water vapor and its atmosphere is very thin, so the pressure is low and each molecule traps less radiation. The size of a greenhouse effect cannot be predicted from the amount of greenhouse gas alone.",
+          "mastery_criterion": "The answer states that the size of a greenhouse effect depends on factors other than the amount of greenhouse gas, such as a thin atmosphere, low pressure and lack of water vapor, as on Mars."
+        },
+        {
+          "id": "C21",
+          "name": "Titan: greenhouse and anti-greenhouse effects",
+          "kind": "idea",
+          "pages": [
+            17,
+            18
+          ],
+          "quote": "The net result of these two effects is a warming of 21 K − 9 K = 12 K (22 °F)",
+          "questions": [
+            {
+              "type": "work_a_problem",
+              "question": "On Titan, atmospheric gases produce a greenhouse effect of 21 K and a high-altitude haze produces an anti-greenhouse effect of about 9 K. What is the net warming of Titan's surface?"
+            },
+            {
+              "type": "explain",
+              "question": "What does the haze on Titan do to solar radiation and infrared radiation, and why does that cool the surface?"
+            }
+          ],
+          "short_answer": "Titan's net warming is 21 K − 9 K = 12 K. The haze at high altitude absorbs wavelengths of solar radiation but is transparent to infrared, which produces an anti-greenhouse effect of about 9 K that partly offsets the 21 K greenhouse effect.",
+          "mastery_criterion": "The answer states that Titan's net warming of 12 K equals its 21 K greenhouse effect minus an anti-greenhouse effect of about 9 K from a haze that absorbs solar radiation but is transparent to infrared."
+        },
+        {
+          "id": "C22",
+          "name": "Negative greenhouse effect",
+          "kind": "idea",
+          "pages": [
+            16
+          ],
+          "quote": "In a location where there is a strong temperature inversion, so that the air is warmer than the surface, it is possible for the greenhouse effect to be reversed, so that the presence of greenhouse gases increases the rate of radiative cooling to space.",
+          "questions": [
+            {
+              "type": "explain",
+              "question": "What is a negative greenhouse effect and when can it occur?"
+            },
+            {
+              "type": "apply",
+              "question": "At a location the air is warmer than the surface because of a strong temperature inversion. How does the rate of thermal emission to space compare with the surface emission rate, and what is the sign of the local greenhouse effect?"
+            }
+          ],
+          "short_answer": "A negative greenhouse effect can occur where a strong temperature inversion makes the air warmer than the surface, as seen over parts of Antarctica. There greenhouse gases increase radiative cooling to space, so emission to space exceeds surface emission and the local greenhouse effect is negative.",
+          "mastery_criterion": "The answer states that where a temperature inversion makes the air warmer than the surface, greenhouse gases increase radiative cooling to space, so the local greenhouse effect is negative."
+        },
+        {
+          "id": "C23",
+          "name": "Runaway greenhouse effect",
+          "kind": "fact_or_definition",
+          "pages": [
+            16,
+            17,
+            18
+          ],
+          "quote": "Most scientists believe that a runaway greenhouse effect is inevitable in the long term, as the Sun gradually becomes more luminous as it ages, and will spell the end of all life on Earth.",
+          "questions": [
+            {
+              "type": "explain",
+              "question": "What do most scientists expect to happen to Earth's greenhouse effect in the long term as the Sun ages, and which planet would Earth come to resemble?"
+            }
+          ],
+          "short_answer": "Most scientists believe a runaway greenhouse effect is inevitable in the long term as the Sun becomes more luminous. When the Sun is about 10% brighter in roughly a billion years, Earth's oceans would boil away and Earth would become a greenhouse planet like Venus today.",
+          "mastery_criterion": "The answer states that as the Sun grows brighter a runaway greenhouse effect is expected on Earth, making it a greenhouse planet like Venus with its oceans boiled away."
+        }
+      ]
+    },
+    {
+      "id": "O7",
+      "title": "Clouds, aerosols and the history of discovery",
+      "from_material": false,
+      "builds_on": [
+        "C1"
+      ],
+      "concepts": [
+        {
+          "id": "C24",
+          "name": "Clouds and aerosols",
+          "kind": "idea",
+          "pages": [
+            11,
+            12
+          ],
+          "quote": "On average, clouds have a strong net cooling effect. However, the mix of cooling and warming effects varies, depending on detailed characteristics of particular clouds (including their type, height, and optical properties).",
+          "questions": [
+            {
+              "type": "explain",
+              "question": "Do clouds warm or cool Earth on average, and why can the answer differ between clouds?"
+            },
+            {
+              "type": "apply",
+              "question": "A thin cirrus cloud forms over a region. Based on the material, what net effect might it have, and why does this differ from the average cloud?"
+            }
+          ],
+          "short_answer": "Clouds and aerosols cool by reflecting sunlight back to space and warm by trapping thermal radiation. On average clouds have a strong net cooling effect, but the mix depends on a cloud's type, height and optical properties, and thin cirrus clouds can have a net warming effect.",
+          "mastery_criterion": "The answer states that clouds both cool by reflecting sunlight and warm by trapping thermal radiation, with an average net cooling that varies with cloud type, height and optical properties."
+        },
+        {
+          "id": "C25",
+          "name": "History of discovery",
+          "kind": "fact_or_definition",
+          "pages": [
+            2,
+            3
+          ],
+          "quote": "The effect was more fully quantified by Svante Arrhenius in 1896, who made the first quantitative prediction of global warming due to a hypothetical doubling of atmospheric carbon dioxide.",
+          "questions": [
+            {
+              "type": "explain",
+              "question": "Who made the first quantitative prediction of global warming from a doubling of atmospheric CO2, and what did they predict? Name one earlier contributor as well."
+            }
+          ],
+          "short_answer": "Svante Arrhenius in 1896 made the first quantitative prediction, calculating that doubling atmospheric CO2 would give a total warming of 5–6 degrees Celsius. Earlier, Joseph Fourier proposed the effect in 1824, Eunice Newton Foote showed in 1856 that carbon dioxide gives more warming than dry air, and John Tyndall measured the infrared absorption of gases from 1859.",
+          "mastery_criterion": "The answer states that Svante Arrhenius in 1896 made the first quantitative prediction of warming from doubled atmospheric CO2, a total of 5–6 degrees Celsius."
+        }
+      ]
+    }
+  ],
+  "conflicts": [
+    "Greenhouse effect on Earth: the text gives G as 159 W/m2 and the normalized effect as 0.40 (pages 4, 12, 14), but the planet comparison table gives 150 W/m2 and 0.39 for Earth (page 17).",
+    "Venus atmosphere composition: it is described as about 97% carbon dioxide (page 17), as 96% carbon dioxide (pages 17-18), and as 0.965 carbon dioxide in the table (page 17).",
+    "Earth's surface temperature without the greenhouse effect: −18 °C is given as −0.4 °F (pages 1, 4), as 0 °F (page 6) and as −1 °F (pages 9, 17), and the 33 K difference is converted to 59 °F in some places."
+  ],
+  "notes": "The material states no learning objectives, so all objectives are written from the content. Reference lists, links and the See also section were ignored. Page numbers follow the file, with page 1 as the first page."
+}
