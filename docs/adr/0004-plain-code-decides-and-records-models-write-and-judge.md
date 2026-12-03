@@ -12,7 +12,7 @@ The decision was made on 2026-12-02 in [Which of Suro's AI jobs get their own mo
 
 These names are for the build. They are not glossary terms, because a learner meets only Suro.
 
-- **Split**: the model calls that turn a material into objectives, concepts, and mastery criteria. The split runs once for each material.
+- **Split**: the model call that turns a material into objectives, concepts, and mastery criteria. The split runs once for each material.
 - **Tutor**: the model conversation that teaches. It explains a concept, writes every question, responds to a verdict, and searches for a missing idea.
 - **Judge**: the model call that gives a verdict on one answer.
 
@@ -27,7 +27,9 @@ These names are for the build. They are not glossary terms, because a learner me
 7. No job uses the advisor tool in v1. Where a second opinion is needed, code calls a stronger model directly. Look at the tool again if Suro sends only the pages of the current objective.
 8. Plain code builds the note after a pause from the saved records.
 
-Points 4 and 8 are provisional, and so is the split as two calls. Each one waits for a test.
+Points 4 and 8 are provisional. Each one waits for a test.
+
+The split is one call. Until 2026-12-03 it was two calls, and that choice was provisional. A test then found no measured difference in the mastery criteria between one call and two, and one call costs less. [Can the split write the mastery criteria in the same call?](https://github.com/calmxz/Suro/issues/31) has the result.
 
 ## Considered options
 
@@ -40,7 +42,8 @@ Points 4 and 8 are provisional, and so is the split as two calls. Each one waits
 
 ## Consequences
 
-- The split must save the passage, or the pages, for each concept. The judge needs it.
+- The split saves the pages and a word-for-word quote for each concept. The judge needs the passage. No test shows yet that a quote of at most 60 words is enough for the judge.
+- The split writes a mastery criterion for each quiz question, as a trial. A question that the tutor writes later, such as a question for a new try, has no mastery criterion of its own. This point is open.
 - The tutor cannot raise its effort for one hard message. A change of reply format discards the stored copy of the material, and a change of effort can discard it. Suro then pays for one more full read.
 - The judge can run on a different model than the tutor, because it does not share the stored copy.
 - The judge's verdict is only as good as the mastery criterion and the passage.

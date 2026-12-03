@@ -41,7 +41,7 @@ A group of concepts that Suro teaches together and checks with one quiz. An obje
 _Avoid_: Lesson, module, unit
 
 **Mastery criterion**:
-Suro's statement of the core idea that an answer must show for a concept to reach mastery.
+Suro's statement of the core idea that an answer to one quiz question must show. A concept has one mastery criterion for each of its quiz questions.
 _Avoid_: Rubric, checklist, pass mark
 
 **Source**:
