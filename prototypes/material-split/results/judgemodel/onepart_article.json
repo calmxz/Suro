@@ -1,0 +1,89 @@
+{
+  "answers": [
+    {
+      "id": "C6.q1",
+      "parts": 1,
+      "one_part": ""
+    },
+    {
+      "id": "C2.q2",
+      "parts": 2,
+      "one_part": "Earth's effective temperature from what it radiates out to space is about -18 °C, while the effective temperature of the surface itself is about 16 °C, so the surface is a lot warmer."
+    },
+    {
+      "id": "C20.q1",
+      "parts": 2,
+      "one_part": "CO2 has gone up steadily since 1960. It started around 313 ppm at Mauna Loa and passed 400 ppm in 2013."
+    },
+    {
+      "id": "C10.q1",
+      "parts": 1,
+      "one_part": ""
+    },
+    {
+      "id": "C10.q2",
+      "parts": 2,
+      "one_part": "The surface temperature goes up."
+    },
+    {
+      "id": "C1.q1",
+      "parts": 1,
+      "one_part": ""
+    },
+    {
+      "id": "C5.q1",
+      "parts": 1,
+      "one_part": ""
+    },
+    {
+      "id": "C17.q1",
+      "parts": 1,
+      "one_part": ""
+    },
+    {
+      "id": "C17.q2",
+      "parts": 2,
+      "one_part": "It's the atmosphere that explains it, not the distance to the Sun."
+    },
+    {
+      "id": "C8.q1",
+      "parts": 2,
+      "one_part": "You take the effective temperature of what the surface emits and subtract the effective temperature of what goes out to space. For Earth that comes to about 33 °C."
+    },
+    {
+      "id": "C8.q2",
+      "parts": 2,
+      "one_part": "The informal way compares the actual surface temperature to what the planet's temperature would be if it had no greenhouse gases."
+    },
+    {
+      "id": "C9.q1",
+      "parts": 1,
+      "one_part": ""
+    },
+    {
+      "id": "C9.q2",
+      "parts": 2,
+      "one_part": "EEI = 240 − 239 = 1 W/m²."
+    },
+    {
+      "id": "C4.q1",
+      "parts": 2,
+      "one_part": "A glass greenhouse keeps heat in mainly by stopping the air from moving, so warm air can't escape by convection."
+    },
+    {
+      "id": "C4.q2",
+      "parts": 1,
+      "one_part": ""
+    },
+    {
+      "id": "C19.q1",
+      "parts": 2,
+      "one_part": "Titan has a high-altitude haze that absorbs some of the sunlight coming in but lets infrared pass through, so it cools the surface by about 9 K."
+    },
+    {
+      "id": "C19.q2",
+      "parts": 1,
+      "one_part": ""
+    }
+  ]
+}

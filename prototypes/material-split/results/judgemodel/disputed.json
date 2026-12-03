@@ -1,0 +1,268 @@
+[
+  {
+    "material": "article",
+    "qid": "C1.q1",
+    "kind": "core",
+    "move_on": 6,
+    "of": 9
+  },
+  {
+    "material": "article",
+    "qid": "C1.q1",
+    "kind": "full",
+    "move_on": 6,
+    "of": 9
+  },
+  {
+    "material": "article",
+    "qid": "C10.q1",
+    "kind": "core",
+    "move_on": 8,
+    "of": 9
+  },
+  {
+    "material": "article",
+    "qid": "C10.q1",
+    "kind": "full",
+    "move_on": 7,
+    "of": 9
+  },
+  {
+    "material": "article",
+    "qid": "C17.q1",
+    "kind": "full",
+    "move_on": 2,
+    "of": 9
+  },
+  {
+    "material": "article",
+    "qid": "C17.q2",
+    "kind": "core",
+    "move_on": 8,
+    "of": 9
+  },
+  {
+    "material": "article",
+    "qid": "C17.q2",
+    "kind": "full",
+    "move_on": 8,
+    "of": 9
+  },
+  {
+    "material": "article",
+    "qid": "C19.q2",
+    "kind": "repeat",
+    "move_on": 1,
+    "of": 9
+  },
+  {
+    "material": "article",
+    "qid": "C4.q1",
+    "kind": "core",
+    "move_on": 6,
+    "of": 9
+  },
+  {
+    "material": "article",
+    "qid": "C4.q1",
+    "kind": "full",
+    "move_on": 8,
+    "of": 9
+  },
+  {
+    "material": "article",
+    "qid": "C5.q1",
+    "kind": "full",
+    "move_on": 6,
+    "of": 9
+  },
+  {
+    "material": "article",
+    "qid": "C6.q1",
+    "kind": "core",
+    "move_on": 5,
+    "of": 9
+  },
+  {
+    "material": "article",
+    "qid": "C6.q1",
+    "kind": "full",
+    "move_on": 5,
+    "of": 9
+  },
+  {
+    "material": "article",
+    "qid": "C6.q2",
+    "kind": "core",
+    "move_on": 6,
+    "of": 9
+  },
+  {
+    "material": "article",
+    "qid": "C6.q2",
+    "kind": "full",
+    "move_on": 8,
+    "of": 9
+  },
+  {
+    "material": "article",
+    "qid": "C8.q1",
+    "kind": "core",
+    "move_on": 8,
+    "of": 9
+  },
+  {
+    "material": "article",
+    "qid": "C8.q1",
+    "kind": "full",
+    "move_on": 7,
+    "of": 9
+  },
+  {
+    "material": "article",
+    "qid": "C8.q2",
+    "kind": "full",
+    "move_on": 6,
+    "of": 9
+  },
+  {
+    "material": "article",
+    "qid": "C9.q1",
+    "kind": "core",
+    "move_on": 5,
+    "of": 9
+  },
+  {
+    "material": "econ-long",
+    "qid": "C10.q1",
+    "kind": "core",
+    "move_on": 4,
+    "of": 9
+  },
+  {
+    "material": "econ-long",
+    "qid": "C10.q2",
+    "kind": "core",
+    "move_on": 6,
+    "of": 9
+  },
+  {
+    "material": "econ-long",
+    "qid": "C18.q1",
+    "kind": "core",
+    "move_on": 7,
+    "of": 9
+  },
+  {
+    "material": "econ-long",
+    "qid": "C18.q2",
+    "kind": "core",
+    "move_on": 7,
+    "of": 9
+  },
+  {
+    "material": "econ-long",
+    "qid": "C5.q1",
+    "kind": "core",
+    "move_on": 8,
+    "of": 9
+  },
+  {
+    "material": "econ-long",
+    "qid": "C5.q1",
+    "kind": "full",
+    "move_on": 5,
+    "of": 9
+  },
+  {
+    "material": "econ-long",
+    "qid": "C5.q1",
+    "kind": "side_error",
+    "move_on": 1,
+    "of": 9
+  },
+  {
+    "material": "econ-long",
+    "qid": "C6.q1",
+    "kind": "full",
+    "move_on": 8,
+    "of": 9
+  },
+  {
+    "material": "econ-long",
+    "qid": "C6.q1",
+    "kind": "one_part",
+    "move_on": 2,
+    "of": 9
+  },
+  {
+    "material": "econ-long",
+    "qid": "C6.q2",
+    "kind": "full",
+    "move_on": 7,
+    "of": 9
+  },
+  {
+    "material": "econ-short",
+    "qid": "C1.q1",
+    "kind": "core",
+    "move_on": 3,
+    "of": 9
+  },
+  {
+    "material": "econ-short",
+    "qid": "C1.q1",
+    "kind": "side_error",
+    "move_on": 1,
+    "of": 9
+  },
+  {
+    "material": "econ-short",
+    "qid": "C10.q2",
+    "kind": "full",
+    "move_on": 7,
+    "of": 9
+  },
+  {
+    "material": "econ-short",
+    "qid": "C11.q2",
+    "kind": "core",
+    "move_on": 3,
+    "of": 9
+  },
+  {
+    "material": "econ-short",
+    "qid": "C11.q2",
+    "kind": "full",
+    "move_on": 4,
+    "of": 9
+  },
+  {
+    "material": "econ-short",
+    "qid": "C2.q1",
+    "kind": "full",
+    "move_on": 7,
+    "of": 9
+  },
+  {
+    "material": "econ-short",
+    "qid": "C2.q1",
+    "kind": "one_part",
+    "move_on": 1,
+    "of": 9
+  },
+  {
+    "material": "econ-short",
+    "qid": "C7.q1",
+    "kind": "full",
+    "move_on": 7,
+    "of": 9
+  },
+  {
+    "material": "econ-short",
+    "qid": "C8.q1",
+    "kind": "core",
+    "move_on": 3,
+    "of": 9
+  }
+]

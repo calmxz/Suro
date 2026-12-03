@@ -1,0 +1,84 @@
+{
+  "answers": [
+    {
+      "id": "C3.q1",
+      "parts": 2,
+      "one_part": "Demand is the whole relationship between prices and how much people would buy at each of those prices, like the full demand schedule or the whole demand curve."
+    },
+    {
+      "id": "C3.q2",
+      "parts": 2,
+      "one_part": "The demand is the whole table, all the price and quantity pairs together, not just one row."
+    },
+    {
+      "id": "C10.q1",
+      "parts": 2,
+      "one_part": "When the price is above equilibrium, sellers want to supply more than buyers want to buy, so quantity supplied is bigger than quantity demanded. That gap is a surplus."
+    },
+    {
+      "id": "C10.q2",
+      "parts": 2,
+      "one_part": "The price is above equilibrium, so there's a surplus or excess supply of 180 million gallons, since 680 is supplied and only 500 is demanded."
+    },
+    {
+      "id": "C5.q1",
+      "parts": 4,
+      "one_part": "A supply schedule is a table that shows how much of something is supplied at different prices. A supply curve is the graph of that, with price on the vertical axis and quantity on the horizontal axis."
+    },
+    {
+      "id": "C1.q1",
+      "parts": 2,
+      "one_part": "Demand is how much of a good or service consumers are willing and able to buy at each price."
+    },
+    {
+      "id": "C6.q1",
+      "parts": 2,
+      "one_part": "Supply is the relationship between a range of prices and the quantities a producer is willing to supply at those prices, shown by a supply curve or schedule."
+    },
+    {
+      "id": "C2.q1",
+      "parts": 2,
+      "one_part": "The law of demand says price and quantity demanded go in opposite directions, so if price goes up, quantity demanded goes down, as long as other things that affect demand stay the same."
+    },
+    {
+      "id": "C2.q2",
+      "parts": 2,
+      "one_part": "The law of demand predicts that when the price goes up from $1.40 to $1.80, the quantity demanded will fall."
+    },
+    {
+      "id": "C9.q1",
+      "parts": 2,
+      "one_part": "The equilibrium price is $1.40, because that's where quantity demanded and quantity supplied are equal."
+    },
+    {
+      "id": "C9.q2",
+      "parts": 2,
+      "one_part": "No, it's not in equilibrium at $1.60."
+    },
+    {
+      "id": "C7.q1",
+      "parts": 2,
+      "one_part": "The law of supply says a higher price leads to a higher quantity supplied, and a lower price leads to a lower quantity supplied, when other things that affect supply stay the same."
+    },
+    {
+      "id": "C7.q2",
+      "parts": 2,
+      "one_part": "The law of demand is an inverse relationship, where price and quantity demanded move in opposite directions. The law of supply is a positive relationship, where they move in the same direction."
+    },
+    {
+      "id": "C11.q1",
+      "parts": 2,
+      "one_part": "When the price is below equilibrium, the low price makes buyers want more and sellers offer less, so quantity demanded is bigger than quantity supplied. That gap is a shortage."
+    },
+    {
+      "id": "C11.q2",
+      "parts": 2,
+      "one_part": "The price is below equilibrium, so there's a shortage or excess demand of 150 million gallons, since people want 700 but only 550 is supplied."
+    },
+    {
+      "id": "C8.q1",
+      "parts": 3,
+      "one_part": "The equilibrium is the point where the demand curve and the supply curve cross."
+    }
+  ]
+}
