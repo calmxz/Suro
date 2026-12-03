@@ -13,7 +13,7 @@ The decision was made on 2026-12-02 in [Which of Suro's AI jobs get their own mo
 These names are for the build. They are not glossary terms, because a learner meets only Suro.
 
 - **Split**: the model call that turns a material into objectives, concepts, quiz questions, and mastery criteria. The split runs once for each material.
-- **Tutor**: the model conversation that teaches. It explains a concept, asks the quiz questions, writes the other questions, responds to a verdict, and searches for a missing idea.
+- **Tutor**: the model conversation that teaches. It explains a concept, writes the practice questions and each question for a new try, responds to a verdict, and searches for a missing idea. It does not ask the saved quiz questions. Plain code shows them.
 - **Judge**: the model call that gives a verdict on one answer.
 
 ## The decision
@@ -26,8 +26,11 @@ These names are for the build. They are not glossary terms, because a learner me
 6. Every tutor call in a session has one model, one system text, one effort level, and one reply format. The instruction for the job comes after the material. Any later job that reads the material follows the same rule. The split is the exception: it runs once, and it pays for its own read of the material.
 7. No job uses the advisor tool in v1. Where a second opinion is needed, code calls a stronger model directly. Look at the tool again if Suro sends only the pages of the current objective.
 8. Plain code builds the note after a pause from the saved records.
+9. Plain code shows each saved quiz question, word for word, and adds it to the tutor's conversation. The tutor's next call comes after the judge gives its verdict on the answer.
 
 Points 4 and 8 are provisional. Each one waits for a test.
+
+The owner added point 9 on 2026-12-03. A model can reword a question or add a hint to it, and code cannot. A criterion fits only the question as the split wrote it. The point also saves one tutor call for each quiz question. It rests on reasoning: no test of Suro's shows that the tutor rewords a question, and no test shows how the tutor handles a question that code added.
 
 The split is one call. Until 2026-12-03 it was two calls, and that choice was provisional. A test then found no measured difference in the mastery criteria between one call and two, and one call costs less. [Can the split write the mastery criteria in the same call?](https://github.com/calmxz/Suro/issues/31) has the result.
 
@@ -49,6 +52,8 @@ The split is one call. Until 2026-12-03 it was two calls, and that choice was pr
 - The tutor writes the practice questions, and each question that it asks later, such as a question for a new try. With each later question, it writes a short answer and a mastery criterion. In the same test, criteria that a call wrote in this way passed the same line. That call had the saved quote and no conversation, so the tutor itself is not tested in this job.
 - A quiz question can ask two things. A rule that each question asks one thing was tested, and the owner left it out. It did not change the verdicts by a measured amount, and it made the questions simpler.
 - The tutor cannot raise its effort for one hard message. A change of reply format discards the stored copy of the material, and a change of effort can discard it. Suro then pays for one more full read.
+- The reason that the learner reads says more with each try. After the first try, it says where the gap is and not what fills it. After the second try, it gives a stronger hint that names the missing part. It never gives the full correct answer. The tutor gets the full reason on every try. The owner decided this on 2026-12-03, because many reasons in the judge test stated the correct answer. No test covers the rule. [How much of the missing part can the judge's reason name?](https://github.com/calmxz/Suro/issues/36) has the decision.
+- The judge gives three verdicts. The owner looked at two verdicts on 2026-12-03 and kept three, because plain code takes the next move from Probe or Reteach. [Does the judge give two verdicts or three?](https://github.com/calmxz/Suro/issues/37) has the decision.
 - The judge can run on a different model than the tutor, because it does not share the stored copy.
 - The judge's verdict is only as good as the mastery criterion and the passage. In the test of 2026-12-03, 5 of the 8 wrong denials that were left named a part of the mastery criterion that a correct answer did not state. [How does Suro stop a mastery criterion from asking for more than a correct answer gives?](https://github.com/calmxz/Suro/issues/35) decides the fix.
 - The tutor reports what it notices, such as a learner who says they are under 18. Code writes the flag.
