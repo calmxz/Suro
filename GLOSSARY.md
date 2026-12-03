@@ -53,7 +53,7 @@ The state in which a learner has shown, by explaining or applying a concept, tha
 _Avoid_: Demonstrated understanding, completion, proficiency
 
 **Not checked**:
-The state of a concept before Suro gives a verdict on any answer about it. The concept is not a gap, and it is not at mastery.
+The state of a concept before Suro gives a verdict on any answer about it. The concept is not a gap, and it is not at mastery. A move on in the final assessment leaves the concept not checked, because only a quiz gives mastery.
 _Avoid_: Unknown, new
 
 **Gap**:
@@ -69,7 +69,7 @@ The questions that Suro asks at the end of an objective. Each concept in the obj
 _Avoid_: Test, objective check
 
 **Final assessment**:
-The questions that Suro asks on every concept after the last objective, when the learner chooses to take it. Suro suggests it. It does not decide mastery of the material, but a verdict in it can make a concept a gap again.
+The questions that Suro asks on every concept, when the learner chooses to take it. Suro suggests it when the session is complete, and the learner can start it earlier. It gives no concept mastery and does not decide mastery of the material, but a verdict in it can make a concept a gap.
 _Avoid_: Exam, final test
 
 **Verdict**:
