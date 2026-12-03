@@ -152,7 +152,7 @@ One call on Sonnet 5.5 at effort `high` returns everything for a material: the s
 
 The owner fixed a pass line before the run. The one-call form did not pass it: a core answer got Move on from the Sonnet 5.5 judges in 134 of 165 verdicts, and the line was 95%.
 
-A paired test then judged the same answers against criteria from a second call. On the first question, the two forms are equal: 80 of 90 and 81 of 90 core answers got Move on. So the single call is not the cause.
+A paired test then judged the same answers against criteria from a second call. On the first question, the test measured no difference between the forms: 80 of 90 and 81 of 90 core answers got Move on. Different criteria failed in each form, and each form ran once. Neither form reaches the 95% line.
 
 The second question is the cause. One mastery criterion does not serve two questions in either form. The only wrong Move on was an answer to a second question, with its error in a part that the criterion does not cover.
 
@@ -163,6 +163,8 @@ Other results:
 - Two runs gave the same kind to 28 of 30 matched concepts in the economics materials, and to 11 of 18 in the article.
 - One call cost $0.54 for the 46-page material. The split and a second call cost $0.88.
 - This test cost $7.41, under a ceiling of $8.
+
+The owner decided on 2026-12-03: the split is one call, each quiz question gets its own mastery criterion as a trial, the kind stays as a trial, and the split saves the pages and the quote.
 
 ## Limits of this test
 
