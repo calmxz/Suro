@@ -232,7 +232,7 @@ It uses the 52 questions of form a with their mastery criteria and quotes. Each 
 - No setting passes every line.
 - With the new prompt rules and the quote, Sonnet 5.5 and Opus 5.5 give a wrong Move on to at most 1 answer of any type. For fact concepts, they give 0 of 30 in every setting. Haiku 5.5 at `low` gives 1 of 30.
 - The rule on a wrong side detail works without the quote: 0 of 52 on Sonnet 5.5 and 1 of 52 on Opus 5.5.
-- Every setting denies Move on to too many correct answers: 1 to 11 of 52 full answers, and 7 to 14 of 52 core answers.
+- With the quote and three verdicts, every setting denies Move on to too many correct answers: 1 to 11 of 52 full answers, and 7 to 14 of 52 core answers. Without a passage, Sonnet 5.5 denied 3 core answers and Opus 5.5 denied 5.
 - No effort level above `low` gives a gain. Opus 5.5 gives no gain over Sonnet 5.5. Each difference is 1 to 3 answers.
 - Two verdicts in place of three change Move on for 7 of 293 answers on Sonnet 5.5.
 
@@ -247,8 +247,9 @@ It uses the 52 questions of form a with their mastery criteria and quotes. Each 
 
 - Sonnet 5.5 at `low` with the quote fails one line: 3 of 52 full answers are denied, and the line allows 1.
 - The narrow copy rule removed every denial for a copy, and it still held back all 52 copies of the quote.
-- The full pages removed the 3 denials that called a correct detail wrong. They did not lower the count of denials, and a verdict cost twice as much ($0.0030 against $0.0015).
-- Every denial that is left on Sonnet 5.5 with the pages names a part of the mastery criterion that the answer does not state.
+- On Sonnet 5.5, the same 5 core answers are denied with the quote and with the pages. Each of the 5 reasons names a part of the mastery criterion that the answer does not state.
+- The 3 denied full answers differ. With the quote, the judge called a correct detail unsupported in all 3, because the quote does not show it. With the pages, those 3 got Move on, and 3 other full answers were denied. The pages also gave Move on to 3 answers to one part. So the pages gave no measured gain, and a verdict cost twice as much ($0.0030 against $0.0015).
+- The only copy in the test is the quote itself. A copy of another sentence of the page is not tested, and a judge with the quote cannot see it.
 
 **The disputed answers.** The nine settings of step 1 did not agree on Move on for 38 answers. Fable 5.2 read each one with the pages, without the criterion, the answer type, or a verdict. It found all 33 full and core answers correct and complete. It found the 2 answers with a wrong side detail wrong, the 2 answers to one part incomplete, and the 1 copy a copy. So the answer key held on every disputed answer, and each denial of those 33 is a fault of the judge or of the criterion.
 
