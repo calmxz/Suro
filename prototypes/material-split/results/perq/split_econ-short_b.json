@@ -1,0 +1,329 @@
+{
+  "session_name": "Demand, Supply, and Equilibrium",
+  "material_states_objectives": true,
+  "stated_objectives_found": [
+    "Explain demand, quantity demanded, and the law of demand",
+    "Identify a demand curve and a supply curve",
+    "Explain supply, quantity supplied, and the law of supply",
+    "Explain equilibrium, equilibrium price, and equilibrium quantity"
+  ],
+  "objectives": [
+    {
+      "id": "O1",
+      "title": "Explain demand, quantity demanded, and the law of demand",
+      "from_material": true,
+      "builds_on": [],
+      "concepts": [
+        {
+          "id": "C1",
+          "name": "Demand",
+          "kind": "fact_or_definition",
+          "pages": [
+            2
+          ],
+          "quote": "Economists use the term demand to refer to the amount of some good or service consumers are willing and able to purchase at each price.",
+          "questions": [
+            {
+              "type": "explain",
+              "question": "What do economists mean by demand?",
+              "short_answer": "Demand is the amount of a good or service that consumers are willing and able to purchase at each price. It rests on needs and wants and also on ability to pay, so someone who cannot pay has no effective demand.",
+              "mastery_criterion": "The answer states that demand is the amount of a good or service consumers are willing and able to purchase at each price."
+            }
+          ]
+        },
+        {
+          "id": "C2",
+          "name": "Demand versus quantity demanded",
+          "kind": "idea",
+          "pages": [
+            3
+          ],
+          "quote": "In short, demand refers to the curve and quantity demanded refers to the (specific) point on the curve.",
+          "questions": [
+            {
+              "type": "explain",
+              "question": "How do economists distinguish demand from quantity demanded?",
+              "short_answer": "Demand is the whole relationship between a range of prices and the quantities demanded at those prices, shown by a demand curve or schedule. Quantity demanded is only one point on the curve, or one quantity on the schedule.",
+              "mastery_criterion": "The answer states that demand is the whole curve or schedule of price-quantity pairs while quantity demanded is a single point on it."
+            },
+            {
+              "type": "apply",
+              "question": "A demand schedule for gasoline lists 700 million gallons at $1.20 per gallon and 600 million gallons at $1.40 per gallon. Is the 700 million gallons figure by itself the demand or the quantity demanded?",
+              "short_answer": "It is the quantity demanded at $1.20, because it is a single quantity on the schedule. The demand is the whole schedule of prices and quantities.",
+              "mastery_criterion": "The answer identifies the single figure as a quantity demanded, not the demand."
+            }
+          ]
+        },
+        {
+          "id": "C3",
+          "name": "Law of demand",
+          "kind": "idea",
+          "pages": [
+            2
+          ],
+          "quote": "A rise in price of a good or service almost always decreases the quantity demanded of that good or service. Conversely, a fall in price will increase the quantity demanded.",
+          "questions": [
+            {
+              "type": "explain",
+              "question": "What is the law of demand?",
+              "short_answer": "The law of demand is the inverse relationship between price and quantity demanded: when price rises, quantity demanded falls, and when price falls, quantity demanded rises. It assumes all other variables that affect demand are held constant.",
+              "mastery_criterion": "The answer states that price and quantity demanded move in opposite directions."
+            },
+            {
+              "type": "work_a_problem",
+              "question": "Table 3.1 shows a quantity demanded of 500 million gallons of gasoline at $1.80 per gallon and 460 million gallons at $2.00 per gallon. By how many million gallons does quantity demanded change when the price rises from $1.80 to $2.00?",
+              "short_answer": "Quantity demanded falls from 500 to 460 million gallons, a decrease of 40 million gallons. This fits the law of demand, since a higher price lowers quantity demanded.",
+              "mastery_criterion": "The answer states that quantity demanded falls by 40 million gallons."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "O2",
+      "title": "Identify a demand curve and a supply curve",
+      "from_material": true,
+      "builds_on": [
+        "C1",
+        "C3"
+      ],
+      "concepts": [
+        {
+          "id": "C4",
+          "name": "Demand schedule and demand curve",
+          "kind": "fact_or_definition",
+          "pages": [
+            2
+          ],
+          "quote": "A demand curve shows the relationship between price and quantity demanded on a graph like Figure 3.2, with quantity on the horizontal axis and the price per gallon on the vertical axis.",
+          "questions": [
+            {
+              "type": "compare",
+              "question": "How does a demand schedule differ from a demand curve?",
+              "short_answer": "A demand schedule is a table showing the quantity demanded at each price, while a demand curve is a graph of the same relationship. They are two ways to describe the same relationship between price and quantity demanded.",
+              "mastery_criterion": "The answer states that a schedule is a table and a curve is a graph of the same price-quantity demanded relationship."
+            }
+          ]
+        },
+        {
+          "id": "C5",
+          "name": "Supply schedule and supply curve",
+          "kind": "fact_or_definition",
+          "pages": [
+            4
+          ],
+          "quote": "A supply curve is a graphic illustration of the relationship between price, shown on the vertical axis, and quantity, shown on the horizontal axis.",
+          "questions": [
+            {
+              "type": "explain",
+              "question": "What do a supply schedule and a supply curve show?",
+              "short_answer": "A supply schedule is a table that shows the quantity supplied at a range of prices. A supply curve graphs that same information with price on the vertical axis and quantity on the horizontal axis.",
+              "mastery_criterion": "The answer states that both show the relationship between price and quantity supplied, as a table (schedule) and as a graph (curve)."
+            }
+          ]
+        },
+        {
+          "id": "C6",
+          "name": "Slopes of demand and supply curves",
+          "kind": "idea",
+          "pages": [
+            3,
+            5
+          ],
+          "quote": "Nearly all supply curves, however, share a basic similarity: they slope up from left to right and illustrate the law of supply",
+          "questions": [
+            {
+              "type": "explain",
+              "question": "Why do nearly all demand curves slope down from left to right?",
+              "short_answer": "Demand curves embody the law of demand. As the price increases the quantity demanded decreases, so the curve slopes downward.",
+              "mastery_criterion": "The answer states that demand curves slope down because a higher price means a lower quantity demanded (the law of demand)."
+            },
+            {
+              "type": "compare",
+              "question": "How does the slope of a typical supply curve differ from the slope of a typical demand curve?",
+              "short_answer": "A supply curve slopes up from left to right, showing that higher prices lead to higher quantity supplied. A demand curve slopes down from left to right, showing that higher prices lead to lower quantity demanded.",
+              "mastery_criterion": "The answer states that supply curves slope upward while demand curves slope downward."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "O3",
+      "title": "Explain supply, quantity supplied, and the law of supply",
+      "from_material": true,
+      "builds_on": [
+        "C5",
+        "C6"
+      ],
+      "concepts": [
+        {
+          "id": "C7",
+          "name": "Supply",
+          "kind": "fact_or_definition",
+          "pages": [
+            3
+          ],
+          "quote": "When economists talk about supply, they mean the amount of some good or service a producer is willing to supply at each price.",
+          "questions": [
+            {
+              "type": "explain",
+              "question": "What do economists mean by supply?",
+              "short_answer": "Supply is the amount of a good or service that a producer is willing to supply at each price. Price here is what the producer receives for selling one unit.",
+              "mastery_criterion": "The answer states that supply is the amount of a good or service a producer is willing to supply at each price."
+            }
+          ]
+        },
+        {
+          "id": "C8",
+          "name": "Supply versus quantity supplied",
+          "kind": "idea",
+          "pages": [
+            4
+          ],
+          "quote": "In short, supply refers to the curve and quantity supplied refers to the (specific) point on the curve.",
+          "questions": [
+            {
+              "type": "explain",
+              "question": "How do economists distinguish supply from quantity supplied?",
+              "short_answer": "Supply is the whole relationship between a range of prices and the quantities supplied at those prices, shown by a supply curve or schedule. Quantity supplied is only one point on the curve, or one quantity on the schedule.",
+              "mastery_criterion": "The answer states that supply is the whole curve or schedule while quantity supplied is a single point on it."
+            },
+            {
+              "type": "apply",
+              "question": "A supply schedule for gasoline lists 600 million gallons at $1.40 per gallon. Is the 600 million gallons figure by itself the supply or the quantity supplied?",
+              "short_answer": "It is the quantity supplied at $1.40, because it is one quantity on the schedule. The supply is the whole schedule of prices and quantities.",
+              "mastery_criterion": "The answer identifies the single figure as a quantity supplied, not the supply."
+            }
+          ]
+        },
+        {
+          "id": "C9",
+          "name": "Law of supply",
+          "kind": "idea",
+          "pages": [
+            3
+          ],
+          "quote": "A rise in price almost always leads to an increase in the quantity supplied of that good or service, while a fall in price will decrease the quantity supplied.",
+          "questions": [
+            {
+              "type": "explain",
+              "question": "Why does a higher price of gasoline lead to a higher quantity of gasoline supplied?",
+              "short_answer": "A higher price encourages profit-seeking firms to expand, for example by exploring for and drilling more oil, building refineries, and opening more gas stations. This positive relationship between price and quantity supplied is the law of supply.",
+              "mastery_criterion": "The answer states that a higher price makes it more profitable for producers to supply more, so quantity supplied rises."
+            },
+            {
+              "type": "work_a_problem",
+              "question": "Table 3.2 shows a quantity supplied of 500 million gallons of gasoline at $1.00 per gallon and 720 million gallons at $2.20 per gallon. By how many million gallons does quantity supplied change when the price rises from $1.00 to $2.20?",
+              "short_answer": "Quantity supplied rises from 500 to 720 million gallons, an increase of 220 million gallons. This fits the law of supply, since a higher price raises quantity supplied.",
+              "mastery_criterion": "The answer states that quantity supplied increases by 220 million gallons."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "O4",
+      "title": "Explain equilibrium, equilibrium price, and equilibrium quantity",
+      "from_material": true,
+      "builds_on": [
+        "C3",
+        "C9",
+        "C6"
+      ],
+      "concepts": [
+        {
+          "id": "C10",
+          "name": "Equilibrium, equilibrium price, and equilibrium quantity",
+          "kind": "fact_or_definition",
+          "pages": [
+            5,
+            6
+          ],
+          "quote": "The equilibrium price is the only price where the plans of consumers and the plans of producers agree—that is, where the amount of the product consumers want to buy (quantity demanded) is equal to the amount producers want to sell (quantity supplied).",
+          "questions": [
+            {
+              "type": "explain",
+              "question": "What is the equilibrium price in a market?",
+              "short_answer": "The equilibrium price is the only price where quantity demanded equals quantity supplied, so the plans of consumers and producers agree. The common quantity at that price is the equilibrium quantity, and it is where the demand and supply curves cross.",
+              "mastery_criterion": "The answer states that the equilibrium price is the price at which quantity demanded equals quantity supplied."
+            }
+          ]
+        },
+        {
+          "id": "C11",
+          "name": "Finding equilibrium from schedules",
+          "kind": "procedure_or_calculation",
+          "pages": [
+            6
+          ],
+          "quote": "If you had only the demand and supply schedules, and not the graph, you could find the equilibrium by looking for the price level on the tables where the quantity demanded and the quantity supplied are equal.",
+          "questions": [
+            {
+              "type": "work_a_problem",
+              "question": "A table shows these quantities in millions of gallons: at $1.20, quantity demanded is 700 and quantity supplied is 550; at $1.40, demanded is 600 and supplied is 600; at $1.60, demanded is 550 and supplied is 640. What is the equilibrium price?",
+              "short_answer": "The equilibrium price is $1.40, the only price where quantity demanded and quantity supplied are equal at 600 million gallons. At $1.20 and $1.60 they differ.",
+              "mastery_criterion": "The answer states that the equilibrium price is $1.40."
+            },
+            {
+              "type": "explain",
+              "question": "If you have only demand and supply schedules and no graph, how do you find the equilibrium?",
+              "short_answer": "Look through the tables for the price where the quantity demanded equals the quantity supplied. That price is the equilibrium price and the shared quantity is the equilibrium quantity.",
+              "mastery_criterion": "The answer states that you find the price at which quantity demanded equals quantity supplied."
+            }
+          ]
+        },
+        {
+          "id": "C12",
+          "name": "Surplus above equilibrium price",
+          "kind": "idea",
+          "pages": [
+            6
+          ],
+          "quote": "Therefore, if the price is above the equilibrium level, incentives built into the structure of demand and supply will create pressures for the price to fall toward the equilibrium.",
+          "questions": [
+            {
+              "type": "explain",
+              "question": "Why does the price fall toward equilibrium when it is above the equilibrium price?",
+              "short_answer": "At a price above equilibrium, quantity supplied exceeds quantity demanded, creating an excess supply or surplus. Unsold goods pressure sellers to cut prices, and the lower prices raise quantity demanded until the market reaches equilibrium.",
+              "mastery_criterion": "The answer states that a surplus (quantity supplied above quantity demanded) pushes sellers to cut prices."
+            },
+            {
+              "type": "apply",
+              "question": "At $1.80 per gallon, quantity demanded of gasoline is 500 million gallons and quantity supplied is 680 million gallons, while equilibrium is $1.40. In which direction will the price move?",
+              "short_answer": "The price will fall toward $1.40. Quantity supplied exceeds quantity demanded, so there is a surplus and sellers will cut prices.",
+              "mastery_criterion": "The answer states that the price will fall because of the surplus."
+            }
+          ]
+        },
+        {
+          "id": "C13",
+          "name": "Shortage below equilibrium price",
+          "kind": "idea",
+          "pages": [
+            6
+          ],
+          "quote": "When the price is below equilibrium, there is excess demand, or a shortage—that is, at the given price the quantity demanded, which has been stimulated by the lower price, now exceeds the quantity supplied, which had been depressed by the lower price.",
+          "questions": [
+            {
+              "type": "explain",
+              "question": "Why does the price rise toward equilibrium when it is below the equilibrium price?",
+              "short_answer": "At a price below equilibrium, quantity demanded exceeds quantity supplied, creating an excess demand or shortage. Sellers see a chance to earn higher profits by charging more, so the price rises toward equilibrium.",
+              "mastery_criterion": "The answer states that a shortage (quantity demanded above quantity supplied) leads sellers to raise prices."
+            },
+            {
+              "type": "work_a_problem",
+              "question": "At $1.20 per gallon, quantity demanded of gasoline is 700 million gallons and quantity supplied is 550 million gallons. How many million gallons is the shortage?",
+              "short_answer": "The shortage is 150 million gallons, found by subtracting the quantity supplied of 550 from the quantity demanded of 700.",
+              "mastery_criterion": "The answer states that the shortage is 150 million gallons."
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "conflicts": [
+    "Page 5 says the quantity supplied increases from 500 gallons to 720 gallons, while the tables and figures measure quantity in millions of gallons."
+  ],
+  "notes": "The material states four learning objectives for section 3.1, and they are used as given. The chapter introduction, the Link It Up box, and the start of section 3.2 are not treated as concepts."
+}

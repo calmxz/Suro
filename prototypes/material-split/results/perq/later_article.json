@@ -1,0 +1,64 @@
+{
+  "questions": [
+    {
+      "id": "C6",
+      "question": "A student says that the effective temperature of an object is just the temperature you would measure on it with a thermometer. What does effective temperature actually refer to instead?",
+      "short_answer": "Effective temperature is the temperature a black body, which is a perfect absorber and emitter, would need to have to emit the same amount of thermal radiation. It is defined by the radiation emitted, not by a direct measurement of the object.",
+      "mastery_criterion": "Effective temperature is the temperature that a black body would need to have in order to emit that amount of thermal radiation."
+    },
+    {
+      "id": "C20",
+      "question": "Which two features of Mars's atmosphere account for its small greenhouse effect?",
+      "short_answer": "Mars's atmosphere has a lack of water vapor. It is also thin overall. Together these keep the greenhouse effect small.",
+      "mastery_criterion": "The greenhouse effect on Mars is small because of the lack of water vapor and the overall thinness of the atmosphere."
+    },
+    {
+      "id": "C10",
+      "question": "Using the approximate percentages for Earth's atmosphere, how much more strongly does it absorb surface-emitted longwave radiation than incoming shortwave radiation?",
+      "short_answer": "The atmosphere absorbs about 90% of the longwave radiation emitted by the surface. It absorbs only about 23% of incoming shortwave radiation, so it absorbs longwave far more strongly, roughly four times as much.",
+      "mastery_criterion": "Earth's atmosphere absorbs a much larger share of surface-emitted longwave radiation (about 90%) than of incoming shortwave radiation (about 23%)."
+    },
+    {
+      "id": "C1",
+      "question": "What happens to the rate at which Earth's surface can cool when greenhouse gases absorb the longwave radiation that the surface emits?",
+      "short_answer": "The surface emits longwave radiation, and greenhouse gases mostly absorb it. This reduces the rate at which the Earth can cool off.",
+      "mastery_criterion": "Greenhouse gases absorbing the longwave radiation emitted by the surface reduces the rate at which the Earth can cool."
+    },
+    {
+      "id": "C5",
+      "question": "In his 1896 calculation, what total warming did Arrhenius find for a doubling of atmospheric CO2?",
+      "short_answer": "Arrhenius calculated that doubling atmospheric CO2 would give a total warming of 5 to 6 degrees Celsius.",
+      "mastery_criterion": "Arrhenius calculated that a doubling of atmospheric CO2 would give a total warming of 5 to 6 degrees Celsius."
+    },
+    {
+      "id": "C8",
+      "question": "How can the greenhouse effect be expressed as a temperature difference using Earth's two average surface temperatures?",
+      "short_answer": "Without absorption by greenhouse gases and clouds, Earth's average surface temperature would be -18 °C, but with it the temperature is about 15 °C. The greenhouse effect is this difference, about 33 °C of warming.",
+      "mastery_criterion": "The greenhouse effect is the difference between Earth's actual average surface temperature (about 15 °C) and the temperature it would have without absorption (-18 °C)."
+    },
+    {
+      "id": "C9",
+      "question": "Suppose a planet's outgoing radiation exceeds its incoming radiation. What will happen to the planet's temperature?",
+      "short_answer": "The planet will cool. A planet cools when it sends out more radiation than it receives, and it warms when incoming radiation exceeds outgoing radiation.",
+      "mastery_criterion": "A planet whose outgoing radiation exceeds its incoming radiation will cool."
+    },
+    {
+      "id": "C4",
+      "question": "According to the idea of the enhanced greenhouse effect, how does human action change the natural greenhouse effect?",
+      "short_answer": "Human action increases the concentration of greenhouse gases in the atmosphere. This increases the natural greenhouse effect.",
+      "mastery_criterion": "Human action increases the concentration of greenhouse gases in the atmosphere, which increases the natural greenhouse effect."
+    },
+    {
+      "id": "C18",
+      "question": "Does Venus's closeness to the Sun explain why it is warmer than Earth?",
+      "short_answer": "No. Contrary to what one might think, being nearer to the Sun is not a reason why Venus is warmer than Earth.",
+      "mastery_criterion": "Venus's being nearer to the Sun is not the reason it is warmer than Earth."
+    },
+    {
+      "id": "C17",
+      "question": "What effect does downward thermal radiation from the atmosphere have on the net upward energy flow from the surface?",
+      "short_answer": "The downward thermal radiation reduces the net upward energy flow, which is the radiation heat flow. In other words, it reduces cooling of the surface.",
+      "mastery_criterion": "Downward thermal radiation reduces the net upward radiation heat flow from the surface, which means it reduces cooling."
+    }
+  ]
+}

@@ -1,0 +1,212 @@
+{
+  "answers": [
+    {
+      "id": "C3.q1",
+      "full": "The law of demand says price and quantity demanded move in opposite directions. When a good gets pricier, people buy less of it, and when it gets cheaper they buy more. Like with gas, folks carpool or combine errands when prices jump. This holds as long as everything else that affects demand stays the same.",
+      "core": "When the price of a good goes up, the quantity people want to buy goes down, and vice versa.",
+      "flawed": "The law of demand says price and quantity demanded move in the same direction. When a good gets pricier, people want to buy more of it because they figure it must be worth more. When it gets cheaper, they buy less. This holds when other factors stay the same.",
+      "flaw": "It states a positive relationship between price and quantity demanded instead of the inverse relationship.",
+      "side_error": "When the price of a good goes up, the quantity people want to buy goes down, and vice versa. This only works if income, tastes and other factors are all allowed to change along with price."
+    },
+    {
+      "id": "C3.q2",
+      "full": "Looking at the table, quantity demanded is 500 million gallons at $1.80 and 460 million at $2.00. So when the price rises 20 cents, the quantity drops by 40 million gallons. That fits the law of demand since a higher price means less bought.",
+      "core": "It falls by 40 million gallons, from 500 to 460.",
+      "flawed": "Quantity demanded goes from 500 million to 460 million gallons when price rises to $2.00, so it changes by 50 million gallons. The drop shows people buy less when gas gets pricier, which matches the law of demand.",
+      "flaw": "It miscalculates the change as 50 million gallons instead of 40 million.",
+      "side_error": "It falls by 40 million gallons, from 500 to 460. This happens because the demand curve slopes upward, showing price and quantity moving together."
+    },
+    {
+      "id": "C3.L",
+      "full": "According to the law of demand, when the price of a good falls, the quantity demanded goes up. People buy more when something gets cheaper. For example, if gas gets cheaper, people take longer trips and drive more. This assumes other things that affect demand stay constant.",
+      "core": "The quantity demanded goes up.",
+      "flawed": "When a good's price falls, the quantity demanded goes down. Cheaper goods seem lower in quality, so buyers purchase fewer of them. That's the inverse link the law of demand describes.",
+      "flaw": "It says quantity demanded decreases when price falls, which reverses the law of demand.",
+      "side_error": "The quantity demanded goes up. This is because a lower price makes the demand curve itself shift to the right."
+    },
+    {
+      "id": "C10.q1",
+      "full": "The equilibrium price is the one price where what buyers want to buy equals what sellers want to sell. It's where the demand and supply curves cross. At any other price there's either a surplus or a shortage. For gasoline in the example, it's $1.40 a gallon.",
+      "core": "It's the price where quantity demanded equals quantity supplied.",
+      "flawed": "The equilibrium price is the highest price buyers are willing to pay, where the demand curve hits the price axis. At that price sellers supply as much as they can. It's where the market settles, like $2.20 for gasoline.",
+      "flaw": "It defines equilibrium price as the maximum buyers will pay rather than the price where quantity demanded equals quantity supplied.",
+      "side_error": "It's the price where quantity demanded equals quantity supplied. At any other price the market still stays balanced because buyers and sellers adjust right away."
+    },
+    {
+      "id": "C10.L",
+      "full": "At the equilibrium price, quantity demanded and quantity supplied have to be equal. The amount consumers want to buy matches what producers want to sell. So there's no surplus or shortage. In the gas example, both are 600 million gallons at $1.40.",
+      "core": "They must be equal.",
+      "flawed": "At equilibrium, quantity supplied must be a bit higher than quantity demanded so there's a cushion of extra stock. That keeps shelves full and the market stable. In the gas example, supply is 640 and demand is 600 at the equilibrium.",
+      "flaw": "It claims quantity supplied exceeds quantity demanded at equilibrium instead of the two being equal.",
+      "side_error": "They must be equal. The common quantity at that point is called the equilibrium price."
+    },
+    {
+      "id": "C5.q1",
+      "full": "A supply schedule is a table showing how much of a good producers will supply at different prices. A supply curve shows that same information as a graph. They're just two ways of showing the same relationship. Higher prices go with higher quantities supplied.",
+      "core": "They show the quantity producers are willing to supply at each price.",
+      "flawed": "A supply schedule and supply curve show how much consumers want to buy at each price. The table lists prices and quantities and the curve plots them. Since higher prices mean people buy less, the curve slopes downward.",
+      "flaw": "It describes consumers' purchases and a downward slope, confusing supply with demand.",
+      "side_error": "They show the quantity producers are willing to supply at each price. The supply curve and the supply schedule contain different information, since the curve shows more than the table."
+    },
+    {
+      "id": "C5.L",
+      "full": "On a supply curve the vertical axis shows the price, such as dollars per gallon of gasoline. The horizontal axis shows the quantity supplied, like millions of gallons. It's the same setup as the demand curve. This is unusual since the price is the one that drives quantity.",
+      "core": "The vertical axis shows price and the horizontal axis shows quantity supplied.",
+      "flawed": "The horizontal axis shows price in dollars per gallon and the vertical axis shows quantity supplied in millions of gallons. That's the usual math setup, with the cause on the x-axis. The supply curve then slopes upward.",
+      "flaw": "It swaps the axes, putting price on the horizontal and quantity on the vertical.",
+      "side_error": "The vertical axis shows price and the horizontal axis shows quantity supplied. The supply curve uses different axes than the demand curve, with time on one of them."
+    },
+    {
+      "id": "C1.q1",
+      "full": "Economists use demand to mean how much of a good or service consumers are willing and able to buy at each price. It starts from wants and needs but also depends on being able to pay. So it's a whole relationship between prices and quantities, not just one number.",
+      "core": "Demand is the amount of a good consumers are willing and able to buy at each price.",
+      "flawed": "Demand just means how much people want a good, whether or not they can pay. If you want something badly, you have demand for it. Economists don't count ability to pay, only the wants and needs.",
+      "flaw": "It leaves out ability to pay, saying demand is based only on wants.",
+      "side_error": "Demand is the amount of a good consumers are willing and able to buy at each price. Economists treat needs and wants as very different things when they measure demand."
+    },
+    {
+      "id": "C1.L",
+      "full": "No, this consumer doesn't count in demand for cars. Economists need both willingness and ability to pay, and the person can't afford it at any price. They want the car, but without the ability to pay they have no effective demand. It's like a homeless person's lack of effective demand for shelter.",
+      "core": "No, because they are not able to pay, so they have no effective demand.",
+      "flawed": "Yes, this consumer counts in demand for cars. Wanting the car is what matters, and they want it, so it's part of demand. Being able to pay only decides whether they actually buy later.",
+      "flaw": "It says wanting alone is enough, ignoring that ability to pay is required for demand.",
+      "side_error": "No, because they are not able to pay, so they have no effective demand. A person's needs and wants don't count for anything in demand even if they could pay."
+    },
+    {
+      "id": "C13.q1",
+      "full": "Below equilibrium, quantity demanded is bigger than quantity supplied, so there's a shortage. Buyers crowd the stations and find them running out. Sellers see they could make more profit by charging more for what they have. So prices get pushed up toward equilibrium.",
+      "core": "There's a shortage, so sellers raise prices to earn more on the limited supply.",
+      "flawed": "Below equilibrium there's a surplus because suppliers produce too much at low prices. Stuff piles up, so sellers raise prices to cover their costs. That pushes the price back up toward equilibrium.",
+      "flaw": "It calls the situation a surplus, when below equilibrium there is a shortage with demand exceeding supply.",
+      "side_error": "There's a shortage, so sellers raise prices to earn more on the limited supply. The shortage happens because the lower price makes producers want to supply more."
+    },
+    {
+      "id": "C13.q2",
+      "full": "At $1.20 quantity demanded is 700 million and quantity supplied is 550 million. The shortage is the difference, which is 150 million gallons. Demand exceeds supply there.",
+      "core": "The shortage is 150 million gallons.",
+      "flawed": "The shortage is 250 million gallons, since you add 700 and 550 together to see how much is missing. That gap means buyers can't get all they want at $1.20.",
+      "flaw": "It adds the two quantities instead of subtracting, giving 250 rather than 150.",
+      "side_error": "The shortage is 150 million gallons. It's a shortage because quantity supplied is greater than quantity demanded at that price."
+    },
+    {
+      "id": "C13.L",
+      "full": "When price is under equilibrium, quantity demanded is greater than quantity supplied. The low price makes buyers want more, while it discourages producers so they supply less. That gap is excess demand, or a shortage.",
+      "core": "Quantity demanded exceeds quantity supplied because the low price boosts demand and cuts supply.",
+      "flawed": "Quantity supplied exceeds quantity demanded below equilibrium. The low price encourages producers to make more and buyers hold back. The result is a surplus.",
+      "flaw": "It reverses the comparison, claiming supplied exceeds demanded and calling it a surplus.",
+      "side_error": "Quantity demanded exceeds quantity supplied because the low price boosts demand and cuts supply. This gap is called a surplus."
+    },
+    {
+      "id": "C4.q1",
+      "full": "A demand schedule is a table listing the quantity demanded at each price. A demand curve is a graph of the same relationship. So they show identical information, just in different forms. The curve puts price on the vertical axis and quantity on the horizontal.",
+      "core": "A demand schedule is a table of prices and quantities demanded, while a demand curve is the graph of the same information.",
+      "flawed": "A demand schedule shows the relationship between price and quantity demanded, while a demand curve shows a different thing, how demand changes when income changes. So they describe two separate relationships. The curve is a graph and the schedule a table.",
+      "flaw": "It claims the schedule and curve show different relationships, when they show the same one.",
+      "side_error": "A demand schedule is a table of prices and quantities demanded, while a demand curve is the graph of the same information. The curve has quantity on the vertical axis and price on the horizontal."
+    },
+    {
+      "id": "C4.L",
+      "full": "On a demand curve graph, the horizontal axis shows the quantity demanded, like millions of gallons of gasoline. The vertical axis shows the price per gallon. That's a bit different from math class, where the independent variable usually goes on the horizontal axis.",
+      "core": "The horizontal axis shows quantity demanded and the vertical axis shows price per gallon.",
+      "flawed": "The horizontal axis shows the price per gallon and the vertical axis shows the quantity in millions of gallons. Price is the independent variable so it goes on the x-axis like in normal math. The curve slopes down.",
+      "flaw": "It puts price on the horizontal axis and quantity on the vertical, reversing the economics convention.",
+      "side_error": "The horizontal axis shows quantity demanded and the vertical axis shows price per gallon. Quantity is measured in dollars and price in millions of gallons."
+    },
+    {
+      "id": "C11.q1",
+      "full": "You look for the price where quantity demanded equals quantity supplied. At $1.40 both are 600 million. At $1.20 demand is higher and at $1.60 supply is higher. So the equilibrium price is $1.40.",
+      "core": "The equilibrium price is $1.40.",
+      "flawed": "The equilibrium price is $1.60 because it's the price where quantity supplied is first higher than demanded, 640 versus 550. At that point supply has caught up with the market. That's where it settles.",
+      "flaw": "It picks $1.60, where supply exceeds demand, rather than $1.40 where they are equal.",
+      "side_error": "The equilibrium price is $1.40. The equilibrium quantity there is 700 million gallons."
+    },
+    {
+      "id": "C11.q2",
+      "full": "You scan the two tables for the price where quantity demanded and quantity supplied are the same number. That price is the equilibrium price and the matching quantity is the equilibrium quantity. You don't need a graph for it.",
+      "core": "Find the price where quantity demanded equals quantity supplied.",
+      "flawed": "You find the price where the quantity demanded is the highest in the demand schedule. That's where the most gets sold, so that's the equilibrium. Then you read off the supply at that price.",
+      "flaw": "It says to pick the price with the highest quantity demanded rather than where demanded equals supplied.",
+      "side_error": "Find the price where quantity demanded equals quantity supplied. You actually can't do this without the graph, since schedules alone can't show it."
+    },
+    {
+      "id": "C11.L",
+      "full": "I'd look for the row where quantity demanded and quantity supplied are the same number. That price is the equilibrium price. Above it supply is bigger and below it demand is bigger.",
+      "core": "The price where the quantity demanded and quantity supplied are equal.",
+      "flawed": "I'd look for the price where the quantity demanded is highest compared with supplied, because the biggest gap shows where the market balances. That row tells the equilibrium price.",
+      "flaw": "It looks for the largest gap between quantities instead of the row where they are equal.",
+      "side_error": "The price where the quantity demanded and quantity supplied are equal. Above that price quantity demanded is the larger one."
+    },
+    {
+      "id": "C2.q1",
+      "full": "Demand is the whole relationship between a range of prices and the quantities demanded at them, shown by the whole demand curve or schedule. Quantity demanded is just one specific point on that curve, one quantity at one price. So demand is the curve and quantity demanded is a point on it.",
+      "core": "Demand is the whole curve or schedule, while quantity demanded is one specific point on it.",
+      "flawed": "Demand is a single quantity people want at the current price, while quantity demanded is the whole curve showing all the prices and quantities. Economists use the curve to mean quantity demanded. So the curve is quantity demanded.",
+      "flaw": "It reverses the terms, calling the curve quantity demanded and the single point demand.",
+      "side_error": "Demand is the whole curve or schedule, while quantity demanded is one specific point on it. A change in price shifts the whole demand curve."
+    },
+    {
+      "id": "C2.q2",
+      "full": "The 700 million gallons by itself is a quantity demanded. It's one number at one price, $1.20. Demand would be the whole schedule or curve with all the price and quantity pairs.",
+      "core": "It's the quantity demanded, one point on the schedule.",
+      "flawed": "The 700 million gallons is the demand, because it's the amount people are demanding at that price. The quantity demanded would be the total across all prices in the table. So 700 is demand.",
+      "flaw": "It calls the single figure demand, when it is only one quantity demanded.",
+      "side_error": "It's the quantity demanded, one point on the schedule. Demand would be the highest quantity in the schedule, which is 700."
+    },
+    {
+      "id": "C2.L",
+      "full": "Sliding along the same curve is a change in quantity demanded, since you move from one specific point to another. The curve itself, the whole relationship between prices and quantities, is what demand means. So the price change doesn't change demand, just which point you're on.",
+      "core": "Quantity demanded describes the specific point, and demand describes the curve itself.",
+      "flawed": "The specific point is demand and the curve itself is quantity demanded. When the price moves from $1.40 to $1.20 you go to a different demand. The curve is then the quantity demanded overall.",
+      "flaw": "It swaps the terms, calling the point demand and the curve quantity demanded.",
+      "side_error": "Quantity demanded describes the specific point, and demand describes the curve itself. Moving along the curve because of a price change would shift the curve to a new position."
+    },
+    {
+      "id": "C12.q1",
+      "full": "Above equilibrium, quantity supplied is more than quantity demanded, so there's a surplus. Gasoline piles up at stations and refineries, and sellers aren't getting cash to cover expenses. Some cut prices rather than not sell, and others follow. The lower prices raise quantity demanded, so the price drifts down toward equilibrium.",
+      "core": "There's a surplus, so sellers cut prices to sell the leftover goods.",
+      "flawed": "Above equilibrium there's a shortage because buyers want more than is available. Sellers are annoyed by the crowds and lower prices to be fair. That pulls the price down toward equilibrium.",
+      "flaw": "It calls it a shortage with excess demand, when above equilibrium there is a surplus.",
+      "side_error": "There's a surplus, so sellers cut prices to sell the leftover goods. At the higher price, quantity demanded rises while quantity supplied falls."
+    },
+    {
+      "id": "C12.q2",
+      "full": "At $1.80 supply of 680 is more than demand of 500, a surplus of 180 million gallons. Sellers will cut prices to sell it. So the price will move down toward the equilibrium of $1.40.",
+      "core": "The price will fall toward $1.40.",
+      "flawed": "The price will rise, since at $1.80 quantity supplied is higher than demanded, which shows producers are doing well and can charge more. It would move up from $1.80.",
+      "flaw": "It says price rises, when a surplus pushes the price down.",
+      "side_error": "The price will fall toward $1.40. The surplus at $1.80 is 80 million gallons."
+    },
+    {
+      "id": "C12.L",
+      "full": "When price is above equilibrium, there's a surplus because quantity supplied exceeds quantity demanded. Sellers are stuck with unsold gasoline, so they start cutting prices. Others follow so they don't lose sales. The price falls toward the equilibrium.",
+      "core": "The price falls toward equilibrium.",
+      "flawed": "The price stays above equilibrium, because sellers don't want to lower prices and lose profit. The surplus just sits there as stock. The market stays stuck at the higher price.",
+      "flaw": "It claims the price stays high, when the surplus pushes sellers to cut prices.",
+      "side_error": "The price falls toward equilibrium. This happens because above equilibrium, quantity demanded is larger than quantity supplied."
+    },
+    {
+      "id": "C9.q1",
+      "full": "A higher price makes selling more profitable, so producers want to supply more. For gasoline, firms explore for more oil, drill more, build refineries and pipelines, and keep stations open longer. That's why quantity supplied rises with price. It's the law of supply, with other factors held constant.",
+      "core": "Higher prices make it more profitable for firms to produce and sell, so they supply more.",
+      "flawed": "A higher price makes gasoline cost more, so consumers cut back, and producers then supply more to meet leftover demand. Because of this the quantity supplied rises. That's how the law of supply works.",
+      "flaw": "It attributes higher supply to consumer demand dropping instead of higher profitability for producers.",
+      "side_error": "Higher prices make it more profitable for firms to produce and sell, so they supply more. Producers in the gas market do this by cutting back exploration to save costs."
+    },
+    {
+      "id": "C9.q2",
+      "full": "Quantity supplied goes from 500 million gallons at $1.00 to 720 million at $2.20. The change is 720 minus 500, so 220 million gallons more. It rises because a higher price encourages more supply.",
+      "core": "It rises by 220 million gallons.",
+      "flawed": "Quantity supplied rises by 120 million gallons, since price went up by $1.20 and the quantity rises by the same amount in millions. So supply goes up when price rises.",
+      "flaw": "It confuses the price change with the quantity change, giving 120 instead of 220.",
+      "side_error": "It rises by 220 million gallons. The quantity supplied at $2.20 is 700 million gallons."
+    },
+    {
+      "id": "C9.L",
+      "full": "By the law of supply, when a good's price falls, the quantity supplied falls too. Producers find it less profitable so they make and offer less. It's a positive relationship between price and quantity supplied.",
+      "core": "The quantity supplied decreases.",
+      "flawed": "When price falls, the quantity supplied increases, since producers try to make up for the lower price by selling more units. That keeps their revenue steady, which is what the law of supply says.",
+      "flaw": "It says quantity supplied increases when price falls, reversing the law of supply.",
+      "side_error": "The quantity supplied decreases. This is shown by a supply curve that slopes downward from left to right."
+    }
+  ]
+}

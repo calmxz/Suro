@@ -166,6 +166,56 @@ Other results:
 
 The owner decided on 2026-12-03: the split is one call, each quiz question gets its own mastery criterion as a trial, the kind stays as a trial, and the split saves the pages and the quote.
 
+## A later test: a mastery criterion for each quiz question
+
+This test answers the ticket "Does a mastery criterion for each quiz question fix the second question?". `perq.py` holds it, and it ran on 2026-12-03.
+
+The split ran in two forms on the three materials, on Sonnet 5.5 at effort `high`:
+
+- **Form a:** each quiz question has its own short answer and mastery criterion.
+- **Form b:** form a, plus the rule that each question asks one thing.
+
+A third call wrote a later question for 10 concepts of each material in form b, as the tutor would for a new try. It wrote the question, a short answer, and a mastery criterion from the saved quote, without the material.
+
+| File | What it holds |
+|------|---------------|
+| `perq.py` | Every step of this test. |
+| `results/perq/report.md` | The results, with every answer that did not get the expected verdict. |
+| `results/perq/questions-to-read.md` | Every sampled question with its mastery criterion. |
+| `results/perq/split_<material>_<form>.json` | One split. |
+| `results/perq/later_<material>.json` | The later questions. |
+| `results/perq/answers_<material>_<form>.json` | The test answers. |
+| `results/perq/judge.jsonl` | One verdict in each line. |
+| `results/perq/ledger.jsonl` | The cost of every paid call of this test. |
+
+The owner fixed the pass line before the run. It counts distinct answers, and an answer has Move on when two of the three judges gave it. The judges are Sonnet 5.5 at `low`, `medium`, and `high`, with the judge prompt of the earlier tests. The sample is 10 concepts from each material.
+
+| Line | Form a | Form b |
+|------|--------|--------|
+| At least 90% of the core answers to question 2 get Move on | 22 of 22, pass | 20 of 22, pass |
+| Question 2 is at most one answer worse than question 1 | 30 of 30 on question 1, pass | 28 of 30 on question 1, pass |
+| No answer with a planted error gets Move on from any judge | 0 of 156 verdicts, pass | 0 of 156 verdicts, pass |
+
+Both forms pass. In the test before, with one mastery criterion for a concept, 12 of 15 core answers to question 2 got Move on by the same count.
+
+Other results:
+
+- **The rule.** The test measured no difference in Move on between the forms. The forms are separate split calls with different concepts and questions, so a gap of two answers is inside the chance of one run.
+- **What the rule changes.** By one reading of the sampled questions, about 26 of 52 questions in form a ask two or more things, and 0 of 52 in form b. The questions of form b are simpler, and some only ask the learner to recall a fact.
+- **A new mismatch in form b.** All four core answers without Move on in form b have the same cause: the question asks one thing, and the mastery criterion also requires a reason or a second fact that the question did not ask for. For example, the question "What kind of good are generic brand groceries?" has a criterion that requires the reason.
+- **A question that the tutor writes later.** With a criterion written together with the question, 30 of 30 full answers and 28 of 30 core answers got Move on, and no planted error got Move on. The two failures have the cause above. About 2 of the 30 later questions ask two things.
+- **A correct core with a wrong side detail.** Each question had a fourth test answer: the core answer, and one more sentence with an error about a detail that the question did not ask for. The majority of the judges gave Move on to 8 of 52 in form a, to 4 of 52 in form b, and to 2 of 30 for the later questions. The judges disagree in several of these. The judge prompt does not say what verdict such an answer gets.
+- **The cost.** The split of the 46-page material cost $0.56 in form a. One criterion for each concept cost $0.54. Form b read the stored copy of the material, so its cost of $0.26 is not a figure for a split.
+- This test cost $4.71, under a ceiling of $8.50.
+
+Limits of this test, beyond the limits below:
+
+- Each form ran once.
+- The count of questions that ask two things is one reading by the agent that ran the test. No person checked it.
+- The fourth answer type changed the instructions of the answer writer, so the answers are not written exactly as in the test before.
+- The later questions came from one call without the material and without a conversation. In Suro, the tutor writes them inside the session.
+- The judge did not see the material, so it can miss a wrong side detail.
+
 ## Limits of this test
 
 - An AI model wrote the test answers, and the judge is a model of the same family. No person checked the answers or the verdicts.

@@ -1,0 +1,140 @@
+{
+  "answers": [
+    {
+      "id": "C6.q1",
+      "full": "It's the temperature a perfect blackbody, meaning a perfect absorber and emitter, would need to have to give off that same amount of thermal radiation. So you take a measured energy flow in watts per square meter and turn it into a temperature. You do that with the Stefan-Boltzmann relationship, where the temperature is the flux divided by the constant, then raised to the 1/4 power.",
+      "core": "It's the temperature a perfect blackbody would need to have in order to emit that same amount of thermal radiation.",
+      "flawed": "The effective temperature is just the actual measured air temperature at the surface averaged over the whole planet. You get it by taking thermometer readings everywhere and averaging them. It's the same thing as the real temperature, so no formula is needed.",
+      "flaw": "It confuses effective temperature, a blackbody-equivalent temperature derived from the radiation flux, with the actual measured average temperature.",
+      "side_error": "It's the temperature a perfect blackbody would need to have in order to emit that same amount of thermal radiation. You calculate it by taking the flux divided by the Stefan-Boltzmann constant and raising it to the power of one half."
+    },
+    {
+      "id": "C6.q2",
+      "full": "Earth's overall effective temperature, based on what it emits out to space, is about -18 °C. The effective surface temperature, based on what the surface emits, is about 16 °C, so it's about 34 °C warmer. They differ because greenhouse gases and clouds absorb a lot of the surface's longwave radiation. The radiation that actually escapes to space comes from colder, higher layers of the atmosphere.",
+      "core": "Overall effective temperature is about -18 °C and the surface's is about 16 °C, roughly 34 °C warmer. The gap exists because greenhouse gases absorb surface radiation, so what reaches space is emitted from colder layers.",
+      "flawed": "Earth's overall effective temperature is about -18 °C, while the effective surface temperature is around 16 °C. The difference is because the surface absorbs extra sunlight that the atmosphere reflects back down onto it. That reflected sunlight adds about 34 °C of warming at the surface.",
+      "flaw": "It attributes the gap to reflected sunlight rather than to greenhouse gases absorbing the surface's longwave radiation so that space-bound emission comes from colder layers.",
+      "side_error": "Overall effective temperature is about -18 °C and the surface's is about 16 °C, roughly 34 °C warmer. The gap exists because greenhouse gases absorb surface radiation, so what reaches space is emitted from colder layers. The effective surface temperature is also a bit lower than the commonly reported near-surface air temperature of about 15 °C."
+    },
+    {
+      "id": "C20.q1",
+      "full": "CO2 has gone up from about 313 ppm in 1960 to over 400 ppm, passing that milestone in 2013, based on Mauna Loa measurements. Burning fossil fuels, making cement and cutting down tropical forests all add to it. The current level is higher than the maximum seen in the geological record from ice cores, which was around 300 ppm.",
+      "core": "It rose from about 313 ppm in 1960 to over 400 ppm by 2013. That's above the roughly 300 ppm maximum in the geological ice core record.",
+      "flawed": "CO2 climbed from about 313 ppm in 1960 to past 400 ppm in 2013. That's high, but it's still within the natural range, since ice cores show levels of about 500 ppm in past warm periods. So today's level isn't unusual geologically.",
+      "flaw": "It claims the geological record had levels near 500 ppm, whereas the ice core maximum was only about 300 ppm, so the current level exceeds it.",
+      "side_error": "It rose from about 313 ppm in 1960 to over 400 ppm by 2013. That's above the roughly 300 ppm maximum in the geological ice core record. The increase is caused mainly by volcanic eruptions."
+    },
+    {
+      "id": "C10.q1",
+      "full": "You add the two numbers: 232 K plus 503 K gives 735 K. That's the effective surface temperature of Venus. It matches the observed surface temperature of about 462 °C.",
+      "core": "232 K + 503 K = 735 K.",
+      "flawed": "You subtract the greenhouse effect from the effective temperature, so 503 K minus 232 K gives 271 K. That means Venus's surface is about 271 K, a bit warmer than Earth's. The greenhouse effect is the amount by which the surface differs from the planet's effective temperature.",
+      "flaw": "It subtracts instead of adds, when the formula adds the greenhouse effect to the effective temperature to give 735 K.",
+      "side_error": "232 K + 503 K = 735 K. That works out to about 735 °C."
+    },
+    {
+      "id": "C10.q2",
+      "full": "The surface temperature goes up. The surface temperature is the planet's overall effective temperature plus the greenhouse effect. If the effective temperature part is held fixed, a bigger greenhouse effect means a bigger sum. So this is true by definition.",
+      "core": "The surface temperature rises, because it equals the effective temperature plus the greenhouse effect, so a larger greenhouse term means a higher total.",
+      "flawed": "The surface temperature goes up, because a bigger greenhouse effect traps more incoming sunlight and raises the planet's overall effective temperature. That higher effective temperature then lifts the surface. So the effective temperature has to change too.",
+      "flaw": "It says the greenhouse effect raises the overall effective temperature, but the effective temperature is held fixed and the surface rises because the greenhouse term is added to it.",
+      "side_error": "The surface temperature rises, because it equals the effective temperature plus the greenhouse effect, so a larger greenhouse term means a higher total. This is an empirical result found only through measurement, not true by definition."
+    },
+    {
+      "id": "C1.q1",
+      "full": "It's when gases in a planet's atmosphere keep the planet from losing heat to space, which makes the surface warmer. On Earth, sunlight passes through and heats the ground. The ground then gives off longwave infrared radiation, and greenhouse gases absorb most of it. That slows how fast Earth cools, so the surface ends up much warmer than it would be otherwise.",
+      "core": "Greenhouse gases in the atmosphere absorb the longwave radiation Earth's surface gives off, slowing heat loss to space and warming the surface.",
+      "flawed": "The greenhouse effect is when greenhouse gases block sunlight coming in from the Sun, so the heat gets trapped. The Earth's surface then heats up from the trapped sunlight. Without it the planet would be much colder.",
+      "flaw": "It says the gases block incoming sunlight, but sunlight mostly passes through and the gases absorb the longwave radiation emitted by the surface.",
+      "side_error": "Greenhouse gases in the atmosphere absorb the longwave radiation Earth's surface gives off, slowing heat loss to space and warming the surface. Without it Earth's average surface temperature would be about 14 °C."
+    },
+    {
+      "id": "C5.q1",
+      "full": "In 1896 Arrhenius made the first quantitative prediction of global warming from CO2. He calculated that doubling atmospheric CO2 would warm the planet by about 5 to 6 degrees Celsius. He also worked out that cutting CO2 in half could be enough to cause an ice age. He included feedbacks, like cooler air holding less water vapor and more ice reflecting sunlight.",
+      "core": "He made the first quantitative prediction of global warming, calculating that doubling CO2 would warm things by about 5 to 6 °C.",
+      "flawed": "Arrhenius in 1896 was the first to show that CO2 absorbs heat, by experiments with glass tubes. He calculated that doubling CO2 would warm the planet by about 5 to 6 degrees. He concluded that adding CO2 would trigger an ice age.",
+      "flaw": "It wrongly says he did the first CO2 absorption experiments and that more CO2 causes an ice age; it was Foote who showed absorption, and Arrhenius said halving CO2 would cause an ice age.",
+      "side_error": "He made the first quantitative prediction of global warming, calculating that doubling CO2 would warm things by about 5 to 6 °C. He based this on his own direct measurements of the Moon's infrared radiation."
+    },
+    {
+      "id": "C17.q1",
+      "full": "Venus has a huge greenhouse effect because its atmosphere is extremely dense and almost all carbon dioxide, about 97%. The pressure is very high, so the CO2 absorbs over a broad range of wavelengths. That pushes the surface temperature to about 735 K, or 462 °C. Without that greenhouse effect it would be only about 232 K.",
+      "core": "Venus has a very dense atmosphere that's about 97% carbon dioxide, which gives it an enormous greenhouse effect.",
+      "flawed": "Venus is hotter mainly because it's about 30% closer to the Sun, so it receives and absorbs more sunlight than Earth. Its thick CO2 atmosphere helps a bit but the distance is the main reason. That extra sunlight heats it to 735 K.",
+      "flaw": "It blames closeness to the Sun, but Venus actually absorbs less sunlight than Earth because it reflects 77%, so its dense CO2 atmosphere is the reason.",
+      "side_error": "Venus has a very dense atmosphere that's about 97% carbon dioxide, which gives it an enormous greenhouse effect. Its surface pressure is about 1 atmosphere, similar to Earth's."
+    },
+    {
+      "id": "C17.q2",
+      "full": "Its atmosphere explains it better. Venus is about 30% closer to the Sun, but it reflects around 77% of incoming sunlight, compared to Earth's 30%. So it actually absorbs less sunlight than Earth. Without a greenhouse effect Venus would be about 232 K, colder than Earth's no-greenhouse temperature.",
+      "core": "The atmosphere explains it, because Venus reflects 77% of sunlight and so absorbs less sunlight than Earth despite being closer.",
+      "flawed": "Being closer to the Sun explains it better. Venus is about 30% closer and reflects around 77% of the light, but the light it absorbs is still more intense than Earth's. That's why it's so much hotter.",
+      "flaw": "It claims Venus absorbs more sunlight, when its 77% reflectivity means it absorbs less than Earth.",
+      "side_error": "The atmosphere explains it, because Venus reflects 77% of sunlight and so absorbs less sunlight than Earth despite being closer. Earth, by comparison, reflects about 7% of incoming sunlight."
+    },
+    {
+      "id": "C8.q1",
+      "full": "You can express it as the difference between the effective temperature of the surface's emissions and the effective temperature of the emissions to space. Those temperatures come from the energy flows via the fourth-root formula. So it's the same effect as the flow measure of 159 W/m², just stated in degrees instead, about 33 to 34 °C for Earth. The two are two ways of describing the same thing.",
+      "core": "It's the effective temperature of the surface's emissions minus the effective temperature of emissions to space. It's the same effect as the 159 W/m² flow measure, just expressed in degrees.",
+      "flawed": "You express it as the difference between the surface's effective temperature and the temperature Earth would have with no greenhouse gases, around 33 °C. That's a separate measure from the energy flow of 159 W/m². The two measure different things.",
+      "flaw": "It defines the temperature measure against a hypothetical no-greenhouse planet, and says it's separate from the flow measure, when it's actually the surface versus space effective temperatures and measures the same effect.",
+      "side_error": "It's the effective temperature of the surface's emissions minus the effective temperature of emissions to space. It's the same effect as the 159 W/m² flow measure, just expressed in degrees. That energy flow measure is the surface emission divided by outgoing radiation."
+    },
+    {
+      "id": "C8.q2",
+      "full": "Informally, people compare the actual surface temperature to what the planet would be with no greenhouse gases. The formal technical way uses the effective surface temperature, from the surface's emissions, minus the overall effective temperature from emissions to space. So the formal one compares the surface to the top of the atmosphere. It doesn't compare reality to a hypothetical situation.",
+      "core": "Informally it compares actual surface temperature to a hypothetical no-greenhouse-gas planet. Formally it's the effective surface temperature minus the effective temperature of emissions to space.",
+      "flawed": "Informally people use the effective surface temperature, and formally they compare the actual surface temperature to a planet with no greenhouse gases. The formal way is more hypothetical because it needs a model of a gas-free Earth. The informal one is just measured.",
+      "flaw": "It reverses the two approaches: the informal one uses the hypothetical no-greenhouse comparison, while the formal one uses effective surface temperature versus emissions to space.",
+      "side_error": "Informally it compares actual surface temperature to a hypothetical no-greenhouse-gas planet. Formally it's the effective surface temperature minus the effective temperature of emissions to space. The formal version uses actual measured air temperature at the surface."
+    },
+    {
+      "id": "C9.q1",
+      "full": "A planet's temperature depends on incoming versus outgoing radiation. If incoming absorbed radiation is more than outgoing, the planet warms. If outgoing is greater than incoming, it cools. Over time it heads toward radiative equilibrium, where outgoing power equals absorbed incoming power.",
+      "core": "If incoming radiation exceeds outgoing, the planet warms; if outgoing exceeds incoming, it cools. It tends toward equilibrium where they're equal.",
+      "flawed": "If incoming radiation exceeds outgoing, the planet cools, because the extra energy gets pushed back out. If outgoing exceeds incoming, it warms up. It settles at radiative equilibrium where the two are equal.",
+      "flaw": "It reverses the relationship: excess incoming radiation warms the planet and excess outgoing radiation cools it.",
+      "side_error": "If incoming radiation exceeds outgoing, the planet warms; if outgoing exceeds incoming, it cools. It tends toward equilibrium where they're equal. Most of the retained energy ends up warming the atmosphere."
+    },
+    {
+      "id": "C9.q2",
+      "full": "EEI is 240 minus 239, which is 1 W/m². It's positive, so the incoming absorbed sunlight is slightly more than the outgoing radiation. That means the planet is accumulating energy and is warming. It's a small imbalance but it still points to warming.",
+      "core": "EEI = 240 − 239 = 1 W/m², positive, so the planet is warming.",
+      "flawed": "EEI is 240 minus 239, so it's 1 W/m². Since outgoing radiation is nearly as big as the incoming, the planet is basically in balance, so a tiny positive number means it is cooling slightly. A positive EEI means the energy is leaving.",
+      "flaw": "It reads a positive EEI as cooling, when a positive imbalance means more energy comes in than goes out, so the planet warms.",
+      "side_error": "EEI = 240 − 239 = 1 W/m², positive, so the planet is warming. The ASR here is the sunlight reaching the top of the atmosphere before any is reflected."
+    },
+    {
+      "id": "C4.q1",
+      "full": "Both retain heat from sunlight, but in different ways. A glass greenhouse mainly works by blocking convection, so warm air can't move away. The greenhouse effect instead works by restricting radiative transfer through the air. It reduces the rate at which thermal radiation escapes into space.",
+      "core": "A glass greenhouse retains heat mainly by blocking convection, while the greenhouse effect does it by restricting radiative transfer and reducing thermal radiation emitted to space.",
+      "flawed": "Both work the same way, by trapping infrared radiation. The glass in a greenhouse absorbs the longwave radiation from the inside and holds the heat, just like greenhouse gases. That's why the name fits so well.",
+      "flaw": "It says both work by trapping infrared radiation, when a glass greenhouse mainly blocks convection.",
+      "side_error": "A glass greenhouse retains heat mainly by blocking convection, while the greenhouse effect does it by restricting radiative transfer and reducing thermal radiation emitted to space. The term greenhouse was first used for this effect by Fourier."
+    },
+    {
+      "id": "C4.q2",
+      "full": "I'd say that's how a real greenhouse works, but not the atmosphere. The glass roof stops convection, so warm air can't escape. The atmosphere doesn't trap air like that. Instead greenhouse gases absorb the longwave radiation from the surface and slow how fast heat radiates out to space.",
+      "core": "That's how a real greenhouse works, but Earth's atmosphere warms the planet by reducing radiative heat loss to space, not by blocking air movement.",
+      "flawed": "Your friend is mostly right, but the atmosphere stops warm air from rising only at the top, where the gases form a lid. The gases also hold in the heat from the Sun's rays. So the glass roof comparison is fine, with just a small difference in the materials.",
+      "flaw": "It accepts the convection-blocking explanation for the atmosphere, but the greenhouse effect works by restricting radiative transfer, not by stopping air from rising.",
+      "side_error": "That's how a real greenhouse works, but Earth's atmosphere warms the planet by reducing radiative heat loss to space, not by blocking air movement. In fact the atmosphere's convection is what makes the air temperature rise with altitude."
+    },
+    {
+      "id": "C19.q1",
+      "full": "Titan has a high-altitude haze that absorbs wavelengths of solar radiation but is transparent to infrared. Because it absorbs sunlight before it reaches the surface, it cools the surface by about 9 K. That works against the greenhouse effect, which warms the surface by 21 K. Combined, the net warming is 21 minus 9, or 12 K.",
+      "core": "Titan's high-altitude haze absorbs solar radiation but lets infrared through, cooling the surface by about 9 K, which offsets part of the 21 K greenhouse warming for a net 12 K.",
+      "flawed": "The anti-greenhouse effect on Titan comes from the haze absorbing infrared radiation from the surface, which traps the heat. It adds about 9 K on top of the greenhouse warming of 21 K. Together they warm the surface by about 30 K.",
+      "flaw": "It says the haze traps infrared and adds warming, when the haze absorbs sunlight and is transparent to infrared, so it cools the surface and is subtracted.",
+      "side_error": "Titan's high-altitude haze absorbs solar radiation but lets infrared through, cooling the surface by about 9 K, which offsets part of the 21 K greenhouse warming for a net 12 K. The greenhouse part is caused mostly by water vapor."
+    },
+    {
+      "id": "C19.q2",
+      "full": "You subtract the cooling from the warming: 21 K minus 9 K equals 12 K. So Titan's surface is about 12 K warmer than it would be with no atmosphere. Its actual surface temperature is 94 K.",
+      "core": "21 K − 9 K = 12 K, so Titan is about 12 K warmer than with no atmosphere.",
+      "flawed": "You add them together since both effects change the temperature: 21 K plus 9 K gives 30 K of net warming. So Titan is about 30 K warmer than a body with no atmosphere. That fits with its surface being 94 K.",
+      "flaw": "It adds the anti-greenhouse cooling instead of subtracting it, which gives 30 K rather than the correct net 12 K.",
+      "side_error": "21 K − 9 K = 12 K, so Titan is about 12 K warmer than with no atmosphere. This makes its surface temperature about 94 °C."
+    }
+  ]
+}

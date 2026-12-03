@@ -1,0 +1,244 @@
+{
+  "answers": [
+    {
+      "id": "C6.q1",
+      "full": "It means we assume everything else that could affect buying or selling stays the same, and only the product's own price changes. A demand or supply curve only shows how price and quantity relate to each other. If other stuff like income or costs changes, the curve itself would move. So it's basically 'other things being equal.'",
+      "core": "It means all other factors besides the product's price are held constant, so the curve only shows price versus quantity.",
+      "flawed": "It means economists assume that nothing at all changes in the economy, including the price, so the curve is just a frozen snapshot. Price and quantity stay fixed and every other factor is held constant too. That's why the curve can be drawn as one line.",
+      "flaw": "It claims the price is held constant too, when ceteris paribus holds only the other factors constant and lets price vary along the curve.",
+      "side_error": "It means all other factors besides the product's price are held constant, so the curve only shows price versus quantity. If other factors change, the laws of supply and demand still hold exactly the same way."
+    },
+    {
+      "id": "C6.q2",
+      "full": "They look at one change at a time while holding the other stuff constant. So first you see what the higher price does to buying, then what the lower income does. Then you put the two results together. In this case both push the amount consumers buy down.",
+      "core": "They analyze each change separately, holding the other constant, and then combine the results; both reduce the amount bought.",
+      "flawed": "Economists can't really handle two changes at once, so they just pick the bigger one and ignore the other. They'd decide whether price or income matters more and base the whole answer on that. Then the other factor is assumed to stay constant.",
+      "flaw": "It says economists ignore one of the changes, when they analyze each separately and then combine both effects.",
+      "side_error": "They analyze each change separately, holding the other constant, and then combine the results; both reduce the amount bought. The lower income would be shown as a movement along the demand curve."
+    },
+    {
+      "id": "C6.L",
+      "full": "They're assuming all the other factors stay unchanged while they look at the one thing they're studying. It's Latin for 'other things being equal.' That lets them figure out the effect of just one variable, like price, on quantity. Otherwise you couldn't tell which change caused what.",
+      "core": "They assume all other relevant factors are held constant, 'other things being equal.'",
+      "flawed": "They're assuming that all the other factors are changing in the same direction at the same time as the one being studied. The phrase means 'other things moving together.' That way the effects line up and the prediction is cleaner.",
+      "flaw": "It says the other factors are changing together, when ceteris paribus means they are held constant.",
+      "side_error": "They assume all other relevant factors are held constant, 'other things being equal.' This assumption is used only for demand curves and not for supply curves."
+    },
+    {
+      "id": "C20.q1",
+      "full": "The demanders of labor are the firms and other employers who hire workers. They want labor to produce their goods and services. Job seekers are on the other side as the suppliers.",
+      "core": "Firms and other employers who hire workers are the demanders of labor.",
+      "flawed": "The demanders of labor are the job seekers, because they demand jobs and wages. Employers are the suppliers since they supply the jobs. That's why a higher wage makes workers want more work.",
+      "flaw": "It reverses the roles; employers demand labor and individuals supply it.",
+      "side_error": "Firms and other employers who hire workers are the demanders of labor. In the labor market the price on the vertical axis is the quantity of jobs."
+    },
+    {
+      "id": "C20.q2",
+      "full": "At $75,000 there are more nurses wanting jobs than employers want to hire, so there's a surplus of nurses, 5,000 extra. With lots of applicants, employers can offer lower pay. So the salary will drift down toward the equilibrium of $70,000.",
+      "core": "There is a surplus of nurses, so the salary will fall toward the equilibrium of $70,000.",
+      "flawed": "At $75,000 quantity supplied is more than demanded, so there's a shortage of 5,000 nurses. Employers would compete for scarce nurses and the salary will go up. It'll keep rising until supply matches demand.",
+      "flaw": "It calls the excess supply a shortage and predicts the salary rises, when it is a surplus that pushes salary down.",
+      "side_error": "There is a surplus of nurses, so the salary will fall toward the equilibrium of $70,000. The surplus is 8,000 nurses."
+    },
+    {
+      "id": "C20.L",
+      "full": "The suppliers of labor are the individuals looking for jobs, the workers. They offer their time and skills to employers. Firms are the demanders.",
+      "core": "Job seekers, meaning individual workers, are the suppliers of labor.",
+      "flawed": "The suppliers of labor are the firms, since they supply jobs and pay wages. Workers are the demanders because they demand employment. Their roles are flipped compared to goods markets.",
+      "flaw": "It reverses the roles; workers supply labor and firms demand it.",
+      "side_error": "Job seekers, meaning individual workers, are the suppliers of labor. They supply a larger quantity when the wage is lower."
+    },
+    {
+      "id": "C10.q1",
+      "full": "Higher costs mean the firm earns less profit at any given selling price. Since profit is what motivates it, it will want to produce less. So at every price the quantity supplied is smaller, which is a leftward shift.",
+      "core": "Higher costs cut profit at any given price, so firms supply less at every price, shifting supply left.",
+      "flawed": "When costs go up, firms need more revenue, so they produce more to make up the difference. At each price they supply a bigger quantity. That shifts supply to the left because the price has to rise.",
+      "flaw": "It says firms produce more when costs rise, when higher costs lower profit and reduce the quantity supplied.",
+      "side_error": "Higher costs cut profit at any given price, so firms supply less at every price, shifting supply left. This happens because the higher costs raise the product's price along the original supply curve."
+    },
+    {
+      "id": "C10.q2",
+      "full": "A higher steel price makes cars more costly to produce, so supply shifts left. At $20,000 the quantity supplied drops from 18 million to 16.5 million cars. That's point L on the new curve S1.",
+      "core": "The quantity supplied at $20,000 falls from 18 million to 16.5 million cars.",
+      "flawed": "Steel getting more expensive moves supply to the right, so at $20,000 the quantity supplied rises from 18 million to 19.8 million cars. Manufacturers respond to the costlier input by making more. That's point M.",
+      "flaw": "It shifts supply right with an increase, when a rise in steel prices shifts supply left and lowers quantity to 16.5 million.",
+      "side_error": "The quantity supplied at $20,000 falls from 18 million to 16.5 million cars. This is a movement along the original supply curve S0."
+    },
+    {
+      "id": "C10.L",
+      "full": "When costs fall, the firm makes more profit at the same price. That motivates it to produce more. So it supplies a larger quantity at any given price, and the supply curve shifts right.",
+      "core": "It becomes willing to supply a larger quantity at any given price.",
+      "flawed": "When costs fall, the firm can afford to cut back and still earn enough, so it supplies a smaller quantity at each price. The supply curve shifts left. It only needs to produce less to hit its profit.",
+      "flaw": "It says supply falls with lower costs, when lower costs raise profit and increase quantity supplied at every price.",
+      "side_error": "It becomes willing to supply a larger quantity at any given price. This is shown as a leftward shift of the supply curve."
+    },
+    {
+      "id": "C1.q1",
+      "full": "The law of demand says that when the price of something goes up, people buy less of it, and when the price goes down they buy more. So price and quantity demanded move in opposite directions. This assumes other things that affect demand don't change.",
+      "core": "When a good's price rises the quantity demanded falls, and when it falls the quantity demanded rises, other things equal.",
+      "flawed": "The law of demand says that when the price of something goes up, people want to buy more of it because it seems more valuable. Price and quantity demanded move in the same direction. This holds as long as other factors stay the same.",
+      "flaw": "It states a positive relationship between price and quantity demanded, when the law says the relationship is inverse.",
+      "side_error": "When a good's price rises the quantity demanded falls, and when it falls the quantity demanded rises, other things equal. This is why demand curves slope upward from left to right."
+    },
+    {
+      "id": "C1.q2",
+      "full": "When gas gets more expensive, people use less of it. They might combine errands, carpool, take mass transit, or take vacations closer to home. That's the inverse relationship between price and quantity demanded.",
+      "core": "People reduce their gasoline use, for example by carpooling, combining errands, or taking trips closer to home.",
+      "flawed": "When gas prices rise, people drive even more to get their errands done before the price rises again, so consumption goes up. The law of demand says a higher price pushes quantity demanded up. They also buy bigger cars.",
+      "flaw": "It says gasoline use increases with price, when the law of demand predicts it decreases.",
+      "side_error": "People reduce their gasoline use, for example by carpooling, combining errands, or taking trips closer to home. As a result the whole demand curve for gasoline shifts left."
+    },
+    {
+      "id": "C1.L",
+      "full": "The quantity demanded goes up. A lower price makes people willing to buy more of it. That's the inverse relationship in the law of demand.",
+      "core": "The quantity demanded of that good increases.",
+      "flawed": "The quantity demanded goes down, because a cheaper price makes people think the product is lower quality. So people buy less. That is what the law of demand says about price cuts.",
+      "flaw": "It says quantity demanded falls when price falls, when the law of demand says it rises.",
+      "side_error": "The quantity demanded of that good increases. This is shown as a shift of the demand curve to the right."
+    },
+    {
+      "id": "C5.q1",
+      "full": "Above equilibrium, quantity supplied is bigger than quantity demanded, so there's a surplus. Unsold goods pile up and sellers don't get enough cash. Some sellers cut prices to sell, others follow, and the lower prices raise quantity demanded. So the price falls toward equilibrium.",
+      "core": "Above equilibrium there is a surplus, so sellers cut prices to sell their unsold goods and the price falls.",
+      "flawed": "Above equilibrium, quantity demanded is higher than quantity supplied, so there's a shortage. Sellers then see buyers lining up, which creates pressure for the price to fall. Eventually it comes down to equilibrium.",
+      "flaw": "It calls the situation a shortage with demand exceeding supply, when above equilibrium supply exceeds demand, a surplus.",
+      "side_error": "Above equilibrium there is a surplus, so sellers cut prices to sell their unsold goods and the price falls. The lower price also makes the supply curve shift to the left."
+    },
+    {
+      "id": "C5.q2",
+      "full": "At $1.20 people want 700 million gallons but only 550 million are supplied, so there's a shortage of 150 million. Buyers crowd the stations and sellers see they can charge more. So the price will rise toward the equilibrium of $1.40.",
+      "core": "There is a shortage of 150 million gallons, so the price will rise toward $1.40.",
+      "flawed": "At $1.20 there's a surplus because 700 million gallons is demanded and that's more than the 550 million supplied. Sellers get stuck with extra, so they'll lower the price further. The price will fall from $1.20.",
+      "flaw": "It labels excess demand a surplus and predicts the price falls, when it is a shortage and the price rises.",
+      "side_error": "There is a shortage of 150 million gallons, so the price will rise toward $1.40. The equilibrium quantity there would be 700 million gallons."
+    },
+    {
+      "id": "C5.L",
+      "full": "A surplus creates the pressure. Quantity supplied exceeds quantity demanded, so goods pile up unsold and sellers aren't getting cash. They start cutting prices to avoid losing sales, and that pushes the price down.",
+      "core": "A surplus, where quantity supplied exceeds quantity demanded, pushes sellers to cut prices.",
+      "flawed": "A government rule pushes the price back down, since officials step in when the price is too high. Without that rule the price would stay above equilibrium. The surplus itself doesn't matter much.",
+      "flaw": "It credits government intervention instead of the surplus and sellers' price cutting.",
+      "side_error": "A surplus, where quantity supplied exceeds quantity demanded, pushes sellers to cut prices. The price cuts reduce the quantity demanded."
+    },
+    {
+      "id": "C17.q1",
+      "full": "Consumer surplus is the benefit buyers get: what they would have been willing to pay minus what they actually paid. Producer surplus is the benefit sellers get: the price they received minus the least they'd have accepted, or their cost. On the graph, consumer surplus is above the price under the demand curve, and producer surplus is below the price above the supply curve.",
+      "core": "Consumer surplus is what buyers would pay minus what they paid; producer surplus is what sellers received minus what they were willing to accept.",
+      "flawed": "Consumer surplus is the gain to sellers from charging more than cost, and producer surplus is the extra buyers get from paying less than they'd pay. They're basically the same idea measured on different sides of the price. Both are areas on the diagram.",
+      "flaw": "It swaps the definitions, assigning consumer surplus to sellers and producer surplus to buyers.",
+      "side_error": "Consumer surplus is what buyers would pay minus what they paid; producer surplus is what sellers received minus what they were willing to accept. On the graph, producer surplus is the area above the price and below the demand curve."
+    },
+    {
+      "id": "C17.q2",
+      "full": "Social surplus is larger at the equilibrium quantity than at any other quantity. That shows the equilibrium is economically efficient. All possible gains from trade are captured, and you can't raise one party's surplus without cutting the other's.",
+      "core": "Social surplus is at its largest at equilibrium, which shows the market is efficient.",
+      "flawed": "At equilibrium social surplus is at its smallest, because consumers and producers each give up something to agree on a price. That shows the market is efficient because nobody gets too much. Moving away from equilibrium raises total surplus.",
+      "flaw": "It says social surplus is smallest at equilibrium, when it is largest there.",
+      "side_error": "Social surplus is at its largest at equilibrium, which shows the market is efficient. At the efficient quantity, consumer surplus can still be raised without reducing producer surplus."
+    },
+    {
+      "id": "C17.L",
+      "full": "Social surplus is just consumer surplus plus producer surplus added together. On the tablet graph it's the areas F and G combined. It's also called total or economic surplus.",
+      "core": "Social surplus is the sum of consumer surplus and producer surplus.",
+      "flawed": "Social surplus is consumer surplus minus producer surplus, showing which side gains more from the market. If it's positive, buyers are winning. It's also called total surplus.",
+      "flaw": "It says social surplus is the difference of the two surpluses, when it is their sum.",
+      "side_error": "Social surplus is the sum of consumer surplus and producer surplus. It is also called deadweight loss."
+    },
+    {
+      "id": "C8.q1",
+      "full": "For a normal good, demand rises when income rises, and falls when income falls. For an inferior good it's the opposite: when income goes up, demand falls, so the demand curve shifts left. Luxury items are strong normal goods, while things like used cars or generic groceries are inferior.",
+      "core": "Demand for a normal good rises with income, while demand for an inferior good falls as income rises.",
+      "flawed": "For both kinds of goods demand rises when income rises, but a normal good's demand rises faster. Inferior goods are just ones people buy less of because they're lower quality. So the demand curve shifts right for both.",
+      "flaw": "It says demand for inferior goods also rises with income, when it falls.",
+      "side_error": "Demand for a normal good rises with income, while demand for an inferior good falls as income rises. Luxury cars and fine jewelry are examples of inferior goods."
+    },
+    {
+      "id": "C8.q2",
+      "full": "Generic brand groceries are an inferior good. When people's income goes up they buy fewer of them and more name brands. So demand falls as income rises.",
+      "core": "They are an inferior good.",
+      "flawed": "They are a normal good, because people keep buying them as part of normal grocery shopping. Demand for them moves with income. That's why they are common.",
+      "flaw": "It calls generic groceries a normal good, when demand falling as income rises makes them inferior.",
+      "side_error": "They are an inferior good. Renting an apartment is a normal good as incomes rise."
+    },
+    {
+      "id": "C8.L",
+      "full": "It's an inferior good. Demand for an inferior good moves opposite to income, so when income drops people buy more of it. Generic groceries are an example.",
+      "core": "It is an inferior good.",
+      "flawed": "It's a normal good, because demand for it changed along with the income change. A normal good is one whose demand responds to income in either direction. Here demand went up, so it's normal.",
+      "flaw": "It misdefines a normal good as any that responds to income; a normal good's demand moves in the same direction as income.",
+      "side_error": "It is an inferior good. This means the demand curve shifts to the right when income rises."
+    },
+    {
+      "id": "C18.q1",
+      "full": "A price ceiling or floor stops the market from reaching its equilibrium price and quantity. It blocks some trades that buyers and sellers would both have been willing to make. That cuts the total surplus, and the lost part is the deadweight loss. It's like value thrown away that nobody gets.",
+      "core": "It blocks mutually beneficial trades, so the quantity traded is inefficient and total surplus falls.",
+      "flawed": "A price control creates deadweight loss because the surplus moved from one side to the other is wasted. The area transferred to producers or consumers just disappears. So the transferred area is the deadweight loss.",
+      "flaw": "It equates deadweight loss with the transferred surplus, when the loss comes from blocked trades and the transfer is not lost.",
+      "side_error": "It blocks mutually beneficial trades, so the quantity traded is inefficient and total surplus falls. The government collects the lost surplus as tax revenue."
+    },
+    {
+      "id": "C18.q2",
+      "full": "The price floor moves some surplus from consumers to producers. In the movie example area H goes from consumer surplus to producer surplus. There's also a deadweight loss of J plus K.",
+      "core": "It transfers some surplus from consumers to producers (area H).",
+      "flawed": "The price floor transfers some surplus from producers to consumers, since a higher price helps buyers get quality. Area H goes to consumers. The deadweight loss is still J plus K.",
+      "flaw": "It reverses the direction of the transfer; a price floor shifts surplus from consumers to producers.",
+      "side_error": "It transfers some surplus from consumers to producers (area H). The deadweight loss is area G."
+    },
+    {
+      "id": "C18.L",
+      "full": "Deadweight loss is the drop in social surplus when the economy produces an inefficient quantity. It's value that benefits nobody, like money thrown away. Price ceilings and floors cause it.",
+      "core": "It's the loss in total surplus that happens when a market produces an inefficient quantity.",
+      "flawed": "Deadweight loss is the extra surplus that producers get at the expense of consumers when prices are controlled. It shows up as a gain to one party and a loss to the other. That's why it's called a loss for consumers.",
+      "flaw": "It describes a transfer between parties rather than a net loss in total surplus.",
+      "side_error": "It's the loss in total surplus that happens when a market produces an inefficient quantity. It occurs only with price ceilings, never with price floors."
+    },
+    {
+      "id": "C21.q1",
+      "full": "Labor demand comes from the demand for the good or service the workers produce. Employers hire more workers if consumers want more output. For instance, chefs are demanded because people want restaurant meals. So it's derived from demand for the product.",
+      "core": "Because the demand for labor depends on the demand for the good or service the labor produces.",
+      "flawed": "It's called derived because the demand for labor comes from workers' own decisions about how much they want to work. Their willingness to work determines how much labor is demanded. So it comes from the workers' side.",
+      "flaw": "It attributes the derivation to workers' willingness to work, when it derives from demand for the product.",
+      "side_error": "Because the demand for labor depends on the demand for the good or service the labor produces. For example, demand for attorneys depends on the demand for prescription drugs."
+    },
+    {
+      "id": "C21.q2",
+      "full": "The demand for chefs increases, so the demand curve shifts right. Restaurants need more chefs to make more meals. It's derived demand.",
+      "core": "The demand curve for chefs shifts to the right.",
+      "flawed": "The demand curve for chefs shifts left, because with more meals demanded restaurants charge more and then hire fewer chefs. Higher meal prices cut the demand for labor. So demand falls.",
+      "flaw": "It shifts the chef demand curve left, when higher output demand shifts it right.",
+      "side_error": "The demand curve for chefs shifts to the right. This is a movement along the demand curve caused by a higher wage."
+    },
+    {
+      "id": "C21.L",
+      "full": "The demand for labor depends on the demand for the good or service the workers produce. If people want more of the product, firms want more workers. That's why it's called derived demand.",
+      "core": "It depends on the demand for the good or service that the labor produces.",
+      "flawed": "It depends mainly on the number of workers available, since firms hire whoever is out there. When more workers are around, labor demand rises. That's why immigration raises labor demand.",
+      "flaw": "It says labor demand depends on the number of available workers, which is a supply factor, rather than on demand for the output.",
+      "side_error": "It depends on the demand for the good or service that the labor produces. Demand for pharmacists depends on the demand for legal services."
+    },
+    {
+      "id": "C23.q1",
+      "full": "The technology works as a substitute for low-skill labor, like file clerks. Computers can do the work those workers used to do, so firms need fewer of them. The demand curve for low-skill labor shifts left, which lowers the wage and the number hired.",
+      "core": "The technology substitutes for low-skill workers, so demand for them shifts left and their wage falls.",
+      "flawed": "The technology complements low-skill workers, making them more productive, but it also floods the market with more workers. That extra supply pushes the wage down. So the wage falls because supply shifts right.",
+      "flaw": "It says technology complements low-skill labor and shifts supply, when it substitutes for them and shifts demand left.",
+      "side_error": "The technology substitutes for low-skill workers, so demand for them shifts left and their wage falls. This shows up as a shift in the supply of low-skill labor."
+    },
+    {
+      "id": "C23.q2",
+      "full": "For low-skill labor the technology is a substitute, so demand shifts left and wage and employment fall. For high-skill labor, like managers or IT people, it's a complement, so demand shifts right. That raises their wage and the number hired.",
+      "core": "It lowers demand, wage, and employment for low-skill labor but raises them for high-skill labor.",
+      "flawed": "The new technology is a complement to both types of workers, so demand rises for both. The difference is just that high-skill workers gain more. Both wages go up.",
+      "flaw": "It says technology complements both groups, when it substitutes for low-skill labor and lowers their demand.",
+      "side_error": "It lowers demand, wage, and employment for low-skill labor but raises them for high-skill labor. The model shows this as a shift in the supply of high-skill labor."
+    },
+    {
+      "id": "C23.L",
+      "full": "The model predicts the new technologies will raise pay for high-skill workers and reduce pay for low-skill workers. That widens the wage gap between them. It fits the data, since the college wage premium grew from about 30% to about 66%.",
+      "core": "It predicts higher pay for high-skill workers and lower pay for low-skill workers.",
+      "flawed": "The model predicts the technologies will raise pay for both groups, but high-skill pay will rise more. So the gap widens even though low-skill workers also gain. Everyone benefits from the technology.",
+      "flaw": "It predicts low-skill pay rises, when the model predicts it falls.",
+      "side_error": "It predicts higher pay for high-skill workers and lower pay for low-skill workers. In 1980 a college graduate earned about 66% more than a high school graduate."
+    }
+  ]
+}

@@ -1,0 +1,212 @@
+{
+  "answers": [
+    {
+      "id": "C6.q1",
+      "full": "Effective temperature is a way of putting a number on how much thermal radiation is coming out. It is the temperature a perfect blackbody, meaning a perfect absorber and emitter, would need to be at to give off that same amount of radiation. So any flux of thermal radiation can be translated into a temperature. It's calculated by taking the flux divided by the Stefan-Boltzmann constant and raising it to the one-fourth power.",
+      "core": "It's the temperature a perfect blackbody would have to be at to emit that same amount of thermal radiation.",
+      "flawed": "Effective temperature is the actual average temperature you would measure at a planet's surface with instruments. It is worked out from the radiation flux using the Stefan-Boltzmann constant and the fourth root. So it's basically just the real surface temperature written in a different way.",
+      "flaw": "It treats effective temperature as the real measured surface temperature instead of the blackbody temperature that would emit the same radiation flux.",
+      "side_error": "It's the temperature a perfect blackbody would have to be at to emit that same amount of thermal radiation. You get it by multiplying the flux by the Stefan-Boltzmann constant and taking the square root."
+    },
+    {
+      "id": "C6.q2",
+      "full": "Earth's overall effective temperature is based on the longwave radiation that actually gets out to space, which is about -18 C. The effective surface temperature is based on the longwave radiation the surface itself gives off, which comes out to roughly 16 C. Since the surface emits more than what reaches space, the surface number is higher, about 34 C warmer.",
+      "core": "The overall effective temperature comes from the longwave radiation emitted to space, while the effective surface temperature comes from the longwave radiation emitted by the surface.",
+      "flawed": "The overall effective temperature is based on the radiation the surface emits, and it comes out around 16 C. The effective surface temperature is based on what goes out to space, around -18 C. The gap between them is about 34 C.",
+      "flaw": "It swaps the two: the overall effective temperature is based on emissions to space (-18 C) and the surface one on surface emissions (about 16 C).",
+      "side_error": "The overall effective temperature comes from the longwave radiation emitted to space, while the effective surface temperature comes from the longwave radiation emitted by the surface. The surface one is about 16 C, which is cooler than the overall effective temperature."
+    },
+    {
+      "id": "C6.L",
+      "full": "Effective temperature isn't something you read off a thermometer. It's a number tied to how much thermal radiation is being emitted. Specifically, it's the temperature a perfect blackbody would need to have to give off that same radiation. So it's a radiation-based equivalent temperature and can differ from the real temperature.",
+      "core": "It refers to the temperature a blackbody would need to be at to emit the same amount of thermal radiation, not a thermometer reading.",
+      "flawed": "Effective temperature isn't measured with a thermometer, it's the temperature of the top layer of the atmosphere averaged out. It's found by looking at how much heat the Sun delivers to the planet. So it's more about incoming sunlight than the planet's own radiation.",
+      "flaw": "It claims effective temperature is based on incoming sunlight or an atmospheric layer average, rather than the blackbody temperature matching the emitted thermal radiation.",
+      "side_error": "It refers to the temperature a blackbody would need to be at to emit the same amount of thermal radiation, not a thermometer reading. Earth's overall effective temperature is about 15 C."
+    },
+    {
+      "id": "C20.q1",
+      "full": "Having lots of CO2 doesn't automatically mean a big greenhouse effect. Mars's atmosphere is really thin, so there's very little pressure, and that makes each CO2 molecule absorb less. On top of that Mars has almost no water vapor, which is another important greenhouse gas. So the effect ends up at only about 6 K.",
+      "core": "Mars's atmosphere is very thin and has little water vapor, so the effect stays small despite the CO2.",
+      "flawed": "Mars's greenhouse effect is small because its atmosphere is thick and full of dust that blocks sunlight. The CO2 is there but the dust stops the warming. Also the thick air lacks water vapor, which limits the effect to around 6 K.",
+      "flaw": "It says Mars's atmosphere is thick, when the real reason is that the atmosphere is very thin (low pressure).",
+      "side_error": "Mars's atmosphere is very thin and has little water vapor, so the effect stays small despite the CO2. Mars's greenhouse effect is about 33 K."
+    },
+    {
+      "id": "C20.L",
+      "full": "Two features explain it. First, there's a lack of water vapor on Mars, so one key greenhouse gas is missing. Second, the atmosphere is very thin overall, meaning low pressure. Together these keep the effect around 6 K.",
+      "core": "The lack of water vapor and the overall thinness of the atmosphere.",
+      "flawed": "It's the lack of carbon dioxide and the thinness of the atmosphere. Mars just doesn't have enough greenhouse gas, and the air is thin, so only about 6 K of warming results.",
+      "flaw": "It says Mars lacks carbon dioxide, when Mars actually has lots of CO2; the missing ingredient is water vapor.",
+      "side_error": "The lack of water vapor and the overall thinness of the atmosphere. Mars's atmosphere is mostly nitrogen."
+    },
+    {
+      "id": "C10.q1",
+      "full": "Earth's atmosphere lets most sunlight through, absorbing only about 23% of it. But it absorbs around 90% of the longwave radiation coming off the surface. So the atmosphere is far better at absorbing the outgoing heat than the incoming sunlight. That difference is why energy builds up and warms the surface.",
+      "core": "The atmosphere absorbs only about 23% of incoming sunlight but about 90% of the longwave radiation from the surface.",
+      "flawed": "The atmosphere absorbs about 90% of incoming sunlight and only around 23% of the longwave radiation from the surface. That's why the Sun heats the air so much. The surface radiation mostly escapes.",
+      "flaw": "It reverses the percentages: the atmosphere absorbs about 23% of sunlight and about 90% of surface longwave radiation.",
+      "side_error": "The atmosphere absorbs only about 23% of incoming sunlight but about 90% of the longwave radiation from the surface. The remaining sunlight is all absorbed by the surface, since none is reflected."
+    },
+    {
+      "id": "C10.L",
+      "full": "The atmosphere takes in about 23% of incoming shortwave and about 90% of the surface longwave. Dividing 90 by 23 gives a bit under 4. So it absorbs roughly four times as much of the longwave as of the sunlight. Percentage-wise, that's a gap of about 67 points.",
+      "core": "About four times as strongly, since it absorbs roughly 90% of longwave versus about 23% of shortwave.",
+      "flawed": "It absorbs about twice as strongly. The atmosphere takes in around 45% of sunlight and 90% of surface longwave, so the ratio is two to one.",
+      "flaw": "It uses a wrong figure of about 45% for sunlight absorption, giving a ratio of two instead of roughly four.",
+      "side_error": "About four times as strongly, since it absorbs roughly 90% of longwave versus about 23% of shortwave. The 23% figure for sunlight is the share reflected by the surface."
+    },
+    {
+      "id": "C1.q1",
+      "full": "The Sun's shortwave radiation passes through the greenhouse gases and heats the surface. The surface then gives off longwave radiation in response. Greenhouse gases mostly absorb that longwave radiation, so less of it escapes to space. This slows how fast the Earth cools, so the surface ends up warmer, by around 33 C.",
+      "core": "Greenhouse gases absorb the longwave radiation the surface emits, so heat escapes to space more slowly and the surface stays warmer.",
+      "flawed": "Greenhouse gases trap the Sun's shortwave radiation before it reaches the ground and keep it in the atmosphere. This builds up heat that warms the surface. The gases block incoming sunlight and hold it near Earth.",
+      "flaw": "It says greenhouse gases trap incoming shortwave sunlight, when they actually absorb the longwave radiation the surface emits.",
+      "side_error": "Greenhouse gases absorb the longwave radiation the surface emits, so heat escapes to space more slowly and the surface stays warmer. The surface itself emits mostly shortwave radiation."
+    },
+    {
+      "id": "C1.q2",
+      "full": "Yes, it still could. The effect is about heat-trapping gases keeping a planet from losing heat to space, and that works no matter where the surface heat originates. The heating can be internal, like on Jupiter, or from a host star. The gases would still slow the heat loss and raise the surface temperature.",
+      "core": "Yes, because the greenhouse effect only requires gases that slow heat loss to space, whether the heat source is internal or external.",
+      "flawed": "No, a greenhouse effect needs sunlight from a star, since the gases work by letting shortwave radiation in. With only an internal heat source, there's no incoming sunlight to trap. So Jupiter's heating couldn't involve it.",
+      "flaw": "It wrongly says the effect requires external starlight, when it works with an internal heat source too.",
+      "side_error": "Yes, because the greenhouse effect only requires gases that slow heat loss to space, whether the heat source is internal or external. Jupiter's heat actually comes from its host star."
+    },
+    {
+      "id": "C1.L",
+      "full": "When greenhouse gases absorb the surface's longwave radiation, the rate at which the Earth can cool goes down. Less of that radiation gets away to space. The planet loses heat more slowly. That slower cooling is what keeps the surface warmer.",
+      "core": "The cooling rate is reduced, so the Earth cools off more slowly.",
+      "flawed": "The surface cools faster, because the gases take the radiation and pass it along to space quickly. That speeds up heat loss from the surface. Then the atmosphere warms instead.",
+      "flaw": "It says cooling speeds up, when absorption actually reduces the rate at which Earth can cool.",
+      "side_error": "The cooling rate is reduced, so the Earth cools off more slowly. This happens because the gases absorb the shortwave sunlight."
+    },
+    {
+      "id": "C5.q1",
+      "full": "Arrhenius made the first quantitative prediction of global warming from doubled CO2. He figured that doubling atmospheric carbon dioxide would raise the temperature by about 5 to 6 degrees Celsius in total. His calculation included the extra water vapor a warmer atmosphere would hold. He also calculated that halving CO2 would be enough for an ice age.",
+      "core": "He calculated that doubling CO2 would warm the planet by about 5 to 6 degrees Celsius.",
+      "flawed": "Arrhenius calculated that doubling CO2 would cool the planet by about 5 to 6 degrees Celsius. He thought the extra CO2 would reflect sunlight. His work was the first quantitative prediction of this kind.",
+      "flaw": "It says doubling CO2 causes cooling, when Arrhenius calculated warming.",
+      "side_error": "He calculated that doubling CO2 would warm the planet by about 5 to 6 degrees Celsius. He also found that halving CO2 would only cool the planet slightly."
+    },
+    {
+      "id": "C5.L",
+      "full": "Arrhenius found a total warming of 5 to 6 degrees Celsius for doubling atmospheric CO2. This was in 1896 and counted as the first quantitative prediction of this kind. It included feedback from extra water vapor.",
+      "core": "A total warming of 5 to 6 degrees Celsius.",
+      "flawed": "He found a total warming of 8 to 9 degrees Celsius for a doubling of CO2. That came out of his 1896 calculation using Langley's observations. It was the first quantitative prediction of global warming.",
+      "flaw": "It gives 8 to 9 degrees, which is the figure for two to three times CO2 in the quoted passage, instead of 5 to 6 degrees for a doubling.",
+      "side_error": "A total warming of 5 to 6 degrees Celsius. This was published in 1856."
+    },
+    {
+      "id": "C8.q1",
+      "full": "Both are just different ways to quantify the same thing. Greenhouse gases absorb some of the surface's longwave radiation, so less reaches space than leaves the surface. That shows up as a flow difference of 159 W/m2, and also as a surface that's warmer than the planet's effective temperature, by about 33 C. Either way you're measuring the same effect of that absorption.",
+      "core": "Because both measure the same effect, the absorption of surface radiation by greenhouse gases, just expressed in different units.",
+      "flawed": "They describe the same effect because the temperature in degrees is simply what you get by converting 159 W/m2 with a fixed factor. So the two numbers are the same quantity. It just depends on the unit.",
+      "flaw": "It claims a fixed unit conversion links them, when they agree because both reflect the same absorption effect (related through the fourth-power radiation law), not a simple conversion.",
+      "side_error": "Because both measure the same effect, the absorption of surface radiation by greenhouse gases, just expressed in different units. The energy flow version comes to 239 W/m2."
+    },
+    {
+      "id": "C8.q2",
+      "full": "The warming is the difference between 15 C and -18 C. That's 15 minus negative 18, which is 33. So the greenhouse effect raises Earth's surface by about 33 degrees C. It's the same as 59 F in the Fahrenheit scale.",
+      "core": "About 33 °C.",
+      "flawed": "It's about 3 °C. You just take 18 minus 15 to get the difference between the two temperatures. That's the warming from the greenhouse effect.",
+      "flaw": "It subtracts incorrectly, ignoring the negative sign of -18 C, giving 3 instead of 33.",
+      "side_error": "About 33 °C. That is roughly the same as 59 °F in temperature difference terms, and the same as 33 K times two."
+    },
+    {
+      "id": "C8.L",
+      "full": "You take the average surface temperature, about 15 C, and compare it with the temperature without absorption, -18 C. The difference between them is the greenhouse effect as a temperature. That gives about 33 C of warming. (Formally it's defined with effective temperatures, but this is the informal version.)",
+      "core": "Subtract the -18 °C no-absorption temperature from the 15 °C average surface temperature, giving about 33 °C.",
+      "flawed": "You add the two temperatures, -18 C and 15 C, which gives about -3 C. That figure shows how big the greenhouse effect is as a temperature. It's the net result of the two.",
+      "flaw": "It adds the two temperatures instead of subtracting them.",
+      "side_error": "Subtract the -18 °C no-absorption temperature from the 15 °C average surface temperature, giving about 33 °C. The 15 °C value is the 20th-century average without greenhouse gases."
+    },
+    {
+      "id": "C9.q1",
+      "full": "It comes down to the balance between incoming and outgoing radiation. If more comes in than goes out, the planet warms. If more goes out than comes in, it cools. A planet drifts toward radiative equilibrium, where the two are equal.",
+      "core": "The balance between incoming and outgoing radiation: more incoming warms it, more outgoing cools it.",
+      "flawed": "It depends on the planet's distance from its star alone. Whenever it is closer, the planet warms, and when farther, it cools. The radiation balance is just a result of this.",
+      "flaw": "It says only distance from the star determines warming, instead of the balance between incoming and outgoing radiation.",
+      "side_error": "The balance between incoming and outgoing radiation: more incoming warms it, more outgoing cools it. A planet will always stay away from equilibrium."
+    },
+    {
+      "id": "C9.q2",
+      "full": "A positive imbalance of 0.7 W/m2 means more energy was coming in than going out. So Earth as a whole was accumulating thermal energy. That means it was in the process of getting warmer. By 2024 the trend had grown to about twice that.",
+      "core": "It indicates that Earth was accumulating thermal energy and becoming warmer.",
+      "flawed": "It indicates Earth was losing energy and slowly cooling, because the number is small. A value below 1 W/m2 means outgoing radiation is larger. Over time the planet would cool.",
+      "flaw": "It says a positive imbalance means cooling, when it means Earth is gaining energy and warming.",
+      "side_error": "It indicates that Earth was accumulating thermal energy and becoming warmer. Most of that energy goes into heating the atmosphere."
+    },
+    {
+      "id": "C9.L",
+      "full": "If outgoing radiation is bigger than incoming, the planet loses more energy than it gains. So it will cool down. It would keep cooling until outgoing and incoming match again, at radiative equilibrium.",
+      "core": "The planet will cool.",
+      "flawed": "The planet will warm, because radiating a lot of energy means it must be hot. High outgoing radiation shows a higher temperature. So it keeps heating.",
+      "flaw": "It says the planet warms, when losing more energy than it gains makes it cool.",
+      "side_error": "The planet will cool. It will keep cooling until incoming radiation exceeds outgoing."
+    },
+    {
+      "id": "C4.q1",
+      "full": "The enhanced greenhouse effect is when human action increases greenhouse gas concentrations in the atmosphere. This makes the natural greenhouse effect stronger. Burning fossil fuels, which adds carbon dioxide and methane, is a main cause. The result is extra warming beyond the natural level.",
+      "core": "It's the strengthening of the natural greenhouse effect caused by humans adding more greenhouse gases to the atmosphere.",
+      "flawed": "The enhanced greenhouse effect is the natural warming that Earth has always had, which keeps it about 33 C warmer. It's called enhanced because it makes life possible. Humans don't really change it.",
+      "flaw": "It equates the enhanced effect with the natural greenhouse effect, when enhanced means the human-caused strengthening.",
+      "side_error": "It's the strengthening of the natural greenhouse effect caused by humans adding more greenhouse gases to the atmosphere. It is mainly due to rising levels of nitrogen."
+    },
+    {
+      "id": "C4.L",
+      "full": "Humans raise the concentration of greenhouse gases in the atmosphere, mostly by burning fossil fuels. With more of these gases, the natural greenhouse effect gets stronger. So human activity increases it beyond its natural level.",
+      "core": "By increasing the concentration of greenhouse gases, humans make the natural greenhouse effect stronger.",
+      "flawed": "Human action weakens the natural greenhouse effect by thinning the atmosphere. Less gas means less trapping, which is why we call it enhanced. The result is more heat escaping.",
+      "flaw": "It says humans weaken the effect, when increasing greenhouse gases strengthens it.",
+      "side_error": "By increasing the concentration of greenhouse gases, humans make the natural greenhouse effect stronger. The main gas added is oxygen."
+    },
+    {
+      "id": "C18.q1",
+      "full": "Venus reflects about 77% of the sunlight that hits it, while Earth reflects only around 30%. So even though it's about 30% closer to the Sun, less sunlight is absorbed. Its bright, reflective surface and clouds send most of it back to space. That means it's warmed by less sunlight than Earth.",
+      "core": "Because Venus reflects about 77% of incident sunlight, compared with about 30% for Earth.",
+      "flawed": "Venus absorbs less sunlight because its atmosphere is so thick with CO2 that it absorbs the sunlight up high and radiates it away. It reflects about 30% like Earth does. The dense air just blocks the light from the ground.",
+      "flaw": "It claims Venus reflects about 30% and blames absorption by CO2, when the real reason is Venus's much higher reflectivity of about 77%.",
+      "side_error": "Because Venus reflects about 77% of incident sunlight, compared with about 30% for Earth. Venus is about 30% farther from the Sun than Earth is."
+    },
+    {
+      "id": "C18.q2",
+      "full": "The greenhouse effect is the actual surface temperature minus the temperature without it. So 735 K minus 232 K gives 503 K. That's a huge warming from the greenhouse effect. It matches the 503 K listed for Venus.",
+      "core": "503 K.",
+      "flawed": "It's about 967 K. You add the two temperatures, 735 and 232, to get the total effect of the greenhouse gases on Venus.",
+      "flaw": "It adds the temperatures instead of subtracting them.",
+      "side_error": "503 K. That is roughly 905 degrees in Celsius terms."
+    },
+    {
+      "id": "C18.L",
+      "full": "No, it doesn't. Venus is about 30% closer to the Sun, but it absorbs less sunlight than Earth because it reflects 77% of it. Without a greenhouse effect its surface would be around 232 K, which is colder than Earth's no-greenhouse temperature. Its heat comes from the very strong greenhouse effect of its dense CO2 atmosphere.",
+      "core": "No, Venus is warmer because of its very strong greenhouse effect, not because it is closer to the Sun.",
+      "flawed": "Yes, mostly. Venus being closer means it gets much more sunlight, which is why it's so hot. The CO2 adds a bit but the distance is the main reason.",
+      "flaw": "It says closeness to the Sun explains Venus's heat, when Venus actually absorbs less sunlight and its heat is due to its greenhouse effect.",
+      "side_error": "No, Venus is warmer because of its very strong greenhouse effect, not because it is closer to the Sun. Without any greenhouse effect Venus would still be hotter than Earth."
+    },
+    {
+      "id": "C17.q1",
+      "full": "Heat, meaning net energy, still flows from warmer to cooler. Radiation heat flow is the net flow after you add up radiation going both ways. The net flow goes from the warm surface up to the cooler atmosphere and space. The downward radiation just cancels part of the upward flow, so no law is broken.",
+      "core": "Because radiation heat flow is the net of both directions, and the net still goes from the warmer surface to the cooler atmosphere and space.",
+      "flawed": "It doesn't violate the law because the downward radiation is too weak to carry any heat to the surface. It never actually reaches the ground. So heat never flows from cold to hot.",
+      "flaw": "It claims the downward radiation doesn't reach the surface, when in fact it does and the point is that the net flow is still upward.",
+      "side_error": "Because radiation heat flow is the net of both directions, and the net still goes from the warmer surface to the cooler atmosphere and space. Greenhouse gases do not emit any radiation downward."
+    },
+    {
+      "id": "C17.q2",
+      "full": "The net radiation heat flow goes from the surface to the atmosphere and space. That makes sense since the surface is warmer than the atmosphere and space. Radiation goes both ways, but the net is upward.",
+      "core": "From the warm surface up to the cooler atmosphere and space.",
+      "flawed": "The net flow goes downward, from the cooler atmosphere to the warmer surface. That's how the surface ends up warmer. The greenhouse gases send the heat down.",
+      "flaw": "It reverses the direction: the net heat flow is from the warm surface to the cooler atmosphere.",
+      "side_error": "From the warm surface up to the cooler atmosphere and space. Net heat flow goes this way because the atmosphere is warmer than the surface."
+    },
+    {
+      "id": "C17.L",
+      "full": "The downward radiation from the atmosphere cancels part of the upward radiation from the surface. This reduces the net upward energy flow. In other words, it reduces cooling of the surface. It doesn't reverse the flow.",
+      "core": "It reduces the net upward energy flow, so the surface cools less.",
+      "flawed": "It increases the net upward energy flow, since the extra radiation pushes more heat away from the surface. So the surface cools faster. That then warms the air above.",
+      "flaw": "It says the downward radiation increases the net upward flow, when it reduces it.",
+      "side_error": "It reduces the net upward energy flow, so the surface cools less. It does this by making the net flow point downward."
+    }
+  ]
+}

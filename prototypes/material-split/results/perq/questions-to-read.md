@@ -1,0 +1,288 @@
+# Every sampled question, to read
+
+## econ-short, form a
+
+- **C3.q1** (compare) How does demand differ from quantity demanded in economic terminology?
+  - Criterion: Demand is the whole relationship between prices and quantities demanded (the curve or schedule), while quantity demanded is a single point on it.
+- **C3.q2** (apply) Look at Table 3.1 for gasoline. Which part of it is the demand, and which part is a quantity demanded, for example the 500 million gallons listed at $1.80?
+  - Criterion: The answer identifies the whole schedule as demand and the single entry of 500 million gallons at $1.80 as a quantity demanded.
+- **C10.q1** (explain) Why does a price above equilibrium create a surplus, and why does that push the price down toward equilibrium?
+  - Criterion: Above equilibrium, quantity supplied exceeds quantity demanded, and sellers with unsold goods cut prices, so the price falls toward equilibrium.
+- **C10.q2** (apply) The price of gasoline is $1.80 per gallon, where quantity demanded is 500 million gallons and quantity supplied is 680 million gallons. Describe the market condition and what will happen to the price.
+  - Criterion: The answer identifies a surplus because quantity supplied exceeds quantity demanded at $1.80, and says the price will fall toward equilibrium.
+- **C5.q1** (explain) What are a supply schedule and a supply curve, how are they related, and what shape do nearly all supply curves have?
+  - Criterion: A supply schedule is a table and a supply curve is a graph of the same relationship between price and quantity supplied, and the curve slopes upward.
+- **C1.q1** (explain) What do economists mean by demand, and why does a person who cannot pay for something have no effective demand for it?
+  - Criterion: Demand is the amount of a good or service consumers are both willing and able to purchase at each price.
+- **C6.q1** (explain) What do economists mean by supply, and how does it differ from quantity supplied?
+  - Criterion: Supply is the whole relationship between prices and quantities supplied, while quantity supplied is a single point on the supply curve or schedule.
+- **C2.q1** (explain) State the law of demand and explain, using gasoline as an example, how consumers respond when price rises.
+  - Criterion: A rise in price decreases the quantity demanded, and a fall in price increases it, which is an inverse relationship.
+- **C2.q2** (apply) In Table 3.1 the quantity demanded of gasoline is 600 million gallons at $1.40 per gallon and 500 million gallons at $1.80 per gallon. What does the law of demand predict when the price rises from $1.40 to $1.80, and does the table agree?
+  - Criterion: The answer predicts that quantity demanded falls when the price rises from $1.40 to $1.80, from 600 to 500 million gallons.
+- **C9.q1** (work_a_problem) A gasoline market has these figures in millions of gallons. At $1.00 quantity demanded is 800 and quantity supplied is 500. At $1.20 they are 700 and 550. At $1.40 they are 600 and 600. At $1.60 they are 550 and 640. What are the equilibrium price and equilibrium quantity?
+  - Criterion: The answer gives an equilibrium price of $1.40 and an equilibrium quantity of 600 million gallons, found where quantity demanded equals quantity supplied.
+- **C9.q2** (apply) At $1.60 per gallon the quantity demanded is 550 million gallons and the quantity supplied is 640 million gallons. Is the market in equilibrium at this price, and why?
+  - Criterion: The answer says the market is not in equilibrium at $1.60 because quantity demanded does not equal quantity supplied.
+- **C7.q1** (explain) State the law of supply and explain, using gasoline, why producers respond to a higher price this way.
+  - Criterion: A higher price leads to a higher quantity supplied and a lower price leads to a lower quantity supplied, which is a positive relationship.
+- **C7.q2** (compare) How does the relationship between price and quantity in the law of supply differ from the one in the law of demand, and how does this show in the slope of each curve?
+  - Criterion: The law of demand is an inverse relationship with a downward-sloping curve, while the law of supply is a positive relationship with an upward-sloping curve.
+- **C11.q1** (explain) Why does a price below equilibrium create a shortage, and why does that push the price up toward equilibrium?
+  - Criterion: Below equilibrium, quantity demanded exceeds quantity supplied, and sellers raise prices to make higher profits, so the price rises toward equilibrium.
+- **C11.q2** (apply) The price of gasoline is $1.20 per gallon, where quantity demanded is 700 million gallons and quantity supplied is 550 million gallons. Describe the market condition and what will happen to the price.
+  - Criterion: The answer identifies a shortage because quantity demanded exceeds quantity supplied at $1.20, and says the price will rise toward equilibrium.
+- **C8.q1** (explain) What are the equilibrium, the equilibrium price, and the equilibrium quantity, and where do they appear on a graph?
+  - Criterion: The equilibrium price is the only price at which quantity demanded equals quantity supplied, and that common quantity is the equilibrium quantity.
+
+## econ-short, form b
+
+- **C3.q1** (explain) What is the law of demand?
+  - Criterion: The answer states that price and quantity demanded move in opposite directions.
+- **C3.q2** (work_a_problem) Table 3.1 shows a quantity demanded of 500 million gallons of gasoline at $1.80 per gallon and 460 million gallons at $2.00 per gallon. By how many million gallons does quantity demanded change when the price rises from $1.80 to $2.00?
+  - Criterion: The answer states that quantity demanded falls by 40 million gallons.
+- **C3.L** (later) If the price of a good falls, what happens to the quantity demanded of that good according to the law of demand?
+  - Criterion: The answer states that a fall in price increases the quantity demanded (price and quantity demanded move in opposite directions).
+- **C10.q1** (explain) What is the equilibrium price in a market?
+  - Criterion: The answer states that the equilibrium price is the price at which quantity demanded equals quantity supplied.
+- **C10.L** (later) What must be true about quantity demanded and quantity supplied at the equilibrium price?
+  - Criterion: The answer states that at the equilibrium price the quantity demanded is equal to the quantity supplied.
+- **C5.q1** (explain) What do a supply schedule and a supply curve show?
+  - Criterion: The answer states that both show the relationship between price and quantity supplied, as a table (schedule) and as a graph (curve).
+- **C5.L** (later) What do the vertical axis and the horizontal axis of a supply curve show?
+  - Criterion: The answer states that a supply curve shows price on the vertical axis and quantity on the horizontal axis.
+- **C1.q1** (explain) What do economists mean by demand?
+  - Criterion: The answer states that demand is the amount of a good or service consumers are willing and able to purchase at each price.
+- **C1.L** (later) A consumer wants a new car but cannot afford it at any price on the market. According to the economists' meaning of demand, does this consumer count as part of demand for cars, and why?
+  - Criterion: The answer states that demand requires consumers to be both willing and able to purchase, so wanting without the ability to pay does not count.
+- **C13.q1** (explain) Why does the price rise toward equilibrium when it is below the equilibrium price?
+  - Criterion: The answer states that a shortage (quantity demanded above quantity supplied) leads sellers to raise prices.
+- **C13.q2** (work_a_problem) At $1.20 per gallon, quantity demanded of gasoline is 700 million gallons and quantity supplied is 550 million gallons. How many million gallons is the shortage?
+  - Criterion: The answer states that the shortage is 150 million gallons.
+- **C13.L** (later) When the price is below equilibrium, how does the quantity demanded compare with the quantity supplied, and what causes this?
+  - Criterion: The answer states that below the equilibrium price the quantity demanded exceeds the quantity supplied because the lower price raises quantity demanded and lowers quantity supplied.
+- **C4.q1** (compare) How does a demand schedule differ from a demand curve?
+  - Criterion: The answer states that a schedule is a table and a curve is a graph of the same price-quantity demanded relationship.
+- **C4.L** (later) What do the horizontal axis and the vertical axis show on a demand curve graph such as the gasoline example?
+  - Criterion: The answer states that a demand curve puts quantity on the horizontal axis and price on the vertical axis.
+- **C11.q1** (work_a_problem) A table shows these quantities in millions of gallons: at $1.20, quantity demanded is 700 and quantity supplied is 550; at $1.40, demanded is 600 and supplied is 600; at $1.60, demanded is 550 and supplied is 640. What is the equilibrium price?
+  - Criterion: The answer states that the equilibrium price is $1.40.
+- **C11.q2** (explain) If you have only demand and supply schedules and no graph, how do you find the equilibrium?
+  - Criterion: The answer states that you find the price at which quantity demanded equals quantity supplied.
+- **C11.L** (later) A demand schedule and a supply schedule for a product are given in two tables. What specific feature would you look for in the tables to identify the equilibrium price?
+  - Criterion: The answer states that the equilibrium is the price at which the quantity demanded equals the quantity supplied in the tables.
+- **C2.q1** (explain) How do economists distinguish demand from quantity demanded?
+  - Criterion: The answer states that demand is the whole curve or schedule of price-quantity pairs while quantity demanded is a single point on it.
+- **C2.q2** (apply) A demand schedule for gasoline lists 700 million gallons at $1.20 per gallon and 600 million gallons at $1.40 per gallon. Is the 700 million gallons figure by itself the demand or the quantity demanded?
+  - Criterion: The answer identifies the single figure as a quantity demanded, not the demand.
+- **C2.L** (later) Suppose the price of gasoline moves from $1.40 to $1.20 and you slide from one point to another along the same demand curve. Which term, demand or quantity demanded, describes the change in the specific point, and which term describes the curve itself?
+  - Criterion: The answer states that quantity demanded refers to a specific point on the curve while demand refers to the curve itself.
+- **C12.q1** (explain) Why does the price fall toward equilibrium when it is above the equilibrium price?
+  - Criterion: The answer states that a surplus (quantity supplied above quantity demanded) pushes sellers to cut prices.
+- **C12.q2** (apply) At $1.80 per gallon, quantity demanded of gasoline is 500 million gallons and quantity supplied is 680 million gallons, while equilibrium is $1.40. In which direction will the price move?
+  - Criterion: The answer states that the price will fall because of the surplus.
+- **C12.L** (later) What happens to the price when it is above the equilibrium level, according to the passage?
+  - Criterion: The answer states that when the price is above equilibrium, pressures push the price down toward the equilibrium.
+- **C9.q1** (explain) Why does a higher price of gasoline lead to a higher quantity of gasoline supplied?
+  - Criterion: The answer states that a higher price makes it more profitable for producers to supply more, so quantity supplied rises.
+- **C9.q2** (work_a_problem) Table 3.2 shows a quantity supplied of 500 million gallons of gasoline at $1.00 per gallon and 720 million gallons at $2.20 per gallon. By how many million gallons does quantity supplied change when the price rises from $1.00 to $2.20?
+  - Criterion: The answer states that quantity supplied increases by 220 million gallons.
+- **C9.L** (later) According to the law of supply, what happens to the quantity supplied of a good when its price falls?
+  - Criterion: The answer states that a fall in price decreases the quantity supplied (price and quantity supplied move in the same direction).
+
+## econ-long, form a
+
+- **C6.q1** (explain) What does the ceteris paribus assumption mean and why is it built into a demand or supply curve?
+  - Criterion: States that ceteris paribus means all factors other than the good’s price are held constant.
+- **C6.q2** (apply) Suppose a good’s price rises and consumers’ income falls at the same time. How would an economist analyze the effect on the amount consumers buy?
+  - Criterion: States that the changes are analyzed one at a time with the others held constant, and then the results are combined.
+- **C20.q1** (explain) What does Alfred Marshall’s scissors comparison say about how prices are determined?
+  - Criterion: States that prices are determined by the interaction of both demand and supply, not by either alone.
+- **C20.q2** (apply) A terrible frost hits the Brazilian coffee crop. What happens to the coffee market, and does it need government direction to adjust?
+  - Criterion: States that supply shifts left and the price rises, and buyers and sellers adjust through price without government direction.
+- **C10.q1** (explain) Describe how to show an income increase on a graph of the demand curve for a normal good such as pizza.
+  - Criterion: States that the whole demand curve is shifted to the right through a new point showing a larger quantity demanded at the same price.
+- **C10.q2** (work_a_problem) At a price of $18,000, consumers originally demand 20.0 million cars. After incomes fall, they demand 16.0 million cars at $18,000. What is the change in quantity demanded at that price, and which way does the demand curve shift?
+  - Criterion: States that the demand curve shifts left because the quantity demanded at the same price falls by 4.0 million cars.
+- **C1.q1** (explain) What does the law of demand say about price and quantity demanded, and what must be held constant for it to apply?
+  - Criterion: States that price and quantity demanded move in opposite directions, with other factors held constant.
+- **C1.q2** (apply) The price of a gallon of gasoline rises. Using the law of demand, how will consumers respond, and give one way they might do it?
+  - Criterion: States that the quantity of gasoline demanded falls when its price rises.
+- **C5.q1** (apply) In the gasoline market, the price is $1.80 per gallon, where quantity demanded is 500 million gallons and quantity supplied is 680 million gallons. What condition exists, how large is it, and which way will the price move?
+  - Criterion: States that quantity supplied exceeds quantity demanded (a surplus of 180 million gallons), so the price falls toward equilibrium.
+- **C5.q2** (explain) Why does the price rise toward equilibrium when the price is below the equilibrium level?
+  - Criterion: States that a below-equilibrium price creates a shortage, which pressures sellers to raise the price toward equilibrium.
+- **C17.q1** (explain) Define consumer surplus, producer surplus, and social surplus.
+  - Criterion: States that social surplus is the sum of consumer surplus and producer surplus.
+- **C17.q2** (work_a_problem) In a tablet market the equilibrium price is $80. One consumer would have been willing to pay $90, and one firm would have been willing to supply at $45. What are that consumer’s surplus and that producer’s surplus per tablet?
+  - Criterion: States that consumer surplus is $10 ($90 minus $80) and producer surplus is $35 ($80 minus $45).
+- **C8.q1** (compare) Compare a normal good with an inferior good in terms of how demand responds to a rise in income, and give an example of each.
+  - Criterion: States that demand for a normal good rises with income while demand for an inferior good falls with income.
+- **C18.q1** (explain) Why is the market equilibrium considered economically efficient?
+  - Criterion: States that social surplus is larger at the equilibrium price and quantity than at any other quantity.
+- **C18.q2** (apply) A market is at its efficient equilibrium. Can anyone raise consumer surplus without lowering producer surplus?
+  - Criterion: States that at the efficient output one party’s surplus cannot be raised without reducing the other’s.
+- **C19.q1** (work_a_problem) In a drug market, consumer surplus is T + U and producer surplus is V + W + X at the equilibrium. After a price ceiling, consumer surplus is T + V and producer surplus is X. Which area is the deadweight loss and which area is transferred to consumers?
+  - Criterion: States that the deadweight loss is area U + W.
+- **C19.q2** (explain) Why does a price ceiling or price floor cause deadweight loss?
+  - Criterion: States that price controls block transactions that both buyers and sellers would be willing to make, reducing total surplus.
+- **C22.q1** (explain) What does it mean that the demand for labor is a derived demand?
+  - Criterion: States that demand for labor is based on the demand for the good or service that the labor produces.
+- **C22.q2** (apply) Consumer demand for restaurant meals falls. What happens to the demand for chefs?
+  - Criterion: States that the demand for chefs shifts left because demand for restaurant meals fell.
+
+## econ-long, form b
+
+- **C6.q1** (explain) What does the ceteris paribus assumption mean when economists draw a demand or supply curve?
+  - Criterion: States that all relevant factors other than the product's own price are held constant.
+- **C6.q2** (apply) Price rises and income falls at the same time. How do economists analyze the effect on the amount consumers buy?
+  - Criterion: States that each factor is analyzed separately with the others held constant and the results are then combined.
+- **C6.L** (later) When an economist begins a prediction with the Latin phrase "ceteris paribus," what are they assuming about the other factors?
+  - Criterion: The answer states that ceteris paribus means other things (other factors) are assumed to be equal.
+- **C20.q1** (explain) Who are the demanders of labor in a labor market?
+  - Criterion: States that firms and other employers who hire labor are the demanders of labor.
+- **C20.q2** (apply) In the market for nurses, at a salary of $75,000 the quantity demanded is 33,000 and the quantity supplied is 38,000. What will happen to the salary?
+  - Criterion: States that the surplus of nurses pushes the salary down toward equilibrium.
+- **C20.L** (later) In a labor market, which group are the suppliers of labor?
+  - Criterion: The answer states that job seekers (individuals) are the suppliers of labor in a labor market.
+- **C10.q1** (explain) Why does a rise in the cost of production shift the supply curve to the left?
+  - Criterion: States that higher production costs reduce profit at any given price, so firms supply a smaller quantity at every price.
+- **C10.q2** (apply) The price of steel, an input for making cars, rises. What happens to the quantity of cars supplied at a price of $20,000 in the car example?
+  - Criterion: States that supply decreases (shifts left) so the quantity supplied at $20,000 falls.
+- **C10.L** (later) When a firm's costs of production fall, how does the quantity it is willing to supply at any given price change?
+  - Criterion: The answer states that when production costs fall, the firm supplies a larger quantity at any given price (the supply curve shifts right).
+- **C1.q1** (explain) In your own words, what is the law of demand?
+  - Criterion: States that price and quantity demanded move in opposite directions, so a higher price lowers quantity demanded.
+- **C1.q2** (apply) When the price of a gallon of gasoline rises, how does the law of demand predict that people will change their gasoline use?
+  - Criterion: States that the quantity of gasoline demanded falls when its price rises.
+- **C1.L** (later) A seller lowers the price of a good. According to the law of demand, what happens to the quantity demanded of that good?
+  - Criterion: The answer states that a fall in price increases the quantity demanded.
+- **C5.q1** (explain) Why does a price above the equilibrium level tend to fall toward equilibrium?
+  - Criterion: States that the surplus at the above-equilibrium price leads sellers to cut prices.
+- **C5.q2** (apply) At $1.20 per gallon in the gasoline market, quantity demanded is 700 million gallons and quantity supplied is 550 million gallons. What will happen to the price?
+  - Criterion: States that the shortage pushes the price up toward the equilibrium price.
+- **C5.L** (later) What creates the pressure that pushes a price above the equilibrium level back toward the equilibrium?
+  - Criterion: The answer states that incentives built into the structure of demand and supply create pressure for a price above equilibrium to fall toward the equilibrium.
+- **C17.q1** (compare) How does consumer surplus differ from producer surplus?
+  - Criterion: States that consumer surplus is what buyers would have paid minus what they paid, while producer surplus is what sellers received minus what they were willing to accept.
+- **C17.q2** (explain) What does the size of social surplus at the equilibrium quantity show about market efficiency?
+  - Criterion: States that social surplus is larger at equilibrium than at any other quantity, showing equilibrium is efficient.
+- **C17.L** (later) How is social surplus related to consumer surplus and producer surplus?
+  - Criterion: The answer states that social surplus is the sum of consumer surplus and producer surplus.
+- **C8.q1** (compare) How does the effect of a rise in income on demand differ between a normal good and an inferior good?
+  - Criterion: States that a rise in income increases demand for a normal good but decreases demand for an inferior good.
+- **C8.q2** (apply) As incomes rise, many people buy fewer generic brand groceries. What kind of good are generic brand groceries?
+  - Criterion: Identifies generic groceries as an inferior good because demand for them falls as income rises.
+- **C8.L** (later) A household's income falls, and its demand for a certain product rises. What kind of good is this product?
+  - Criterion: The answer states that a product whose demand rises when income falls (demand moves opposite to income) is an inferior good.
+- **C18.q1** (explain) Why does a price ceiling or price floor create a deadweight loss?
+  - Criterion: States that price controls block mutually beneficial transactions, which reduces social surplus.
+- **C18.q2** (apply) In the movie ticket example, a price floor above the equilibrium price is imposed. To whom does the floor transfer some surplus?
+  - Criterion: States that the price floor transfers some consumer surplus to producers.
+- **C18.L** (later) What is deadweight loss?
+  - Criterion: The answer states that deadweight loss is the loss in social surplus that occurs when the economy produces at an inefficient quantity.
+- **C21.q1** (explain) Why is the demand for labor called a derived demand?
+  - Criterion: States that the demand for labor depends on the demand for the good or service the labor produces.
+- **C21.q2** (apply) The demand for restaurant meals rises. What happens to the demand curve for chefs?
+  - Criterion: States that the demand curve for chefs shifts to the right.
+- **C21.L** (later) On what does the demand for labor depend, according to the passage?
+  - Criterion: The answer states that the demand for labor is based on the demand for the good or service that is produced.
+- **C23.q1** (explain) Why do new information technologies reduce the wage of low-skill workers?
+  - Criterion: States that technology substitutes for low-skill labor, shifting demand left and lowering the wage.
+- **C23.q2** (compare) How does the effect of new technology on high-skill labor differ from its effect on low-skill labor?
+  - Criterion: States that technology raises demand and pay for high-skill labor but lowers demand and pay for low-skill labor.
+- **C23.L** (later) What does the demand and supply model predict that new computer and communications technologies will do to the pay of high-skill workers and of low-skill workers?
+  - Criterion: The answer states that the new technologies are predicted to raise the pay of high-skill workers and reduce the pay of low-skill workers.
+
+## article, form a
+
+- **C6.q1** (explain) What is meant by the effective temperature associated with a flux of thermal radiation?
+  - Criterion: The answer states that effective temperature is the temperature a black body would need to emit the same amount of thermal radiation as the flux in question.
+- **C6.q2** (compare) Compare Earth's overall effective temperature with its effective surface temperature, and say why they differ.
+  - Criterion: The answer states that the effective surface temperature is higher than the overall effective temperature because more longwave radiation leaves the surface than reaches space.
+- **C20.q1** (explain) How has atmospheric CO2 changed since 1960, and how does the current level compare with the geological record?
+  - Criterion: The answer states that CO2 rose from about 313 ppm in 1960 to over 400 ppm by 2013, higher than the roughly 300 ppm maximum of the geological record.
+- **C10.q1** (work_a_problem) Venus has an overall effective temperature of 232 K and a greenhouse effect ΔT_GHE of 503 K. Using T_surface,eff = T_eff + ΔT_GHE, find the surface temperature.
+  - Criterion: The answer adds 503 K to 232 K to get a surface temperature of 735 K.
+- **C10.q2** (explain) If everything that determines a planet's overall effective temperature stays fixed, what happens to its surface temperature when the greenhouse effect grows, and why?
+  - Criterion: The answer states that the surface temperature rises because the surface is warmer than the effective temperature by the amount of the greenhouse effect.
+- **C1.q1** (explain) In your own words, what is the greenhouse effect on Earth?
+  - Criterion: The answer states that greenhouse gases (and clouds or aerosols) absorb longwave radiation emitted by Earth's surface, which reduces heat loss to space.
+- **C5.q1** (explain) What did Svante Arrhenius contribute in 1896 regarding carbon dioxide and warming?
+  - Criterion: The answer states that Arrhenius made the first quantitative prediction of global warming from a doubling of atmospheric carbon dioxide.
+- **C17.q1** (explain) Why is Venus's surface so much hotter than Earth's?
+  - Criterion: The answer states that Venus is hotter because its very dense, carbon-dioxide-rich atmosphere produces a very large greenhouse effect, not because it is closer to the Sun.
+- **C17.q2** (choose_and_give_reason) Which better explains why Venus is warmer than Earth: being closer to the Sun, or its atmosphere? Give a reason based on how much sunlight Venus absorbs.
+  - Criterion: The answer chooses the atmosphere and gives the reason that Venus absorbs less sunlight than Earth because it reflects 77% of it.
+- **C8.q1** (explain) How can the greenhouse effect be expressed as a temperature, and how does this relate to the energy-flow measure?
+  - Criterion: The answer states that the greenhouse effect as a temperature is the effective surface temperature minus the planet's overall effective temperature, and that it measures the same effect as the energy-flow change.
+- **C8.q2** (compare) Compare the informal way of quantifying the greenhouse effect as a temperature with the formal technical way.
+  - Criterion: The answer states that the formal measure compares the effective surface temperature with the top-of-atmosphere effective temperature, whereas the informal one compares actual surface temperature with a hypothetical planet without greenhouse gases.
+- **C9.q1** (explain) How does the balance between incoming and outgoing radiation determine whether a planet warms or cools?
+  - Criterion: The answer states that a planet warms when absorbed incoming radiation exceeds outgoing radiation and cools when outgoing radiation exceeds incoming radiation.
+- **C9.q2** (work_a_problem) A planet absorbs 240 W/m² of sunlight and emits 239 W/m² of outgoing longwave radiation to space. Using EEI = ASR − OLR, calculate the energy imbalance and say whether the planet is warming or cooling.
+  - Criterion: The answer calculates EEI = 240 − 239 = 1 W/m² and concludes that the planet is warming.
+- **C4.q1** (compare) Compare how a glass greenhouse and the Earth's greenhouse effect each retain heat.
+  - Criterion: The answer states that a greenhouse retains heat mainly by blocking convection, whereas the greenhouse effect retains heat by restricting radiative transfer and slowing thermal radiation to space.
+- **C4.q2** (apply) A friend says the atmosphere warms Earth the way a glass roof does, by stopping warm air from rising away. How would you correct this?
+  - Criterion: The answer states that the atmosphere's greenhouse effect works by restricting radiative transfer, not by blocking convection.
+- **C19.q1** (explain) What is the anti-greenhouse effect on Titan, and how does it combine with the greenhouse effect there?
+  - Criterion: The answer states that a high-altitude haze that absorbs sunlight but passes infrared produces a cooling that partly offsets the greenhouse warming.
+- **C19.q2** (work_a_problem) On Titan the greenhouse effect warms the surface by 21 K and the anti-greenhouse effect cools it by about 9 K. What is the net warming compared with a body with no atmosphere?
+  - Criterion: The answer subtracts 9 K from 21 K to get a net warming of 12 K.
+
+## article, form b
+
+- **C6.q1** (explain) What does the effective temperature associated with a given flux of thermal radiation mean?
+  - Criterion: Effective temperature is the temperature a black body would need to have to emit that amount of thermal radiation.
+- **C6.q2** (compare) How does Earth's overall effective temperature differ from Earth's effective surface temperature in terms of the radiation each is based on?
+  - Criterion: Overall effective temperature is based on longwave radiation emitted to space, while effective surface temperature is based on longwave radiation emitted by the surface.
+- **C6.L** (later) A student says that the effective temperature of an object is just the temperature you would measure on it with a thermometer. What does effective temperature actually refer to instead?
+  - Criterion: Effective temperature is the temperature that a black body would need to have in order to emit that amount of thermal radiation.
+- **C20.q1** (explain) Why is the greenhouse effect on Mars small even though Mars has about 70 times as much carbon dioxide as Earth?
+  - Criterion: Mars's greenhouse effect is small because its atmosphere is very thin and lacks water vapor.
+- **C20.L** (later) Which two features of Mars's atmosphere account for its small greenhouse effect?
+  - Criterion: The greenhouse effect on Mars is small because of the lack of water vapor and the overall thinness of the atmosphere.
+- **C10.q1** (compare) How does the share of incoming sunlight that Earth's atmosphere absorbs compare with the share of surface-emitted longwave radiation that it absorbs?
+  - Criterion: The atmosphere absorbs a much larger share of surface-emitted longwave radiation (90%) than of incoming shortwave sunlight (23%).
+- **C10.L** (later) Using the approximate percentages for Earth's atmosphere, how much more strongly does it absorb surface-emitted longwave radiation than incoming shortwave radiation?
+  - Criterion: Earth's atmosphere absorbs a much larger share of surface-emitted longwave radiation (about 90%) than of incoming shortwave radiation (about 23%).
+- **C1.q1** (explain) How does the greenhouse effect raise the surface temperature of a planet like Earth?
+  - Criterion: Greenhouse gases absorb the longwave radiation emitted by the surface, which slows the planet's cooling.
+- **C1.q2** (apply) Jupiter's surface heating can come from an internal heat source rather than from a star. Could a greenhouse effect still occur on such a planet?
+  - Criterion: The effect depends on heat-trapping gases preventing heat loss to space, not on the heat source being external.
+- **C1.L** (later) What happens to the rate at which Earth's surface can cool when greenhouse gases absorb the longwave radiation that the surface emits?
+  - Criterion: Greenhouse gases absorbing the longwave radiation emitted by the surface reduces the rate at which the Earth can cool.
+- **C5.q1** (explain) What did Svante Arrhenius calculate in 1896 would happen to global temperature if atmospheric carbon dioxide doubled?
+  - Criterion: Arrhenius calculated that doubling atmospheric CO2 would produce about 5–6 °C of warming.
+- **C5.L** (later) In his 1896 calculation, what total warming did Arrhenius find for a doubling of atmospheric CO2?
+  - Criterion: Arrhenius calculated that a doubling of atmospheric CO2 would give a total warming of 5 to 6 degrees Celsius.
+- **C8.q1** (explain) Why do the temperature measure and the radiation-flow measure of the greenhouse effect describe the same effect?
+  - Criterion: Both measures quantify the same effect, the reduction of longwave radiation reaching space caused by absorption in the atmosphere.
+- **C8.q2** (work_a_problem) Earth's average surface temperature is around 15 °C, and without absorption of surface radiation by greenhouse gases and clouds it would be −18 °C. By how many °C does the greenhouse effect warm the surface?
+  - Criterion: The warming is the difference between 15 °C and −18 °C, which is 33 °C.
+- **C8.L** (later) How can the greenhouse effect be expressed as a temperature difference using Earth's two average surface temperatures?
+  - Criterion: The greenhouse effect is the difference between Earth's actual average surface temperature (about 15 °C) and the temperature it would have without absorption (-18 °C).
+- **C9.q1** (explain) What determines whether a planet warms or cools?
+  - Criterion: A planet warms when absorbed incoming radiation exceeds outgoing radiation and cools when outgoing radiation exceeds incoming.
+- **C9.q2** (apply) Earth's energy imbalance was about 0.7 W/m2 in 2015. What does this value indicate about Earth?
+  - Criterion: A positive energy imbalance means Earth is accumulating thermal energy and becoming warmer.
+- **C9.L** (later) Suppose a planet's outgoing radiation exceeds its incoming radiation. What will happen to the planet's temperature?
+  - Criterion: A planet whose outgoing radiation exceeds its incoming radiation will cool.
+- **C4.q1** (explain) What is the enhanced greenhouse effect?
+  - Criterion: It is the strengthening of the natural greenhouse effect caused by human activities that increase greenhouse gas concentrations.
+- **C4.L** (later) According to the idea of the enhanced greenhouse effect, how does human action change the natural greenhouse effect?
+  - Criterion: Human action increases the concentration of greenhouse gases in the atmosphere, which increases the natural greenhouse effect.
+- **C18.q1** (explain) Why does Venus absorb less sunlight than Earth even though it is closer to the Sun?
+  - Criterion: Venus reflects a much larger fraction of incident sunlight (77%) than Earth does (about 30%).
+- **C18.q2** (work_a_problem) Venus's surface temperature is 735 K, and without a greenhouse effect it would be 232 K. What is the size of Venus's greenhouse effect in K?
+  - Criterion: The greenhouse effect is the difference 735 K − 232 K, which is 503 K.
+- **C18.L** (later) Does Venus's closeness to the Sun explain why it is warmer than Earth?
+  - Criterion: Venus's being nearer to the Sun is not the reason it is warmer than Earth.
+- **C17.q1** (explain) Why does downward thermal radiation from greenhouse gases not violate the second law of thermodynamics?
+  - Criterion: The net heat flow still goes from the warmer surface to the cooler atmosphere, and the downward radiation only reduces that upward net flow.
+- **C17.q2** (apply) Between the warm surface and the cooler atmosphere, in which direction does the net radiation heat flow occur?
+  - Criterion: Net radiation heat flow goes from the warmer surface toward the cooler atmosphere and space.
+- **C17.L** (later) What effect does downward thermal radiation from the atmosphere have on the net upward energy flow from the surface?
+  - Criterion: Downward thermal radiation reduces the net upward radiation heat flow from the surface, which means it reduces cooling.
+

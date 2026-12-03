@@ -1,0 +1,156 @@
+{
+  "answers": [
+    {
+      "id": "C6.q1",
+      "full": "Ceteris paribus is Latin for \"other things being equal.\" It means that when you look at how price affects quantity, you pretend nothing else that matters is changing. A demand or supply curve is built to show just two variables, price and quantity, so everything else has to be frozen. If other stuff changed too, the curve wouldn't tell you a clean price-quantity relationship.",
+      "core": "It means holding all other factors constant. A curve only links price and quantity, so everything else has to be assumed unchanged.",
+      "flawed": "Ceteris paribus means \"all things change together.\" Economists build it into the curves so that income, tastes and price can all move at once and the curve captures the combined effect. That's why a demand curve shows many variables at the same time.",
+      "flaw": "It reverses the meaning: ceteris paribus holds other factors constant rather than letting them all change.",
+      "side_error": "It means holding all other factors constant. A curve only links price and quantity, so everything else has to be assumed unchanged. The assumption only applies to demand curves, not supply curves."
+    },
+    {
+      "id": "C6.q2",
+      "full": "An economist would look at each change one at a time, holding the other constant. Higher price reduces how much people buy if income stays the same. Lower income reduces how much people can afford if price stays the same. Then you put the two results together, and both push the amount bought down.",
+      "core": "Analyze each change separately, holding the other fixed, then combine them. Both push the amount consumers buy down.",
+      "flawed": "The economist would just pick the bigger of the two changes and ignore the smaller one. Since price and income can't both be analyzed at once, you only study the dominant factor. The result is based on that one factor alone.",
+      "flaw": "It says to ignore one factor, when the method is to analyze each separately and then combine the effects.",
+      "side_error": "Analyze each change separately, holding the other fixed, then combine them. Both push the amount consumers buy down. The lower income would show up as a movement along the demand curve."
+    },
+    {
+      "id": "C20.q1",
+      "full": "Marshall said asking whether supply or demand sets the price is like asking whether the upper or lower blade of scissors cuts the paper. Both blades are needed. So the price comes from demand and supply interacting, not from one alone.",
+      "core": "Price is set by the interaction of both demand and supply, not by either one alone, just as both scissor blades cut the paper.",
+      "flawed": "Marshall's point was that demand is the upper blade and does most of the cutting, so demand mainly determines price. Supply just sets the limits. That's why consumers basically control prices.",
+      "flaw": "It claims demand mainly determines price, whereas Marshall said both blades are always involved equally.",
+      "side_error": "Price is set by the interaction of both demand and supply, not by either one alone, just as both scissor blades cut the paper. Marshall made this comparison in the 1950s."
+    },
+    {
+      "id": "C20.q2",
+      "full": "The frost shifts the coffee supply curve to the left, so the price of coffee goes up. Some people keep buying and pay more, while others switch to tea or soft drinks. No government commission has to decide who gets the coffee or how to set prices. The market adjusts by itself through price changes.",
+      "core": "Supply shifts left and the coffee price rises. No government direction is needed because the market adjusts through prices.",
+      "flawed": "The frost shifts the supply curve left, so the price rises. Then the government has to step in and decide which companies process the coffee and which cities get supplies. Without that, the market couldn't adjust.",
+      "flaw": "It says government direction is needed, but the market adjusts through price changes without it.",
+      "side_error": "Supply shifts left and the coffee price rises. No government direction is needed because the market adjusts through prices. The frost also shifts the demand curve for coffee to the left."
+    },
+    {
+      "id": "C10.q1",
+      "full": "Draw the demand curve for pizza and pick a price, then find the original quantity at that price. Since income rose, people buy more pizza, so mark a new point to the right at the same price with a bigger quantity. Then draw a new demand curve through that point. It sits to the right of the old one, showing more quantity demanded at every price.",
+      "core": "Draw a new demand curve shifted to the right of the original, since people buy more at every price when income rises.",
+      "flawed": "You show it by moving up along the same demand curve to a higher price point. With higher income, people pay a higher price for pizza, so the point goes up the curve. The curve itself stays where it was.",
+      "flaw": "It shows a movement along the curve instead of shifting the whole curve to the right.",
+      "side_error": "Draw a new demand curve shifted to the right of the original, since people buy more at every price when income rises. The price of pizza on the vertical axis must also be changed to draw this shift."
+    },
+    {
+      "id": "C10.q2",
+      "full": "Quantity demanded at $18,000 fell from 20.0 million to 16.0 million, a drop of 4.0 million cars. Since people want less at every price, the whole demand curve shifts to the left. That's a decrease in demand, from D0 to D2.",
+      "core": "Quantity demanded falls by 4.0 million cars, and the demand curve shifts left.",
+      "flawed": "Quantity demanded falls by 4.0 million cars, so the demand curve shifts to the right. A bigger number in the shift means the curve moves outward, and this is a decrease in demand along the curve.",
+      "flaw": "It says the curve shifts right when a decrease in demand shifts it left.",
+      "side_error": "Quantity demanded falls by 4.0 million cars, and the demand curve shifts left. Cars are an inferior good, which is why lower income reduces demand."
+    },
+    {
+      "id": "C1.q1",
+      "full": "The law of demand says price and quantity demanded move in opposite directions. When price goes up, the quantity people want to buy goes down, and when price falls it goes up. This only works if all other things that affect demand are held constant, like income and tastes.",
+      "core": "A higher price means a lower quantity demanded, and vice versa, with all other factors held constant.",
+      "flawed": "The law of demand says that higher prices lead to a higher quantity demanded because people think the product is better. It applies as long as the price of the good itself is held constant. Income and tastes are what change.",
+      "flaw": "It states a positive relationship between price and quantity demanded and mislabels what is held constant.",
+      "side_error": "A higher price means a lower quantity demanded, and vice versa, with all other factors held constant. This inverse relationship makes demand curves slope upward from left to right."
+    },
+    {
+      "id": "C1.q2",
+      "full": "By the law of demand, a higher gas price means people buy less gas. They might combine errands into one trip, carpool, take mass transit, or take vacations closer to home. They cut back because it costs more.",
+      "core": "Consumers will buy less gasoline, for example by carpooling.",
+      "flawed": "Consumers will buy more gasoline at first, since it's a necessity, and later cut back. For example, they might carpool eventually. The law of demand says the quantity bought stays up while prices rise.",
+      "flaw": "It claims quantity demanded rises or stays up when price rises, contradicting the law of demand.",
+      "side_error": "Consumers will buy less gasoline, for example by carpooling. This drop in quantity is a shift of the whole demand curve to the left."
+    },
+    {
+      "id": "C5.q1",
+      "full": "At $1.80, supply of 680 million is more than demand of 500 million, so there's an excess supply, or surplus. It's 180 million gallons. Sellers are stuck with unsold gas, so some will cut prices, and the price will move down toward $1.40.",
+      "core": "There's a surplus of 180 million gallons, so the price will fall.",
+      "flawed": "There's a shortage of 180 million gallons, since sellers can't keep up. That pushes buyers to bid up the price, so the price will rise toward equilibrium.",
+      "flaw": "It calls the condition a shortage and says price rises, when supply exceeding demand is a surplus and price falls.",
+      "side_error": "There's a surplus of 180 million gallons, so the price will fall. The equilibrium it falls toward is $1.60 per gallon."
+    },
+    {
+      "id": "C5.q2",
+      "full": "Below equilibrium, quantity demanded is more than quantity supplied, so there's a shortage. Buyers crowd the stations and many run out of fuel. Sellers see they could make more profit by charging more for what they have. So prices get pushed up toward equilibrium.",
+      "core": "At a low price there's a shortage, and sellers can charge more, so price rises toward equilibrium.",
+      "flawed": "Below equilibrium there's a surplus because low prices make producers supply a lot. Sellers get stuck with extra gas and raise prices to cover their costs. That's what pulls the price up toward equilibrium.",
+      "flaw": "It says a below-equilibrium price creates a surplus, when it actually creates a shortage.",
+      "side_error": "At a low price there's a shortage, and sellers can charge more, so price rises toward equilibrium. The low price also encourages producers to supply more gasoline."
+    },
+    {
+      "id": "C17.q1",
+      "full": "Consumer surplus is what buyers would have been willing to pay minus what they actually paid. Producer surplus is what sellers actually receive minus the least they would have accepted, or their cost. Social surplus is the two added together, also called total or economic surplus.",
+      "core": "Consumer surplus is willingness to pay minus price paid, producer surplus is price received minus cost, and social surplus is the sum of both.",
+      "flawed": "Consumer surplus is the price paid minus what they were willing to pay. Producer surplus is the price received minus cost, and social surplus is consumer surplus minus producer surplus. It shows who gains more.",
+      "flaw": "It reverses consumer surplus and makes social surplus a difference instead of the sum.",
+      "side_error": "Consumer surplus is willingness to pay minus price paid, producer surplus is price received minus cost, and social surplus is the sum of both. Consumer surplus is the area below the market price and above the supply curve."
+    },
+    {
+      "id": "C17.q2",
+      "full": "The consumer would pay $90 but pays $80, so consumer surplus is $10. The producer would supply at $45 but gets $80, so producer surplus is $35. Together that's $45 of social surplus for those two.",
+      "core": "Consumer surplus is $10 and producer surplus is $35.",
+      "flawed": "Consumer surplus is $10 and producer surplus is $45, since the firm's willingness to supply was $45 and that is its benefit. Both are measured from the $80 price.",
+      "flaw": "It takes producer surplus as $45, the minimum acceptable price, instead of $80 minus $45 = $35.",
+      "side_error": "Consumer surplus is $10 and producer surplus is $35. The sum of the two is called deadweight loss."
+    },
+    {
+      "id": "C8.q1",
+      "full": "For a normal good, demand rises when income rises and falls when income falls, like luxury cars or fine jewelry. For an inferior good, demand falls when income rises, like generic groceries or used cars. So when income goes up, the demand curve shifts right for normal goods and left for inferior goods.",
+      "core": "Normal goods have demand that rises with income, like new cars; inferior goods have demand that falls with income, like generic groceries.",
+      "flawed": "A normal good is one whose demand falls when income rises, like name brand groceries. An inferior good has demand that rises with income, like luxury vacations. Income shifts them in opposite directions.",
+      "flaw": "It swaps the definitions of normal and inferior goods.",
+      "side_error": "Normal goods have demand that rises with income, like new cars; inferior goods have demand that falls with income, like generic groceries. Inferior goods are products of poor quality that nobody buys."
+    },
+    {
+      "id": "C18.q1",
+      "full": "At equilibrium, total surplus (consumer plus producer surplus) is at its largest compared with any other quantity. All the gains from trade are achieved, and the economy gets the most benefit from scarce resources. The right amount of the good is produced and consumed.",
+      "core": "Social surplus is largest at the equilibrium quantity and price, so all gains from trade are achieved.",
+      "flawed": "Equilibrium is efficient because consumer surplus is zero there, so buyers pay exactly what the good is worth. Only producers gain, which maximizes output. That's why total surplus is highest.",
+      "flaw": "It wrongly claims consumer surplus is zero at equilibrium, when efficiency means total surplus is maximized.",
+      "side_error": "Social surplus is largest at the equilibrium quantity and price, so all gains from trade are achieved. Efficiency here also means that the equilibrium price is the lowest possible price."
+    },
+    {
+      "id": "C18.q2",
+      "full": "No. At the efficient equilibrium, you can't make consumer surplus bigger without making producer surplus smaller. The same goes the other way around. Any gain for one side costs the other.",
+      "core": "No, raising consumer surplus would require lowering producer surplus.",
+      "flawed": "Yes, if the government sets a price ceiling, consumer surplus rises and producers aren't hurt. Total surplus would stay the same. So consumers can be helped for free.",
+      "flaw": "It claims consumers can gain without hurting producers, ignoring that a ceiling transfers surplus and creates deadweight loss.",
+      "side_error": "No, raising consumer surplus would require lowering producer surplus. The same is not true the other way around, since producers can gain without hurting consumers."
+    },
+    {
+      "id": "C19.q1",
+      "full": "Deadweight loss is U + W, the surplus that disappears because the trades no longer happen. Area V is transferred from producers to consumers. Consumers lose U but gain V, and producers lose V and W, so the total shrinks.",
+      "core": "U + W is the deadweight loss, and V is transferred to consumers.",
+      "flawed": "The deadweight loss is V, and area X is transferred to consumers. Producers keep W and U as extra surplus. So the ceiling just moves surplus around.",
+      "flaw": "It misidentifies the areas: deadweight loss is U + W and the transfer is V.",
+      "side_error": "U + W is the deadweight loss, and V is transferred to consumers. The area X is the consumer surplus after the ceiling."
+    },
+    {
+      "id": "C19.q2",
+      "full": "Price floors and ceilings stop the market from reaching its equilibrium price and quantity. They block some transactions that buyers and sellers would both have been happy to make. Those lost trades reduce total surplus, and that lost surplus is the deadweight loss.",
+      "core": "They block mutually beneficial transactions, so total surplus falls below its maximum.",
+      "flawed": "They cause deadweight loss because the government collects the money from the price controls, so it benefits nobody in the market. The surplus is taxed away. That's the loss in efficiency.",
+      "flaw": "It attributes deadweight loss to government collecting revenue instead of to blocked transactions.",
+      "side_error": "They block mutually beneficial transactions, so total surplus falls below its maximum. The deadweight loss goes to producers as extra profit."
+    },
+    {
+      "id": "C22.q1",
+      "full": "Derived demand means the demand for labor comes from the demand for the good or service the workers produce. If people want more cars, automakers hire more workers. So firms demand labor only because they're producing something consumers want.",
+      "core": "Demand for labor depends on the demand for the product the workers help make.",
+      "flawed": "Derived demand means labor demand comes from the number of workers available. When more workers are looking for jobs, firms demand more of them. So it's driven by labor supply.",
+      "flaw": "It says labor demand derives from labor supply rather than from demand for the output.",
+      "side_error": "Demand for labor depends on the demand for the product the workers help make. A derived demand is always a shift of the labor supply curve."
+    },
+    {
+      "id": "C22.q2",
+      "full": "The demand for chefs falls, so the labor demand curve shifts left. Restaurants need less food produced, so they hire fewer chefs at any given wage. This is derived demand at work.",
+      "core": "Demand for chefs decreases, shifting left.",
+      "flawed": "Demand for chefs rises, since restaurants will cut prices and want better chefs to attract customers. The labor demand curve shifts right. So chefs get paid more.",
+      "flaw": "It says demand for chefs rises, when falling meal demand lowers labor demand.",
+      "side_error": "Demand for chefs decreases, shifting left. Chefs' salary falling would then shift the labor supply curve."
+    }
+  ]
+}

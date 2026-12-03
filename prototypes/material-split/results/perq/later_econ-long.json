@@ -1,0 +1,64 @@
+{
+  "questions": [
+    {
+      "id": "C6",
+      "question": "When an economist begins a prediction with the Latin phrase \"ceteris paribus,\" what are they assuming about the other factors?",
+      "short_answer": "Ceteris paribus means \"other things being equal.\" The economist assumes the other factors stay equal while looking at the effect of one factor.",
+      "mastery_criterion": "The answer states that ceteris paribus means other things (other factors) are assumed to be equal."
+    },
+    {
+      "id": "C20",
+      "question": "In a labor market, which group are the suppliers of labor?",
+      "short_answer": "Job seekers, who are individuals, are the suppliers of labor. Firms and other employers who hire labor are the demanders.",
+      "mastery_criterion": "The answer states that job seekers (individuals) are the suppliers of labor in a labor market."
+    },
+    {
+      "id": "C10",
+      "question": "When a firm's costs of production fall, how does the quantity it is willing to supply at any given price change?",
+      "short_answer": "The firm will tend to supply a larger quantity at any given price. This is shown by the supply curve shifting to the right.",
+      "mastery_criterion": "The answer states that when production costs fall, the firm supplies a larger quantity at any given price (the supply curve shifts right)."
+    },
+    {
+      "id": "C1",
+      "question": "A seller lowers the price of a good. According to the law of demand, what happens to the quantity demanded of that good?",
+      "short_answer": "The quantity demanded will increase. A fall in price almost always increases the quantity demanded, and a rise in price decreases it.",
+      "mastery_criterion": "The answer states that a fall in price increases the quantity demanded."
+    },
+    {
+      "id": "C5",
+      "question": "What creates the pressure that pushes a price above the equilibrium level back toward the equilibrium?",
+      "short_answer": "Incentives built into the structure of demand and supply create the pressure. These incentives push the price to fall toward the equilibrium.",
+      "mastery_criterion": "The answer states that incentives built into the structure of demand and supply create pressure for a price above equilibrium to fall toward the equilibrium."
+    },
+    {
+      "id": "C17",
+      "question": "How is social surplus related to consumer surplus and producer surplus?",
+      "short_answer": "Social surplus is the sum of consumer surplus and producer surplus. It is also called economic surplus or total surplus.",
+      "mastery_criterion": "The answer states that social surplus is the sum of consumer surplus and producer surplus."
+    },
+    {
+      "id": "C8",
+      "question": "A household's income falls, and its demand for a certain product rises. What kind of good is this product?",
+      "short_answer": "It is an inferior good. Demand for an inferior good falls when income rises and rises when income falls.",
+      "mastery_criterion": "The answer states that a product whose demand rises when income falls (demand moves opposite to income) is an inferior good."
+    },
+    {
+      "id": "C18",
+      "question": "What is deadweight loss?",
+      "short_answer": "Deadweight loss is the loss in social surplus that occurs when the economy produces at an inefficient quantity.",
+      "mastery_criterion": "The answer states that deadweight loss is the loss in social surplus that occurs when the economy produces at an inefficient quantity."
+    },
+    {
+      "id": "C21",
+      "question": "On what does the demand for labor depend, according to the passage?",
+      "short_answer": "The demand for labor is based on the demand for the good or service that the labor produces. So when demand for that output changes, the demand for labor changes too.",
+      "mastery_criterion": "The answer states that the demand for labor is based on the demand for the good or service that is produced."
+    },
+    {
+      "id": "C23",
+      "question": "What does the demand and supply model predict that new computer and communications technologies will do to the pay of high-skill workers and of low-skill workers?",
+      "short_answer": "The model predicts that the new technologies will raise the pay of high-skill workers. It predicts they will reduce the pay of low-skill workers.",
+      "mastery_criterion": "The answer states that the new technologies are predicted to raise the pay of high-skill workers and reduce the pay of low-skill workers."
+    }
+  ]
+}

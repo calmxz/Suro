@@ -1,0 +1,64 @@
+{
+  "questions": [
+    {
+      "id": "C3",
+      "question": "If the price of a good falls, what happens to the quantity demanded of that good according to the law of demand?",
+      "short_answer": "The quantity demanded increases. A fall in price will increase the quantity demanded, just as a rise in price almost always decreases it.",
+      "mastery_criterion": "The answer states that a fall in price increases the quantity demanded (price and quantity demanded move in opposite directions)."
+    },
+    {
+      "id": "C10",
+      "question": "What must be true about quantity demanded and quantity supplied at the equilibrium price?",
+      "short_answer": "At the equilibrium price, the quantity demanded equals the quantity supplied. This is the only price where consumers' plans to buy and producers' plans to sell agree.",
+      "mastery_criterion": "The answer states that at the equilibrium price the quantity demanded is equal to the quantity supplied."
+    },
+    {
+      "id": "C5",
+      "question": "What do the vertical axis and the horizontal axis of a supply curve show?",
+      "short_answer": "The vertical axis shows price and the horizontal axis shows quantity. The supply curve graphically illustrates the relationship between price and quantity supplied.",
+      "mastery_criterion": "The answer states that a supply curve shows price on the vertical axis and quantity on the horizontal axis."
+    },
+    {
+      "id": "C1",
+      "question": "A consumer wants a new car but cannot afford it at any price on the market. According to the economists' meaning of demand, does this consumer count as part of demand for cars, and why?",
+      "short_answer": "No, the consumer does not count. Demand is the amount consumers are willing and able to purchase at each price, and this consumer is not able to buy.",
+      "mastery_criterion": "The answer states that demand requires consumers to be both willing and able to purchase, so wanting without the ability to pay does not count."
+    },
+    {
+      "id": "C13",
+      "question": "When the price is below equilibrium, how does the quantity demanded compare with the quantity supplied, and what causes this?",
+      "short_answer": "The quantity demanded exceeds the quantity supplied, which is a shortage or excess demand. The lower price stimulates quantity demanded and depresses quantity supplied.",
+      "mastery_criterion": "The answer states that below the equilibrium price the quantity demanded exceeds the quantity supplied because the lower price raises quantity demanded and lowers quantity supplied."
+    },
+    {
+      "id": "C4",
+      "question": "What do the horizontal axis and the vertical axis show on a demand curve graph such as the gasoline example?",
+      "short_answer": "The horizontal axis shows quantity and the vertical axis shows price per gallon. The demand curve shows the relationship between price and quantity demanded.",
+      "mastery_criterion": "The answer states that a demand curve puts quantity on the horizontal axis and price on the vertical axis."
+    },
+    {
+      "id": "C11",
+      "question": "A demand schedule and a supply schedule for a product are given in two tables. What specific feature would you look for in the tables to identify the equilibrium price?",
+      "short_answer": "Look for the price level where the quantity demanded and the quantity supplied are equal. That price is the equilibrium.",
+      "mastery_criterion": "The answer states that the equilibrium is the price at which the quantity demanded equals the quantity supplied in the tables."
+    },
+    {
+      "id": "C2",
+      "question": "Suppose the price of gasoline moves from $1.40 to $1.20 and you slide from one point to another along the same demand curve. Which term, demand or quantity demanded, describes the change in the specific point, and which term describes the curve itself?",
+      "short_answer": "Quantity demanded refers to the specific point on the curve, so it is what changes as you move along. Demand refers to the whole curve.",
+      "mastery_criterion": "The answer states that quantity demanded refers to a specific point on the curve while demand refers to the curve itself."
+    },
+    {
+      "id": "C12",
+      "question": "What happens to the price when it is above the equilibrium level, according to the passage?",
+      "short_answer": "The price falls toward the equilibrium. Incentives built into the structure of demand and supply create pressures for the price to fall.",
+      "mastery_criterion": "The answer states that when the price is above equilibrium, pressures push the price down toward the equilibrium."
+    },
+    {
+      "id": "C9",
+      "question": "According to the law of supply, what happens to the quantity supplied of a good when its price falls?",
+      "short_answer": "The quantity supplied decreases. A fall in price decreases quantity supplied, just as a rise in price almost always increases it.",
+      "mastery_criterion": "The answer states that a fall in price decreases the quantity supplied (price and quantity supplied move in the same direction)."
+    }
+  ]
+}
