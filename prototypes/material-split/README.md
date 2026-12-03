@@ -210,6 +210,8 @@ Other results:
 - **The cost.** The split of the 46-page material cost $0.56 in form a. One criterion for each concept cost $0.54. Form b read the stored copy of the material, so its cost of $0.26 is not a figure for a split.
 - This test cost $4.71, under a ceiling of $8.50.
 
+The owner decided on 2026-12-03: a mastery criterion for each quiz question is final, and Suro asks each quiz question word for word. The split uses form a, without the rule. The tutor writes a mastery criterion with each question that it writes later. An answer with a correct main point and a wrong side detail does not get Move on. The owner also proposed two verdicts in place of three, and the ticket on the choice of the model decides that.
+
 Limits of this test, beyond the limits below:
 
 - Each form ran once.
