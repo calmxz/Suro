@@ -12,8 +12,8 @@ The decision was made on 2026-12-02 in [Which of Suro's AI jobs get their own mo
 
 These names are for the build. They are not glossary terms, because a learner meets only Suro.
 
-- **Split**: the model call that turns a material into objectives, concepts, and mastery criteria. The split runs once for each material.
-- **Tutor**: the model conversation that teaches. It explains a concept, writes every question, responds to a verdict, and searches for a missing idea.
+- **Split**: the model call that turns a material into objectives, concepts, quiz questions, and mastery criteria. The split runs once for each material.
+- **Tutor**: the model conversation that teaches. It explains a concept, asks the quiz questions, writes the other questions, responds to a verdict, and searches for a missing idea.
 - **Judge**: the model call that gives a verdict on one answer.
 
 ## The decision
@@ -43,7 +43,9 @@ The split is one call. Until 2026-12-03 it was two calls, and that choice was pr
 ## Consequences
 
 - The split saves the pages and a word-for-word quote for each concept. The judge needs the passage. No test shows yet that a quote of at most 60 words is enough for the judge.
-- The split writes a mastery criterion for each quiz question, as a trial. A question that the tutor writes later, such as a question for a new try, has no mastery criterion of its own. This point is open.
+- The split writes each quiz question with its own mastery criterion, and Suro asks the question word for word. A criterion fits only the question that it was written for. The owner decided this on 2026-12-03, after a test in which question 2 did as well as question 1. [Does a mastery criterion for each quiz question fix the second question?](https://github.com/calmxz/Suro/issues/32) has the result.
+- The tutor writes the practice questions, and each question that it asks later, such as a question for a new try. With each later question, it writes a short answer and a mastery criterion. In the same test, criteria that a call wrote in this way passed the same line. That call had the saved quote and no conversation, so the tutor itself is not tested in this job.
+- A quiz question can ask two things. A rule that each question asks one thing was tested, and the owner left it out. It did not change the verdicts by a measured amount, and it made the questions simpler.
 - The tutor cannot raise its effort for one hard message. A change of reply format discards the stored copy of the material, and a change of effort can discard it. Suro then pays for one more full read.
 - The judge can run on a different model than the tutor, because it does not share the stored copy.
 - The judge's verdict is only as good as the mastery criterion and the passage.
