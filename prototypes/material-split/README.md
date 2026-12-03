@@ -230,7 +230,7 @@ It uses the 52 questions of form a with their mastery criteria and quotes. Each 
 **Step 1.** Haiku 5.5, Sonnet 5.5, and Opus 5.5 at `low`, `medium`, and `high`, 5,475 verdicts. The table is in `results/judgemodel/report1.md`.
 
 - No setting passes every line.
-- With the new prompt rules, Sonnet 5.5 and Opus 5.5 give a wrong Move on to at most 1 answer of any type. For fact concepts, the count is 0 of 30 on every model.
+- With the new prompt rules and the quote, Sonnet 5.5 and Opus 5.5 give a wrong Move on to at most 1 answer of any type. For fact concepts, they give 0 of 30 in every setting. Haiku 5.5 at `low` gives 1 of 30.
 - The rule on a wrong side detail works without the quote: 0 of 52 on Sonnet 5.5 and 1 of 52 on Opus 5.5.
 - Every setting denies Move on to too many correct answers: 1 to 11 of 52 full answers, and 7 to 14 of 52 core answers.
 - No effort level above `low` gives a gain. Opus 5.5 gives no gain over Sonnet 5.5. Each difference is 1 to 3 answers.
