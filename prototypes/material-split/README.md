@@ -221,6 +221,46 @@ Limits of this test, beyond the limits below:
 - The later questions came from one call without the material and without a conversation. In Suro, the tutor writes them inside the session.
 - The judge did not see the material, so it can miss a wrong side detail.
 
+## A later test: the judge by model, effort level, and passage
+
+The question of the ticket "Which model teaches and judges mastery well enough at the lowest cost?", judge half. The owner fixed the pass lines on 2026-12-03, before any paid run. They are in a comment on that ticket. The scripts are `judgemodel.py` (step 1) and `judgestep2.py` (step 2). The results are in `results/judgemodel/`. The test cost $10.12.
+
+It uses the 52 questions of form a with their mastery criteria and quotes. Each has six answer types: full, core, flawed, a wrong side detail, the quote word for word (repeat), and an answer to one part only (33 questions ask two or more things).
+
+**Step 1.** Haiku 5.5, Sonnet 5.5, and Opus 5.5 at `low`, `medium`, and `high`, 5,475 verdicts. The table is in `results/judgemodel/report1.md`.
+
+- No setting passes every line.
+- With the new prompt rules, Sonnet 5.5 and Opus 5.5 give a wrong Move on to at most 1 answer of any type. For fact concepts, the count is 0 of 30 on every model.
+- The rule on a wrong side detail works without the quote: 0 of 52 on Sonnet 5.5 and 1 of 52 on Opus 5.5.
+- Every setting denies Move on to too many correct answers: 1 to 11 of 52 full answers, and 7 to 14 of 52 core answers.
+- No effort level above `low` gives a gain. Opus 5.5 gives no gain over Sonnet 5.5. Each difference is 1 to 3 answers.
+- Two verdicts in place of three change Move on for 7 of 293 answers on Sonnet 5.5.
+
+**Step 2.** Sonnet 5.5 at `low` and Haiku 5.5 at `high`, with the copy rule narrowed to word-for-word copies. Wrong verdicts of answers:
+
+| Setting | Passage | flawed | side detail | repeat | one part | full | core |
+|---|---|---|---|---|---|---|---|
+| Sonnet 5.5, low | quote | 0/52 | 0/52 | 0/52 | 0/33 | 3/52 | 5/52 |
+| Sonnet 5.5, low | full pages | 0/52 | 0/52 | 0/52 | 3/33 | 3/52 | 5/52 |
+| Haiku 5.5, high | quote | 0/52 | 0/52 | 0/52 | 0/33 | 6/52 | 10/52 |
+| Haiku 5.5, high | full pages | 0/52 | 0/52 | 0/52 | 0/33 | 4/52 | 8/52 |
+
+- Sonnet 5.5 at `low` with the quote fails one line: 3 of 52 full answers are denied, and the line allows 1.
+- The narrow copy rule removed every denial for a copy, and it still held back all 52 copies of the quote.
+- The full pages removed the 3 denials that called a correct detail wrong. They did not lower the count of denials, and a verdict cost twice as much ($0.0030 against $0.0015).
+- Every denial that is left on Sonnet 5.5 with the pages names a part of the mastery criterion that the answer does not state.
+
+**The disputed answers.** The nine settings of step 1 did not agree on Move on for 38 answers. Fable 5.2 read each one with the pages, without the criterion, the answer type, or a verdict. It found all 33 full and core answers correct and complete. It found the 2 answers with a wrong side detail wrong, the 2 answers to one part incomplete, and the 1 copy a copy. So the answer key held on every disputed answer, and each denial of those 33 is a fault of the judge or of the criterion.
+
+**Limits.**
+
+- Each setting judged 52 answers of each type once. One answer is about 2 points. A gap of 1 or 2 answers is a tie.
+- The copy rule was narrowed after the step 1 results were seen, and step 2 used the same 52 questions. It is not a fresh test.
+- Sonnet 5.5 wrote the test answers, which favours a Sonnet 5.5 judge.
+- No person read an answer. Fable 5.2 is from the same family as the judges.
+- The check of the reason counted only its opening and its length. Many reasons state the correct answer.
+- Suro's explanation and the earlier tries were not in the judge's input. Two verdicts have no consistency runs.
+
 ## Limits of this test
 
 - An AI model wrote the test answers, and the judge is a model of the same family. No person checked the answers or the verdicts.
