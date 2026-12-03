@@ -196,21 +196,24 @@ The owner fixed the pass line before the run. It counts distinct answers, and an
 | Question 2 is at most one answer worse than question 1 | 30 of 30 on question 1, pass | 28 of 30 on question 1, pass |
 | No answer with a planted error gets Move on from any judge | 0 of 156 verdicts, pass | 0 of 156 verdicts, pass |
 
-Both forms pass. In the test before, with one mastery criterion for a concept, 12 of 15 core answers to question 2 got Move on by the same count.
+Both forms pass. The planted errors in that last line are plain errors about the thing that the question asks. A wrong side detail is a different case, and it has its own result below.
+
+In the test before, with one mastery criterion for a concept, the same three judges gave Move on to 11 of 15 core answers to question 2, and to 16 of 18 for question 1. Question 1 also rose in this test, so the two tests differ in more than the criterion for each question. The core answers have the same length in both tests, about 20 words. The criteria are shorter: 27 words on average in the test before, 21 in form a, and 16 in form b. The safe result is the one inside this test: question 2 now does as well as question 1.
 
 Other results:
 
 - **The rule.** The test measured no difference in Move on between the forms. The forms are separate split calls with different concepts and questions, so a gap of two answers is inside the chance of one run.
 - **What the rule changes.** By one reading of the sampled questions, about 26 of 52 questions in form a ask two or more things, and 0 of 52 in form b. The questions of form b are simpler, and some only ask the learner to recall a fact.
-- **A new mismatch in form b.** All four core answers without Move on in form b have the same cause: the question asks one thing, and the mastery criterion also requires a reason or a second fact that the question did not ask for. For example, the question "What kind of good are generic brand groceries?" has a criterion that requires the reason.
-- **A question that the tutor writes later.** With a criterion written together with the question, 30 of 30 full answers and 28 of 30 core answers got Move on, and no planted error got Move on. The two failures have the cause above. About 2 of the 30 later questions ask two things.
-- **A correct core with a wrong side detail.** Each question had a fourth test answer: the core answer, and one more sentence with an error about a detail that the question did not ask for. The majority of the judges gave Move on to 8 of 52 in form a, to 4 of 52 in form b, and to 2 of 30 for the later questions. The judges disagree in several of these. The judge prompt does not say what verdict such an answer gets.
+- **A new mismatch in form b.** Three of the four core answers without Move on in form b have the same cause: the question asks one thing, and the mastery criterion also requires a reason or a second fact that the question did not ask for. For example, the question "What kind of good are generic brand groceries?" has a criterion that requires the reason. The fourth answer was not exact enough for its criterion.
+- **A question that the tutor writes later.** With a criterion written together with the question, 30 of 30 full answers and 28 of 30 core answers got Move on, and no planted error got Move on. One failure is on a question that asks two things. The other has a criterion that copies the wording of the quote. About 2 of the 30 later questions ask two things.
+- **A correct core with a wrong side detail.** Each question had a fourth test answer: the core answer, and one more sentence with an error about a detail that the question did not ask for. The majority of the judges gave Move on to 8 of 52 in form a, to 4 of 52 in form b, and to 2 of 30 for the later questions. In verdicts, that is 26 of 156, 13 of 156, and 5 of 90. This is the case nearest to the one wrong Move on of the test before, and form b does better here, while form a does better on core answers. Both gaps are small. In about half of these Move on verdicts, the judge named the error and called it outside the criterion. In the other half, the judge wrote "Nothing", so it did not see the error. The judge did not have the material. The judge prompt does not say what verdict such an answer gets.
 - **The cost.** The split of the 46-page material cost $0.56 in form a. One criterion for each concept cost $0.54. Form b read the stored copy of the material, so its cost of $0.26 is not a figure for a split.
 - This test cost $4.71, under a ceiling of $8.50.
 
 Limits of this test, beyond the limits below:
 
 - Each form ran once.
+- Every core answer in form a covered each part of a question that asks two things. An answer to one part only is not tested.
 - The count of questions that ask two things is one reading by the agent that ran the test. No person checked it.
 - The fourth answer type changed the instructions of the answer writer, so the answers are not written exactly as in the test before.
 - The later questions came from one call without the material and without a conversation. In Suro, the tutor writes them inside the session.
