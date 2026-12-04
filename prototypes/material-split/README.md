@@ -319,6 +319,8 @@ The Haiku 5.5 counts leave out 45 requests that the model refused.
 
 **The decision.** On 2026-12-04 the owner accepted the agent's reading that the two answers to one part above are complete. The owner did not read them. Without them, `v4` has 3 of 38 and passes every line for a wrong Move on. Its 18 denials are the fewest, and 14 fewer than the baseline, so the agreed rule picks `v4`. The judge prompt gets the rule on the passage and the rule that the judge reads the question first. The split prompt does not change, and Sonnet 5.5 at `low` stays the judge. `v4` still fails the line for full answers, with 12 of 75.
 
+The prompt that the test ran is `system("v4")` in `critfix.py`. It adds `QUOTE_RULE` and `QUESTION_RULE`, and it changes three phrases so that the rest of the prompt agrees with the question-first rule. The opening says "The mastery criterion states the core idea that an answer must show", in place of "It is the authority on what is enough". The verdict list says "every required part of the mastery criterion" in two places, in place of "everything the mastery criterion states". A prompt with the two rules and without the three changes was not tested.
+
 The fault that is left has its own ticket: [What does the judge do with a correct statement that it cannot check against its passage?](https://github.com/calmxz/Suro/issues/39). That ticket also tests the stricter rule together with `v4`, which this test did not run.
 
 **Limits.**
