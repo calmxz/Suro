@@ -24,6 +24,8 @@ The prototype skill offers two shapes, a logic demo and a set of UI variants. Ne
 | `advisor.py` | The later trial of Sonnet 5.5 with an Opus 5.5 advisor. |
 | `baseline.py` | The comparison of a model-written criterion with the hand-written checklist of the first judge test. |
 | `critfix.py` | The later test of a mastery criterion that asks for too much. |
+| `critfix_export.py` | Writes every result of that test into one Excel workbook. |
+| `results/critfix/critfix_all.xlsx` | That workbook: the summary, one row for each answer, and one row for each verdict. |
 | `materials/psych-memory.pdf` | A 22-page material that states its own objectives. |
 | `materials/black-death.pdf` | A 16-page material that states no objectives. |
 
