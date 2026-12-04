@@ -1,0 +1,94 @@
+{
+  "answers": [
+    {
+      "id": "C1.q1",
+      "parts": 2,
+      "one_part": "it's basically a process where light energy, usually from the sun, gets turned into chemical energy. that energy powers their metabolism and gets stored in stuff like carbs/sugars."
+    },
+    {
+      "id": "C2.q1",
+      "parts": 2,
+      "one_part": "stage one is the light-dependent reactions, they capture light energy and make ATP and NADPH. stage two is the light-independent reactions, which grab carbon dioxide and reduce it."
+    },
+    {
+      "id": "C4.q1",
+      "parts": 1,
+      "one_part": ""
+    },
+    {
+      "id": "C5.q1",
+      "parts": 2,
+      "one_part": "it happens in the chloroplasts"
+    },
+    {
+      "id": "C6.q1",
+      "parts": 2,
+      "one_part": "chlorophyll soaks up the red and blue light and reflects the green, so green is what we see bouncing off the leaves"
+    },
+    {
+      "id": "C7.q1",
+      "parts": 2,
+      "one_part": "pheophytin picks the electron up and hands it to a quinone, then it moves down an electron transport chain until at the very end it gets passed onto NADP"
+    },
+    {
+      "id": "C8.q1",
+      "parts": 1,
+      "one_part": ""
+    },
+    {
+      "id": "C9.q1",
+      "parts": 2,
+      "one_part": "because after the electrons get sent down the linear transport chain, the PSII reaction center is left oxidized, and it has to get reduced again before it can absorb another photon"
+    },
+    {
+      "id": "C10.q1",
+      "parts": 1,
+      "one_part": ""
+    },
+    {
+      "id": "C11.q1",
+      "parts": 1,
+      "one_part": ""
+    },
+    {
+      "id": "C13.q1",
+      "parts": 1,
+      "one_part": ""
+    },
+    {
+      "id": "C15.q1",
+      "parts": 1,
+      "one_part": ""
+    },
+    {
+      "id": "C16.q1",
+      "parts": 1,
+      "one_part": ""
+    },
+    {
+      "id": "C17.q1",
+      "parts": 2,
+      "one_part": "usually only around 3-6% of the light gets turned into chemical energy"
+    },
+    {
+      "id": "C18.q1",
+      "parts": 1,
+      "one_part": ""
+    },
+    {
+      "id": "C19.q1",
+      "parts": 2,
+      "one_part": "the idea is chloroplasts started out as photosynthetic bacteria that early eukaryotic cells took in, and over time they adapted to living inside those cells"
+    },
+    {
+      "id": "C20.q1",
+      "parts": 1,
+      "one_part": ""
+    },
+    {
+      "id": "C22.q1",
+      "parts": 2,
+      "one_part": "Melvin Calvin, Andrew Benson and James Bassham figured it out, that's why it's called the Calvin cycle"
+    }
+  ]
+}

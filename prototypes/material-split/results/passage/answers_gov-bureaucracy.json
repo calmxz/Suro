@@ -1,0 +1,148 @@
+{
+  "answers": [
+    {
+      "id": "C1.q1",
+      "full": "A bureaucracy is basically a group of officials who aren't elected and whose job is to carry out the government's policies and programs. A bureaucrat, also called a civil servant, is just a person who works in that kind of organization, from top foreign affairs people down to clerks. Public administration has two meanings: it's the actual work of putting public policy into practice inside government agencies, and it's also the academic field that trains people for those jobs. Bureaucracies aren't only in government either, since private companies and nonprofits are set up the same way.",
+      "core": "A bureaucracy is a group of unelected officials who carry out government policies and programs, and a bureaucrat is someone who works in one. Public administration is both doing that policy work in agencies and the field of study that trains people for it.",
+      "flawed": "A bureaucracy is a group of officials who aren't elected and who carry out the government's programs, and bureaucrats are the people working there. Public administration means putting policy into action in agencies and also studying how to do it. It's really a government thing, since private companies and nonprofits don't have bureaucracies.",
+      "flaw": "It claims bureaucracy exists only in government, but the material says private and nonprofit organizations are bureaucratic too.",
+      "side_error": "A bureaucracy is a group of unelected officials who carry out government policies and programs, and a bureaucrat is someone who works in one. Public administration is both doing that policy work in agencies and the field of study that trains people for it. Bureaucrats are almost always picked personally by the president rather than hired for their expertise."
+    },
+    {
+      "id": "C3.q1",
+      "full": "On top of the usual stuff like paying bills and saving for retirement, people in government jobs tend to want to do something worthwhile for their country. That drive is called public service motivation, or PSM. It's about getting fulfillment from doing good and helping others in an unselfish way. Most people have some of it, but folks who go into public service usually have more of it.",
+      "core": "They usually want to do something worthwhile for their country, and that's called public service motivation (PSM).",
+      "flawed": "Public workers usually have an extra reason for taking the job, which is wanting to help the country and do some good. This is called the merit principle. It's the idea that people go into government because they care about contributing, not just about the paycheck.",
+      "flaw": "It gives the wrong name: the motivator is called public service motivation (PSM), not the merit principle.",
+      "side_error": "They usually want to do something worthwhile for their country, and that's called public service motivation (PSM). It's something only government workers have, regular people in private jobs don't really have it at all."
+    },
+    {
+      "id": "C5.q1",
+      "full": "The first was party politics getting centralized in the 1820s, especially under Andrew Jackson, when thousands of party loyalists were handed government jobs. That became the spoils system, where jobs were rewards for supporting the winning party, and the number of those jobs kept growing. The second was industrialization in the late 1800s, which grew the population and economy and made cities in the East and Midwest bigger. Railroads and the telegraph tied the country together, the government helped the western railroads with land and deals, and all of that set up the regulation that came in the early 1900s.",
+      "core": "First, the spoils system starting under Andrew Jackson in the 1820s, where party loyalists got government jobs. Second, industrialization in the late 1800s, which grew the country and laid the groundwork for later federal regulation.",
+      "flawed": "The first was the spoils system, which started under President Grant in the 1870s when he gave government jobs to his loyal supporters. The second was industrialization in the late 1800s, which grew the population and economy and connected the country with railroads and telegraphs. Together these made the bureaucracy much bigger than it had been under Washington.",
+      "flaw": "It says the spoils system began under Grant in the 1870s, but it started with Andrew Jackson and party politics in the 1820s; Grant's scandals came later.",
+      "side_error": "First, the spoils system starting under Andrew Jackson in the 1820s, where party loyalists got government jobs. Second, industrialization in the late 1800s, which grew the country and laid the groundwork for later federal regulation. The city growth from industrialization happened mostly in the South and the far West."
+    },
+    {
+      "id": "C6.q1",
+      "full": "President James Garfield was shot in 1881 by Charles Guiteau, a guy who thought he deserved an ambassador job for helping Garfield get elected. That woke people up to how bad the spoils system was. Congress then passed the Pendleton Act, also called the Civil Service Reform Act of 1883. It set up the Civil Service Commission so hiring, keeping, and promoting federal workers would be based on open competitive exams, which is the merit system.",
+      "core": "The assassination of President Garfield by a disappointed office seeker, and then Congress passed the Pendleton Act of 1883.",
+      "flawed": "President Garfield got assassinated in 1881 by a man who was angry he didn't get a government job. That shocked the country and Congress responded by passing the Hatch Act. It created a commission to make sure people were hired on merit through exams instead of party loyalty.",
+      "flaw": "It names the wrong law: Congress responded with the Pendleton Act of 1883, not the Hatch Act, which came in 1939.",
+      "side_error": "The assassination of President Garfield by a disappointed office seeker, and then Congress passed the Pendleton Act of 1883. The shooter, Guiteau, was mad because he thought he'd earned a seat as a federal judge."
+    },
+    {
+      "id": "C8.q1",
+      "full": "In the 1930s it was the Great Depression, with huge unemployment and poverty, which led voters to put Democrats and FDR in charge. FDR and Congress created a bunch of programs and agencies to fix the economy and create jobs, like the FDIC, the NLRB, the SEC, and Social Security. In the 1960s it was Lyndon Johnson's Great Society, which used government to fight poverty and do social good, with things like Job Corps, VISTA, more school funding, and Medicare. All those programs needed people to run them, so the bureaucracy ballooned to over 2 million workers.",
+      "core": "In the 1930s it was FDR's response to the Great Depression, and in the 1960s it was LBJ's Great Society programs fighting poverty.",
+      "flawed": "In the 1930s the bureaucracy grew because FDR set up lots of programs to fight the Great Depression, like the SEC and Social Security. In the 1960s the growth mostly came from the Cold War military buildup and defense spending. Both times, the new work needed more government employees.",
+      "flaw": "It says the 1960s growth came from Cold War defense spending, but it was driven by Johnson's Great Society anti-poverty and social programs; the defense buildup was under Reagan in the 1980s.",
+      "side_error": "In the 1930s it was FDR's response to the Great Depression, and in the 1960s it was LBJ's Great Society programs fighting poverty. Medicare was one of the programs FDR created back in the 1930s."
+    },
+    {
+      "id": "C9.q1",
+      "full": "First, it made it illegal to fire or punish government workers just for political reasons, which cut down on politics in the civil service. Second, it raised the bar for getting hired by making applicants pass exams that tested their skills and knowledge. Third, it set up the Civil Service Commission to enforce the law. The commission ran the exams, spread jobs among states by population, and made sure no one was forced to give money to political causes.",
+      "core": "It banned firing or punishing workers for political reasons, required competence exams for hiring, and created the Civil Service Commission to enforce it.",
+      "flawed": "The Pendleton Act made applicants pass exams to show they were qualified, and it created the Civil Service Commission to enforce everything. The third big piece was that it banned civil servants from working on political campaigns. Together those pushed the government toward hiring based on merit.",
+      "flaw": "Banning civil servants from campaigning was the Hatch Act of 1939; the Pendleton Act's third key element was making it illegal to fire or punish workers for political reasons.",
+      "side_error": "It banned firing or punishing workers for political reasons, required competence exams for hiring, and created the Civil Service Commission to enforce it. The commission had five members, and each one had to be from a different party."
+    },
+    {
+      "id": "C10.q1",
+      "full": "The Hatch Act, also called the Political Activities Act, bans federal bureaucrats from actively taking part in political campaigns. It also stops them from using their government position or rank to sway nominations and elections. It was passed because the government got a lot bigger after the Depression and FDR's programs. People worried that the old Pendleton Act limits on political activity weren't strong enough anymore.",
+      "core": "It bars bureaucrats from actively campaigning or using their positions to influence elections, and it passed because people feared the Pendleton Act's limits were too weak once government grew after the New Deal.",
+      "flawed": "The Hatch Act stops federal workers from actively campaigning and from using their job to influence elections or nominations. It was passed because of the public distrust after Watergate and Vietnam, when people were really skeptical of government. The idea was to keep the civil service separate from politics.",
+      "flaw": "It gets the reason wrong: the Hatch Act was passed in 1939 because of bureaucratic growth after the Depression and New Deal, not Watergate and Vietnam, which led to the 1978 reform.",
+      "side_error": "It bars bureaucrats from actively campaigning or using their positions to influence elections, and it passed because people feared the Pendleton Act's limits were too weak once government grew after the New Deal. It also got rid of the Civil Service Commission and replaced it with new agencies."
+    },
+    {
+      "id": "C11.q1",
+      "full": "Under the merit system, jobs are based on what the agency actually needs, not what party bosses want. Job postings explain the agency, the role, and the knowledge, skills, and abilities (KSAs) needed. Applicants are judged on whether their KSAs match or beat what's listed, and the person with the best ones should get hired. Most jobs, around 85 percent, are now filled by looking at education, background, and KSAs, and only a small share still need a civil service exam, like air traffic controllers or law enforcement.",
+      "core": "People are judged on their knowledge, skills, and abilities (KSAs) compared to what the job needs, and the applicant with the best KSAs should get it.",
+      "flawed": "The merit system picks people based on whether their knowledge, skills, and abilities fit what the job posting asks for. On top of that, every applicant still has to pass a civil service exam, just like the Pendleton Act set up. Whoever scores best and has the strongest KSAs gets hired.",
+      "flaw": "Mandatory exams for everyone were dropped; most jobs are now filled by reviewing education, background, and KSAs, and only a small share still require an exam.",
+      "side_error": "People are judged on their knowledge, skills, and abilities (KSAs) compared to what the job needs, and the applicant with the best KSAs should get it. Pretty much every federal job still requires you to take a written civil service test."
+    },
+    {
+      "id": "C16.q1",
+      "full": "The acquisitive model says bureaucracies are naturally competitive and hungry for power. Top bureaucrats know there's only so much money to go around, so they push to raise their own agency's status even if it hurts other agencies. One way is talking up how important their work is to Congress. Another is spending every dollar of their budget each year so lawmakers have a harder time cutting it. Over time the agency gets bigger than it needs to be, and money gets wasted that could've gone elsewhere.",
+      "core": "It says bureaucracies are competitive and power-hungry, fighting for limited resources to build up their own agency at the expense of others.",
+      "flawed": "The acquisitive model says agencies are competitive and want more power, since there's only so much money to go around. To look good to Congress, they try to save leftover money at the end of the year to prove they're efficient. That way they win more status compared to other agencies.",
+      "flaw": "The model says agencies spend all of their budget each year so it's harder to cut, not that they save leftover money to look efficient.",
+      "side_error": "It says bureaucracies are competitive and power-hungry, fighting for limited resources to build up their own agency at the expense of others. This model was created by Max Weber, the German sociologist."
+    },
+    {
+      "id": "C17.q1",
+      "full": "The monopolistic model says the problem is that most bureaucracies don't have any competition. They're like a private monopoly, such as a local power company, which often gets blamed for waste and bad service. A good example is passports: you can only get one from the Bureau of Consular Affairs, so they have no reason to speed up. Since agencies rarely get punished for being slow or wasteful, they don't bother with cost-cutting or tracking performance. A few exceptions, like the CIA and NSA, compete for the president's favor.",
+      "core": "Because most bureaucracies have no competition, like a monopoly, so they have little reason to be efficient or responsive.",
+      "flawed": "The monopolistic model says bureaucracies do badly because they're always competing with each other for a limited budget. All that fighting over money takes their focus off serving people, so service gets slow and wasteful. The passport office is an example of how this plays out.",
+      "flaw": "It describes competition for resources, which is the acquisitive model; the monopolistic model blames the lack of competition.",
+      "side_error": "Because most bureaucracies have no competition, like a monopoly, so they have little reason to be efficient or responsive. The IRS is one of the rare exceptions, since it has to compete with private tax companies."
+    },
+    {
+      "id": "C18.q1",
+      "full": "Cabinet departments are the major executive offices that answer directly to the president. Right now there are fifteen, including State, Defense, Treasury, and Education. Each is led by a secretary, picked by the president and confirmed by the Senate, who reports to the president and oversees lots of offices with undersecretaries, deputies, and assistants. Justice is set up differently: instead of a secretary and undersecretaries, it's run by the attorney general, with an associate attorney general and various bureau and division heads.",
+      "core": "They're the major executive departments directly accountable to the president, each led by a secretary. Justice is headed by an attorney general instead of a secretary.",
+      "flawed": "Cabinet departments are the big executive offices that report straight to the president, like State, Treasury, and Defense. Each one is run by a secretary who the president appoints on their own, without needing anyone else to approve. The Justice Department is the odd one out, since it has an attorney general instead of a secretary.",
+      "flaw": "Cabinet secretaries must be confirmed by the Senate; the president doesn't appoint them without approval.",
+      "side_error": "They're the major executive departments directly accountable to the president, each led by a secretary. Justice is headed by an attorney general instead of a secretary. There are twelve of these departments in the federal government today."
+    },
+    {
+      "id": "C20.q1",
+      "full": "A government corporation is an agency the federal government sets up to run something that works sort of like a business. It exists because the service is partly driven by the market and can usually make enough money to pay for itself, but it's also important enough that the government wants to keep it going. It has no stockholders, just a board and managers, and its profits go back into the operation instead of out as dividends. It also doesn't pay taxes. The Postal Service and Amtrak are the main examples.",
+      "core": "It's a government agency that runs a business-like service; it exists because the service can mostly pay for itself but is too important for the government to let go.",
+      "flawed": "A government corporation is a federal agency that runs a business-type service, like the Postal Service or Amtrak. It's there because the service can mostly support itself but the government still wants it to keep running. Since it acts like a company, it pays taxes on its profits just like private businesses do.",
+      "flaw": "Government corporations are exempt from taxes; they do not pay taxes on profits like private businesses.",
+      "side_error": "It's a government agency that runs a business-like service; it exists because the service can mostly pay for itself but is too important for the government to let go. Amtrak was one of these set up during the New Deal in the 1930s."
+    },
+    {
+      "id": "C21.q1",
+      "full": "In negotiated rulemaking, neutral people called convenors pull together a committee of everyone who has a stake in the proposed rule. The convenors then work out procedures for how the group will try to reach agreement. The committee follows those procedures while talking through the pros and cons of the proposals. With neutral mediators helping, they end up with a general consensus on the rules. It was meant to fix the old notice-and-comment process, which got too adversarial and slow.",
+      "core": "Neutral convenors bring the stakeholders together into a committee, set procedures, and with mediators the group works toward a consensus on the rules.",
+      "flawed": "With negotiated rulemaking, the agency writes up a proposed rule and publishes it in the Federal Register. Then the public gets a period of time to send in comments, and the agency uses that feedback to finalize the rule. This was supposed to make rulemaking smoother and less likely to end up in court.",
+      "flaw": "It describes the older notice-and-comment process; negotiated rulemaking uses convenors and a stakeholder committee that reaches consensus with mediators.",
+      "side_error": "Neutral convenors bring the stakeholders together into a committee, set procedures, and with mediators the group works toward a consensus on the rules. Ever since the 1990 law, every federal agency is required to use this process."
+    },
+    {
+      "id": "C24.q1",
+      "full": "Both laws give regular citizens a way to keep an eye on the bureaucracy, and both came out of times when people were suspicious of government. FOIA lets journalists and the public ask agencies for their records, and the agencies have to hand them over unless they fall under one of nine exemptions, like national security, trade secrets, privacy, or law enforcement. FOIA also makes agencies post some information without being asked. The Sunshine Act is about meetings instead of documents: agencies run by multiple heads have to hold their meetings in public regularly. It also has exceptions, like when classified info or criminal matters come up.",
+      "core": "FOIA lets people request agency records, while the Sunshine Act makes multi-headed agencies hold their meetings in public.",
+      "flawed": "Both laws are about citizens watching the government. FOIA requires federal agencies to hold their meetings out in the open so the public can see what's going on. The Sunshine Act lets journalists and regular people request government documents, with some exceptions for things like national security.",
+      "flaw": "It swaps the two laws: FOIA covers requesting records and the Sunshine Act covers open meetings.",
+      "side_error": "FOIA lets people request agency records, while the Sunshine Act makes multi-headed agencies hold their meetings in public. Under FOIA there aren't any exemptions, so agencies have to give out whatever is asked for."
+    },
+    {
+      "id": "C25.q1",
+      "full": "It's valuable because people working inside an agency are in the best spot to notice and report wrongdoing. It's hard because agencies protect their reputations and push back against criticism, even from their own people. Someone who reports corruption might lose their job, so it's often easier to just look away and keep getting paid. That's why the Civil Service Reform Act of 1978 added rights for whistleblowers and protection from retaliation, with the Merit Systems Protection Board handling complaints, and later laws in 1989 and 2012 made those protections stronger.",
+      "core": "Insiders are best placed to spot misconduct, but agencies resist criticism and reporting can cost someone their job.",
+      "flawed": "Insiders are the ones who can best see when something shady is happening in their agency. The problem is that bureaucracies hate criticism and there's still no law protecting federal workers who report wrongdoing. So most people just keep quiet to keep their jobs.",
+      "flaw": "There are laws protecting federal whistleblowers, starting with the Civil Service Reform Act of 1978 and strengthened in 1989 and 2012.",
+      "side_error": "Insiders are best placed to spot misconduct, but agencies resist criticism and reporting can cost someone their job. The Merit Systems Protection Board that handles their complaints has five members elected by Congress."
+    },
+    {
+      "id": "C26.q1",
+      "full": "Privatization means bringing private market forces into government work, to different degrees. That can mean hiring contractors, giving people vouchers, giving grants to private groups, teaming up with private entities to finance things, or handing a function over to the private sector completely. After the Great Society made government bigger in the 1960s, a movement pushed to roll it back, and that got stronger in the 70s and 80s, especially on the right. In the 1990s Clinton and Gore worked to shrink the bureaucracy, and privatization got support from both sides because people bought the idea that competition brings innovation and efficiency. Critics still argue some government jobs just can't be done by the private sector.",
+      "core": "It's bringing private-sector market forces into government services, and it caught on because people believed competition would make government more efficient and innovative.",
+      "flawed": "Privatization is when the government uses private companies or the market to do things it used to handle itself, like through contractors or vouchers. It got popular because people thought competition would make things more efficient. The U.S. has always pushed privatization harder than other countries because of its free-market tradition.",
+      "flaw": "The material says the urge to privatize in the U.S. has never been as strong as in many other countries, because there are far fewer government-run services to begin with.",
+      "side_error": "It's bringing private-sector market forces into government services, and it caught on because people believed competition would make government more efficient and innovative. George W. Bush's plan to partly privatize Social Security was passed by Congress in 2005."
+    },
+    {
+      "id": "C27.q1",
+      "full": "Divestiture is full privatization, where a government service is handed over, usually sold, so it runs completely in the private market. It's rare at the federal level, with examples like Sallie Mae, which became fully private in 2004, and an OPM investigations branch that became U.S. Investigations Services. It's more common for states, with things like roads, utilities, and prisons. Contracting is when the government pays private companies to provide services, and it's probably the best-known type. It grew under Clinton's Reinventing Government push and peaked under Bush, like in the Iraq War when contractors outnumbered soldiers, but people criticize it for cost and possible corruption.",
+      "core": "Divestiture fully hands a government service over to the private sector and is rare federally, while contracting pays private companies to provide services and is very common.",
+      "flawed": "Divestiture is when the government sells off a service so it's totally private, like Sallie Mae. It's actually the most common kind of privatization at the federal level. Contracting is when the government pays private companies to do certain jobs, like the companies that did base construction and food service during the Iraq War.",
+      "flaw": "Divestiture is very rare at the federal level; contracting is the best-known and most common form.",
+      "side_error": "Divestiture fully hands a government service over to the private sector and is rare federally, while contracting pays private companies to provide services and is very common. Sallie Mae was sold off and became completely private back in the 1980s."
+    },
+    {
+      "id": "C28.q1",
+      "full": "Third-party financing is when the government makes a deal with a private entity so they can set up a special-purpose vehicle together. That vehicle owns whatever is being financed and can go borrow money from private financial markets. It's usually used for things like government office space, military base housing, and other big infrastructure projects. It's more complicated than divestiture or contracting. The Congressional Budget Office has often criticized it as especially inefficient and expensive for the government.",
+      "core": "The government partners with a private entity to create a special-purpose vehicle that owns the project and borrows from private markets, and it's been criticized as inefficient and costly.",
+      "flawed": "With third-party financing, the government teams up with a private company to make a special-purpose vehicle that owns the project and borrows money from private lenders. It's used for things like office buildings and military housing. The Congressional Budget Office has praised it as one of the cheapest ways for the government to build things.",
+      "flaw": "The Congressional Budget Office has criticized third-party financing as particularly inefficient and costly, not praised it as cheap.",
+      "side_error": "The government partners with a private entity to create a special-purpose vehicle that owns the project and borrows from private markets, and it's been criticized as inefficient and costly. It's mostly used to fund student loan programs."
+    }
+  ]
+}

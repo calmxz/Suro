@@ -367,3 +367,7 @@ Do not run two paid commands at the same time. Each one checks the ledger only w
 `psych-memory.pdf` is pages 263 to 284 of the PDF file of *Psychology* by OpenStax, first edition: the start of chapter 8, "Memory", and its sections 8.1 to 8.3. It is licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Download for free at https://openstax.org/details/books/psychology. The pages are unchanged.
 
 `black-death.pdf` is the first 16 pages of the Wikipedia article [Black Death](https://en.wikipedia.org/wiki/Black_Death), downloaded on 2026-12-04. The file is cut: it leaves out the footnotes and the reference list. Its text is by Wikipedia contributors, licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+
+`gov-bureaucracy.pdf` is pages 527 to 552 of the PDF file of *American Government 3e* by OpenStax: the text of chapter 15, "The Bureaucracy", without the key terms and the review questions. It is licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Download for free at https://openstax.org/details/books/american-government-3e. The pages are unchanged.
+
+`photosynthesis.pdf` is the first 16 pages of the Wikipedia article [Photosynthesis](https://en.wikipedia.org/wiki/Photosynthesis), downloaded on 2026-12-04. The file is cut: it leaves out most of the reference list. Its text is by Wikipedia contributors, licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).

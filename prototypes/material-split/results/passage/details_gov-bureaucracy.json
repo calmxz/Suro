@@ -1,0 +1,166 @@
+{
+  "details": [
+    {
+      "id": "C1.q1",
+      "true_in": "The German scholar Lorenz von Stein is credited as the father of the science of public administration.",
+      "true_in_source": "Credited with being the father of the science of public administration, von Stein opened the path of administrative enlightenment for other scholars in industrialized nations.",
+      "false_in": "In the US, the study of public administration actually came first, and the Constitution came after it.",
+      "false_in_source": "In contrast, in the United States, a democracy and the Constitution came first, followed by the development of national governmental organizations as needed, and then finally the study of U.S. government bureaucracies and public administration emerged.",
+      "false_out": "The word bureaucracy was originally coined by Karl Marx.",
+      "true_out": "The word bureaucracy comes partly from the French word bureau, which means desk or office."
+    },
+    {
+      "id": "C3.q1",
+      "true_in": "Plenty of people find government jobs give them both a paycheck and real meaning in life.",
+      "true_in_source": "One of the significant advantages of the enormous modern U.S. bureaucracy is that many citizens find employment there to be an important source of income and meaning in their lives.",
+      "false_in": "Kenneth Ashworth wrote his civil service advice as a series of letters to a retired senator.",
+      "false_in_source": "Through a series of letters, Ashworth shares his personal experience and professional expertise on a variety of issues with a relative named Kim who is about to embark upon an occupation in the public sector.",
+      "false_out": "The idea of public service motivation was first developed by Max Weber.",
+      "true_out": "Political scientists James Perry and Lois Wise helped define PSM in a well-known 1990 article."
+    },
+    {
+      "id": "C5.q1",
+      "true_in": "Before all that, the bureaucracy was basically just State, Treasury, War, and the post office for the first thirty years or so.",
+      "true_in_source": "The employees within these three departments, in addition to the growing postal service, constituted the major portion of the federal bureaucracy for the first three decades of the republic (Figure 15.2).",
+      "false_in": "Washington's original cabinet had six members in it.",
+      "false_in_source": "FIGURE 15.2 The cabinet of President George Washington (far left) consisted of only four individuals: the secretary of war (Henry Knox, left), the secretary of the treasury (Alexander Hamilton, center), the secretary of state (Thomas Jefferson, right), and the attorney general (Edmund Randolph, far right).",
+      "false_out": "The line 'to the victor belong the spoils' was coined by Andrew Jackson himself.",
+      "true_out": "The 'to the victor belong the spoils' line actually came from New York senator William L. Marcy in 1832."
+    },
+    {
+      "id": "C6.q1",
+      "true_in": "The commission it set up had three commissioners, and no more than two of them could be from the same party.",
+      "true_in_source": "The CSC, as created by the Pendleton Act, was to be made up of three commissioners, only two of whom could be from the same political party.",
+      "false_in": "Right away in 1883 the act covered about half of all government workers.",
+      "false_in_source": "In 1883, civil servants under the control of the commission amounted to about 10 percent of the entire government workforce.",
+      "false_out": "Garfield died instantly right there at the train station where he was shot.",
+      "true_out": "Chester A. Arthur, who became president after Garfield died, signed the Pendleton Act into law."
+    },
+    {
+      "id": "C8.q1",
+      "true_in": "That Great Society expansion later sparked a loud movement pushing to roll government services back.",
+      "true_in_source": "But following the growth of bureaucracy and government services during President Johnson’s Great Society in the mid-1960s, a particularly vocal movement began calling for a rollback of government services.",
+      "false_in": "FDR also set up the Executive Office of the President right away in 1933 to help run things.",
+      "false_in_source": "Created in 1939 by President Franklin D. Roosevelt to help manage the growing responsibilities of the White House, the Executive Office of the President (https://openstax.org/l/29ExOfPres) still works today to “provide the President with the support that he or she needs to govern effectively.”",
+      "false_out": "The Civilian Conservation Corps was one of LBJ's Great Society programs in the 1960s.",
+      "true_out": "Medicaid, which covers health care for low-income people, was created in 1965 alongside Medicare."
+    },
+    {
+      "id": "C9.q1",
+      "true_in": "That mandatory exam rule has since been dropped, and most federal jobs now get filled by looking at education, background, and KSAs.",
+      "true_in_source": "This mandatory testing has since been abandoned, and now approximately eighty-five percent of all federal government jobs are filled through an examination of the applicant’s education, background, knowledge, skills, and abilities.",
+      "false_in": "The modern General Schedule pay chart came straight out of the Pendleton Act in 1883.",
+      "false_in_source": "The Pendleton Act of 1883 allowed for this type of pay schedule, but the modern version of the schedule emerged in the 1940s and was refined in the 1990s.",
+      "false_out": "The Pendleton Act was later struck down by the Supreme Court as unconstitutional.",
+      "true_out": "It was named after Ohio senator George H. Pendleton, who sponsored the bill."
+    },
+    {
+      "id": "C10.q1",
+      "true_in": "It fits the whole idea that bureaucracies are built to stay nonpartisan, which is partly why elected leaders have trouble controlling them.",
+      "true_in_source": "This challenge arises partly due to the fact that elected leaders tend to have partisan motivations, while bureaucracies are designed to avoid partisanship.",
+      "false_in": "By the time it passed, the federal bureaucracy had already grown to around 2 million workers.",
+      "false_in_source": "By 1940, approximately 700,000 U.S. workers were employed in the federal bureaucracy.",
+      "false_out": "The Hatch Act even bans federal employees from voting in elections.",
+      "true_out": "It's named after Senator Carl Hatch of New Mexico."
+    },
+    {
+      "id": "C11.q1",
+      "true_in": "The Office of Personnel Management is the agency that recruits, interviews, and tests applicants to pick who gets hired.",
+      "true_in_source": "The OPM has responsibility for recruiting, interviewing, and testing potential government employees in order to choose those who should be hired.",
+      "false_in": "New hires usually start at the top step of their pay grade.",
+      "false_in_source": "When hired into a position at a specific grade, employees are typically paid at the first step of that grade, the lowest allowable pay.",
+      "false_out": "Federal managers are allowed to hire their own relatives into their agencies whenever they want.",
+      "true_out": "Military veterans often get extra preference points when applying for federal jobs."
+    },
+    {
+      "id": "C16.q1",
+      "true_in": "That's also why elected leaders worry so much that agencies can kind of control their own budgets.",
+      "true_in_source": "The ability for bureaucracies to develop their own rules and in many ways control their own budgets has often been a matter of great concern for elected leaders.",
+      "false_in": "With a federal budget of only around $448 billion in 2019, agencies really have to fight each other for a slice.",
+      "false_in_source": "This is in part due to the sheer size of the federal budget, approximately $4.48 trillion as of 2019.",
+      "false_out": "By federal law, agencies get to keep any unspent money at year's end as bonuses for their staff.",
+      "true_out": "Economist William Niskanen famously argued that bureaucrats try to maximize their agency's budget."
+    },
+    {
+      "id": "C17.q1",
+      "true_in": "That's basically the argument behind privatization, that adding market competition sparks more innovation and efficiency.",
+      "true_in_source": "The rhetoric of privatization—that market competition would stimulate innovation and efficiency—sounded like the proper remedy to many people and still does.",
+      "false_in": "The IRS is a good example, and Congress went after it back in 2003 for giving extra scrutiny to groups applying for tax-exempt status.",
+      "false_in_source": "This occurred in 2013 following the realization by Congress that the IRS had selected for extra scrutiny certain groups that had applied for tax-exempt status.",
+      "false_out": "The Postal Service has no legal monopoly over delivering any kind of mail.",
+      "true_out": "Economists point out that monopolies tend to charge higher prices and produce less than competitive markets do."
+    },
+    {
+      "id": "C18.q1",
+      "true_in": "The president picks the department heads, but those picks have to go through Senate confirmation.",
+      "true_in_source": "These cabinet and agency appointments go through the Senate for confirmation.",
+      "false_in": "The very first departments under Washington were State, Treasury, and Justice.",
+      "false_in_source": "Washington’s tenure saw the creation of the Department of State to oversee international issues, the Department of the Treasury to control coinage, and the Department of War to administer the armed forces.",
+      "false_out": "The vice president is legally barred from attending cabinet meetings.",
+      "true_out": "The vice president is also considered a member of the cabinet."
+    },
+    {
+      "id": "C20.q1",
+      "true_in": "The Post Office actually used to be a full cabinet department until that was eliminated in 1970.",
+      "true_in_source": "Occasionally, a department will be eliminated when government officials decide its tasks no longer need direct presidential and congressional oversight, such as happened to the Post Office Department in 1970.",
+      "false_in": "Sallie Mae started out as a fully private lender and only became a government entity in 2004.",
+      "false_in_source": "Sallie Mae reached full privatization in 2004 and now only services private student loans.",
+      "false_out": "Amtrak doesn't get any federal funding at all.",
+      "true_out": "The Tennessee Valley Authority, set up in the 1930s, is another government corporation."
+    },
+    {
+      "id": "C21.q1",
+      "true_in": "Regular citizens can also follow rulemaking and even testify at hearings on proposed rules.",
+      "true_in_source": "Citizens and citizen groups can also follow rulemaking and testify at hearings held around the country on proposed rules.",
+      "false_in": "Once rules are drafted, it's the GAO that coordinates and reviews federal regulations for the president.",
+      "false_in_source": "These include reporting to the president on the actions of the various executive departments and agencies in the federal government, overseeing the performance levels of the bureaucracies, coordinating and reviewing federal regulations for the president, and delivering executive orders and presidential directives to the various agency heads.",
+      "false_out": "Rules made through negotiated rulemaking can't be challenged in court at all.",
+      "true_out": "Final agency rules get compiled in the Code of Federal Regulations."
+    },
+    {
+      "id": "C24.q1",
+      "true_in": "FOIA gets used a ton, like over 770,000 requests in 2020 alone.",
+      "true_in_source": "In fiscal year 2020, the government received 772,869 FOIA requests, with just three departments—Defense, Homeland Security, and Justice—accounting for more than half those queries.",
+      "false_in": "Agencies can refuse a FOIA request if it falls under one of twelve exemptions.",
+      "false_in_source": "These agencies are required by law to release that information unless it qualifies for one of nine exemptions.",
+      "false_out": "FOIA also lets you request records from Congress and the federal courts.",
+      "true_out": "Every state also has its own public records law that works a lot like FOIA."
+    },
+    {
+      "id": "C25.q1",
+      "true_in": "A big recent example was the CIA analyst whose complaint led to Trump's first impeachment.",
+      "true_in_source": "FIGURE 15.16 Not since speculation about \"Deep Throat\" during the Watergate scandal has there been more interest in the identity of a whistleblower than when people wondered about the identity of the CIA analyst whose inquiry led to the first Trump impeachment.",
+      "false_in": "The Merit Systems Protection Board that handles these complaints was originally created by the Pendleton Act.",
+      "false_in_source": "In its place, the law created two new federal agencies: the Office of Personnel Management (OPM) and the Merit Systems Protection Board (MSPB).",
+      "false_out": "Deep Throat from Watergate turned out to be a Washington Post reporter.",
+      "true_out": "The False Claims Act lets whistleblowers who expose fraud against the government get a share of the money recovered."
+    },
+    {
+      "id": "C26.q1",
+      "true_in": "George W. Bush later pushed contracting and privatization harder than Democrats were willing to go along with.",
+      "true_in_source": "This shared effort began to fall apart during the presidency of Republican George W. Bush, who made repeated attempts to use contracting and privatization to reduce the size of the federal bureaucracy more than Democrats were willing to accept.",
+      "false_in": "The Congressional Budget Office has praised third-party financing as a cheap, efficient deal for the government.",
+      "false_in_source": "Departments like the Congressional Budget Office have frequently criticized this form of privatization as particularly inefficient and costly for the government.",
+      "false_out": "Margaret Thatcher was a strong opponent of privatization in Britain.",
+      "true_out": "In the 1980s Britain under Thatcher privatized big state companies like British Telecom."
+    },
+    {
+      "id": "C27.q1",
+      "true_in": "The US has never pushed privatization as hard as lots of other countries, partly because of its long free-market tradition.",
+      "true_in_source": "In the United States, largely because it was born during the Enlightenment and has a long history of championing free-market principles, the urge to privatize government services has never been as strong as it is in many other countries.",
+      "false_in": "The Postal Service is a classic divestiture, since it was fully sold off to private owners in the 1970s.",
+      "false_in_source": "Once a cabinet department, it was transformed into a government corporation in the early 1970s.",
+      "false_out": "Federal rules say a contract always has to go to the lowest bidder, with no exceptions.",
+      "true_out": "Conrail, a freight railroad the government created in the 1970s, was sold off to private investors in 1987."
+    },
+    {
+      "id": "C28.q1",
+      "true_in": "It's one of several privatization models, along with things like vouchers, grants, contracting, and full divestiture.",
+      "true_in_source": "These include using contractors to supply goods and/or services, distributing government vouchers with which citizens can purchase formerly government-controlled services on the private market, supplying government grants to private organizations to administer government programs, collaborating with a private entity to finance a government program, and even fully divesting the government of a function and directly giving it to the private sector (Figure 15.15).",
+      "false_in": "It's more niche than divestiture, which is super common at the federal level.",
+      "false_in_source": "At the federal level this form of privatization is very rare, although it does occur.",
+      "false_out": "Public-private partnerships for infrastructure didn't exist anywhere before the 2000s.",
+      "true_out": "The UK used a similar setup called the Private Finance Initiative to build lots of hospitals and schools."
+    }
+  ]
+}

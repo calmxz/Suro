@@ -1,0 +1,721 @@
+{
+  "session_name": "US Bureaucracy and Civil Service",
+  "material_states_objectives": true,
+  "stated_objectives_found": [
+    "Define bureaucracy and bureaucrat",
+    "Describe the evolution and growth of public administration in the United States",
+    "Identify the reasons people undertake civil service",
+    "Explain how the creation of the Civil Service Commission transformed the spoils system of the nineteenth century into a merit-based system of civil service",
+    "Understand how carefully regulated hiring and pay practices helps to maintain a merit-based civil service",
+    "Explain the three different models sociologists and others use to understand bureaucracies",
+    "Identify the different types of federal bureaucracies and their functional differences",
+    "Explain the way Congress, the president, bureaucrats, and citizens provide meaningful oversight over the bureaucracies",
+    "Identify the ways in which privatization has made bureaucracies both more and less efficient"
+  ],
+  "objectives": [
+    {
+      "id": "O1",
+      "title": "Define bureaucracy and bureaucrat, and identify the reasons people undertake civil service",
+      "from_material": true,
+      "builds_on": [],
+      "concepts": [
+        {
+          "id": "C1",
+          "name": "Bureaucracy, bureaucrat, and public administration",
+          "kind": "fact_or_definition",
+          "pages": [
+            2
+          ],
+          "quote": "A bureaucracy is an administrative group of nonelected officials charged with carrying out functions connected to a series of policies and programs.",
+          "questions": [
+            {
+              "type": "explain",
+              "question": "Define bureaucracy and bureaucrat, and say what public administration means.",
+              "short_answer": "A bureaucracy is an administrative group of nonelected officials charged with carrying out functions connected to policies and programs. Bureaucrats, or civil servants, are the individuals who work in it. Public administration is the implementation of public policy in government bureaucracies and the academic study that prepares civil servants for that work.",
+              "mastery_criterion": "States that a bureaucracy is an administrative group of nonelected officials who carry out functions connected to policies and programs, and that bureaucrats (civil servants) are the individuals who work in it."
+            }
+          ]
+        },
+        {
+          "id": "C2",
+          "name": "Classic bureaucracy and how public differs from private",
+          "kind": "idea",
+          "pages": [
+            2
+          ],
+          "quote": "The classic version of a bureaucracy is hierarchical and can be described by an organizational chart that outlines the separation of tasks and worker specialization while also establishing a clear unity of command by assigning each employee to only one boss.",
+          "questions": [
+            {
+              "type": "explain",
+              "question": "What are the main structural features of a classic bureaucracy?",
+              "short_answer": "A classic bureaucracy is hierarchical and can be shown on an organizational chart. It uses a division of labor, splitting work into smaller tasks given to different people or groups, and it has unity of command, so each employee has only one boss.",
+              "mastery_criterion": "States that the classic bureaucracy is hierarchical, with division of labor into smaller tasks and unity of command giving each employee only one boss."
+            },
+            {
+              "type": "compare",
+              "question": "Compare to whom federal governmental organizations are accountable with to whom private organizations are accountable, and how their goals differ.",
+              "short_answer": "Private organizations answer to a superior authority such as an owner, board of directors, or shareholders, while federal governmental organizations answer equally to the president, Congress, the courts, and the public. Private organizations seek survival through controlling costs, market share, and profit, while public organizations find efficiency and effectiveness hard to measure.",
+              "mastery_criterion": "States that federal public organizations answer equally to the president, Congress, the courts, and the public, while private organizations answer to a superior authority such as an owner, board, or shareholders."
+            }
+          ]
+        },
+        {
+          "id": "C3",
+          "name": "Public service motivation",
+          "kind": "fact_or_definition",
+          "pages": [
+            18
+          ],
+          "quote": "In general, individuals attracted to public service display higher levels of public service motivation (PSM). This is a desire most people possess in varying degrees that drives us to seek fulfillment through doing good and contributing in an altruistic manner.",
+          "questions": [
+            {
+              "type": "explain",
+              "question": "Besides paying bills and saving for retirement, what additional motivator do public bureaucrats tend to have, and what is it called?",
+              "short_answer": "Public bureaucrats tend to want to accomplish something worthwhile on behalf of their country. This is called public service motivation (PSM), a desire to seek fulfillment through doing good and contributing in an altruistic manner.",
+              "mastery_criterion": "States that public service motivation is a desire to do good and contribute altruistically that draws people to public service."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "O2",
+      "title": "Describe the evolution and growth of public administration in the United States",
+      "from_material": true,
+      "builds_on": [
+        "C1"
+      ],
+      "concepts": [
+        {
+          "id": "C4",
+          "name": "Origins of the small early US bureaucracy",
+          "kind": "idea",
+          "pages": [
+            3
+          ],
+          "quote": "Yet the design of the bureaucracy is not described, and it does not occupy its own section of the Constitution as bureaucracy often does in other countries’ governing documents; the design and form were left to be established in practice.",
+          "questions": [
+            {
+              "type": "explain",
+              "question": "Why was the early US bureaucracy small, and what does the Constitution say about the bureaucracy's design?",
+              "short_answer": "The American Revolution was largely a revolt against executive power and the British imperial administrative order, so the bureaucracy began small. The Constitution never uses the word bureaucracy, but it gives the president appointment powers and Congress responsibilities like a post office, which anticipate a bureaucracy. It does not describe the design, which was left to be established in practice.",
+              "mastery_criterion": "States that the Constitution gives the president and Congress powers that anticipate a bureaucracy but does not describe its design, leaving its form to be established in practice."
+            },
+            {
+              "type": "compare",
+              "question": "Compare the order in which bureaucracy, democracy, and the study of bureaucracy emerged in Europe with the order in the United States.",
+              "short_answer": "In Europe, government bureaucracy and its study emerged before democracies did. In the United States, democracy and the Constitution came first, then national governmental organizations as needed, and finally the study of bureaucracies and public administration.",
+              "mastery_criterion": "States that in Europe bureaucracy and its study emerged before democracies, whereas in the United States democracy and the Constitution came first."
+            }
+          ]
+        },
+        {
+          "id": "C5",
+          "name": "The spoils system and industrialization",
+          "kind": "idea",
+          "pages": [
+            4
+          ],
+          "quote": "This was the beginning of the spoils system, in which political appointments were transformed into political patronage doled out by the president on the basis of party loyalty.",
+          "questions": [
+            {
+              "type": "explain",
+              "question": "Describe the two developments that grew the bureaucracy well beyond its humble beginnings.",
+              "short_answer": "The first was the rise of centralized party politics in the 1820s, which under Andrew Jackson produced the spoils system of patronage appointments. The second was industrialization in the late nineteenth century, which increased population and economic size, drew the country together through railroads and telegraphs, and increased the potential for federal centralization.",
+              "mastery_criterion": "Names the two developments as the rise of centralized party politics, which produced the spoils system, and industrialization."
+            },
+            {
+              "type": "apply",
+              "question": "A newly elected president replaces federal officeholders with party loyalists as a reward for political support. Name this practice and explain what it does to the loyalty of those who receive the posts.",
+              "short_answer": "This is the spoils system, or political patronage, the use of state resources to reward political support. It ties the livelihoods of the party faithful to the success or failure of the party, which enforces party loyalty.",
+              "mastery_criterion": "Identifies the practice as the spoils system (political patronage) and says it ties the livelihoods of party supporters to the success of the party, enforcing loyalty."
+            }
+          ]
+        },
+        {
+          "id": "C6",
+          "name": "The fall of political patronage",
+          "kind": "idea",
+          "pages": [
+            4,
+            5
+          ],
+          "quote": "Eventually, after President James Garfield had been assassinated by a disappointed office seeker (Figure 15.4), Congress responded to cries for reform with the Pendleton Act, also called the Civil Service Reform Act of 1883.",
+          "questions": [
+            {
+              "type": "explain",
+              "question": "What event pushed Congress to act against the spoils system, and what law did it pass?",
+              "short_answer": "President Garfield was assassinated by a disappointed office seeker, Charles Guiteau. Congress then passed the Pendleton Act, or Civil Service Reform Act of 1883, which created the Civil Service Commission to ensure selection, retention, and promotion based on open, competitive examinations in a merit system.",
+              "mastery_criterion": "States that after Garfield was assassinated by a disappointed office seeker, Congress passed the Pendleton Act, which created a merit system based on open competitive examinations."
+            },
+            {
+              "type": "compare",
+              "question": "Compare the advantages and the disadvantages of political patronage.",
+              "short_answer": "Patronage made government quite responsive to the electorate and kept election turnout robust because so much was at stake. But it was a reciprocal system that directed government power and resources toward perpetuating the reward system, replaced the merit-based rise of elites, and led to scandals such as those under President Grant.",
+              "mastery_criterion": "States that patronage made government responsive and kept turnout high but directed government resources toward perpetuating the reward system instead of merit."
+            }
+          ]
+        },
+        {
+          "id": "C7",
+          "name": "Wilson and the politics-administration separation",
+          "kind": "idea",
+          "pages": [
+            5
+          ],
+          "quote": "Wilson declared that while politics does set tasks for administration, public administration should be built on a science of management, and political science should be concerned with the way governments are administered.",
+          "questions": [
+            {
+              "type": "explain",
+              "question": "What did Woodrow Wilson argue about the relationship between politics and public administration?",
+              "short_answer": "Wilson argued that politics sets tasks for administration, but public administration should be built on a science of management and kept devoid of political manipulations. He proposed separating them by comparing public and private organizations, using business-like practices, and improving management and training.",
+              "mastery_criterion": "States that Wilson argued politics sets tasks for administration but public administration should be built on a science of management and kept free of political manipulation."
+            },
+            {
+              "type": "choose_and_give_reason",
+              "question": "Wilson wanted administration separated from politics. Should that mean the bureaucracy ignores public opinion? Give his reasoning.",
+              "short_answer": "No. Wilson said administration should not be insensitive to public opinion, and the bureaucracy should act with vigor to understand and appreciate it. He also acknowledged that the separation was an ideal and not necessarily an achievable reality.",
+              "mastery_criterion": "States that Wilson held that administration should be separate from politics yet remain responsive to public opinion rather than insensitive to it."
+            }
+          ]
+        },
+        {
+          "id": "C8",
+          "name": "Twentieth-century bureaucratic growth and its politics",
+          "kind": "idea",
+          "pages": [
+            6,
+            7
+          ],
+          "quote": "The two periods of increased bureaucratic growth in the United States, the 1930s and the 1960s, accomplished far more than expanding the size of government.",
+          "questions": [
+            {
+              "type": "explain",
+              "question": "What drove bureaucratic growth in the 1930s and in the 1960s?",
+              "short_answer": "In the 1930s, Roosevelt and Congress responded to the Great Depression with programs to revive the economy and create jobs, adding agencies such as the FDIC, SEC, and Social Security Administration. In the 1960s, Johnson's Great Society used government power to relieve suffering and accomplish social good, through programs such as Medicare and the Economic Opportunity Act.",
+              "mastery_criterion": "States that growth in the 1930s came from Roosevelt's programs responding to the Great Depression and growth in the 1960s came from Johnson's Great Society programs."
+            },
+            {
+              "type": "apply",
+              "question": "In a period of closing factories, stagnating wages, and rising inflation, would tax-paying workers likely support generous bureaucratic welfare programs? Use the material's reasoning.",
+              "short_answer": "They would be less likely to support them. In the 1970s, workers felt these bureaucratic programs added to their misery to support unknown others, and Reagan stoked this discontent. As long as voters felt they were benefiting, they had supported continued growth.",
+              "mastery_criterion": "States that when prosperity declined, tax-paying workers felt bureaucratic programs added to their misery, so support for bureaucratic growth fell."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "O3",
+      "title": "Explain how the creation of the Civil Service Commission transformed the spoils system of the nineteenth century into a merit-based system of civil service",
+      "from_material": true,
+      "builds_on": [
+        "C5",
+        "C6"
+      ],
+      "concepts": [
+        {
+          "id": "C9",
+          "name": "The Pendleton Act and the Civil Service Commission",
+          "kind": "idea",
+          "pages": [
+            7,
+            8
+          ],
+          "quote": "through a number of important changes, although three elements stand out as especially significant. First, the law attempted to reduce the impact of politics on the civil service sector by making it illegal to fire or otherwise punish government workers for strictly political reasons.",
+          "questions": [
+            {
+              "type": "explain",
+              "question": "What three elements of the Pendleton Act were especially significant in moving from the spoils system toward a merit system?",
+              "short_answer": "The law made it illegal to fire or punish government workers for strictly political reasons. It raised qualifications by requiring applicants to pass competence exams. It also allowed for the Civil Service Commission, which was charged with enforcing the law.",
+              "mastery_criterion": "States that the Pendleton Act made it illegal to fire workers for strictly political reasons, required competence exams, and created the Civil Service Commission to enforce it."
+            },
+            {
+              "type": "apply",
+              "question": "After the Pendleton Act, a federal clerk is fired because they would not support the party in power. Is this allowed, and which body enforced the law?",
+              "short_answer": "It is not allowed, because the act made it illegal to fire or otherwise punish government workers for strictly political reasons. The Civil Service Commission was charged with enforcing the law's elements.",
+              "mastery_criterion": "States that the Pendleton Act made firing or punishing government workers for strictly political reasons illegal."
+            }
+          ]
+        },
+        {
+          "id": "C10",
+          "name": "Later civil service reforms: Hatch Act and the 1978 Act",
+          "kind": "idea",
+          "pages": [
+            8,
+            9
+          ],
+          "quote": "Congress and the president responded with the Civil Service Reform Act of 1978, which abolished the Civil Service Commission. In its place, the law created two new federal agencies: the Office of Personnel Management (OPM) and the Merit Systems Protection Board (MSPB).",
+          "questions": [
+            {
+              "type": "explain",
+              "question": "What is the main provision of the Hatch Act of 1939, and why was it passed?",
+              "short_answer": "It prohibits bureaucrats from actively engaging in political campaigns and from using their federal authority via bureaucratic rank to influence nominations and elections. It was passed because, as the bureaucracy grew after the Great Depression and Roosevelt reforms, many feared the Pendleton Act's prohibitions on political activity were no longer strong enough.",
+              "mastery_criterion": "States that the Hatch Act of 1939 prohibits bureaucrats from actively engaging in political campaigns and from using federal authority to influence nominations and elections."
+            },
+            {
+              "type": "compare",
+              "question": "Compare the roles of the Office of Personnel Management and the Merit Systems Protection Board created in 1978.",
+              "short_answer": "The OPM is responsible for recruiting, interviewing, and testing potential government employees to choose who should be hired. The MSPB investigates charges of agency wrongdoing and hears appeals when corrective actions are ordered.",
+              "mastery_criterion": "States that the OPM recruits, interviews, and tests potential employees to choose who is hired, whereas the MSPB investigates charges of agency wrongdoing and hears appeals."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "O4",
+      "title": "Understand how carefully regulated hiring and pay practices helps to maintain a merit-based civil service",
+      "from_material": true,
+      "builds_on": [
+        "C9"
+      ],
+      "concepts": [
+        {
+          "id": "C11",
+          "name": "Merit-based selection and KSAs",
+          "kind": "idea",
+          "pages": [
+            9
+          ],
+          "quote": "The merit system requires that a person be evaluated based on ability to demonstrate KSAs that match those described or better.",
+          "questions": [
+            {
+              "type": "explain",
+              "question": "How does the merit system decide who gets a civil service job?",
+              "short_answer": "Position announcements list the knowledge, skills, and abilities (KSAs) important for the role. Applicants are evaluated on their ability to demonstrate KSAs that match those described or better. The person hired should have better KSAs than the other applicants.",
+              "mastery_criterion": "States that under the merit system a person is evaluated on ability to demonstrate the KSAs described, and the person hired has better KSAs than the other applicants."
+            },
+            {
+              "type": "apply",
+              "question": "An agency posts a budget analyst job. Name two KSAs it might list, and say how it chooses among applicants.",
+              "short_answer": "It might list experience with automated financial systems, knowledge of budgetary regulations and policies, or the ability to communicate orally. It hires the applicant whose demonstrated KSAs match those described or better and are better than those of the other applicants.",
+              "mastery_criterion": "States that the applicant hired is the one whose demonstrated KSAs match those described and are better than those of the other applicants."
+            }
+          ]
+        },
+        {
+          "id": "C12",
+          "name": "Competitive, excepted, and senior executive service",
+          "kind": "fact_or_definition",
+          "pages": [
+            10
+          ],
+          "quote": "There are three general categories of work in the federal government: competitive service, excepted service, and senior executive service.",
+          "questions": [
+            {
+              "type": "compare",
+              "question": "Compare the competitive service, excepted service, and senior executive service categories of federal jobs.",
+              "short_answer": "Competitive service positions are closely regulated by Congress through the OPM so they are filled fairly and the best applicant gets the job. Excepted service jobs are exempt from those hiring restrictions and let employers set their own pay and requirements. Senior executive service positions go to people who demonstrate executive experience and executive core qualifications.",
+              "mastery_criterion": "States that competitive service positions are closely regulated by the OPM to be filled fairly, excepted service positions are exempt from those hiring restrictions, and senior executive service positions require demonstrated executive experience and core qualifications."
+            }
+          ]
+        },
+        {
+          "id": "C13",
+          "name": "The General Schedule pay system",
+          "kind": "idea",
+          "pages": [
+            10,
+            11
+          ],
+          "quote": "A pay schedule is a chart that shows salary ranges for different levels (grades) of positions vertically and for different ranks (steps) of seniority horizontally.",
+          "questions": [
+            {
+              "type": "explain",
+              "question": "How is the General Schedule pay system structured, and where do new hires start?",
+              "short_answer": "The modern General Schedule has fifteen grades, each with ten steps. Grades reflect required competencies, education, and experience, and steps reflect seniority. New hires are typically paid at the first step of their grade, the lowest allowable pay, and progress with satisfactory assessment ratings.",
+              "mastery_criterion": "States that the General Schedule has fifteen grades reflecting required education and experience, each with ten steps of seniority, and that new hires typically start at the first step of their grade."
+            },
+            {
+              "type": "apply",
+              "question": "The GS-5 pay range is $30,414 to $39,540 across steps 1 to 10. A new employee is hired at GS-5 and receives satisfactory assessment ratings. Where do they start, and how does their pay change?",
+              "short_answer": "They typically start at the first step, the lowest allowable pay, which is $30,414. Over time, with satisfactory ratings, they progress through the steps toward the top of the range.",
+              "mastery_criterion": "States that a new hire is typically paid at the first step of the grade, the lowest allowable pay ($30,414 for GS-5), and moves up steps over time with satisfactory ratings."
+            }
+          ]
+        },
+        {
+          "id": "C14",
+          "name": "Drawbacks of the merit system",
+          "kind": "idea",
+          "pages": [
+            11
+          ],
+          "quote": "The primary one is that permanent employees can become too independent of the elected leaders. While a degree of separation is intentional and desired, too much can result in bureaucracies that are insufficiently responsive to political change.",
+          "questions": [
+            {
+              "type": "explain",
+              "question": "What is the primary drawback of regulated hiring and pay in the merit system?",
+              "short_answer": "Permanent employees can become too independent of elected leaders. A degree of separation is intended, but too much leaves bureaucracies insufficiently responsive to political change.",
+              "mastery_criterion": "States that permanent employees can become too independent of elected leaders, leaving bureaucracies insufficiently responsive to political change."
+            },
+            {
+              "type": "apply",
+              "question": "Career bureaucrats steer agency actions toward their own preferences, contradicting elected leaders. Which feature of the merit system helps explain this?",
+              "short_answer": "The merit system encouraged bureaucrats to turn to each other and their bureaucracies for support and stability. Severing the political ties of the spoils system creates the potential for them to steer actions toward their own preferences.",
+              "mastery_criterion": "States that severing the political ties of the spoils system lets bureaucrats, who turn to each other for support, steer actions toward their own preferences."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "O5",
+      "title": "Explain the three different models sociologists and others use to understand bureaucracies",
+      "from_material": true,
+      "builds_on": [
+        "C14"
+      ],
+      "concepts": [
+        {
+          "id": "C15",
+          "name": "The Weberian model",
+          "kind": "fact_or_definition",
+          "pages": [
+            12
+          ],
+          "quote": "Therefore, the ideal type of bureaucracy, the Weberian model, was one in which agencies are apolitical, hierarchically organized, and governed by formal procedures.",
+          "questions": [
+            {
+              "type": "explain",
+              "question": "Describe the ideal Weberian model of bureaucracy.",
+              "short_answer": "Developed by Max Weber, it holds that agencies are apolitical, hierarchically organized, and governed by formal procedures. Specialized bureaucrats would solve problems through logical reasoning, eliminating patronage, imposing order and efficiency, and ensuring accountability.",
+              "mastery_criterion": "States that in the ideal Weberian model agencies are apolitical, hierarchically organized, and governed by formal procedures."
+            }
+          ]
+        },
+        {
+          "id": "C16",
+          "name": "The acquisitive model",
+          "kind": "idea",
+          "pages": [
+            12
+          ],
+          "quote": "The acquisitive model proposes that bureaucracies are naturally competitive and power-hungry.",
+          "questions": [
+            {
+              "type": "explain",
+              "question": "What does the acquisitive model say about how bureaucracies behave?",
+              "short_answer": "It says bureaucracies are naturally competitive and power-hungry. Because limited resources feed bureaucracies, bureaucrats work to enhance the status of their own bureaucracy to the detriment of others, which leads to growth beyond what is necessary and waste.",
+              "mastery_criterion": "States that the acquisitive model holds bureaucracies are naturally competitive and power-hungry, working to enhance their own status and budget at the expense of other bureaucracies."
+            },
+            {
+              "type": "apply",
+              "question": "An agency spends all of its allotted budget each year even though it did not need to. Which model explains this, and why would the agency do it?",
+              "short_answer": "The acquisitive model explains it. By depleting all allotted resources each year, the bureaucracy makes it more difficult for legislators to cut its future budget, at the expense of thrift.",
+              "mastery_criterion": "States that depleting all allotted resources each year makes it harder for legislators to cut the bureaucracy's future budget."
+            }
+          ]
+        },
+        {
+          "id": "C17",
+          "name": "The monopolistic model",
+          "kind": "idea",
+          "pages": [
+            12,
+            13
+          ],
+          "quote": "Proponents of the monopolistic model recognize the similarities between a bureaucracy like the Internal Revenue Service (IRS) and a private monopoly like a regional power company or internet service provider that has no competitors.",
+          "questions": [
+            {
+              "type": "explain",
+              "question": "What does the monopolistic model say about why bureaucracies often perform poorly?",
+              "short_answer": "It says bureaucracies resemble private monopolies that have no competitors, so they have little reason to become more efficient or responsive, and are rarely penalized for chronic inefficiency. The Bureau of Consular Affairs, the only source of passports, is an example.",
+              "mastery_criterion": "States that the monopolistic model holds that bureaucracies, like private monopolies, lack competition and therefore have little reason to become more efficient or responsive."
+            },
+            {
+              "type": "compare",
+              "question": "Compare what the acquisitive model and the monopolistic model emphasize about competition.",
+              "short_answer": "The acquisitive model emphasizes that bureaucracies compete for scarce resources and try to enhance their own status. The monopolistic model emphasizes the absence of competition, which removes pressure for efficiency or responsiveness.",
+              "mastery_criterion": "States that the acquisitive model stresses competition for scarce resources while the monopolistic model stresses the absence of competition."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "O6",
+      "title": "Identify the different types of federal bureaucracies and their functional differences",
+      "from_material": true,
+      "builds_on": [
+        "C1"
+      ],
+      "concepts": [
+        {
+          "id": "C18",
+          "name": "Cabinet departments",
+          "kind": "fact_or_definition",
+          "pages": [
+            13
+          ],
+          "quote": "Cabinet departments are major executive offices that are directly accountable to the president.",
+          "questions": [
+            {
+              "type": "explain",
+              "question": "What are cabinet departments, who leads them, and how does the Department of Justice differ?",
+              "short_answer": "Cabinet departments are major executive offices directly accountable to the president. Each is headed by a secretary appointed by the president and confirmed by the Senate. Justice differs by having an attorney general and an associate attorney general instead of a secretary and undersecretaries.",
+              "mastery_criterion": "States that cabinet departments are major executive offices directly accountable to the president, each headed by a secretary appointed by the president and confirmed by the Senate."
+            }
+          ]
+        },
+        {
+          "id": "C19",
+          "name": "Independent executive and regulatory agencies",
+          "kind": "idea",
+          "pages": [
+            16,
+            17
+          ],
+          "quote": "Like cabinet departments, independent executive agencies report directly to the president, with heads appointed by the president. Unlike the larger cabinet departments, however, independent agencies are assigned far more focused tasks.",
+          "questions": [
+            {
+              "type": "compare",
+              "question": "Compare independent executive agencies with cabinet departments.",
+              "short_answer": "Like cabinet departments, independent executive agencies report directly to the president and have presidentially appointed heads. Unlike the larger cabinet departments, they have far more focused tasks and are not subject to the regulatory authority of any specific department. Examples are the CIA, NASA, and the EPA.",
+              "mastery_criterion": "States that independent executive agencies, like cabinet departments, report to the president with presidentially appointed heads but have far more focused tasks and are not subject to the regulatory authority of any specific department."
+            },
+            {
+              "type": "explain",
+              "question": "What are regulatory agencies, why did they emerge, and why can they develop power?",
+              "short_answer": "They are a subset of independent agencies that emerged in the late nineteenth century from the progressive push to control the benefits and costs of industrialization, beginning with the Interstate Commerce Commission regulating railroads. They cannot be influenced as readily by partisan politics, so they can develop a good deal of power and authority.",
+              "mastery_criterion": "States that regulatory agencies are independent agencies that cannot be influenced as readily by partisan politics as typical agencies and can therefore develop considerable power and authority."
+            }
+          ]
+        },
+        {
+          "id": "C20",
+          "name": "Government corporations",
+          "kind": "idea",
+          "pages": [
+            17,
+            18
+          ],
+          "quote": "Agencies formed by the federal government to administer a quasi-business enterprise are called government corporations.",
+          "questions": [
+            {
+              "type": "explain",
+              "question": "What is a government corporation and why does one exist?",
+              "short_answer": "It is an agency formed by the federal government to administer a quasi-business enterprise. Its services are partly subject to market forces and tend to generate enough profit to be self-sustaining, but they also fulfill a vital service the government wants maintained. The Postal Service and Amtrak are examples.",
+              "mastery_criterion": "States that government corporations are agencies administering a quasi-business enterprise whose services are partly subject to market forces and tend to be self-sustaining while fulfilling a service the government has an interest in maintaining."
+            },
+            {
+              "type": "compare",
+              "question": "Compare a government corporation with a private corporation regarding ownership, profits, and taxes.",
+              "short_answer": "A government corporation has no stockholders, only a board of directors and managers, and its profits are dedicated to perpetuating the enterprise. A private corporation distributes profits as dividends and pays taxes on profits, while government corporations are exempt from taxes.",
+              "mastery_criterion": "States that a government corporation has no stockholders and dedicates its profits to perpetuating the enterprise, whereas a private corporation distributes profits as dividends."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "O7",
+      "title": "Explain the way Congress, the president, bureaucrats, and citizens provide meaningful oversight over the bureaucracies",
+      "from_material": true,
+      "builds_on": [
+        "C10"
+      ],
+      "concepts": [
+        {
+          "id": "C21",
+          "name": "Negotiated rulemaking",
+          "kind": "idea",
+          "pages": [
+            19,
+            20
+          ],
+          "quote": "In negotiated rulemaking, neutral advisors known as convenors put together a committee of those who have vested interests in the proposed rules.",
+          "questions": [
+            {
+              "type": "explain",
+              "question": "How does negotiated rulemaking work?",
+              "short_answer": "Neutral convenors put together a committee of those with vested interests in the proposed rules and devise procedures for reaching consensus. The committee discusses the merits and demerits of proposals and, with neutral mediators, reaches a general consensus on the rules.",
+              "mastery_criterion": "States that convenors assemble a committee of those with vested interests who, with neutral mediators, reach a general consensus on the proposed rules."
+            },
+            {
+              "type": "compare",
+              "question": "Compare notice-and-comment rulemaking with negotiated rulemaking.",
+              "short_answer": "In notice-and-comment rulemaking, agencies publish proposals in the Federal Register for public comment, which tended to create an adversarial environment of extreme arguments, making rulemaking lengthy, contentious, and litigation-prone. Negotiated rulemaking was developed to fix this by seeking consensus among interested parties.",
+              "mastery_criterion": "States that notice-and-comment rulemaking publishes proposals in the Federal Register for public comment and tended to create an adversarial environment, while negotiated rulemaking seeks consensus among interested parties."
+            }
+          ]
+        },
+        {
+          "id": "C22",
+          "name": "Congressional oversight",
+          "kind": "idea",
+          "pages": [
+            20,
+            21
+          ],
+          "quote": "Congress is particularly empowered to apply oversight of the federal bureaucracy because of its power to control funding and approve presidential appointments.",
+          "questions": [
+            {
+              "type": "explain",
+              "question": "How does Congress oversee the federal bureaucracy?",
+              "short_answer": "Congress controls funding and approves presidential appointments. Agencies submit annual summaries of activities and budgets, and committees hold hearings to question bureaucratic leaders. Congress also relies on the Government Accountability Office, which provides nonpartisan auditing, evaluation, and investigative services.",
+              "mastery_criterion": "States that Congress oversees bureaucracies through control of funding and approval of appointments, using hearings and GAO reports."
+            },
+            {
+              "type": "apply",
+              "question": "In 2013 Congress learned the IRS had selected certain groups applying for tax-exempt status for extra scrutiny. What oversight tool did the House use in response?",
+              "short_answer": "The House directed its Committee on Oversight and Government Reform to launch an investigation. The committee interviewed and publicly scrutinized a number of high-ranking civil servants.",
+              "mastery_criterion": "States that the House used a committee investigation with hearings that questioned and publicly scrutinized high-ranking civil servants."
+            }
+          ]
+        },
+        {
+          "id": "C23",
+          "name": "Presidential oversight",
+          "kind": "idea",
+          "pages": [
+            21
+          ],
+          "quote": "Most directly, the president controls the bureaucracies by appointing the heads of the fifteen cabinet departments and of many independent executive agencies, such as the CIA, the EPA, and the Federal Bureau of Investigation.",
+          "questions": [
+            {
+              "type": "explain",
+              "question": "How does the president control the federal bureaucracy through appointments?",
+              "short_answer": "The president appoints the heads of the fifteen cabinet departments and of many independent executive agencies, such as the CIA, the EPA, and the FBI. These appointments go through the Senate for confirmation.",
+              "mastery_criterion": "States that the president controls bureaucracies by appointing heads of cabinet departments and many independent agencies, subject to Senate confirmation."
+            },
+            {
+              "type": "apply",
+              "question": "A president wants an office that produces the annual budget, reviews agency performance and federal regulations, and delivers executive orders to agency heads. Which office is this?",
+              "short_answer": "It is the Office of Management and Budget (OMB). Besides producing the president's annual budget, it reports on agency actions, oversees bureaucratic performance, coordinates and reviews federal regulations, and delivers executive orders and presidential directives.",
+              "mastery_criterion": "Identifies the Office of Management and Budget as the channel that oversees agency performance, reviews regulations, and delivers executive orders for the president."
+            }
+          ]
+        },
+        {
+          "id": "C24",
+          "name": "Citizen oversight: FOIA and the Sunshine Act",
+          "kind": "idea",
+          "pages": [
+            22,
+            23
+          ],
+          "quote": "FOIA provides journalists and the general public the right to request records from various federal agencies.",
+          "questions": [
+            {
+              "type": "compare",
+              "question": "Compare the Freedom of Information Act of 1966 with the Government in Sunshine Act of 1976.",
+              "short_answer": "FOIA gives journalists and the public the right to request records from federal agencies, and agencies must also post some information regularly. The Sunshine Act requires multi-headed federal agencies to hold their meetings in a public forum on a regular basis. Both allow exceptions.",
+              "mastery_criterion": "States that FOIA gives journalists and the public the right to request agency records, whereas the Sunshine Act requires multi-headed federal agencies to hold their meetings in public."
+            },
+            {
+              "type": "apply",
+              "question": "A journalist requests records from a federal agency. Which law gives this right, and can the agency refuse?",
+              "short_answer": "The Freedom of Information Act gives this right. Agencies must release the information unless it qualifies for one of nine exemptions, such as national security or foreign policy, trade secrets, or law enforcement information.",
+              "mastery_criterion": "States that under FOIA agencies must release requested records unless they qualify for one of nine exemptions."
+            }
+          ]
+        },
+        {
+          "id": "C25",
+          "name": "Internal oversight and whistleblower protection",
+          "kind": "idea",
+          "pages": [
+            25
+          ],
+          "quote": "When Congress drafted the Civil Service Reform Act of 1978, it specifically included rights for federal whistleblowers, those who publicize misdeeds committed within a bureaucracy or other organization, and set up protection from reprisals.",
+          "questions": [
+            {
+              "type": "explain",
+              "question": "Why is oversight from inside a bureaucracy both valuable and difficult?",
+              "short_answer": "Insiders are in the best position to recognize and report misconduct. But bureaucracies jealously guard their reputations and resist criticism, and insiders who report mismanagement risk termination, so the personal cost can be prohibitive.",
+              "mastery_criterion": "States that bureaucracies guard their reputations and resist criticism, so insiders who report misconduct risk personal cost such as termination."
+            },
+            {
+              "type": "apply",
+              "question": "A federal employee wants to report misconduct but fears being fired. What protections and which board exist for them?",
+              "short_answer": "The Civil Service Reform Act of 1978 gave federal whistleblowers rights and protection from reprisals, later strengthened by the Whistleblower Protection Act of 1989 and the Enhancement Act of 2012. The Merit Systems Protection Board hears complaints, conducts investigations, and institutes protections for bureaucrats who speak out.",
+              "mastery_criterion": "States that the Merit Systems Protection Board hears complaints, conducts investigations, and institutes protections for bureaucrats who speak out."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "O8",
+      "title": "Identify the ways in which privatization has made bureaucracies both more and less efficient",
+      "from_material": true,
+      "builds_on": [
+        "C17"
+      ],
+      "concepts": [
+        {
+          "id": "C26",
+          "name": "Privatization and the debate over it",
+          "kind": "idea",
+          "pages": [
+            23,
+            24
+          ],
+          "quote": "The rhetoric of privatization—that market competition would stimulate innovation and efficiency—sounded like the proper remedy to many people and still does.",
+          "questions": [
+            {
+              "type": "explain",
+              "question": "What is privatization and why did it come to be embraced?",
+              "short_answer": "Privatization incorporates market forces of the private sector into government functions to varying degrees, as a remedy for perceived and real inefficiencies in the bureaucracy. It was called for after the Great Society, grew in the 1970s and 1980s, and was embraced across the political spectrum in the 1990s under Clinton and Gore.",
+              "mastery_criterion": "States that privatization incorporates private-sector market forces into government functions as a response to perceived inefficiencies in bureaucracy."
+            },
+            {
+              "type": "compare",
+              "question": "Compare the arguments for and against privatization.",
+              "short_answer": "Supporters argue that market competition would stimulate innovation and efficiency. Critics contend that certain government functions are simply not possible to replicate in a private context.",
+              "mastery_criterion": "States that supporters argue market competition would stimulate innovation and efficiency, while critics argue certain government functions cannot be replicated in a private context."
+            }
+          ]
+        },
+        {
+          "id": "C27",
+          "name": "Divestiture and contracting",
+          "kind": "idea",
+          "pages": [
+            24,
+            25
+          ],
+          "quote": "Divestiture, or full privatization, occurs when government services are transferred, usually through sale, from government bureaucratic control into an entirely market-based, private environment.",
+          "questions": [
+            {
+              "type": "compare",
+              "question": "Compare divestiture with contracting as forms of privatization.",
+              "short_answer": "Divestiture transfers a government service, usually through sale, entirely into a private market-based environment, and is rare at the federal level. Contracting has the government issue contracts to private companies to provide necessary services, and it has become routine, though it has been criticized for high cost and potential for corruption and inefficiency.",
+              "mastery_criterion": "States that divestiture transfers a government service through sale into a fully private market, whereas contracting has private companies provide services under government contracts."
+            },
+            {
+              "type": "apply",
+              "question": "Sallie Mae was created in 1973 to process federal student loans, and by 2004 it was fully private and services only private student loans. Which form of privatization is this, and why?",
+              "short_answer": "It is divestiture, or full privatization. The service moved from government control into an entirely market-based, private environment.",
+              "mastery_criterion": "Identifies it as divestiture because the service moved fully from government control into a private market-based environment."
+            }
+          ]
+        },
+        {
+          "id": "C28",
+          "name": "Third-party financing",
+          "kind": "fact_or_definition",
+          "pages": [
+            25
+          ],
+          "quote": "Here the federal government signs an agreement with a private entity so the two can form a special-purpose vehicle to take ownership of the object being financed.",
+          "questions": [
+            {
+              "type": "explain",
+              "question": "What is third-party financing, and how has it been judged?",
+              "short_answer": "The federal government and a private entity form a special-purpose vehicle that owns the object being financed and borrows from private financial markets. It is used for projects like government office space and military base housing. Departments like the Congressional Budget Office have criticized it as particularly inefficient and costly.",
+              "mastery_criterion": "States that in third-party financing the federal government and a private entity form a special-purpose vehicle that owns the financed object and borrows from private financial markets."
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "conflicts": [
+    "Page 9 says approximately eighty-five percent of federal jobs are filled through examination of the applicant's qualifications, then says that suggests some 20 percent are filled through appointment and patronage, but 85 percent and 20 percent add up to more than 100 percent."
+  ],
+  "notes": "Learning objectives are stated at the start of each section 15.1 to 15.4. The single-concept stated objective on reasons for civil service (public service motivation) was joined with the definition objective. The Weberian model, cabinet departments, job categories, and third-party financing are treated as fact or definition concepts with one question each."
+}

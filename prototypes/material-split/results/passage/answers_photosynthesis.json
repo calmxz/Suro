@@ -1,0 +1,148 @@
+{
+  "answers": [
+    {
+      "id": "C1.q1",
+      "full": "Photosynthesis is how certain living things grab energy from light, usually sunlight, and turn it into chemical energy they can use to run their bodies. They lock that energy into carbon-based molecules, mostly sugars like glucose, plus starch and cellulose. Most plants, algae and cyanobacteria do it. The usual kind splits water and gives off oxygen as a leftover. Some bacteria do a version that doesn't release oxygen at all.",
+      "core": "It's how plants, algae and cyanobacteria use light energy to make chemical energy that they store in sugars.",
+      "flawed": "Photosynthesis is when plants, algae and cyanobacteria use sunlight to build sugars that store energy for later. The oxygen they give off comes from splitting carbon dioxide, and the carbon left over goes into the sugar. That oxygen is basically what keeps our atmosphere breathable.",
+      "flaw": "The released oxygen comes from splitting water, not from splitting carbon dioxide.",
+      "side_error": "It's how plants, algae and cyanobacteria use light energy to make chemical energy that they store in sugars. Fungi are also one of the main groups that do it."
+    },
+    {
+      "id": "C2.q1",
+      "full": "The first stage is the light-dependent reactions. Light energy is captured and used to make ATP and NADPH, and water gets split so oxygen is released. The second stage is the light-independent reactions, also called the Calvin cycle. It takes in carbon dioxide and turns it into sugar, but it needs the ATP for energy and the NADPH to supply the hydrogen and electrons. So without the products of the first stage, the second stage can't run.",
+      "core": "First, light reactions capture light and make ATP and NADPH. Then the Calvin cycle uses that ATP and NADPH to turn CO2 into sugar.",
+      "flawed": "Stage one runs on light and makes ATP and NADPH, and stage two takes those and uses them to turn CO2 into sugar. Because the second stage is called the dark reactions, it only happens at night once the light is gone. The plant saves up ATP and NADPH during the day and spends it after sunset.",
+      "flaw": "The light-independent reactions don't need light, but they don't only happen at night; they run during the day using freshly made ATP and NADPH.",
+      "side_error": "First, light reactions capture light and make ATP and NADPH. Then the Calvin cycle uses that ATP and NADPH to turn CO2 into sugar. The oxygen that plants give off is made in that second stage when the CO2 gets broken apart."
+    },
+    {
+      "id": "C4.q1",
+      "full": "They're roughly opposites. In photosynthesis, carbon dioxide gets reduced and built up into carbohydrates using light energy. In respiration, carbohydrates (and also fats and amino acids) get oxidized back into carbon dioxide and water, which releases energy for the cell. They aren't just the same reactions run backwards, though. They use different chemical steps and happen in different places, with respiration happening in the mitochondria.",
+      "core": "Photosynthesis turns CO2 into carbohydrates, and respiration breaks carbohydrates back down into CO2 to release energy.",
+      "flawed": "Photosynthesis builds carbohydrates out of CO2, and respiration breaks them back down to CO2 and water to free up energy. They're literally the same chain of reactions running in reverse. Both happen inside the chloroplast, just in opposite directions depending on whether the cell needs to store or use energy.",
+      "flaw": "The two processes use different reaction sequences in different compartments, with respiration in the mitochondria rather than the chloroplast.",
+      "side_error": "Photosynthesis turns CO2 into carbohydrates, and respiration breaks carbohydrates back down into CO2 to release energy. Respiration can only burn carbohydrates though, it can't use fats or amino acids."
+    },
+    {
+      "id": "C5.q1",
+      "full": "It happens in the chloroplasts. A chloroplast has an outer and an inner membrane with a space between them, and inside is a watery fluid called the stroma. Sitting in the stroma are stacks of flat disc-shaped thylakoids, and the stacks are called grana. The thylakoids are the actual site of photosynthesis, and the protein complexes that do the light work sit in the thylakoid membrane.",
+      "core": "In the chloroplast, and the thylakoids (the stacked discs, or grana) inside it are where photosynthesis happens.",
+      "flawed": "Photosynthesis happens in the chloroplasts. Inside, the main site is the stroma, the fluid that fills the chloroplast, because that's where the light gets captured. The thylakoid stacks are mostly there to store starch and lipids.",
+      "flaw": "The thylakoids, not the stroma, are the site of photosynthesis where the light-capturing complexes sit; they don't just store starch.",
+      "side_error": "In the chloroplast, and the thylakoids (the stacked discs, or grana) inside it are where photosynthesis happens. A typical plant cell only has one or two chloroplasts."
+    },
+    {
+      "id": "C6.q1",
+      "full": "Chlorophyll, the main pigment, soaks up red and blue light but not green, so the green bounces off and that's what we see. Which colors drive photosynthesis is called the action spectrum, and in green plants it peaks in the violet-blue and red ranges. The reflected green is the color plants use least well. In general, the color an organism shows is the part of light it doesn't absorb, so it's the least useful color for that organism.",
+      "core": "Chlorophyll absorbs red and blue light and reflects green, so green is the color that's least useful for photosynthesis.",
+      "flawed": "Plants are green because chlorophyll reflects green light while taking in red and blue. Since green is so plentiful in sunlight, plants evolved to work best with it, so green light is actually the most effective for photosynthesis. Red and blue only play a small supporting role.",
+      "flaw": "Green light is the least effective for photosynthesis because it's reflected, and red and blue are the colors that drive it best.",
+      "side_error": "Chlorophyll absorbs red and blue light and reflects green, so green is the color that's least useful for photosynthesis. Red algae look red because red is the main light they absorb."
+    },
+    {
+      "id": "C7.q1",
+      "full": "When chlorophyll in photosystem II takes in a photon, it loses an electron to pheophytin, which passes it to a quinone. From there it moves down an electron transport chain to photosystem I, and on the way its energy pumps protons into the thylakoid space. At photosystem I it gets boosted again by light and is handed along, through ferredoxin, until it reduces NADP+ to NADPH, where its trip ends. The proton gradient drives ATP synthase to make ATP. The chlorophyll replaces its lost electron by splitting water, which gives off oxygen.",
+      "core": "The electron goes from photosystem II down a transport chain to photosystem I and finally into making NADPH. Along the way it powers ATP production, and water splitting replaces it, releasing oxygen.",
+      "flawed": "The excited electron jumps to pheophytin, then along a chain of carriers, pumping protons that ATP synthase uses to make ATP. At the end of the chain the electron returns to the same chlorophyll it left, which resets it for the next photon. NADPH and oxygen get made on the side as the chain runs.",
+      "flaw": "In non-cyclic flow the electron doesn't return to the original chlorophyll; it ends up reducing NADP+ to NADPH, and the chlorophyll is refilled with an electron from split water.",
+      "side_error": "The electron goes from photosystem II down a transport chain to photosystem I and finally into making NADPH. Along the way it powers ATP production, and water splitting replaces it, releasing oxygen. The protons get pumped out of the thylakoid into the stroma to build the gradient."
+    },
+    {
+      "id": "C8.q1",
+      "full": "Non-cyclic flow uses both photosystems. Electrons go from photosystem II through the chain to photosystem I and end up making NADPH, and ATP is made along the way, with water split to oxygen to replace the electrons. Cyclic flow only involves photosystem I. The electron leaves PSI, goes through the carriers and comes back to PSI, so it only makes ATP and no NADPH.",
+      "core": "Non-cyclic uses both photosystems and makes ATP and NADPH, while cyclic uses only photosystem I and makes just ATP.",
+      "flawed": "Non-cyclic uses photosystems II and I together and makes both ATP and NADPH. The cyclic one only runs through photosystem II, with the electron looping back to where it started. Because of that loop, it only produces ATP and no NADPH.",
+      "flaw": "The cyclic reaction happens only at photosystem I, not photosystem II.",
+      "side_error": "Non-cyclic uses both photosystems and makes ATP and NADPH, while cyclic uses only photosystem I and makes just ATP. The cyclic version is also where the plant's oxygen comes from."
+    },
+    {
+      "id": "C9.q1",
+      "full": "When photosystem II sends off an electron, its reaction center chlorophyll a (P680) is left oxidized and can't fire again until it gets an electron back. PSII is the first step of the chain, so there's nothing before it to refill it, unlike PSI, which gets refilled through plastocyanin from PSII. In plants and cyanobacteria the source is water. The oxygen-evolving complex, which has four manganese ions and a calcium ion, splits two water molecules into oxygen and four hydrogen ions, and the electrons pass through a tyrosine to P680+.",
+      "core": "After losing an electron its reaction center is oxidized and has nothing upstream to refill it, so it gets electrons from splitting water.",
+      "flawed": "Once PSII loses an electron its chlorophyll is left oxidized and needs to be refilled before it can absorb again. It gets refilled by plastocyanin, which carries electrons back to it. The electrons from splitting water are then used to refill photosystem I instead.",
+      "flaw": "Plastocyanin refills photosystem I; photosystem II is the one that gets its electrons from splitting water.",
+      "side_error": "After losing an electron its reaction center is oxidized and has nothing upstream to refill it, so it gets electrons from splitting water. The water-splitting complex is built around iron atoms."
+    },
+    {
+      "id": "C10.q1",
+      "full": "First, the enzyme RuBisCO attaches CO2 to a five-carbon sugar called RuBP. That gives two three-carbon molecules of 3-phosphoglycerate. Next, using ATP and NADPH from the light reactions, those get reduced into glyceraldehyde 3-phosphate, which is the triose phosphate. Most of it, five out of every six, goes into rebuilding RuBP so the cycle keeps going, and the rest can be made into sugars.",
+      "core": "RuBisCO sticks CO2 onto RuBP to make 3-phosphoglycerate, which ATP and NADPH then reduce to triose phosphate.",
+      "flawed": "RuBisCO joins CO2 to the five-carbon RuBP, which splits into two 3-phosphoglycerate molecules. Those are reduced with ATP and NADPH into glyceraldehyde 3-phosphate. Most of that triose phosphate leaves the cycle as product, and only about one in six is used to remake RuBP.",
+      "flaw": "It's the reverse: five out of six triose phosphates are recycled to regenerate RuBP and only one in six leaves the cycle.",
+      "side_error": "RuBisCO sticks CO2 onto RuBP to make 3-phosphoglycerate, which ATP and NADPH then reduce to triose phosphate. RuBisCO only ever works on CO2 and never binds oxygen."
+    },
+    {
+      "id": "C11.q1",
+      "full": "The triose phosphates can be joined into bigger sugars like glucose, fructose and sucrose. They also become starch for storage and cellulose for building cell walls. The plant uses their carbon skeletons to make other stuff like amino acids and lipids. It also burns them as fuel in its own cellular respiration. When animals eat plants, that carbon and energy gets passed along the food chain too.",
+      "core": "It can store them as starch, build things like cellulose, amino acids and fats from them, or burn them for energy in respiration.",
+      "flawed": "The sugars get turned into sucrose and starch for storage and cellulose for structure. Their carbon is also used to make amino acids and fats. Plants don't respire them themselves though, since they get their energy straight from light, so burning sugar for fuel is only something animals do once they eat the plant.",
+      "flaw": "Plants do use these sugars as fuel in their own cellular respiration, not just animals.",
+      "side_error": "It can store them as starch, build things like cellulose, amino acids and fats from them, or burn them for energy in respiration. Cellulose is mainly a quick energy store that the plant breaks down every night."
+    },
+    {
+      "id": "C13.q1",
+      "full": "In C4 plants the CO2 is first grabbed in the mesophyll cells by PEP carboxylase, which adds it to a three-carbon molecule called PEP to make a four-carbon acid, oxaloacetate, which can become malate. That four-carbon acid is moved into bundle sheath cells, where RuBisCO and the Calvin cycle are. There the CO2 is released and RuBisCO fixes it. Because RuBisCO is kept physically apart from the oxygen-making light reactions and is surrounded by concentrated CO2, it binds oxygen less often, so there's less photorespiration.",
+      "core": "It captures CO2 in mesophyll cells and carries it to bundle sheath cells, so RuBisCO sits in high CO2 away from where oxygen is made.",
+      "flawed": "C4 plants first fix CO2 with PEP carboxylase into a four-carbon acid, then later release it for RuBisCO. The trick is timing: they grab CO2 at night when the stomata are open and run the Calvin cycle during the day. Keeping those apart in time means RuBisCO sees lots of CO2 and little oxygen.",
+      "flaw": "Separating the steps in time (night vs. day) is CAM; C4 separates them in space between mesophyll and bundle sheath cells.",
+      "side_error": "It captures CO2 in mesophyll cells and carries it to bundle sheath cells, so RuBisCO sits in high CO2 away from where oxygen is made. That's why most plant species on Earth use C4."
+    },
+    {
+      "id": "C15.q1",
+      "full": "Carboxysomes are compartments that pack CO2 tightly around RuBisCO. The cell pumps bicarbonate ions in with a membrane protein, and since they're charged they can't leak back out, so they build up and move into the carboxysomes. Inside, carbonic anhydrase turns the bicarbonate into CO2. RuBisCO is concentrated right there, so it grabs the CO2 before it can escape. More CO2 at RuBisCO means faster photosynthesis.",
+      "core": "They hold RuBisCO together with an enzyme that turns stored bicarbonate into CO2, so CO2 gets concentrated right around RuBisCO.",
+      "flawed": "Carboxysomes raise CO2 levels around RuBisCO so it works faster. The cell actively pumps CO2 gas molecules in through a membrane protein, and they get trapped inside. Then they move into the carboxysomes where RuBisCO fixes them.",
+      "flaw": "It's bicarbonate ions, not CO2, that are pumped in, and they stay trapped because they're charged; carbonic anhydrase then turns them into CO2 inside the carboxysome.",
+      "side_error": "They hold RuBisCO together with an enzyme that turns stored bicarbonate into CO2, so CO2 gets concentrated right around RuBisCO. Plant leaves use carboxysomes too for the same reason."
+    },
+    {
+      "id": "C16.q1",
+      "full": "Blackman found that at a fixed temperature, more light speeds up carbon assimilation until it levels off. At low light, warming things up hardly made a difference, but at high light, higher temperature did speed it up. Since light-driven photochemical reactions generally don't care about temperature, this meant there had to be two sets of reactions. One is light-dependent and temperature-independent, and the other is light-independent and temperature-dependent. It also showed the idea of limiting factors.",
+      "core": "They showed carbon assimilation has two parts: a light-dependent part that isn't affected by temperature and a light-independent part that is.",
+      "flawed": "Blackman showed there are two stages, and that whatever's slowest limits the whole thing. Light speeds the rate up to a plateau, and temperature mattered when light was high. He concluded the light-driven stage is the temperature-sensitive one, while the stage that doesn't need light is unaffected by temperature.",
+      "flaw": "It's the other way around: the light-dependent photochemical stage is temperature-independent and the light-independent stage is temperature-dependent.",
+      "side_error": "They showed carbon assimilation has two parts: a light-dependent part that isn't affected by temperature and a light-independent part that is. They also found that at low light, raising the temperature speeds things up a lot."
+    },
+    {
+      "id": "C17.q1",
+      "full": "Plants usually turn only about 3 to 6 percent of light into chemical energy. Real values can range from around 0.1 percent to 8 percent depending on light color and intensity, temperature and CO2 level. Most of the absorbed light that isn't used just gets lost as heat. A small slice, about 1 to 2 percent, is given back off as chlorophyll fluorescence at redder wavelengths. Scientists use that glow to measure the light reactions with fluorometers.",
+      "core": "Usually about 3–6%, and most of the unused light is lost as heat, with a little given off as fluorescence.",
+      "flawed": "Plants typically convert around 3 to 6 percent of light into chemical energy. Most of what's left over gets re-emitted as chlorophyll fluorescence, a reddish glow, and only a small bit turns into heat. That's why fluorometers can measure the light reactions.",
+      "flaw": "Unused light is mostly lost as heat; only a small fraction (1–2%) comes out as fluorescence.",
+      "side_error": "Usually about 3–6%, and most of the unused light is lost as heat, with a little given off as fluorescence. That's actually more efficient than typical mass-produced solar panels."
+    },
+    {
+      "id": "C18.q1",
+      "full": "Cyanobacteria were the ones that figured out how to use water as an electron source, so their photosynthesis released oxygen. Earlier photosynthesizers used things like hydrogen or hydrogen sulfide and didn't make oxygen. The extra oxygen from cyanobacteria built up and oxygenated the atmosphere, becoming important around two billion years ago, and that made complex life possible. They stayed the main oxygen producers through the Proterozoic. Later they even ended up living inside algae and plants as chloroplasts.",
+      "core": "They made oxygen as a byproduct, which built up in the atmosphere and made complex life possible.",
+      "flawed": "Cyanobacteria were the very first photosynthetic organisms on Earth, and from the start they split water and released oxygen. That oxygen gradually filled the atmosphere. Over time this made it possible for complex life to evolve.",
+      "flaw": "Cyanobacteria appeared later; the first photosynthesizers used hydrogen or hydrogen sulfide and didn't produce oxygen.",
+      "side_error": "They made oxygen as a byproduct, which built up in the atmosphere and made complex life possible. This happened only around 500 million years ago, just before the Cambrian."
+    },
+    {
+      "id": "C19.q1",
+      "full": "The idea is that chloroplasts started out as free-living photosynthetic bacteria, related to cyanobacteria, that got swallowed by early eukaryotic cells. Instead of being digested, they stayed and adapted to living inside, becoming the first plant cells' chloroplasts. Evidence: chloroplasts have a circular chromosome and bacterial-type ribosomes. They have their own DNA separate from the nucleus, and its genes look like cyanobacterial genes. Their photosynthetic reaction center proteins are also similar to those in bacteria.",
+      "core": "Chloroplasts were once photosynthetic bacteria that got engulfed by early eukaryotic cells and stayed, which is supported by their own bacterial-like DNA and ribosomes.",
+      "flawed": "The theory says chloroplasts were photosynthetic bacteria that early eukaryotic cells swallowed and kept. The main support is that chloroplasts have the same type of ribosomes as the rest of the plant cell. Their DNA also looks like the plant's nuclear DNA, showing how fully they merged.",
+      "flaw": "Chloroplasts have prokaryotic-type ribosomes and their own DNA that resembles cyanobacterial genes, not the plant's own nuclear DNA or ribosomes.",
+      "side_error": "Chloroplasts were once photosynthetic bacteria that got engulfed by early eukaryotic cells and stayed, which is supported by their own bacterial-like DNA and ribosomes. Chloroplasts don't have any DNA of their own anymore though."
+    },
+    {
+      "id": "C20.q1",
+      "full": "Priestley had shown that a plant could fix air that a candle or a mouse had used up. Ingenhousz redid those experiments in 1779. He found that it was sunlight acting on the plant that let it restore the air, so a mouse could be revived within a few hours. So he showed plants need light to do this, not just soil and water, and that's counted as the discovery of photosynthesis.",
+      "core": "He found that plants only restore the air when they get sunlight, so light is needed.",
+      "flawed": "Ingenhousz repeated Priestley's experiments with plants and stale air. He found the plants could restore the air whether they were in the light or the dark, and light only made it go faster. That showed the plant itself, not the soil, was cleaning the air.",
+      "flaw": "He showed that sunlight was what made the plant restore the air; it's not something they do just as well in the dark.",
+      "side_error": "He found that plants only restore the air when they get sunlight, so light is needed. He was also the first person to do the candle-in-a-jar experiment."
+    },
+    {
+      "id": "C22.q1",
+      "full": "Melvin Calvin, Andrew Benson and James Bassham, with a bunch of students and researchers at UC Berkeley, worked it out in the late 1940s. They gave the alga Chlorella radioactive carbon-14 and used paper chromatography to see where the carbon went. Within a fraction of a second in light, the carbon showed up in a three-carbon molecule, phosphoglyceric acid (PGA). That's why it's called the Calvin cycle or Calvin-Benson-Bassham cycle, and Calvin got the 1961 Nobel Prize in Chemistry.",
+      "core": "Calvin, Benson and Bassham did it by tracking radioactive carbon-14 through algae with paper chromatography.",
+      "flawed": "Melvin Calvin, Andrew Benson and James Bassham worked out the carbon pathway at Berkeley. They fed algae water containing a radioactive oxygen isotope and followed it with paper chromatography. That showed the first product was a three-carbon compound called PGA.",
+      "flaw": "They traced carbon-14, not a radioactive oxygen isotope; tracing oxygen from water was Ruben and Kamen's work.",
+      "side_error": "Calvin, Benson and Bassham did it by tracking radioactive carbon-14 through algae with paper chromatography. Calvin got the Nobel Prize in Physiology or Medicine for it."
+    }
+  ]
+}

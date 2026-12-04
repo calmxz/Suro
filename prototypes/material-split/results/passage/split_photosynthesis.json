@@ -1,0 +1,567 @@
+{
+  "session_name": "Photosynthesis: Process, Pathways, History",
+  "material_states_objectives": false,
+  "stated_objectives_found": [],
+  "objectives": [
+    {
+      "id": "O1",
+      "title": "Explain what photosynthesis is and how it is organized",
+      "from_material": false,
+      "builds_on": [],
+      "concepts": [
+        {
+          "id": "C1",
+          "name": "Definition of photosynthesis",
+          "kind": "fact_or_definition",
+          "pages": [
+            1
+          ],
+          "quote": "a system of biological processes by which photopigment-bearing autotrophic organisms, such as most plants, algae and cyanobacteria, convert light energy—typically from sunlight—into the chemical energy necessary to fuel their metabolism.",
+          "questions": [
+            {
+              "type": "explain",
+              "question": "In your own words, what is photosynthesis and which organisms carry it out?",
+              "short_answer": "Photosynthesis is a system of biological processes in which photopigment-bearing autotrophs such as plants, algae and cyanobacteria convert light energy, typically sunlight, into chemical energy. The energy fuels their metabolism and is stored in organic compounds such as carbohydrates.",
+              "mastery_criterion": "The answer states that photosynthesis converts light energy into chemical energy in autotrophic organisms."
+            }
+          ]
+        },
+        {
+          "id": "C2",
+          "name": "The two stages of photosynthesis",
+          "kind": "idea",
+          "pages": [
+            3
+          ],
+          "quote": "In the first stage, light-dependent reactions or light reactions capture the energy of light and use it to make the hydrogen carrier NADPH and the energy-storage molecule ATP. During the second stage, the light-independent reactions use these products to capture and reduce carbon dioxide.",
+          "questions": [
+            {
+              "type": "explain",
+              "question": "Describe the two stages of photosynthesis and explain how the second stage depends on the first.",
+              "short_answer": "In the first stage the light-dependent reactions capture light energy and make NADPH and ATP. In the second stage the light-independent reactions use these products to capture and reduce carbon dioxide.",
+              "mastery_criterion": "The answer states that the light-independent stage uses the ATP and NADPH made by the light-dependent stage to capture and reduce carbon dioxide."
+            },
+            {
+              "type": "apply",
+              "question": "A researcher gives a chloroplast plenty of carbon dioxide but blocks its light-dependent reactions. Predict what happens to carbon dioxide reduction and justify your prediction.",
+              "short_answer": "Carbon dioxide reduction would be impaired. The light-independent reactions need the ATP and NADPH made by the light-dependent reactions, and these would no longer be supplied.",
+              "mastery_criterion": "The answer predicts that carbon dioxide reduction is impaired because ATP and NADPH from the light-dependent reactions are missing."
+            }
+          ]
+        },
+        {
+          "id": "C3",
+          "name": "Oxygenic versus anoxygenic photosynthesis",
+          "kind": "idea",
+          "pages": [
+            1,
+            2,
+            3
+          ],
+          "quote": "The term photosynthesis usually refers to oxygenic photosynthesis, a process that releases oxygen as a byproduct of water splitting.",
+          "questions": [
+            {
+              "type": "explain",
+              "question": "What distinguishes oxygenic photosynthesis from anoxygenic photosynthesis?",
+              "short_answer": "Oxygenic photosynthesis uses water as the electron donor and releases oxygen. Anoxygenic photosynthesis uses other electron donors, so it does not release oxygen, and some forms release sulfur instead.",
+              "mastery_criterion": "The answer states that oxygenic photosynthesis uses water as electron donor and releases oxygen, whereas anoxygenic photosynthesis uses a different electron donor and releases no oxygen."
+            },
+            {
+              "type": "apply",
+              "question": "Purple bacteria use bacteriochlorophyll to split hydrogen sulfide for photosynthesis. What do they release instead of oxygen, and what type of photosynthesis is this?",
+              "short_answer": "They release sulfur instead of oxygen. This is anoxygenic photosynthesis, because hydrogen sulfide rather than water serves as the reductant.",
+              "mastery_criterion": "The answer states that the bacteria release sulfur and perform anoxygenic photosynthesis because hydrogen sulfide rather than water is the electron donor."
+            }
+          ]
+        },
+        {
+          "id": "C4",
+          "name": "Photosynthesis compared with cellular respiration",
+          "kind": "idea",
+          "pages": [
+            2
+          ],
+          "quote": "In general outline, photosynthesis is the opposite of cellular respiration: while photosynthesis is a process of reduction of carbon dioxide to carbohydrates, cellular respiration is the oxidation of carbohydrates or other nutrients to carbon dioxide.",
+          "questions": [
+            {
+              "type": "compare",
+              "question": "Compare photosynthesis and cellular respiration in terms of what happens to carbon dioxide and carbohydrates.",
+              "short_answer": "Photosynthesis reduces carbon dioxide to carbohydrates and captures energy. Cellular respiration oxidizes carbohydrates or other nutrients to carbon dioxide and water and releases energy to drive metabolism.",
+              "mastery_criterion": "The answer states that photosynthesis reduces carbon dioxide to carbohydrates while cellular respiration oxidizes carbohydrates or other nutrients to carbon dioxide."
+            },
+            {
+              "type": "explain",
+              "question": "Why are photosynthesis and cellular respiration described as distinct processes and not as one reversible reaction?",
+              "short_answer": "They take place through different sequences of chemical reactions and in different cellular compartments. Cellular respiration, for example, takes place in mitochondria.",
+              "mastery_criterion": "The answer states that the two processes use different sequences of chemical reactions in different cellular compartments."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "O2",
+      "title": "Describe where photosynthesis happens and how pigments capture light",
+      "from_material": false,
+      "builds_on": [
+        "C2"
+      ],
+      "concepts": [
+        {
+          "id": "C5",
+          "name": "Chloroplast structure and the site of photosynthesis",
+          "kind": "fact_or_definition",
+          "pages": [
+            3,
+            4
+          ],
+          "quote": "Enclosed by the membrane is an aqueous fluid called the stroma. Embedded within the stroma are stacks of thylakoids (grana), which are the site of photosynthesis.",
+          "questions": [
+            {
+              "type": "explain",
+              "question": "In plants and algae, in which organelle does photosynthesis take place, and which structure inside it is the site of photosynthesis?",
+              "short_answer": "Photosynthesis takes place in chloroplasts. Inside a chloroplast, stacks of thylakoids called grana, embedded in the aqueous stroma, are the site of photosynthesis.",
+              "mastery_criterion": "The answer states that photosynthesis takes place in the thylakoids (grana) that sit in the stroma of chloroplasts."
+            }
+          ]
+        },
+        {
+          "id": "C6",
+          "name": "Pigments, color and the action spectrum",
+          "kind": "idea",
+          "pages": [
+            4,
+            5
+          ],
+          "quote": "The non-absorbed part of the light spectrum is what gives photosynthetic organisms their color (e.g., green plants, red algae, purple bacteria) and is the least effective for photosynthesis in the respective organisms.",
+          "questions": [
+            {
+              "type": "explain",
+              "question": "Why do most plants look green, and how is that related to how well each color of light supports photosynthesis?",
+              "short_answer": "Chlorophylls absorb the red and blue parts of the spectrum and reflect the green part, so plants look green. The non-absorbed light is the least effective for photosynthesis.",
+              "mastery_criterion": "The answer states that green light is reflected rather than absorbed, which gives plants their color and makes it the least effective light for photosynthesis."
+            },
+            {
+              "type": "apply",
+              "question": "Red algae can grow in deeper water where the longer wavelengths of light are filtered out. Explain how their pigments allow this.",
+              "short_answer": "The action spectrum of red algae is blue-green light, so they can use the blue end of the spectrum. This light reaches deeper water, whereas the red light used by green plants is filtered out.",
+              "mastery_criterion": "The answer states that red algae use blue-green light, which reaches deeper water, because their action spectrum matches that light."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "O3",
+      "title": "Explain how the light-dependent reactions turn light into ATP and NADPH",
+      "from_material": false,
+      "builds_on": [
+        "C2",
+        "C5",
+        "C6"
+      ],
+      "concepts": [
+        {
+          "id": "C7",
+          "name": "Non-cyclic electron flow (Z scheme)",
+          "kind": "idea",
+          "pages": [
+            4,
+            5
+          ],
+          "quote": "This electron is taken up by a modified form of chlorophyll called pheophytin, which passes the electron to a quinone molecule, starting the flow of electrons down an electron transport chain that leads to the ultimate reduction of NADP to NADPH.",
+          "questions": [
+            {
+              "type": "explain",
+              "question": "In the light-dependent reactions, trace what happens to the electron that chlorophyll loses when it absorbs a photon, and say what the process produces.",
+              "short_answer": "The electron is taken up by pheophytin and passed to a quinone, then flows down an electron transport chain that ends in reducing NADP to NADPH. The flow also builds a proton gradient across the membrane that ATP synthase uses to make ATP.",
+              "mastery_criterion": "The answer states that the electron passes down an electron transport chain that ends in reducing NADP to NADPH while building a proton gradient used to make ATP."
+            },
+            {
+              "type": "work_a_problem",
+              "question": "The overall equation for the light-dependent reactions under non-cyclic electron flow is 2 H2O + 2 NADP+ + 3 ADP + 3 Pi + light → 2 NADPH + 2 H+ + 3 ATP + O2. When 2 water molecules are split, how many NADPH and ATP molecules are made, and what is released?",
+              "short_answer": "Splitting 2 water molecules gives 2 NADPH and 3 ATP. One molecule of O2 is released.",
+              "mastery_criterion": "The answer gives 2 NADPH and 3 ATP as the products for 2 water molecules."
+            }
+          ]
+        },
+        {
+          "id": "C8",
+          "name": "Cyclic versus non-cyclic light reactions",
+          "kind": "idea",
+          "pages": [
+            5
+          ],
+          "quote": "The cyclic reaction is similar to that of the non-cyclic but differs in that it generates only ATP, and no reduced NADP (NADPH) is created.",
+          "questions": [
+            {
+              "type": "compare",
+              "question": "Compare the cyclic and non-cyclic light-dependent reactions in terms of the photosystems involved and the products made.",
+              "short_answer": "The non-cyclic reaction starts at photosystem II, passes through photosystem I, and makes both ATP and NADPH. The cyclic reaction takes place only at photosystem I and makes only ATP, with no NADPH.",
+              "mastery_criterion": "The answer states that the cyclic reaction makes only ATP and no NADPH, while the non-cyclic reaction makes both."
+            },
+            {
+              "type": "explain",
+              "question": "Why is the cyclic reaction called cyclic?",
+              "short_answer": "The electron displaced from photosystem I passes down the electron acceptor molecules and returns to photosystem I, the place it was emitted from.",
+              "mastery_criterion": "The answer states that the electron returns to photosystem I, where it was emitted."
+            }
+          ]
+        },
+        {
+          "id": "C9",
+          "name": "Water photolysis supplies electrons",
+          "kind": "idea",
+          "pages": [
+            4,
+            5,
+            6
+          ],
+          "quote": "The chlorophyll molecule ultimately regains the electron it lost when a water molecule is split in a process called photolysis, which releases oxygen.",
+          "questions": [
+            {
+              "type": "explain",
+              "question": "Why does photosystem II need an external source of electrons, and what provides it in plants and cyanobacteria?",
+              "short_answer": "Linear electron transport leaves the photosystem II reaction center oxidized, so it must be re-reduced before it can absorb another photon. In plants and cyanobacteria water supplies the electrons, and its oxidation releases oxygen and hydrogen ions.",
+              "mastery_criterion": "The answer states that water is split to supply electrons that re-reduce the oxidized photosystem II reaction center."
+            },
+            {
+              "type": "apply",
+              "question": "Suppose a leaf cell could no longer split water at photosystem II. What would happen to oxygen release and to photosystem II?",
+              "short_answer": "No oxygen would be released, because oxygen is the product of water oxidation. The photosystem II reaction center would stay oxidized and could not absorb another photon and release another electron.",
+              "mastery_criterion": "The answer states that without water splitting no oxygen is released and photosystem II cannot be reset to absorb another photon."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "O4",
+      "title": "Explain how the Calvin cycle fixes carbon dioxide into sugars",
+      "from_material": false,
+      "builds_on": [
+        "C2",
+        "C7"
+      ],
+      "concepts": [
+        {
+          "id": "C10",
+          "name": "Carbon fixation in the Calvin cycle",
+          "kind": "procedure_or_calculation",
+          "pages": [
+            2,
+            6
+          ],
+          "quote": "The fixation or reduction of carbon dioxide is a process in which carbon dioxide combines with a five-carbon sugar, ribulose 1,5-bisphosphate, to yield two molecules of a three-carbon compound, glycerate 3-phosphate, also known as 3-phosphoglycerate.",
+          "questions": [
+            {
+              "type": "explain",
+              "question": "Describe the main steps by which the Calvin cycle turns carbon dioxide into triose phosphate.",
+              "short_answer": "Carbon dioxide combines with the five-carbon sugar ribulose 1,5-bisphosphate to give two molecules of glycerate 3-phosphate. Using ATP and NADPH from the light reactions, this is reduced to glyceraldehyde 3-phosphate, and most of it is used to regenerate ribulose 1,5-bisphosphate.",
+              "mastery_criterion": "The answer states that carbon dioxide combines with ribulose 1,5-bisphosphate to give glycerate 3-phosphate, which ATP and NADPH reduce to glyceraldehyde 3-phosphate."
+            },
+            {
+              "type": "work_a_problem",
+              "question": "In the Calvin cycle, six molecules of glyceraldehyde 3-phosphate are produced and five out of six are used to regenerate ribulose 1,5-bisphosphate. How many molecules are not recycled, and what can they become?",
+              "short_answer": "One molecule is not recycled. Such triose phosphates often condense to form hexose phosphates, which ultimately yield sucrose, starch, cellulose, glucose and fructose.",
+              "mastery_criterion": "The answer states that one of the six molecules is left over and condenses to form hexose phosphates."
+            }
+          ]
+        },
+        {
+          "id": "C11",
+          "name": "Fate of the sugars photosynthesis produces",
+          "kind": "fact_or_definition",
+          "pages": [
+            6
+          ],
+          "quote": "The simple carbon sugars photosynthesis produces are then used to form other organic compounds, such as the building material cellulose, the precursors for lipid and amino acid biosynthesis, or as a fuel in cellular respiration.",
+          "questions": [
+            {
+              "type": "explain",
+              "question": "What can a plant do with the simple sugars that photosynthesis produces?",
+              "short_answer": "It can use them to form other organic compounds such as cellulose and the precursors of lipids and amino acids. It can also use them as fuel in cellular respiration, which animals do too when plant carbon passes through a food chain.",
+              "mastery_criterion": "The answer states that the sugars are used to build other organic compounds such as cellulose, lipids and amino acids or as fuel for cellular respiration."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "O5",
+      "title": "Explain photorespiration and the mechanisms that concentrate carbon dioxide",
+      "from_material": false,
+      "builds_on": [
+        "C10"
+      ],
+      "concepts": [
+        {
+          "id": "C12",
+          "name": "RuBisCO oxygenase activity and photorespiration",
+          "kind": "idea",
+          "pages": [
+            7,
+            15,
+            16
+          ],
+          "quote": "RuBisCO, the enzyme that captures carbon dioxide in the light-independent reactions, has a binding affinity for both carbon dioxide and oxygen. When the concentration of carbon dioxide is high, RuBisCO will fix carbon dioxide. However, if the carbon dioxide concentration is low, RuBisCO will bind oxygen instead of carbon dioxide.",
+          "questions": [
+            {
+              "type": "explain",
+              "question": "Why is RuBisCO's binding of oxygen instead of carbon dioxide disadvantageous to a plant?",
+              "short_answer": "Photorespiration uses energy but does not produce sugars. It makes a two-carbon phosphoglycolate that the Calvin-Benson cycle cannot use, so carbon is lost, and salvaging the glycolate is costly and loses nitrogen as ammonia.",
+              "mastery_criterion": "The answer states that binding oxygen instead of carbon dioxide uses energy without producing sugars and loses carbon from the cycle."
+            },
+            {
+              "type": "apply",
+              "question": "On a hot, dry day a plant closes its stomata. Predict what happens to carbon dioxide and oxygen inside the leaf, and what this does to photorespiration and carbon fixation.",
+              "short_answer": "Carbon dioxide decreases and the oxygen produced by the light reactions increases. As a result photorespiration increases and carbon fixation decreases.",
+              "mastery_criterion": "The answer states that photorespiration increases and carbon fixation decreases because carbon dioxide falls and oxygen rises."
+            }
+          ]
+        },
+        {
+          "id": "C13",
+          "name": "C4 carbon fixation",
+          "kind": "idea",
+          "pages": [
+            7
+          ],
+          "quote": "The physical separation of RuBisCO from the oxygen-generating light reactions reduces photorespiration and increases CO2 fixation and, thus, the photosynthetic capacity of the leaf.",
+          "questions": [
+            {
+              "type": "explain",
+              "question": "How does C4 carbon fixation reduce photorespiration?",
+              "short_answer": "Carbon dioxide is first fixed in mesophyll cells onto phosphoenolpyruvate by PEP carboxylase to make a four-carbon acid. This is moved to bundle sheath cells, where carbon dioxide is released next to RuBisCO, which is physically separated from the oxygen-generating light reactions.",
+              "mastery_criterion": "The answer states that RuBisCO sits in bundle sheath cells, physically separated from the oxygen-generating light reactions, which reduces photorespiration."
+            },
+            {
+              "type": "choose_and_give_reason",
+              "question": "A farmer must choose between a C3 crop and a C4 crop such as sugarcane for a field with high light and high temperature. Which will produce more sugar, and why?",
+              "short_answer": "The C4 crop will produce more sugar under high light and temperature. Its carbon-concentrating mechanism reduces photorespiration and increases carbon dioxide fixation.",
+              "mastery_criterion": "The answer chooses the C4 plant and states that it reduces photorespiration."
+            }
+          ]
+        },
+        {
+          "id": "C14",
+          "name": "CAM photosynthesis",
+          "kind": "idea",
+          "pages": [
+            7
+          ],
+          "quote": "In contrast to C4 metabolism, which spatially separates the CO2 fixation to PEP from the Calvin cycle, CAM temporally separates these two processes.",
+          "questions": [
+            {
+              "type": "compare",
+              "question": "Compare how C4 plants and CAM plants separate carbon dioxide fixation to PEP from the Calvin cycle.",
+              "short_answer": "C4 plants separate the two processes in space, using mesophyll cells and bundle sheath cells. CAM plants separate them in time, fixing carbon dioxide at night and running the Calvin cycle in the day.",
+              "mastery_criterion": "The answer states that C4 separates the two processes in space while CAM separates them in time."
+            },
+            {
+              "type": "explain",
+              "question": "Describe how a CAM plant such as a cactus handles carbon dioxide at night and during the day.",
+              "short_answer": "At night, when its stomata are open, it fixes carbon dioxide onto phosphoenolpyruvate and stores it mostly as malic acid (malate). During the day, decarboxylation of malate releases carbon dioxide inside the leaf so RuBisCO can fix it.",
+              "mastery_criterion": "The answer states that carbon dioxide is stored as malate at night and released from malate during the day for fixation by RuBisCO."
+            }
+          ]
+        },
+        {
+          "id": "C15",
+          "name": "Carboxysomes in cyanobacteria",
+          "kind": "fact_or_definition",
+          "pages": [
+            8
+          ],
+          "quote": "Cyanobacteria possess carboxysomes, which increase the concentration of CO2 around RuBisCO to increase the rate of photosynthesis.",
+          "questions": [
+            {
+              "type": "explain",
+              "question": "How do carboxysomes help cyanobacteria increase the rate of photosynthesis?",
+              "short_answer": "Hydrocarbonate ions are pumped into the cell and accumulate, then diffuse into carboxysomes. There carbonic anhydrase releases carbon dioxide, which the concentrated RuBisCO quickly takes up.",
+              "mastery_criterion": "The answer states that carboxysomes concentrate carbon dioxide around RuBisCO by using carbonic anhydrase to release it from hydrocarbonate ions."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "O6",
+      "title": "Describe limiting factors and the efficiency of photosynthesis",
+      "from_material": false,
+      "builds_on": [
+        "C2",
+        "C10"
+      ],
+      "concepts": [
+        {
+          "id": "C16",
+          "name": "Limiting factors and Blackman's experiments",
+          "kind": "idea",
+          "pages": [
+            15
+          ],
+          "quote": "First, it is known that, in general, photochemical reactions are not affected by temperature. However, these experiments clearly show that temperature affects the rate of carbon assimilation, so there must be two sets of reactions in the full process of carbon assimilation.",
+          "questions": [
+            {
+              "type": "explain",
+              "question": "What did Blackman's irradiance and temperature experiments show about the structure of carbon assimilation?",
+              "short_answer": "Photochemical reactions are generally unaffected by temperature, yet temperature changed the rate of carbon assimilation. So there must be two sets of reactions: a light-dependent, temperature-independent stage and a light-independent, temperature-dependent stage.",
+              "mastery_criterion": "The answer states that because temperature affects carbon assimilation while photochemical reactions are temperature-independent, there must be two sets of reactions."
+            },
+            {
+              "type": "apply",
+              "question": "A plant is under low irradiance and the temperature is raised. Predict the effect on the rate of carbon assimilation, and say what happens if the irradiance is held constant and high.",
+              "short_answer": "At low irradiance, raising the temperature has little influence on the rate of carbon assimilation. At constant high irradiance, the rate of carbon assimilation increases as the temperature is raised.",
+              "mastery_criterion": "The answer states that at low irradiance raising the temperature has little effect on carbon assimilation."
+            }
+          ]
+        },
+        {
+          "id": "C17",
+          "name": "Photosynthetic efficiency",
+          "kind": "fact_or_definition",
+          "pages": [
+            8
+          ],
+          "quote": "Plants usually convert light into chemical energy with a photosynthetic efficiency of 3–6%.",
+          "questions": [
+            {
+              "type": "explain",
+              "question": "What photosynthetic efficiency do plants usually achieve, and what happens to the absorbed light that is not converted?",
+              "short_answer": "Plants usually convert 3–6% of light into chemical energy. Unconverted absorbed light is dissipated primarily as heat, and a small fraction of 1–2% is reemitted as chlorophyll fluorescence.",
+              "mastery_criterion": "The answer states that plants usually convert about 3–6% of light into chemical energy."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "O7",
+      "title": "Explain the evolution and origin of photosynthesis",
+      "from_material": false,
+      "builds_on": [
+        "C3"
+      ],
+      "concepts": [
+        {
+          "id": "C18",
+          "name": "Cyanobacteria and the oxygenation of Earth",
+          "kind": "idea",
+          "pages": [
+            2,
+            10,
+            12
+          ],
+          "quote": "The biochemical capacity to use water as the source for electrons in photosynthesis evolved once, in a common ancestor of extant cyanobacteria (formerly called blue-green algae).",
+          "questions": [
+            {
+              "type": "explain",
+              "question": "How did the evolution of cyanobacteria change life on Earth?",
+              "short_answer": "Cyanobacteria evolved the ability to use water as the source of electrons. The excess oxygen they produced contributed directly to the oxygenation of the Earth, which made the evolution of complex life possible.",
+              "mastery_criterion": "The answer states that oxygen produced by cyanobacteria oxygenated the Earth and made complex life possible."
+            },
+            {
+              "type": "compare",
+              "question": "Compare the electron sources of the first photosynthetic organisms with the electron source of cyanobacteria.",
+              "short_answer": "The first photosynthetic organisms probably used reducing agents such as hydrogen or hydrogen sulfide. Cyanobacteria use water, which releases oxygen.",
+              "mastery_criterion": "The answer states that the first photosynthetic organisms probably used reducing agents such as hydrogen or hydrogen sulfide, while cyanobacteria use water."
+            }
+          ]
+        },
+        {
+          "id": "C19",
+          "name": "Endosymbiotic origin of chloroplasts",
+          "kind": "idea",
+          "pages": [
+            10
+          ],
+          "quote": "The endosymbiotic theory suggests that photosynthetic bacteria were acquired (by endocytosis) by early eukaryotic cells to form the first plant cells.",
+          "questions": [
+            {
+              "type": "explain",
+              "question": "What does the endosymbiotic theory propose about the origin of chloroplasts, and what similarities support it?",
+              "short_answer": "It proposes that chloroplasts are photosynthetic bacteria acquired by early eukaryotic cells and adapted to life inside them. Support comes from a circular chromosome, prokaryotic-type ribosomes, similar reaction center proteins, and their own DNA resembling cyanobacterial genes.",
+              "mastery_criterion": "The answer states that chloroplasts descend from photosynthetic bacteria that early eukaryotic cells took in."
+            },
+            {
+              "type": "apply",
+              "question": "An organelle in a cell has its own circular chromosome, prokaryotic-type ribosomes and genes that resemble those of cyanobacteria. According to the endosymbiotic theory, what do these features suggest about its origin?",
+              "short_answer": "They suggest the organelle began as a photosynthetic bacterium acquired by an early eukaryotic cell. This is the same reasoning used for chloroplasts.",
+              "mastery_criterion": "The answer states that these similarities are evidence that the organelle originated from a bacterium taken in by an early eukaryotic cell."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "O8",
+      "title": "Recall key experiments that uncovered how photosynthesis works",
+      "from_material": false,
+      "builds_on": [
+        "C1",
+        "C3",
+        "C10"
+      ],
+      "concepts": [
+        {
+          "id": "C20",
+          "name": "Ingenhousz and the need for light",
+          "kind": "fact_or_definition",
+          "pages": [
+            2,
+            12
+          ],
+          "quote": "In 1779, Jan Ingenhousz repeated Priestley's experiments. He discovered that it was the influence of sunlight on the plant that could cause it to revive a mouse in a matter of hours.",
+          "questions": [
+            {
+              "type": "explain",
+              "question": "What did Jan Ingenhousz discover in 1779 when he repeated Priestley's experiments?",
+              "short_answer": "He discovered that sunlight acting on the plant was what let it restore the air and revive a mouse. This showed that plants need light, not just soil and water.",
+              "mastery_criterion": "The answer states that sunlight acting on the plant was needed for it to restore the air."
+            }
+          ]
+        },
+        {
+          "id": "C21",
+          "name": "Source of the oxygen released",
+          "kind": "fact_or_definition",
+          "pages": [
+            13
+          ],
+          "quote": "Samuel Ruben and Martin Kamen used radioactive isotopes to determine that the oxygen liberated in photosynthesis came from the water.",
+          "questions": [
+            {
+              "type": "explain",
+              "question": "How was it shown that the oxygen released in photosynthesis comes from water?",
+              "short_answer": "Samuel Ruben and Martin Kamen used radioactive isotopes to show that the liberated oxygen came from the water. Robert Hill also showed that isolated chloroplasts give off oxygen in light when given an electron acceptor.",
+              "mastery_criterion": "The answer states that experiments with radioactive isotopes showed that the released oxygen comes from water."
+            }
+          ]
+        },
+        {
+          "id": "C22",
+          "name": "Discovery of the Calvin cycle",
+          "kind": "fact_or_definition",
+          "pages": [
+            13,
+            14
+          ],
+          "quote": "Melvin Calvin and Andrew Benson, along with James Bassham, elucidated the path of carbon assimilation (the photosynthetic carbon reduction cycle) in plants.",
+          "questions": [
+            {
+              "type": "explain",
+              "question": "Who worked out the path of carbon assimilation in plants, and how was it done?",
+              "short_answer": "Melvin Calvin, Andrew Benson and James Bassham worked it out, and the pathway is called the Calvin cycle. They used the carbon-14 isotope and paper chromatography and found a three-carbon molecule, phosphoglyceric acid, as the first product in Chlorella.",
+              "mastery_criterion": "The answer states that Calvin, Benson and Bassham worked out the carbon reduction cycle now called the Calvin cycle."
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "conflicts": [
+    "Page 1 says archaea such as Halobacterium perform a type of non-carbon-fixing anoxygenic photosynthesis, but page 11 says haloarchaea are photoheterotrophic and not photosynthetic, and that with a possible exception of Heimdallarchaeota photosynthesis is not found in archaea."
+  ],
+  "notes": "The material states no learning objectives, so the objectives were written from its structure. Details such as the quantum walk, measurement methods, photosynthetic lineages and the list of eukaryotic and prokaryotic groups were left out to keep within 30 concepts."
+}

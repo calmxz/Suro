@@ -1,0 +1,76 @@
+{
+  "criteria": [
+    {
+      "id": "C1.q1",
+      "mastery_criterion": "A bureaucracy is an administrative group of nonelected officials who carry out functions connected to policies and programs, bureaucrats (civil servants) are the individuals who work in it, and public administration is the implementation of public policy in government bureaucracies."
+    },
+    {
+      "id": "C3.q1",
+      "mastery_criterion": "Public bureaucrats tend to want to accomplish something worthwhile or do good on behalf of their country, and this motivator is called public service motivation (PSM)."
+    },
+    {
+      "id": "C5.q1",
+      "mastery_criterion": "The two developments were the rise of centralized party politics, which produced the spoils system of patronage appointments, and industrialization in the late nineteenth century."
+    },
+    {
+      "id": "C6.q1",
+      "mastery_criterion": "The assassination of President Garfield by a disappointed office seeker pushed Congress to pass the Pendleton Act (Civil Service Reform Act of 1883)."
+    },
+    {
+      "id": "C8.q1",
+      "mastery_criterion": "Bureaucratic growth in the 1930s was driven by the government response to the Great Depression to revive the economy and create jobs, and growth in the 1960s was driven by the Great Society's use of government power to relieve suffering and accomplish social good."
+    },
+    {
+      "id": "C9.q1",
+      "mastery_criterion": "The Pendleton Act made it illegal to fire or punish government workers for strictly political reasons, required applicants to pass competence exams, and allowed for a Civil Service Commission to enforce the law."
+    },
+    {
+      "id": "C10.q1",
+      "mastery_criterion": "The Hatch Act prohibits bureaucrats from actively engaging in political campaigns and from using their federal authority to influence nominations and elections, and it was passed because the growing bureaucracy led many to fear that the Pendleton Act's prohibitions on political activity were no longer strong enough."
+    },
+    {
+      "id": "C11.q1",
+      "mastery_criterion": "The merit system evaluates applicants on their ability to demonstrate knowledge, skills, and abilities (KSAs) that match or exceed those described for the position."
+    },
+    {
+      "id": "C16.q1",
+      "mastery_criterion": "The acquisitive model says bureaucracies are naturally competitive and power-hungry."
+    },
+    {
+      "id": "C17.q1",
+      "mastery_criterion": "The monopolistic model says bureaucracies perform poorly because they resemble private monopolies with no competitors, so they have little reason to become more efficient or responsive."
+    },
+    {
+      "id": "C18.q1",
+      "mastery_criterion": "Cabinet departments are major executive offices directly accountable to the president, each led by a secretary appointed by the president and confirmed by the Senate, except that the Department of Justice is led by an attorney general."
+    },
+    {
+      "id": "C20.q1",
+      "mastery_criterion": "A government corporation is an agency formed by the federal government to administer a quasi-business enterprise, and it exists because its services are partly subject to market forces and can be self-sustaining while also fulfilling a vital service the government wants maintained."
+    },
+    {
+      "id": "C21.q1",
+      "mastery_criterion": "In negotiated rulemaking, neutral convenors put together a committee of those with vested interests in the proposed rules, and the committee reaches a consensus on the rules."
+    },
+    {
+      "id": "C24.q1",
+      "mastery_criterion": "The Freedom of Information Act gives journalists and the public the right to request records from federal agencies, while the Sunshine Act requires multi-headed federal agencies to hold their meetings in public."
+    },
+    {
+      "id": "C25.q1",
+      "mastery_criterion": "Oversight from inside is valuable because insiders are in the best position to recognize and report misconduct, and difficult because bureaucracies resist criticism and insiders who report mismanagement risk termination."
+    },
+    {
+      "id": "C26.q1",
+      "mastery_criterion": "Privatization incorporates market forces of the private sector into government functions, and it was embraced as a remedy for inefficiencies in the bureaucracy."
+    },
+    {
+      "id": "C27.q1",
+      "mastery_criterion": "Divestiture transfers a government service entirely into a private market-based environment, usually through sale, whereas contracting has the government issue contracts to private companies to provide services."
+    },
+    {
+      "id": "C28.q1",
+      "mastery_criterion": "In third-party financing the federal government and a private entity form a special-purpose vehicle that owns the object being financed, and it has been criticized as inefficient and costly."
+    }
+  ]
+}

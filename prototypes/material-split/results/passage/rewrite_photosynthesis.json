@@ -1,0 +1,76 @@
+{
+  "criteria": [
+    {
+      "id": "C1.q1",
+      "mastery_criterion": "Photosynthesis is the conversion of light energy into chemical energy by autotrophic organisms such as plants, algae and cyanobacteria."
+    },
+    {
+      "id": "C2.q1",
+      "mastery_criterion": "The light-dependent reactions capture light energy to make NADPH and ATP, and the light-independent reactions then use these products to capture and reduce carbon dioxide."
+    },
+    {
+      "id": "C4.q1",
+      "mastery_criterion": "Photosynthesis reduces carbon dioxide to carbohydrates, whereas cellular respiration oxidizes carbohydrates to carbon dioxide."
+    },
+    {
+      "id": "C5.q1",
+      "mastery_criterion": "Photosynthesis takes place in chloroplasts, specifically in the stacks of thylakoids called grana."
+    },
+    {
+      "id": "C6.q1",
+      "mastery_criterion": "Plants look green because their chlorophylls do not absorb green light, and this non-absorbed light is the least effective color for photosynthesis."
+    },
+    {
+      "id": "C7.q1",
+      "mastery_criterion": "The electron is passed from pheophytin to a quinone and then down an electron transport chain that ends in reducing NADP to NADPH."
+    },
+    {
+      "id": "C8.q1",
+      "mastery_criterion": "The non-cyclic reaction involves photosystem II and photosystem I and makes both ATP and NADPH, while the cyclic reaction involves only photosystem I and makes only ATP."
+    },
+    {
+      "id": "C9.q1",
+      "mastery_criterion": "Photosystem II needs an external source of electrons because its oxidized reaction center must be re-reduced to absorb another photon, and in plants and cyanobacteria water supplies these electrons."
+    },
+    {
+      "id": "C10.q1",
+      "mastery_criterion": "Carbon dioxide combines with ribulose 1,5-bisphosphate to give two molecules of glycerate 3-phosphate, which is reduced using ATP and NADPH to glyceraldehyde 3-phosphate (a triose phosphate)."
+    },
+    {
+      "id": "C11.q1",
+      "mastery_criterion": "A plant can use the simple sugars to form other organic compounds such as cellulose, or as fuel in cellular respiration."
+    },
+    {
+      "id": "C13.q1",
+      "mastery_criterion": "C4 fixation first fixes carbon dioxide into a four-carbon acid in mesophyll cells and then releases it in bundle sheath cells, which keeps RuBisCO physically separated from the oxygen-generating light reactions."
+    },
+    {
+      "id": "C15.q1",
+      "mastery_criterion": "Inside carboxysomes, carbonic anhydrase converts accumulated hydrocarbonate into carbon dioxide, which raises the carbon dioxide concentration around RuBisCO."
+    },
+    {
+      "id": "C16.q1",
+      "mastery_criterion": "Blackman's experiments showed that carbon assimilation involves two sets of reactions, because temperature affects its rate although photochemical reactions are not affected by temperature."
+    },
+    {
+      "id": "C17.q1",
+      "mastery_criterion": "Plants usually convert 3-6% of light into chemical energy, and the absorbed light that is not converted is dissipated primarily as heat."
+    },
+    {
+      "id": "C18.q1",
+      "mastery_criterion": "Cyanobacteria evolved the ability to use water as the source of electrons, and the oxygen they produced contributed to the oxygenation of the Earth."
+    },
+    {
+      "id": "C19.q1",
+      "mastery_criterion": "The endosymbiotic theory proposes that chloroplasts are photosynthetic bacteria acquired by early eukaryotic cells, and it is supported by chloroplasts' similarities to bacteria."
+    },
+    {
+      "id": "C20.q1",
+      "mastery_criterion": "Ingenhousz discovered that the influence of sunlight on the plant is what allowed it to revive a mouse."
+    },
+    {
+      "id": "C22.q1",
+      "mastery_criterion": "Melvin Calvin, Andrew Benson and James Bassham worked out the path of carbon assimilation by using the carbon-14 isotope and paper chromatography."
+    }
+  ]
+}

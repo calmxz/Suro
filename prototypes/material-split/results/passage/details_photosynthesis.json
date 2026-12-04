@@ -1,0 +1,166 @@
+{
+  "details": [
+    {
+      "id": "C1.q1",
+      "true_in": "As a side effect, plants, algae and cyanobacteria give off oxygen while they do it.",
+      "true_in_source": "In plants, algae, and cyanobacteria, photosynthesis releases oxygen.",
+      "false_in": "Most photosynthesis on Earth is actually the kind that doesn't release any oxygen.",
+      "false_in_source": "This oxygenic photosynthesis is by far the most common type of photosynthesis used by living organisms.",
+      "false_out": "Fungi like mushrooms do photosynthesis too, they're just slower at it than plants.",
+      "true_out": "Some parasitic plants, like dodder, have lost most of their ability to photosynthesize and steal food from a host plant instead."
+    },
+    {
+      "id": "C2.q1",
+      "true_in": "The light part all happens on the thylakoid membranes inside the chloroplast.",
+      "true_in_source": "In plants, light-dependent reactions occur in the thylakoid membranes of the chloroplasts where they drive the synthesis of ATP and NADPH.",
+      "false_in": "For every three CO2 fixed, the second stage burns through about 6 ATP and 9 NADPH.",
+      "false_in_source": "3 CO2 + 9 ATP + 6 NADPH + 6 H+ → C3H6O3-phosphate + 9 ADP + 8 Pi + 6 NADP+ + 3 H2O",
+      "false_out": "The Calvin cycle only runs at night, which is why people call it the dark reactions.",
+      "true_out": "Some Calvin cycle enzymes are actually switched on by light, so the second stage slows down a lot in the dark anyway."
+    },
+    {
+      "id": "C4.q1",
+      "true_in": "Plants do respiration too, using oxygen just like animals do.",
+      "true_in_source": "Oxygen is a waste product of light-dependent reactions, but the majority of organisms on Earth use oxygen and its energy for cellular respiration, including photosynthetic organisms.",
+      "false_in": "In plants, photosynthesis happens in the mitochondria, the same place as respiration.",
+      "false_in_source": "In plants and algae, photosynthesis takes place in organelles called chloroplasts.",
+      "false_out": "Plants only respire at night and completely stop respiring during the day.",
+      "true_out": "Respiration kicks off with glycolysis out in the cytoplasm before the rest of it happens in the mitochondria."
+    },
+    {
+      "id": "C5.q1",
+      "true_in": "Chloroplasts even carry their own DNA, separate from the cell's nucleus.",
+      "true_in_source": "Like mitochondria, chloroplasts possess their own DNA, separate from the nuclear DNA of their plant host cells and the genes in this chloroplast DNA resemble those found in cyanobacteria.",
+      "false_in": "Plant chloroplasts, which came straight from a swallowed cyanobacterium, are wrapped in four membranes.",
+      "false_in_source": "Archaeplastida and the photosynthetic Paulinella got their plastids, which are surrounded by two membranes, through primary endosymbiosis in two separate events, by engulfing a cyanobacterium.",
+      "false_out": "Chloroplasts are fixed in one spot in the cell and can't move around at all.",
+      "true_out": "New chloroplasts come from old ones splitting in two, kind of like bacteria dividing."
+    },
+    {
+      "id": "C6.q1",
+      "true_in": "Cyanobacteria living deeper underwater get around the poor light with an extra antenna setup called a phycobilisome.",
+      "true_in_source": "To combat this problem, Cyanobacteria have a light-harvesting complex called Phycobilisome.",
+      "false_in": "No oxygen-making organism can use far-red or infrared light at all.",
+      "false_in_source": "Most organisms that use oxygenic photosynthesis use visible light for the light-dependent reactions, although at least three use shortwave infrared or, more specifically, far-red radiation.",
+      "false_out": "That's why plants grown under pure green light grow faster than ones under white light.",
+      "true_out": "In autumn the chlorophyll breaks down, so the yellow and orange carotenoids that were there all along finally show through."
+    },
+    {
+      "id": "C7.q1",
+      "true_in": "The water-splitting spot uses a little cluster of four manganese and one calcium.",
+      "true_in_source": "The oxidation of water is catalyzed in photosystem II by a redox-active structure that contains four manganese ions and a calcium ion; this oxygen-evolving complex binds two water molecules and contains the four oxidizing equivalents that are used to drive the water-oxidizing reaction (Kok's S-state diagrams).",
+      "false_in": "You have to split four water molecules to get a single O2 out.",
+      "false_in_source": "Two water molecules are oxidized by the energy of four successive charge-separation reactions of photosystem II to yield a molecule of diatomic oxygen and four hydrogen ions.",
+      "false_out": "Plastocyanin, the little carrier that hands electrons to photosystem I, uses iron to carry them.",
+      "true_out": "Herbicides like DCMU work by blocking this chain right where electrons should go to plastoquinone."
+    },
+    {
+      "id": "C8.q1",
+      "true_in": "The non-cyclic route is also the one that splits water and gives off O2.",
+      "true_in_source": "2 H2O + 2 NADP+ + 3 ADP + 3 Pi + light → 2 NADPH + 2 H+ + 3 ATP + O2",
+      "false_in": "Photosystem I, the one cyclic flow uses, is where most of the chlorophyll b sits.",
+      "false_in_source": "PSI contains only chlorophyll \"a\", PSII contains primarily chlorophyll \"a\" with most of the available chlorophyll \"b\", among other pigments.",
+      "false_out": "Cyclic flow is the main route in plants and carries most of the electrons.",
+      "true_out": "Plants ramp up cyclic flow when they need extra ATP compared to NADPH, like when they're under stress."
+    },
+    {
+      "id": "C9.q1",
+      "true_in": "Scientists used isotope labeling to prove the oxygen really comes from the water.",
+      "true_in_source": "Samuel Ruben and Martin Kamen used radioactive isotopes to determine that the oxygen liberated in photosynthesis came from the water.",
+      "false_in": "Hill showed isolated chloroplasts release oxygen only when kept in the dark.",
+      "false_in_source": "He showed that isolated chloroplasts give off oxygen in the presence of unnatural reducing agents like iron oxalate, ferricyanide or benzoquinone after exposure to light.",
+      "false_out": "Pulling electrons off water is really easy, so it barely takes any oxidizing power.",
+      "true_out": "Oxidized P680 is the strongest oxidizer known in biology, which is what lets it rip electrons off water."
+    },
+    {
+      "id": "C10.q1",
+      "true_in": "That first three-carbon product shows up within a fraction of a second after the CO2 gets fixed.",
+      "true_in_source": "The pathway of CO2 fixation by the algae Chlorella in a fraction of a second in light resulted in a three carbon molecule called phosphoglyceric acid (PGA).",
+      "false_in": "If RuBisCO grabs O2 by mistake, the product is a four-carbon compound instead of 3-phosphoglycerate.",
+      "false_in_source": "One product of oxygenase activity is phosphoglycolate (2 carbon) instead of 3-phosphoglycerate (3 carbon).",
+      "false_out": "RuBisCO is a super fast enzyme that handles thousands of CO2 molecules per second.",
+      "true_out": "RuBisCO is thought to be the most abundant protein on Earth."
+    },
+    {
+      "id": "C11.q1",
+      "true_in": "Worldwide that adds up to roughly a hundred billion tons of carbon turned into living stuff every year.",
+      "true_in_source": "Photosynthetic organisms also convert around 100–115 billion tons (91–104 Pg petagrams, or billions of metric tons), of carbon into biomass per year.",
+      "false_in": "Still, most of a plant's actual bulk comes from minerals it pulls out of the soil.",
+      "false_in_source": "However, this was a signaling point to the idea that the bulk of a plant's biomass comes from the inputs of photosynthesis, not the soil itself.",
+      "false_out": "Starch and cellulose are basically the same thing, so we can digest both easily.",
+      "true_out": "Sugar mostly gets moved around the plant as sucrose through the phloem."
+    },
+    {
+      "id": "C13.q1",
+      "true_in": "That leaf setup has a name, Kranz anatomy, first described back when someone was studying sugarcane.",
+      "true_in_source": "This type of anatomy was termed Kranz anatomy in the 19th century by the botanist Gottlieb Haberlandt while studying leaf anatomy of sugarcane.",
+      "false_in": "Corn leaves photosynthesize about four times as fast as wheat or soybean leaves.",
+      "false_in_source": "This higher rate in maize was almost double of those observed in other species such as wheat and soybean, indicating that large differences in photosynthesis exist among higher plants.",
+      "false_out": "Rice is one of the classic C4 crops.",
+      "true_out": "The catch is that C4 costs extra ATP for every CO2 fixed, so it mainly pays off in hot, bright places."
+    },
+    {
+      "id": "C15.q1",
+      "true_in": "That matters because RuBisCO will latch onto oxygen instead when CO2 runs low.",
+      "true_in_source": "However, if the carbon dioxide concentration is low, RuBisCO will bind oxygen instead of carbon dioxide.",
+      "false_in": "Without that boost, RuBisCO grabs oxygen, which still makes sugar, just more slowly.",
+      "false_in_source": "This process, called photorespiration, uses energy, but does not produce sugars.",
+      "false_out": "Carboxysomes are wrapped in a fatty lipid membrane, like a normal organelle.",
+      "true_out": "The carboxysome's outer wall is a protein shell, shaped a bit like a virus capsid."
+    },
+    {
+      "id": "C16.q1",
+      "true_in": "In real plants the efficiency swings a lot with light, temperature and CO2, anywhere from 0.1% to 8%.",
+      "true_in_source": "Actual plants' photosynthetic efficiency varies with the frequency of the light being converted, light intensity, temperature, and proportion of carbon dioxide in the atmosphere, and can vary from 0.1% to 8%.",
+      "false_in": "Even corn leaves hit their light plateau at about half of full sunlight.",
+      "false_in_source": "Later in 1958–1963 at Cornell University, field grown maize was reported to have much greater leaf photosynthetic rates of 40 μmol CO2·m−2·s−1 and not be saturated at near full sunlight.",
+      "false_out": "Turning up the temperature keeps speeding photosynthesis up no matter how hot it gets.",
+      "true_out": "That's why greenhouse growers often add extra CO2 along with heat and lights, since pushing just one factor stops helping after a point."
+    },
+    {
+      "id": "C17.q1",
+      "true_in": "Even so, globally it captures around eight times as much power as all of humanity uses.",
+      "true_in_source": "The average rate of energy captured by global photosynthesis is approximately 130 terawatts, which is about eight times the total power consumption of human civilization.",
+      "false_in": "Ordinary solar panels are actually less efficient than plants at this.",
+      "false_in_source": "By comparison, solar panels convert light into electric energy at an efficiency of approximately 6–20% for mass-produced panels, and above 40% in laboratory devices.",
+      "false_out": "The theoretical max for photosynthesis is around 50%, so plants are way under their limit.",
+      "true_out": "Part of the reason is that only about half of sunlight's energy falls in the 400–700 nm range plants can use at all."
+    },
+    {
+      "id": "C18.q1",
+      "true_in": "They're still the only bacteria that make oxygen through photosynthesis.",
+      "true_in_source": "Cyanobacteria, the only prokaryotes performing oxygenic photosynthesis and the only prokaryotes that contain two types of photosystems (type I (RCI), also known as Fe-S type, and type II (RCII), also known as quinone type).",
+      "false_in": "The oldest fossils of filamentous photosynthetic organisms are only about 1.4 billion years old.",
+      "false_in_source": "Fossils of what are thought to be filamentous photosynthetic organisms have been dated at 3.4 billion years old.",
+      "false_out": "Pretty much all the oxygen they made went straight into the air right away instead of reacting with anything first.",
+      "true_out": "Oxygen high up also formed the ozone layer, which blocked UV and helped life move onto land."
+    },
+    {
+      "id": "C19.q1",
+      "true_in": "It looks like it happened twice on its own, once for plants and algae and once for an amoeba called Paulinella.",
+      "true_in_source": "Archaeplastida and the photosynthetic Paulinella got their plastids, which are surrounded by two membranes, through primary endosymbiosis in two separate events, by engulfing a cyanobacterium.",
+      "false_in": "Euglenids got their chloroplasts secondhand from algae, and those have four membranes around them.",
+      "false_in_source": "In dinoflagellates and euglenids the plastids are surrounded by three membranes, and in the remaining lines by four.",
+      "false_out": "Mitochondria came from a swallowed cyanobacterium too.",
+      "true_out": "Lynn Margulis was the scientist who pushed this idea hard back in the 1960s."
+    },
+    {
+      "id": "C20.q1",
+      "true_in": "Not long after, someone else showed plants take in CO2 and give off oxygen in the light.",
+      "true_in_source": "In 1796, Jean Senebier, a Swiss pastor, botanist, and naturalist, demonstrated that green plants consume carbon dioxide and release oxygen under the influence of light.",
+      "false_in": "Then de Saussure showed that plant growth comes purely from taking in CO2.",
+      "false_in_source": "Soon afterward, Nicolas-Théodore de Saussure showed that the increase in mass of the plant as it grows could not be due only to uptake of CO2 but also to the incorporation of water.",
+      "false_out": "Ingenhousz was an English chemist.",
+      "true_out": "He also noticed only the green parts did this, and in the dark plants actually spoil the air like animals do."
+    },
+    {
+      "id": "C22.q1",
+      "true_in": "What they found is a loop where five out of every six G3P get recycled to keep it running.",
+      "true_in_source": "Most (five out of six molecules) of the glyceraldehyde 3-phosphate produced are used to regenerate ribulose 1,5-bisphosphate so the process can continue.",
+      "false_in": "They found CO2 gets attached to a six-carbon sugar at the start of the cycle.",
+      "false_in_source": "The fixation or reduction of carbon dioxide is a process in which carbon dioxide combines with a five-carbon sugar, ribulose 1,5-bisphosphate, to yield two molecules of a three-carbon compound, glycerate 3-phosphate, also known as 3-phosphoglycerate.",
+      "false_out": "Carbon-14 has a half-life of just a few days, so they had to work super fast.",
+      "true_out": "Carbon-14 itself had only been discovered around 1940 by Ruben and Kamen, which is what made this kind of tracing possible."
+    }
+  ]
+}
