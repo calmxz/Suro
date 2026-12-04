@@ -64,7 +64,7 @@ import critfix as C
 OUT = S.HERE / "results" / "passage"
 OUT.mkdir(parents=True, exist_ok=True)
 S.LEDGER = OUT / "ledger.jsonl"
-MAX_USD = 8.00                       # the owner's ceiling of 2026-12-04 for this ticket
+MAX_USD = 8.00                       # the owner's ceiling of 2026-12-04 for this ticket. Step 2 did not run.
 MATERIALS = {"gov-bureaucracy": "materials/gov-bureaucracy.pdf", "photosynthesis": "materials/photosynthesis.pdf"}
 S.MATERIALS.update(MATERIALS)        # judgestep2 reads the pages through this table
 N_CONCEPTS = 18                      # the writer calls cover at most this many concepts of each material

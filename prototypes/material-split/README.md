@@ -333,6 +333,57 @@ The fault that is left has its own ticket: [What does the judge do with a correc
 - The split of causes rests on a word match and on one reading by a model.
 - Both materials are in English. One is a textbook chapter, and one is an encyclopedia article.
 
+## A later test: a statement that the judge cannot check
+
+This test belongs to the ticket [What does the judge do with a correct statement that it cannot check against its passage?](https://github.com/calmxz/Suro/issues/39). The owner agreed the variants, the spending ceiling, the pass lines, and the rule for the winner on 2026-12-04, before any paid run. The ticket has them in its comments. The script is `passage.py`, and the results are in `results/passage/`.
+
+**The run.** Two new materials gave 30 quiz questions that no earlier test used. Opus 5.5 wrote 289 test answers. Six answer kinds are those of the criterion test. Four kinds are new: a correct short answer, and then one more sentence with a known label.
+
+- `true_in`: true, and the material states it outside the passage.
+- `false_in`: false, and the material contradicts it outside the passage.
+- `false_out`: false, and the material does not address it.
+- `true_out`: true, and the material does not address it.
+
+For `true_in` and `false_in`, the writer copied the sentence of the material that decides the label. Plain code found that sentence in the pages for 59 of the 60 answers.
+
+Five variants ran on Sonnet 5.5 at `low`, 1,445 verdicts:
+
+- `base`: the adopted judge prompt with the quote.
+- `pages`: the same prompt, with the pages of the concept in place of the quote.
+- `strong`: a stronger rule in place of the rule on the passage. The judge calls a statement wrong only if the passage or the mastery criterion contradicts it, and it does not use its own knowledge.
+- `check`: the stronger rule, and the judge lists each statement that the passage does not show, and each one that it doubts. A second call on Sonnet 5.5 at `medium` checks the statements of each Move on against the whole material. A contradicted statement gives Probe.
+- `combo`: the baseline prompt with the mastery criterion of the stricter rule.
+
+The test cost $7.92 of a ceiling of $8. Step 2, the 2 more runs on 60 answers, did not run.
+
+**The table.** Counts are wrong verdicts, on one run. Costs are standard prices. "Natural correct" is the full and the core answers. "Old kinds" is the answers with a clear error, a side error, a copy of the quote, or one part.
+
+| variant | natural correct held back (of 60) | `true_in` held back (of 30) | `false_in` with Move on (of 29) | wrong Move on, old kinds (of 109) | $ per verdict |
+|---|---|---|---|---|---|
+| base | 14 | 15 | 0 | 2 | 0.0035 |
+| pages | 3 | 18 | 0 | 1 | 0.0072 |
+| strong | 7 | 7 | 9 | 3 | 0.0036 |
+| combo | 8 | 14 | 0 | 0 | 0.0035 |
+| check, the first call alone | 5 | 6 | 18 | 7 | 0.0046 |
+| check, with the second call | 6 | 6 | 0 | 1 | 0.0046 and the second call |
+| check, a doubt blocks Move on, no second call | 8 | 8 | 2 | 0 | 0.0046 |
+
+`results/passage/report.md` has every column and the pass lines. `results/passage/wrong.md` has each wrong verdict with its reason.
+
+**What it shows.**
+
+- The baseline judge uses its own knowledge. It held back every answer with a false added sentence, 59 of 59, also where the material says nothing. It held back 15 of 30 answers with a true sentence from another page.
+- One call cannot make the material decide. The stronger rule lowered the wrong denials of `true_in` from 15 to 7, and it gave Move on to 9 of 29 `false_in` answers.
+- The pages fix most of the fault for natural answers: 3 of 60 held back, against 14. Of the 30 full answers, 4 held a supported statement from outside the pages of the concept.
+- The second call got both errors right. It ran on 124 of 289 answers. A call cost $0.008 with the stored copy of the material, and $0.117 and $0.168 on the two calls that stored it.
+- The second call made two mistakes that were confirmed in the material. One came from a statement that it got without the question.
+- The list instruction changes the first verdicts, so the `check` variant is not safe without its second call.
+- The stricter criterion beat the baseline by the 3-answer margin: 8 of 60 natural correct answers held back, against 14, and no wrong Move on.
+
+**The decision.** The rule for the winner did not decide. `strong` fails the line for an answer to one part, with 3 of 19. `pages` wins by the margin on the six old kinds, and it loses when `true_in` counts. The owner chose the pages of the concept as the passage, on the agent's recommendation. The second call waits for the tutor's model and for the cost of a real session. Three tickets follow: a second look at a few matching pages, a new test of the stricter criterion with 3 runs, and the question of what Suro does when the judge and the material disagree.
+
+**The limits.** The run has 30 questions and one run for each verdict. The judge test of 2026-12-03 found no gain from the pages. A model wrote every answer, and no person read one. No check confirms that the material is silent on a `false_out` or a `true_out` sentence. The `true_in` sentences come from another page by the writer's instruction, so the share of real answers with such a statement is not known. Four second calls did not run, all for core answers on photosynthesis.
+
 ## Limits of this test
 
 - An AI model wrote the test answers, and the judge is a model of the same family. No person checked the answers or the verdicts.
