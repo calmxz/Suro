@@ -42,7 +42,7 @@ def sheet(wb, title, header, rows, widths, wrap=()):
 def main():
     per_material = C.S.read_json(C.OUT / "batch1.json").get("per_material")
     answers = C.answers(per_material)
-    rows = C.read_rows("judge1.jsonl") + C.read_rows("judge2.jsonl")
+    rows = C.read_rows("judge1.jsonl") + C.read_rows("judge2.jsonl") + C.read_rows("judge3.jsonl")
     arbiter = {(r["material"], r["qid"], r["kind"]): r for r in rows if r["arm"] == "arbiter"}
     verdicts = [r for r in rows if r["arm"] != "arbiter"]
     run1 = {}

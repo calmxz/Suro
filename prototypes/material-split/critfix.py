@@ -29,6 +29,11 @@ The order of the commands. `[paid]` commands check the ledger when they start. R
   python critfix.py collect2
   python critfix.py report
 
+The 2 more runs of the variant that the owner picked, v4, ran later as their own batch:
+
+  python critfix.py submit2 --variants v4 --tag 3 --no-arbiter      [paid with --go]
+  python critfix.py collect2 --tag 3
+
 No call has a fallback model. A reply from another model would not be a result for the model under test.
 """
 import argparse
@@ -391,7 +396,7 @@ def disputed(rows):
     return keys
 
 
-def step2(variants, per_material):
+def step2(variants, per_material, with_arbiter=True):
     all_answers = answers(per_material)
     sample = random.Random(S.SEED).sample(range(len(all_answers)), min(N_RUNS_SAMPLE, len(all_answers)))
     out = []
@@ -401,6 +406,8 @@ def step2(variants, per_material):
                 for i in sample:
                     a = all_answers[i]
                     out.append((row_of(variant, model, effort, run, a), judge_params(variant, model, effort, a)))
+    if not with_arbiter:
+        return out
     keys = set(disputed(read_rows("judge1.jsonl")))
     for a in all_answers:
         if (a["material"], a["qid"], a["kind"]) in keys:
@@ -418,18 +425,18 @@ def cmd_estimate2(client, args):
     info = S.read_json(OUT / "batch1.json")
     variants = [v for v in args.variants.split(",") if v]
     assert variants and all(v in VARIANTS for v in variants), "name the variants, for example --variants v1,v4"
-    reqs = step2(variants, info.get("per_material"))
+    reqs = step2(variants, info.get("per_material"), not args.no_arbiter)
     return reqs, print_estimate(reqs, "step 2")
 
 
 def cmd_submit2(client, args):
     reqs, total = cmd_estimate2(client, args)
     args.per_material = S.read_json(OUT / "batch1.json").get("per_material")
-    send(client, args, reqs, total, OUT / "batch2.json")
+    send(client, args, reqs, total, OUT / ("batch%s.json" % args.tag))
 
 
 def cmd_collect2(client, args):
-    fetch(client, OUT / "batch2.json", OUT / "judge2.jsonl", "step2-batch")
+    fetch(client, OUT / ("batch%s.json" % args.tag), OUT / ("judge%s.jsonl" % args.tag), "step2-batch")
 
 
 # --- The report -------------------------------------------------------------------------------------------------
@@ -442,7 +449,7 @@ UNSUPPORTED = re.compile(r"unsupported|not support|cannot confirm|can't confirm|
 
 
 def cmd_report(client, args):
-    rows = read_rows("judge1.jsonl") + read_rows("judge2.jsonl")
+    rows = read_rows("judge1.jsonl") + read_rows("judge2.jsonl") + read_rows("judge3.jsonl")
     arbiter = {(r["material"], r["qid"], r["kind"]): r for r in rows if r["arm"] == "arbiter" and "correct" in r}
     bad = [r for r in rows if r["arm"] != "arbiter" and "verdict" not in r]
     rows = [r for r in rows if r["arm"] != "arbiter" and "verdict" in r]
@@ -537,6 +544,8 @@ def main():
     ap.add_argument("--material", choices=list(MATERIALS))
     ap.add_argument("--per-material", type=int, default=None, help="use at most this many concepts of each material")
     ap.add_argument("--variants", default="")
+    ap.add_argument("--tag", default="2", help="the number in the names of the batch file and the verdict file of step 2")
+    ap.add_argument("--no-arbiter", action="store_true", help="step 2 without the reading of the disputed answers")
     ap.add_argument("--go", action="store_true")
     args = ap.parse_args()
     client = None
