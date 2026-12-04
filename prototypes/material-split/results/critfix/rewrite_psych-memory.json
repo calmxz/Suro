@@ -1,0 +1,184 @@
+{
+  "criteria": [
+    {
+      "id": "C1.q1",
+      "mastery_criterion": "Encoding is the input of information into the memory system, storage is the retention of the encoded information, and retrieval is getting information out of memory and back into awareness."
+    },
+    {
+      "id": "C2.q1",
+      "mastery_criterion": "Automatic processing encodes information without conscious awareness, whereas effortful processing takes work and attention."
+    },
+    {
+      "id": "C3.q1",
+      "mastery_criterion": "Semantic encoding (encoding of word meaning) gives the best memory for verbal information because it is a deeper level of processing than visual encoding (images) or acoustic encoding (sounds)."
+    },
+    {
+      "id": "C3.q2",
+      "mastery_criterion": "To remember the terms better, process their meaning rather than just their look or sound."
+    },
+    {
+      "id": "C4.q1",
+      "mastery_criterion": "Recall is accessing information without cues, whereas recognition is identifying previously learned information when encountering it again."
+    },
+    {
+      "id": "C4.q2",
+      "mastery_criterion": "This is relearning, because she is learning information that she previously learned."
+    },
+    {
+      "id": "C5.q1",
+      "mastery_criterion": "A memory passes first through sensory memory, then through short-term memory, and finally into long-term memory."
+    },
+    {
+      "id": "C5.q2",
+      "mastery_criterion": "Information from sensory memory that is not viewed as valuable is discarded and does not move into short-term memory."
+    },
+    {
+      "id": "C6.q1",
+      "mastery_criterion": "Short-term memory holds about 7 plus or minus 2 items for about 20 seconds, and rehearsal (conscious repetition of information) moves information into long-term memory."
+    },
+    {
+      "id": "C6.q2",
+      "mastery_criterion": "The range is 5 to 9 items, so a person who correctly recalls 9 digits is within the range."
+    },
+    {
+      "id": "C7.q1",
+      "mastery_criterion": "Short-term memory holds about 7 plus or minus 2 items for about 20 seconds, whereas long-term memory has no limit on storage capacity and holds information from minutes to years."
+    },
+    {
+      "id": "C8.q1",
+      "mastery_criterion": "Procedural memory is implicit and stores how to do things, whereas declarative memory is explicit and stores facts and events."
+    },
+    {
+      "id": "C8.q2",
+      "mastery_criterion": "This is procedural memory, which is a type of implicit memory."
+    },
+    {
+      "id": "C9.q1",
+      "mastery_criterion": "Semantic memory stores knowledge about words, concepts and facts, whereas episodic memory stores events we personally experienced."
+    },
+    {
+      "id": "C9.q2",
+      "mastery_criterion": "Knowing the longest river is semantic memory, and remembering your own graduation day is episodic memory."
+    },
+    {
+      "id": "C10.q1",
+      "mastery_criterion": "Lashley made lesions in the cortex of maze-trained rats, found they could still find their way through the maze, and concluded that another part of a damaged memory area can take over the memory function (equipotentiality)."
+    },
+    {
+      "id": "C10.q2",
+      "mastery_criterion": "Lashley held that another part of a damaged memory area can take over, whereas later scientists held that memory is located in specific parts of the brain and specific neurons."
+    },
+    {
+      "id": "C11.q1",
+      "mastery_criterion": "Repeated activity of communicating neurons increases neurotransmitters in the synapses and creates more efficient and more numerous synaptic connections, which is memory consolidation."
+    },
+    {
+      "id": "C11.q2",
+      "mastery_criterion": "Researchers know that communication among neurons via neurotransmitters is critical for developing new memories, but they do not yet know which role each neurotransmitter plays."
+    },
+    {
+      "id": "C12.q1",
+      "mastery_criterion": "Arousal theory says strong emotions trigger strong memories, so emotionally intense events are formed into exceptionally clear flashbulb memories."
+    },
+    {
+      "id": "C12.q2",
+      "mastery_criterion": "The shocking news produced strong emotional arousal, which strengthens memory formation."
+    },
+    {
+      "id": "C13.q1",
+      "mastery_criterion": "The amygdala is involved in memory consolidation and encodes emotionally arousing events at a deeper level."
+    },
+    {
+      "id": "C13.q2",
+      "mastery_criterion": "The fear memory faded and became extinct, which shows that the lateral amygdala is the area responsible for fear memories."
+    },
+    {
+      "id": "C14.q1",
+      "mastery_criterion": "The hippocampus transfers new learning into long-term memory (consolidation), so injury to it leaves a person unable to process new declarative memories."
+    },
+    {
+      "id": "C14.q2",
+      "mastery_criterion": "H. M. could not form new declarative memories but could still remember information and events from before the surgery."
+    },
+    {
+      "id": "C15.q1",
+      "mastery_criterion": "The hippocampus is a processing area for explicit memories, whereas the cerebellum supports implicit memories such as procedural memory, motor learning and classical conditioning."
+    },
+    {
+      "id": "C15.q2",
+      "mastery_criterion": "The left inferior prefrontal cortex was much more activated during the semantic categorizing task, which gave better recall, showing that the prefrontal cortex is involved in processing and retaining information."
+    },
+    {
+      "id": "C16.q1",
+      "mastery_criterion": "He has anterograde amnesia, in which he cannot consolidate memories, meaning he cannot transfer information from short-term to long-term memory."
+    },
+    {
+      "id": "C17.q1",
+      "mastery_criterion": "Retrograde amnesia is loss of memory for events before the trauma, whereas anterograde amnesia is inability to form new memories after the injury."
+    },
+    {
+      "id": "C18.q1",
+      "mastery_criterion": "Construction is forming new memories and reconstruction is bringing up old memories, and reconstruction can be inaccurate because a retrieved memory is flexible and new events can be added to it."
+    },
+    {
+      "id": "C18.q2",
+      "mastery_criterion": "Reconstruction explains it, because while retrieving the old memory she combined it with new information."
+    },
+    {
+      "id": "C19.q1",
+      "mastery_criterion": "Suggestive police identification procedures, such as confirming her choice after she picked Cotton, raised her certainty."
+    },
+    {
+      "id": "C19.q2",
+      "mastery_criterion": "Suggestibility explains it, because misinformation from an external source (the news) led to false memories."
+    },
+    {
+      "id": "C20.q1",
+      "mastery_criterion": "After exposure to incorrect or implied information, people may misremember the original event, as when participants who heard 'smashed' rather than 'contacted' estimated higher speeds and were more likely to falsely remember broken glass."
+    },
+    {
+      "id": "C20.q2",
+      "mastery_criterion": "The 'smashed' group will give higher speed estimates and will be more likely to falsely report broken glass."
+    },
+    {
+      "id": "C21.q1",
+      "mastery_criterion": "Most people encode only enough information to distinguish a penny from other coins, so the details were never encoded and are not in long-term memory."
+    },
+    {
+      "id": "C22.q1",
+      "mastery_criterion": "Transience is the fading of unused information over time, and in Ebbinghaus's forgetting curve memory for new information decays quickly and then levels out."
+    },
+    {
+      "id": "C22.q2",
+      "mastery_criterion": "The person retains 30% of the information after 24 hours."
+    },
+    {
+      "id": "C23.q1",
+      "mastery_criterion": "Absentmindedness is caused by breaks in attention or focus being elsewhere, whereas blocking is caused by stored information being temporarily inaccessible."
+    },
+    {
+      "id": "C23.q2",
+      "mastery_criterion": "Forgetting why you entered the room is absentmindedness, and being unable to think of the actor's name is blocking."
+    },
+    {
+      "id": "C24.q1",
+      "mastery_criterion": "With misattribution you create the false memory yourself by confusing the source of the information, whereas with suggestibility the false memory comes from someone else."
+    },
+    {
+      "id": "C24.q2",
+      "mastery_criterion": "It is bias (hindsight bias), because his current view that the outcome was inevitable distorts his memory of what he believed earlier."
+    },
+    {
+      "id": "C25.q1",
+      "mastery_criterion": "It is persistence, the involuntary recall of unwanted, unpleasant memories."
+    },
+    {
+      "id": "C26.q1",
+      "mastery_criterion": "This is proactive interference, because the old number hinders recall of the newly learned number."
+    },
+    {
+      "id": "C27.q1",
+      "mastery_criterion": "In proactive interference old information hinders recall of newly learned information, whereas in retroactive interference more recently learned information hinders recall of older information."
+    }
+  ]
+}

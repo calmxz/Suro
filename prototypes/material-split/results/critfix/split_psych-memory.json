@@ -1,0 +1,698 @@
+{
+  "session_name": "How Human Memory Works",
+  "material_states_objectives": true,
+  "stated_objectives_found": [
+    "Discuss the three basic functions of memory",
+    "Describe the three stages of memory storage",
+    "Describe and distinguish between procedural and declarative memory and semantic and episodic memory",
+    "Explain the brain functions involved in memory",
+    "Recognize the roles of the hippocampus, amygdala, and cerebellum",
+    "Compare and contrast the two types of amnesia",
+    "Discuss the unreliability of eyewitness testimony",
+    "Discuss encoding failure",
+    "Discuss the various memory errors",
+    "Compare and contrast the two types of interference"
+  ],
+  "objectives": [
+    {
+      "id": "O1",
+      "title": "Discuss the three basic functions of memory",
+      "from_material": true,
+      "builds_on": [],
+      "concepts": [
+        {
+          "id": "C1",
+          "name": "Encoding, storage and retrieval",
+          "kind": "fact_or_definition",
+          "pages": [
+            2
+          ],
+          "quote": "Memory is the set of processes used to encode, store, and retrieve information over different periods of time",
+          "questions": [
+            {
+              "type": "explain",
+              "question": "Name the three basic functions of memory and say what each one does.",
+              "short_answer": "Encoding is the input of information into the memory system. Storage is the retention of the encoded information. Retrieval is getting the information out of memory and back into awareness.",
+              "mastery_criterion": "Names encoding, storage and retrieval as the three functions, meaning input of information, retention of it, and getting it back out into awareness."
+            }
+          ]
+        },
+        {
+          "id": "C2",
+          "name": "Automatic and effortful processing",
+          "kind": "fact_or_definition",
+          "pages": [
+            2
+          ],
+          "quote": "automatic processing, or the encoding of details like time, space, frequency, and the meaning of words. Automatic processing is usually done without any conscious awareness.",
+          "questions": [
+            {
+              "type": "compare",
+              "question": "Compare automatic processing and effortful processing in encoding, and give an example of each.",
+              "short_answer": "Automatic processing encodes details like time, space, frequency and word meaning without conscious awareness, such as remembering what you ate for lunch. Effortful processing takes work and attention, such as encoding the test material you studied.",
+              "mastery_criterion": "States that automatic processing happens without conscious awareness while effortful processing requires work and attention."
+            }
+          ]
+        },
+        {
+          "id": "C3",
+          "name": "Types of encoding and depth of processing",
+          "kind": "idea",
+          "pages": [
+            3,
+            4
+          ],
+          "quote": "Words that had been encoded semantically were better remembered than those encoded visually or acoustically. Semantic encoding involves a deeper level of processing than the shallower visual or acoustic encoding.",
+          "questions": [
+            {
+              "type": "explain",
+              "question": "Describe the three types of encoding and say which one gives the best memory for verbal information and why.",
+              "short_answer": "Semantic encoding is encoding of word meaning, visual encoding is encoding of images, and acoustic encoding is encoding of sounds. Craik and Tulving found semantic encoding gives the best memory because it is a deeper level of processing than the shallower visual or acoustic encoding.",
+              "mastery_criterion": "States that semantic encoding gives the best memory for verbal information because it is a deeper level of processing than visual or acoustic encoding."
+            },
+            {
+              "type": "apply",
+              "question": "You must memorize a list of terms for an exam. Based on the research on encoding, how should you study them to remember them better?",
+              "short_answer": "Process the meaning of the terms rather than just their look or sound. For example, relate each term to yourself, which uses the self-reference effect and gives better memory.",
+              "mastery_criterion": "Proposes processing the meaning of the terms, for example by relating them to oneself, rather than relying on their appearance or sound."
+            }
+          ]
+        },
+        {
+          "id": "C4",
+          "name": "Retrieval: recall, recognition, relearning",
+          "kind": "idea",
+          "pages": [
+            8,
+            9
+          ],
+          "quote": "There are three ways you can retrieve information out of your long-term memory storage system: recall, recognition, and relearning.",
+          "questions": [
+            {
+              "type": "compare",
+              "question": "Compare recall and recognition as ways of retrieving information, using a type of test as an example of each.",
+              "short_answer": "Recall means accessing information without cues, as in an essay test. Recognition means identifying previously learned information when you encounter it again, through comparison, as in a multiple-choice test.",
+              "mastery_criterion": "States that recall accesses information without cues whereas recognition identifies previously learned information when it is encountered again."
+            },
+            {
+              "type": "apply",
+              "question": "A woman studied French in school and did not use it for 15 years. When she takes a course she picks it up quickly. Which retrieval method is this, and why?",
+              "short_answer": "This is relearning. She is learning information that she previously learned, so it comes back quickly.",
+              "mastery_criterion": "Identifies the situation as relearning, meaning learning again information that was previously learned."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "O2",
+      "title": "Describe the three stages of memory storage",
+      "from_material": true,
+      "builds_on": [
+        "C1"
+      ],
+      "concepts": [
+        {
+          "id": "C5",
+          "name": "Atkinson-Shiffrin model and sensory memory",
+          "kind": "idea",
+          "pages": [
+            4,
+            5
+          ],
+          "quote": "In the Atkinson-Shiffrin model, stimuli from the environment are processed first in sensory memory: storage of brief sensory events, such as sights, sounds, and tastes.",
+          "questions": [
+            {
+              "type": "explain",
+              "question": "In the Atkinson-Shiffrin model, what three stages must a memory pass through to be stored, and in what order?",
+              "short_answer": "A memory passes first through sensory memory, then short-term memory, and finally long-term memory. Information not transferred at the sensory or short-term stage is lost.",
+              "mastery_criterion": "States that information passes in order through sensory memory, then short-term memory, then long-term memory."
+            },
+            {
+              "type": "apply",
+              "question": "You walk down a busy street and see many things, but an hour later you remember almost none of them. Explain this using sensory memory.",
+              "short_answer": "Sensory memory holds brief sensory events for only up to a couple of seconds. Information we do not view as valuable is discarded, and only information viewed as valuable moves into short-term memory.",
+              "mastery_criterion": "States that sensory memory holds information very briefly and discards what is not viewed as valuable, so only valuable information moves on to short-term memory."
+            }
+          ]
+        },
+        {
+          "id": "C6",
+          "name": "Short-term memory",
+          "kind": "idea",
+          "pages": [
+            5,
+            6
+          ],
+          "quote": "Short-term memory (STM) is a temporary storage system that processes incoming sensory memory; sometimes it is called working memory.",
+          "questions": [
+            {
+              "type": "explain",
+              "question": "Describe the capacity and duration of short-term memory and explain how information is moved from it into long-term memory.",
+              "short_answer": "Short-term memory holds about 7 plus or minus 2 items for about 20 seconds. Rehearsal, the conscious repetition of information, moves it into long-term memory, which is called memory consolidation.",
+              "mastery_criterion": "States that rehearsal, the conscious repetition of information, moves information from short-term into long-term memory."
+            },
+            {
+              "type": "work_a_problem",
+              "question": "Miller found short-term memory capacity is 7 plus or minus 2 items. What range of items does this give, and is a person who correctly recalls a string of 9 digits within that range?",
+              "short_answer": "7 minus 2 is 5 and 7 plus 2 is 9, so the range is 5 to 9 items. A person who recalls 9 digits is at the top of the range, so is within it.",
+              "mastery_criterion": "States that 7 plus or minus 2 gives a range of 5 to 9 items, so recalling 9 digits is within the range."
+            }
+          ]
+        },
+        {
+          "id": "C7",
+          "name": "Long-term memory",
+          "kind": "fact_or_definition",
+          "pages": [
+            6
+          ],
+          "quote": "Long-term memory (LTM) is the continuous storage of information. Unlike short-term memory, the storage capacity of LTM has no limits.",
+          "questions": [
+            {
+              "type": "compare",
+              "question": "Compare short-term and long-term memory in how much they can hold and how long they hold it.",
+              "short_answer": "Short-term memory holds about 7 plus or minus 2 items for about 20 seconds. Long-term memory has no limit on storage capacity and holds information from a few minutes ago to years ago.",
+              "mastery_criterion": "States that long-term memory has no capacity limit while short-term memory is limited to about 7 items for about 20 seconds."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "O3",
+      "title": "Describe and distinguish between procedural and declarative memory and semantic and episodic memory",
+      "from_material": true,
+      "builds_on": [
+        "C7"
+      ],
+      "concepts": [
+        {
+          "id": "C8",
+          "name": "Procedural versus declarative memory",
+          "kind": "idea",
+          "pages": [
+            6,
+            7
+          ],
+          "quote": "Procedural memory is a type of implicit memory: it stores information about how to do things. It is the memory for skilled actions, such as how to brush your teeth, how to drive a car, how to swim the crawl (freestyle) stroke.",
+          "questions": [
+            {
+              "type": "compare",
+              "question": "Compare procedural memory and declarative memory in what they store and whether they are implicit or explicit.",
+              "short_answer": "Procedural memory is implicit and stores how to do things, such as skilled actions. Declarative memory is explicit and stores facts and events we personally experienced.",
+              "mastery_criterion": "States that procedural memory is implicit memory for how to do things while declarative memory is explicit memory for facts and events."
+            },
+            {
+              "type": "apply",
+              "question": "An accomplished guitarist who has not played for years is handed a guitar and still plays quite well. Which kind of memory is this, and is it implicit or explicit?",
+              "short_answer": "This is procedural memory, a memory for skilled actions. It is a type of implicit (non-declarative) memory.",
+              "mastery_criterion": "Identifies the memory as procedural memory, a type of implicit memory for how to do things."
+            }
+          ]
+        },
+        {
+          "id": "C9",
+          "name": "Semantic versus episodic memory",
+          "kind": "idea",
+          "pages": [
+            7
+          ],
+          "quote": "Episodic memory is information about events we have personally experienced.",
+          "questions": [
+            {
+              "type": "compare",
+              "question": "Compare semantic memory and episodic memory.",
+              "short_answer": "Semantic memory stores knowledge about words, concepts and language-based facts. Episodic memory stores events we personally experienced, the what, where and when of an event.",
+              "mastery_criterion": "States that semantic memory stores general knowledge and facts while episodic memory stores events personally experienced at particular places and times."
+            },
+            {
+              "type": "apply",
+              "question": "Classify each as semantic or episodic memory: knowing what the longest river in the world is, and remembering your own graduation day.",
+              "short_answer": "Knowing the longest river is semantic memory because it is a fact. Remembering your graduation day is episodic memory because it is an event you personally experienced.",
+              "mastery_criterion": "Classifies the river fact as semantic memory and the graduation day as episodic memory."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "O4",
+      "title": "Explain the brain functions involved in memory",
+      "from_material": true,
+      "builds_on": [
+        "C6",
+        "C7"
+      ],
+      "concepts": [
+        {
+          "id": "C10",
+          "name": "The engram and equipotentiality",
+          "kind": "idea",
+          "pages": [
+            9
+          ],
+          "quote": "equipotentiality hypothesis: if part of one area of the brain involved in memory is damaged, another part of the same area can take over that memory function",
+          "questions": [
+            {
+              "type": "explain",
+              "question": "Describe how Lashley searched for the engram in rats and what he concluded.",
+              "short_answer": "Lashley trained rats to run a maze and then made lesions in their cerebral cortex to try to erase the engram. The rats could still find their way regardless of lesion size or location, so he proposed the equipotentiality hypothesis.",
+              "mastery_criterion": "States that the rats still navigated the maze after cortical lesions, leading Lashley to propose that another part of the same area can take over a damaged memory function."
+            },
+            {
+              "type": "compare",
+              "question": "Compare Lashley's equipotentiality view with the view held by later scientists about where memory is located.",
+              "short_answer": "Lashley's view was that if part of a memory area is damaged, another part of that area can take over. Later scientists argued that memory is located in specific parts of the brain, such as the amygdala, hippocampus, cerebellum and prefrontal cortex, and that specific neurons are involved.",
+              "mastery_criterion": "States that later scientists argued memory is located in specific brain parts and neurons, in contrast to Lashley's view that another part of an area can take over."
+            }
+          ]
+        },
+        {
+          "id": "C11",
+          "name": "Neurotransmitters and memory consolidation",
+          "kind": "idea",
+          "pages": [
+            11
+          ],
+          "quote": "Repeated activity by neurons leads to increased neurotransmitters in the synapses and more efficient and more synaptic connections. This is how memory consolidation occurs.",
+          "questions": [
+            {
+              "type": "explain",
+              "question": "Explain how communication among neurons leads to memory consolidation.",
+              "short_answer": "Neurons communicate through neurotransmitters, which is critical for developing new memories. Repeated neuron activity increases neurotransmitters in the synapses and creates more efficient and more numerous synaptic connections, which is how consolidation occurs.",
+              "mastery_criterion": "States that repeated neuron activity increases neurotransmitters in synapses and builds more efficient and more numerous synaptic connections."
+            },
+            {
+              "type": "compare",
+              "question": "Compare what researchers know and what they do not yet know about neurotransmitters in memory.",
+              "short_answer": "They know that communication among neurons via neurotransmitters is critical for developing new memories. They do not yet know which role each neurotransmitter, such as dopamine, serotonin, glutamate or acetylcholine, plays, and this is still debated.",
+              "mastery_criterion": "States that communication via neurotransmitters is known to be critical for new memories but the specific role of each neurotransmitter is not yet known."
+            }
+          ]
+        },
+        {
+          "id": "C12",
+          "name": "Arousal theory and flashbulb memory",
+          "kind": "idea",
+          "pages": [
+            11,
+            12
+          ],
+          "quote": "strong emotions trigger the formation of strong memories, and weaker emotional experiences form weaker memories; this is called arousal theory",
+          "questions": [
+            {
+              "type": "explain",
+              "question": "Explain arousal theory and how it accounts for flashbulb memories.",
+              "short_answer": "Arousal theory says strong emotions trigger strong memories. Strong emotion releases neurotransmitters and hormones that strengthen memory, so a flashbulb memory, an exceptionally clear recollection of an important event, is formed for emotional events.",
+              "mastery_criterion": "States that strong emotion triggers the formation of strong memories, so emotional events such as those producing flashbulb memories are remembered better than non-emotional ones."
+            },
+            {
+              "type": "apply",
+              "question": "Why do you remember where you were when you heard shocking national news far better than you remember an ordinary school day?",
+              "short_answer": "The shocking event produced strong emotion and stress, which release neurotransmitters such as glutamate and hormones that strengthen memory. An ordinary day lacks this emotional arousal, so its memory is weaker.",
+              "mastery_criterion": "Attributes the stronger memory to the strong emotion of the event strengthening memory formation."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "O5",
+      "title": "Recognize the roles of the hippocampus, amygdala, and cerebellum",
+      "from_material": true,
+      "builds_on": [
+        "C8",
+        "C11"
+      ],
+      "concepts": [
+        {
+          "id": "C13",
+          "name": "The amygdala",
+          "kind": "idea",
+          "pages": [
+            10
+          ],
+          "quote": "The amygdala seems to facilitate encoding memories at a deeper level when the event is emotionally arousing.",
+          "questions": [
+            {
+              "type": "explain",
+              "question": "Explain the role of the amygdala in memory.",
+              "short_answer": "The amygdala regulates emotions such as fear and aggression, and storage is influenced by stress hormones. It is involved in memory consolidation and seems to encode emotionally arousing events at a deeper level.",
+              "mastery_criterion": "States that the amygdala processes emotional information and so facilitates consolidation, encoding emotionally arousing events more deeply."
+            },
+            {
+              "type": "apply",
+              "question": "Rats were conditioned to freeze at a tone paired with a foot shock. Researchers then induced cell death in neurons in the lateral amygdala. What happened, and what does it show?",
+              "short_answer": "The fear memory faded and became extinct. This shows the lateral amygdala is the area responsible for fear memories.",
+              "mastery_criterion": "States that the fear memory faded, showing the lateral amygdala is responsible for fear memories."
+            }
+          ]
+        },
+        {
+          "id": "C14",
+          "name": "The hippocampus",
+          "kind": "idea",
+          "pages": [
+            10,
+            11
+          ],
+          "quote": "Injury to this area leaves us unable to process new declarative memories.",
+          "questions": [
+            {
+              "type": "explain",
+              "question": "Describe the role of the hippocampus in memory.",
+              "short_answer": "The hippocampus is involved in recognition and spatial memory, and it projects information to cortical regions that give memories meaning. It also plays a part in consolidation, transferring new learning into long-term memory, so injury leaves us unable to process new declarative memories.",
+              "mastery_criterion": "States that the hippocampus is involved in consolidating new learning into long-term memory, so injury prevents forming new declarative memories."
+            },
+            {
+              "type": "apply",
+              "question": "Patient H. M. had both hippocampi removed to control his seizures. What could and could he not do with memory afterward?",
+              "short_answer": "He could not form new declarative memories, including new semantic knowledge. He could still remember information and events that occurred before the surgery.",
+              "mastery_criterion": "States that H. M. could not form new declarative memories but still remembered information and events from before the surgery."
+            }
+          ]
+        },
+        {
+          "id": "C15",
+          "name": "The cerebellum and prefrontal cortex",
+          "kind": "idea",
+          "pages": [
+            11
+          ],
+          "quote": "you could still lose it and be able to create implicit memories (procedural memory, motor learning, and classical conditioning), thanks to your cerebellum",
+          "questions": [
+            {
+              "type": "compare",
+              "question": "Compare the types of memory that depend on the hippocampus and on the cerebellum.",
+              "short_answer": "The hippocampus is more of a processing area for explicit memories. The cerebellum supports implicit memories such as procedural memory, motor learning and classical conditioning; rabbits with damaged cerebellums could not learn the conditioned eye-blink response.",
+              "mastery_criterion": "States that the hippocampus is a processing area for explicit memories while the cerebellum supports implicit memories such as procedural memory and classical conditioning."
+            },
+            {
+              "type": "explain",
+              "question": "What did the PET study comparing a letter-search task with a living versus non-living categorizing task show about the prefrontal cortex?",
+              "short_answer": "Recall was much better for the semantic categorizing task than for the perceptual letter-search task. PET scans showed much more activation in the left inferior prefrontal cortex during the semantic task, so the prefrontal cortex is involved in processing and retaining information.",
+              "mastery_criterion": "States that the semantic task produced better recall and greater left inferior prefrontal cortex activation, linking the prefrontal cortex to semantic processing."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "O6",
+      "title": "Compare and contrast the two types of amnesia",
+      "from_material": true,
+      "builds_on": [
+        "C7",
+        "C14"
+      ],
+      "concepts": [
+        {
+          "id": "C16",
+          "name": "Anterograde amnesia",
+          "kind": "fact_or_definition",
+          "pages": [
+            13,
+            14
+          ],
+          "quote": "With anterograde amnesia, you cannot remember new information, although you can remember information and events that happened prior to your injury.",
+          "questions": [
+            {
+              "type": "apply",
+              "question": "After a head injury a man remembers his life before the accident but cannot remember anyone he meets afterward. Which type of amnesia does he have, and what memory process is impaired?",
+              "short_answer": "He has anterograde amnesia. He cannot consolidate memories, meaning he cannot transfer information from short-term to long-term memory.",
+              "mastery_criterion": "Identifies anterograde amnesia, the inability to form new memories after the injury."
+            }
+          ]
+        },
+        {
+          "id": "C17",
+          "name": "Retrograde amnesia",
+          "kind": "fact_or_definition",
+          "pages": [
+            14
+          ],
+          "quote": "Retrograde amnesia is loss of memory for events that occurred prior to the trauma.",
+          "questions": [
+            {
+              "type": "compare",
+              "question": "Compare retrograde and anterograde amnesia in terms of which memories are lost.",
+              "short_answer": "Retrograde amnesia is loss of memory for events before the trauma, especially episodic memories. Anterograde amnesia is inability to form new memories after the injury, while earlier memories remain.",
+              "mastery_criterion": "States that retrograde amnesia is loss of memories from before the trauma whereas anterograde amnesia is inability to form new memories after it."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "O7",
+      "title": "Discuss the unreliability of eyewitness testimony",
+      "from_material": true,
+      "builds_on": [
+        "C4"
+      ],
+      "concepts": [
+        {
+          "id": "C18",
+          "name": "Memory construction and reconstruction",
+          "kind": "idea",
+          "pages": [
+            14
+          ],
+          "quote": "A memory pulled from long-term storage into short-term memory is flexible. New events can be added and we can change what we think we remember about past events, resulting in inaccuracies and distortions.",
+          "questions": [
+            {
+              "type": "explain",
+              "question": "Define construction and reconstruction and explain why reconstruction can make memories inaccurate.",
+              "short_answer": "Construction is forming new memories and reconstruction is bringing up old memories. A retrieved memory is flexible, so new events can be added and the memory changed, producing inaccuracies and distortions.",
+              "mastery_criterion": "States that a memory retrieved from long-term storage is flexible, so it can be altered by new information, leading to inaccuracies."
+            },
+            {
+              "type": "apply",
+              "question": "A person retells an old event and unknowingly adds details she learned later. Which process explains this?",
+              "short_answer": "Reconstruction explains it. While retrieving the old memory she combined it with new memories, without intending to distort facts.",
+              "mastery_criterion": "Identifies reconstruction, in which retrieving an old memory and combining it with new information alters it."
+            }
+          ]
+        },
+        {
+          "id": "C19",
+          "name": "Suggestibility and eyewitness misidentification",
+          "kind": "idea",
+          "pages": [
+            14,
+            15,
+            16
+          ],
+          "quote": "Suggestibility describes the effects of misinformation from external sources that leads to the creation of false memories.",
+          "questions": [
+            {
+              "type": "explain",
+              "question": "According to Wells and Quinlivan, how did the witness Jennifer Thompson go from uncertain to certain in identifying Ronald Cotton?",
+              "short_answer": "Suggestive police identification procedures can raise certainty, such as stacking lineups, telling the witness whom to identify, and confirming her choice with comments like 'Good choice'. The detective told her she did great after she chose.",
+              "mastery_criterion": "States that suggestive police identification procedures, such as confirming a witness's choice, can turn an uncertain identification into certainty."
+            },
+            {
+              "type": "apply",
+              "question": "After police showed a white van on national television, several witnesses reported seeing a white van fleeing, but the suspects drove a blue sedan. What explains the witnesses' reports?",
+              "short_answer": "Suggestibility explains it. Misinformation from an external source, here the news, led to false memories.",
+              "mastery_criterion": "Identifies suggestibility, where information from an external source such as the news creates false memories."
+            }
+          ]
+        },
+        {
+          "id": "C20",
+          "name": "The misinformation effect",
+          "kind": "idea",
+          "pages": [
+            16,
+            17
+          ],
+          "quote": "the misinformation effect paradigm, which holds that after exposure to incorrect information, a person may misremember the original event.",
+          "questions": [
+            {
+              "type": "explain",
+              "question": "Explain the misinformation effect using the Loftus and Palmer car accident study.",
+              "short_answer": "After exposure to incorrect or implied information, people may misremember the original event. Participants who heard 'smashed' estimated higher speeds than those who heard 'contacted', and later were more than twice as likely to falsely remember broken glass.",
+              "mastery_criterion": "States that after exposure to incorrect or implied information, people misremember the original event."
+            },
+            {
+              "type": "apply",
+              "question": "A lawyer asks one group of witnesses how fast the cars were going when they 'smashed' and another group when they 'contacted'. What do you predict about their speed estimates and later reports of broken glass?",
+              "short_answer": "The 'smashed' group will estimate a higher speed. They will also be more likely to falsely say they saw broken glass, even if none was present.",
+              "mastery_criterion": "Predicts that the 'smashed' wording leads to higher speed estimates and a false memory of broken glass."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "O8",
+      "title": "Discuss encoding failure and the various memory errors",
+      "from_material": true,
+      "builds_on": [
+        "C1",
+        "C2",
+        "C4"
+      ],
+      "concepts": [
+        {
+          "id": "C21",
+          "name": "Encoding failure",
+          "kind": "fact_or_definition",
+          "pages": [
+            18
+          ],
+          "quote": "Sometimes memory loss happens before the actual memory process begins, which is encoding failure.",
+          "questions": [
+            {
+              "type": "apply",
+              "question": "Most Americans cannot say which drawing of a penny's front is accurate even though they have seen pennies many times. Explain this using encoding failure.",
+              "short_answer": "Most people encode only enough information to distinguish the penny from other coins and never encode its details. Since the details were never encoded, they are not in long-term memory to be remembered.",
+              "mastery_criterion": "States that the details were never encoded, so they are not in long-term memory."
+            }
+          ]
+        },
+        {
+          "id": "C22",
+          "name": "Transience and the forgetting curve",
+          "kind": "idea",
+          "pages": [
+            19,
+            20
+          ],
+          "quote": "transience, which means that memories can fade over time.",
+          "questions": [
+            {
+              "type": "explain",
+              "question": "Explain transience and describe the shape of the Ebbinghaus forgetting curve.",
+              "short_answer": "Transience is storage decay: unused information fades with the passage of time. In Ebbinghaus's curve, memory for new information decays quickly and then eventually levels out.",
+              "mastery_criterion": "States that unused information fades over time through storage decay, quickly at first and then levelling out."
+            },
+            {
+              "type": "work_a_problem",
+              "question": "Ebbinghaus found that an average person loses 70% of memorized information after 24 hours. What percent is retained after 24 hours?",
+              "short_answer": "The person retains 100% minus 70%, which is 30% of the information after 24 hours.",
+              "mastery_criterion": "States that 30% of the information is retained after 24 hours."
+            }
+          ]
+        },
+        {
+          "id": "C23",
+          "name": "Absentmindedness and blocking",
+          "kind": "idea",
+          "pages": [
+            20,
+            21
+          ],
+          "quote": "We are all prone to committing the memory error known as absentmindedness. These lapses in memory are caused by breaks in attention or our focus being somewhere else.",
+          "questions": [
+            {
+              "type": "compare",
+              "question": "Compare absentmindedness and blocking in what causes each memory failure.",
+              "short_answer": "Absentmindedness is forgetting caused by breaks in attention or focus being elsewhere. Blocking is when stored information is temporarily inaccessible, as in the tip-of-the-tongue experience.",
+              "mastery_criterion": "States that absentmindedness is caused by lapses in attention whereas blocking is a temporary inability to access stored information."
+            },
+            {
+              "type": "apply",
+              "question": "You walk into a room and forget what you came for. Later you can picture an actor's face and hear his voice but cannot think of his name. Name the error in each case.",
+              "short_answer": "Forgetting why you entered the room is absentmindedness, caused by a lapse in attention. Being unable to name the actor is blocking, the tip-of-the-tongue phenomenon, where stored information cannot be accessed.",
+              "mastery_criterion": "Identifies the first as absentmindedness caused by an attention lapse and the second as blocking, where stored information cannot be accessed."
+            }
+          ]
+        },
+        {
+          "id": "C24",
+          "name": "Distortion errors: misattribution, suggestibility, bias",
+          "kind": "idea",
+          "pages": [
+            19,
+            21,
+            22
+          ],
+          "quote": "Misattribution happens when you confuse the source of your information.",
+          "questions": [
+            {
+              "type": "compare",
+              "question": "Compare misattribution and suggestibility as distortion errors.",
+              "short_answer": "Both involve false memories. With misattribution you create the false memory on your own by confusing the source of the information. With suggestibility the false memory comes from someone else, such as an interviewer asking leading questions.",
+              "mastery_criterion": "States that misattribution creates a false memory by confusing its source on one's own, while suggestibility's false memory comes from someone else such as leading questions."
+            },
+            {
+              "type": "choose_and_give_reason",
+              "question": "After a game a man says, 'I knew all along our team would win,' though he was unsure beforehand. Is this misattribution, suggestibility, or bias? Give the reason.",
+              "short_answer": "It is bias, specifically hindsight bias. His current view that the outcome was inevitable distorts his memory of what he believed earlier.",
+              "mastery_criterion": "Identifies bias, because the person's current view of the outcome distorts memory of past events."
+            }
+          ]
+        },
+        {
+          "id": "C25",
+          "name": "Persistence",
+          "kind": "fact_or_definition",
+          "pages": [
+            22
+          ],
+          "quote": "because we involuntarily recall unwanted memories, particularly unpleasant ones",
+          "questions": [
+            {
+              "type": "apply",
+              "question": "A person witnesses a horrific car accident and cannot concentrate at work because he keeps remembering the scene. Which of Schacter's memory errors is this, and what is it?",
+              "short_answer": "It is persistence, an intrusion error. It is the involuntary recall of unwanted, unpleasant memories that interferes with concentration.",
+              "mastery_criterion": "Identifies persistence, the involuntary recall of unwanted, unpleasant memories."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "O9",
+      "title": "Compare and contrast the two types of interference",
+      "from_material": true,
+      "builds_on": [
+        "C4",
+        "C7"
+      ],
+      "concepts": [
+        {
+          "id": "C26",
+          "name": "Proactive interference",
+          "kind": "fact_or_definition",
+          "pages": [
+            22
+          ],
+          "quote": "proactive interference: when old information hinders the recall of newly learned information.",
+          "questions": [
+            {
+              "type": "apply",
+              "question": "You get a new phone number but keep giving out the old one. Which type of interference is this, and why?",
+              "short_answer": "This is proactive interference. The old number, which was learned earlier, hinders recall of the newly learned number.",
+              "mastery_criterion": "Identifies proactive interference, where old information hinders recall of newly learned information."
+            }
+          ]
+        },
+        {
+          "id": "C27",
+          "name": "Retroactive interference",
+          "kind": "fact_or_definition",
+          "pages": [
+            22
+          ],
+          "quote": "Retroactive interference happens when information learned more recently hinders the recall of older information.",
+          "questions": [
+            {
+              "type": "compare",
+              "question": "Compare proactive and retroactive interference.",
+              "short_answer": "In proactive interference, old information hinders recall of newly learned information. In retroactive interference, more recently learned information hinders recall of older information.",
+              "mastery_criterion": "States that proactive interference is old information hindering recall of new information while retroactive interference is newer information hindering recall of older information."
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "conflicts": [
+    "The text on page 18 asks about the front of a U.S. penny, but Figure 8.14 on page 19 asks which coin is the accurate depiction of a US nickel."
+  ],
+  "notes": "Ten stated objectives were found. 'Discuss encoding failure' covers only one concept, so it was joined with 'Discuss the various memory errors' into objective O8. Left out for the concept limit: the Baddeley and Hitch model, the Stroop effect, the controversy over repressed and recovered memories, and ways to reduce suggestibility. Section 8.4 is not in the file, so it is not covered."
+}

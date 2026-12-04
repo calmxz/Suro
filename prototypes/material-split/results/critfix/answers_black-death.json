@@ -1,0 +1,244 @@
+{
+  "answers": [
+    {
+      "id": "C1.q1",
+      "full": "The Black Death was a huge plague pandemic that swept through Europe between about 1346 and 1353. It killed maybe up to 50 million people, somewhere around a third to more than half of Europe's population, and about a third of people in the Middle East. The cause was a bacterium called Yersinia pestis. It mostly got into people through flea bites, but you could also catch it by handling infected body fluids or tissue. In the lung form it could pass through droplets in the air.",
+      "core": "It was a deadly plague pandemic in Europe around 1346–1353, caused by the bacterium Yersinia pestis, mostly spread by fleas.",
+      "flawed": "The Black Death was a massive pandemic that hit Europe from around 1346 to 1353 and killed tens of millions. It was caused by a virus that lived in rats. People caught it mostly through flea bites, and sometimes by breathing it in.",
+      "flaw": "It says the cause was a virus, when it was actually the bacterium Yersinia pestis.",
+      "side_error": "It was a deadly plague pandemic in Europe around 1346–1353, caused by the bacterium Yersinia pestis, mostly spread by fleas. It only spread through flea bites and never passed directly between people."
+    },
+    {
+      "id": "C2.q1",
+      "full": "At the time nobody called it 'black'. Writers used Latin words like pestis, pestilentia or mortalitas, and in English people said things like the pestilence, the great pestilence, the plague or the great death. Many languages used a version of the Latin for 'great death'. In English the name 'black death' only showed up in the 1750s, first recorded in 1755 as a translation from Danish. Swedish and Danish chroniclers had made the name popular earlier.",
+      "core": "People called it things like the pestilence, the plague or the great death, and 'black death' only appeared in English in the 1750s, first recorded in 1755.",
+      "flawed": "People at the time already called it the black death, because victims' skin went dark from gangrene. Other names like 'the great pestilence' were used too. In English the name was already common by the 1400s.",
+      "flaw": "It claims people called it 'black death' at the time, when the term wasn't used for this pandemic in English until the 1750s (first attested in 1755).",
+      "side_error": "People called it things like the pestilence, the plague or the great death, and 'black death' only appeared in English in the 1750s, first recorded in 1755. The English name came over as a translation from German.\"\"\".strip() if False else \"\"\"People called it things like the pestilence, the plague or the great death, and 'black death' only appeared in English in the 1750s, first recorded in 1755. The English name came over as a translation from German."
+    },
+    {
+      "id": "C3.q1",
+      "full": "The origin is disputed because the evidence points in several directions and some of it is patchy. Some researchers trace it to China or Central Asia, especially the Tian Shan area near Kyrgyzstan, where graves near Issyk-Kul from 1338–1339 mention pestilence and contain Y. pestis DNA. Others point out that earlier sampling was biased toward East Asia, that matching strains turned up in the Caucasus, and that there's no clear record of the Black Death in 14th-century China. So some argue for an origin closer to Europe, like the plague focus by the northwest Caspian Sea (Benedictow) or Kurdistan (Norris).",
+      "core": "The evidence is mixed and incomplete, so some point to China or Central Asia (Kyrgyzstan), while others argue for somewhere closer like the Caspian region, Kurdistan or the Middle East.",
+      "flawed": "It's disputed mainly because China has very detailed records of the plague from the 1330s, but historians argue about whether those are the same disease. Some think it started in China or Central Asia, while others favor the Caspian Sea area or Kurdistan.",
+      "flaw": "It wrongly says China has detailed 1330s plague records, when in fact there's no specific evidence of it in 14th-century China and the first Chinese descriptions of bubonic plague only come from the 1640s.",
+      "side_error": "The evidence is mixed and incomplete, so some point to China or Central Asia (Kyrgyzstan), while others argue for somewhere closer like the Caspian region, Kurdistan or the Middle East. The Issyk-Kul graves people cite date from the 1360s, after Europe was hit."
+    },
+    {
+      "id": "C3.q2",
+      "full": "For China: geneticists like Achtman said Y. pestis evolved in or near China, later narrowed to the Tian Shan border area, and some scholars see an outbreak in China in 1333 as a prelude. China's population also dropped a lot between 1340 and 1370, and the disease could have travelled with Mongol armies or traders on the Silk Road. Against it: there's no physical or clear written evidence of the Black Death in 14th-century China, and the first Chinese descriptions of bubonic plague only appear in the 1640s. Sampling was biased toward East Asia, the Silk Road was mostly shut down by 1340, and historians like von Glahn blame China's losses on war and famine instead.",
+      "core": "Supporters cite genetic studies pointing near China and the Silk Road route, but critics note there's no real evidence of the plague in 14th-century China and the population drop there is better explained by war and famine.",
+      "flawed": "The case for China rests on genetics pointing to the Tian Shan area plus the fact that the Silk Road was at its busiest in the 1340s, giving an easy route west. Against it, there are no clear Chinese records of the plague from the 1300s, and China's population loss may have been from war and famine.",
+      "flaw": "It says the Silk Road was at its busiest in the 1340s, when actually trade on it had become very hard by 1325 and impossible by 1340.",
+      "side_error": "Supporters cite genetic studies pointing near China and the Silk Road route, but critics note there's no real evidence of the plague in 14th-century China and the population drop there is better explained by war and famine. The earliest Chinese descriptions of bubonic plague come from the 1340s."
+    },
+    {
+      "id": "C4.q1",
+      "full": "After a flea bites an infected animal, the bacteria multiply inside it and end up clogging its gut. Because food can't get through, the flea basically starves and starts biting hungrily over and over. When it tries to feed, it ends up throwing up the blockage into the bite. That pushes thousands of bacteria into the new host's wound and infects them.",
+      "core": "The bacteria clog the flea's gut, so the starving flea keeps biting and spits bacteria back into the bite wound.",
+      "flawed": "The bacteria live in the flea's saliva glands, so every time it bites, it injects them straight into the skin like a mosquito. That's why one bite is enough to infect a person.",
+      "flaw": "It says the bacteria are injected through saliva, when actually they block the flea's gut and get regurgitated into the wound.",
+      "side_error": "The bacteria clog the flea's gut, so the starving flea keeps biting and spits bacteria back into the bite wound. Only female fleas can pass it on, since males don't drink blood."
+    },
+    {
+      "id": "C4.q2",
+      "full": "The resistant rodents carry the disease without dying, so it stays around in the area. When the non-resistant ones die off, their fleas lose their hosts and have to go looking for new ones. Some of those new hosts are humans. That's how it jumps from rodents into people and starts a human epidemic.",
+      "core": "The fleas leave the dead rodents and look for new hosts, including people, which kicks off a human epidemic.",
+      "flawed": "When the non-resistant rodents die, their fleas die with them because they have nothing to feed on. That actually helps people, since it ends the outbreak among rodents before it can spread.",
+      "flaw": "It says the fleas die out with the rodents, when really they move to new hosts including humans, causing an epidemic.",
+      "side_error": "The fleas leave the dead rodents and look for new hosts, including people, which kicks off a human epidemic. The resistant rodents are what eventually let the disease disappear from an area between outbreaks."
+    },
+    {
+      "id": "C5.q1",
+      "full": "In 2010 Haensch and colleagues published in PLOS Pathogens after using PCR to look for Y. pestis DNA in tooth sockets from mass graves across northern, central and southern Europe linked to the Black Death. They said this settled the question that Y. pestis was the cause. In 2011 Schuenemann's team looked at victims from East Smithfield in London and suggested it was a variant that may not exist anymore. Later in 2011 Bos and colleagues published a draft genome in Nature from the same cemetery, showing the Black Death strain was an ancestor of most modern strains.",
+      "core": "DNA tests on teeth from Black Death mass graves (2010) and a draft genome from London plague victims (2011) confirmed Y. pestis was the cause.",
+      "flawed": "In 2010 researchers found Y. pestis DNA in teeth from plague graves around Europe, which pretty much settled it. Then in 2011 a team built the genome from London victims and found the Black Death strain was totally unrelated to the plague we see today.",
+      "flaw": "It says the 2011 genome showed the strain was unrelated to modern plague, but it actually showed the Black Death strain is ancestral to most modern strains.",
+      "side_error": "DNA tests on teeth from Black Death mass graves (2010) and a draft genome from London plague victims (2011) confirmed Y. pestis was the cause. The 2010 samples all came from graves in England."
+    },
+    {
+      "id": "C6.q1",
+      "full": "Some thought the disease moved inland way too fast to be explained by rats and their fleas. The archaeologist Barney Sloane also found no sign of lots of dead rats in London's medieval waterfront digs. Modelling suggested a rat-based outbreak would show a late but huge spike in deaths, which doesn't match records, and the oriental rat flea doesn't do well in colder climates. Instead they suggested it spread person to person, through human fleas and body lice or as pneumonic plague through the air.",
+      "core": "It spread too fast and there wasn't evidence of mass rat die-offs, so they suggested it spread person to person, via human fleas, lice or breathing.",
+      "flawed": "Researchers doubted rats because the disease moved so quickly and there was no evidence of mass rat deaths in London. So they argued it wasn't actually Y. pestis but a different germ like a virus spreading between people.",
+      "flaw": "The alternatives still involved Y. pestis spread person to person (by human fleas, lice or breathing); they didn't propose a different germ, and no other pathogen has been found.",
+      "side_error": "It spread too fast and there wasn't evidence of mass rat die-offs, so they suggested it spread person to person, via human fleas, lice or breathing. Sloane's evidence came from digs of rat remains in medieval Paris."
+    },
+    {
+      "id": "C6.q2",
+      "full": "The rat-flea-human model, worked out by Simond to explain plague in India, says rats die and their fleas jump to people. That model predicts a delayed but really big spike in deaths. The 2018 model says human fleas and body lice carried it from person to person, and the researchers said this fits the actual death records better. It also makes more sense for cold northern Europe, where the rat flea survives poorly. Neither idea has completely won the debate.",
+      "core": "The rat model has rat fleas jumping to people and predicts a late huge death spike, while the 2018 model has human fleas and lice spreading it person to person and fits the death records better.",
+      "flawed": "In the rat-flea model, the deaths shoot up very early and fast, which matches the records well. The 2018 model with human fleas and body lice spreads more slowly, so it's mostly used for small outbreaks in the north.",
+      "flaw": "It reverses the findings: the rat model predicts a delayed spike that doesn't match records, while the human flea and lice model fits the death trends better.",
+      "side_error": "The rat model has rat fleas jumping to people and predicts a late huge death spike, while the 2018 model has human fleas and lice spreading it person to person and fits the death records better. The rat model was originally built from studying plague in China."
+    },
+    {
+      "id": "C7.q1",
+      "full": "It reportedly started with the Golden Horde siege of Kaffa in Crimea, where infected bodies were catapulted over the walls. Genoese traders fled by ship to Constantinople in summer 1347, then galleys brought it to Sicily in October 1347 and on to Genoa, Venice, Pisa and Marseilles in early 1348. From Italy it went northwest into France, Spain, Portugal and England by June 1348. Then it moved through Germany, Scotland and Scandinavia from 1348 to 1350, reaching Norway in 1349. It finally hit northern Russia in 1352 and Moscow in 1353.",
+      "core": "It came from the siege of Kaffa via Genoese ships to Constantinople and Sicily in 1347, spread through Italy and western Europe in 1348, then north and east, reaching Moscow in 1353.",
+      "flawed": "It came overland from Central Asia through Russia, hitting Moscow first in 1347. From there it moved west into Germany and then down to Italy and France by 1350, with England getting it last.",
+      "flaw": "The route is backwards: it came by sea from Kaffa to Constantinople and Italy first, and Moscow was one of the last places hit, in 1353.",
+      "side_error": "It came from the siege of Kaffa via Genoese ships to Constantinople and Sicily in 1347, spread through Italy and western Europe in 1348, then north and east, reaching Moscow in 1353. Norway didn't get it until 1352."
+    },
+    {
+      "id": "C8.q1",
+      "full": "It arrived in Alexandria in autumn 1347 by sea from Constantinople, on one merchant ship carrying slaves. By late summer 1348 it reached Cairo, which was huge, around 600,000 people, and the capital of the Mamluks. The young sultan fled and over a third of the people died, around a third to 40% in eight months. The Nile filled with bodies even though the city had a hospital, and the plague came back to Cairo more than fifty times over the next 150 years.",
+      "core": "A merchant ship from Constantinople brought it to Alexandria in 1347, and in Cairo in 1348 over a third of the roughly 600,000 people died.",
+      "flawed": "Plague came to Egypt overland with pilgrims returning from Mecca in 1347. When it hit Cairo in 1348, over a third of its 600,000 people died and the Nile was full of corpses.",
+      "flaw": "It reached Egypt by sea from Constantinople on a merchant ship to Alexandria, not overland with pilgrims from Mecca.",
+      "side_error": "A merchant ship from Constantinople brought it to Alexandria in 1347, and in Cairo in 1348 over a third of the roughly 600,000 people died. The child sultan stayed in the city throughout to organize help."
+    },
+    {
+      "id": "C9.q1",
+      "full": "The plague mostly travelled along trade routes, on ships and with merchants and goods. Places with fewer trade connections just didn't get as much contact with infected people, rats or fleas. Isolated Alpine villages were cut off, so the disease was less likely to arrive there. The same goes for most of the Basque Country and isolated bits of Belgium and the Netherlands.",
+      "core": "They had fewer trade links, and the plague mainly spread along trade routes, so isolated places got less exposure.",
+      "flawed": "The cold, thin mountain air killed off the bacteria and the fleas, so the plague couldn't survive there. That's why high Alpine villages were spared.",
+      "flaw": "The reason given is about climate killing the germ, but the material says it was the lack of trade links and isolation.",
+      "side_error": "They had fewer trade links, and the plague mainly spread along trade routes, so isolated places got less exposure. Flanders, for example, was one of the first places hit in 1348."
+    },
+    {
+      "id": "C9.q2",
+      "full": "I'd expect the trading port to get it much sooner. The plague moved with ships and trade, like the Genoese galleys that brought it to Sicily and Italian ports. A busy port has constant arrivals from infected places. An isolated Alpine village barely trades with anyone, so it might get it late or not at all.",
+      "core": "The trading port, because the plague spread mainly by ships and along trade routes.",
+      "flawed": "The Alpine village, because plague is a rural disease carried by wild rodents in the countryside. Ports were cleaner and had fewer rats, so they'd be hit later.",
+      "flaw": "It picks the village, ignoring that the plague spread along trade routes by ship and hit ports first while isolated villages were less affected.",
+      "side_error": "The trading port, because the plague spread mainly by ships and along trade routes. Sicily, for instance, didn't get it until 1350."
+    },
+    {
+      "id": "C10.q1",
+      "full": "The thing people noticed most was buboes, which are big swellings of the lymph nodes. They showed up in the groin, the armpits and the neck. They oozed pus and bled if cut open. Boccaccio said some got as big as an egg or even an apple, and after that dark spots could appear on the arms or thighs.",
+      "core": "Buboes, swollen lymph nodes, showing up in the groin, armpits and neck.",
+      "flawed": "The most common sign was the fingers and toes turning black from gangrene, which is where the name comes from. This showed up mostly on the hands first.",
+      "flaw": "The most commonly noted symptom was buboes in the groin, armpits and neck, not blackened fingers.",
+      "side_error": "Buboes, swollen lymph nodes, showing up in the groin, armpits and neck. Boccaccio said they were usually only about the size of a pea."
+    },
+    {
+      "id": "C11.q1",
+      "full": "Pneumonic plague goes into the lungs and causes fever, coughing and blood-tinged spit, which later turns bright red and flows freely. Untreated, about 90–95% of people die. Septicemic plague is the rarest form and causes high fevers and purple patches on the skin from clotting problems. Its untreated death rate is close to 100%, so it's even deadlier.",
+      "core": "Pneumonic hits the lungs with coughing and bloody spit and kills 90–95%, while septicemic causes high fever and purple skin patches and kills nearly 100% untreated.",
+      "flawed": "Pneumonic plague affects the lungs, causing cough and bloody spit, and kills almost everyone, close to 100%. Septicemic plague brings high fever and purple skin patches and is a bit less deadly at about 90–95%.",
+      "flaw": "It swaps the mortality figures: pneumonic is 90–95% and septicemic is near 100%.",
+      "side_error": "Pneumonic hits the lungs with coughing and bloody spit and kills 90–95%, while septicemic causes high fever and purple skin patches and kills nearly 100% untreated. Septicemic was the most common of the three forms."
+    },
+    {
+      "id": "C11.q2",
+      "full": "These two forms move really fast. People got sick and died so quickly that their lymph nodes didn't have time to swell up into buboes. Septicemic especially was so rapid. So you could die of plague without ever showing the classic swellings.",
+      "core": "Because the disease moved so fast that they died before their lymph nodes had time to swell.",
+      "flawed": "Those forms didn't have buboes because the bacteria only lived in the lungs or blood and never got into the lymph system. They were basically different diseases from bubonic plague.",
+      "flaw": "The real reason is speed: death came before buboes could develop, not that these were separate diseases that never touch the lymph nodes.",
+      "side_error": "Because the disease moved so fast that they died before their lymph nodes had time to swell. The lung form was first described by Boccaccio."
+    },
+    {
+      "id": "C12.q1",
+      "full": "There just aren't reliable records from back then. In England, for example, there was no census between the Domesday Book in 1086 and the 1377 poll tax, and death estimates are usually guessed from clergy figures. The death rate also varied a lot from place to place. Estimates for Europe run from about 25% to 60% of the population, with the Pope's agents counting about 24 million dead (roughly 31%) and Benedictow arguing for around 60%.",
+      "core": "There were no reliable records and death rates varied a lot by place, so estimates for Europe range from about 25% to 60% of the population.",
+      "flawed": "There's no exact number because records were bad and every region was different. Estimates say Europe lost somewhere between 75 and 200 million people, which was most of the continent.",
+      "flaw": "The 75–200 million figure is for all of Eurasia; for Europe the estimates are about 25–60% of the population (roughly 25–50 million).",
+      "side_error": "There were no reliable records and death rates varied a lot by place, so estimates for Europe range from about 25% to 60% of the population. Pope Clement VI's agents counted around 50 million dead."
+    },
+    {
+      "id": "C12.q2",
+      "full": "Crowded cities got hit really hard and for longer. Paris lost about half of its 100,000 people, and Florence dropped from around 110,000–120,000 to about 50,000, with tax records hinting 80% died in four months in 1348. Less connected places did much better: Bohemia had under 15%, and Flanders didn't see plague until around 1400. Places like Hainaut, Finland and parts of Poland were also hit less severely.",
+      "core": "Big cities often lost half or more of their people, while isolated areas like Bohemia lost under 15% and Flanders avoided it until around 1400.",
+      "flawed": "Cities like Paris and Florence lost around half their people. But isolated places like Bohemia actually suffered the worst, losing over 60%, since they had no doctors to help.",
+      "flaw": "Bohemia had less than 15% mortality, among the lightest, not the worst.",
+      "side_error": "Big cities often lost half or more of their people, while isolated areas like Bohemia lost under 15% and Flanders avoided it until around 1400. Hamburg, though a big port, lost only about 10%."
+    },
+    {
+      "id": "C13.q1",
+      "full": "So many people died that there weren't enough workers left. Because labour was scarce, the people who survived could demand more pay, so wages shot up. In some places rents dropped hard, like a property that used to bring £5 only bringing £1. Lots of land and houses were sitting empty, so landlords had to take less.",
+      "core": "So many workers died that labour was scarce and wages went up, and in some places rents crashed.",
+      "flawed": "Wages went up because of the labour shortage after so many deaths. Rents went up too, since survivors were all competing for the best farmland.",
+      "flaw": "Rents actually collapsed in some places (e.g. £5 down to £1), they didn't rise.",
+      "side_error": "So many workers died that labour was scarce and wages went up, and in some places rents crashed. Everyone living off wages ended up better off because prices dropped too."
+    },
+    {
+      "id": "C13.q2",
+      "full": "I'd swap the old labour services for plain money rent and probably lower the rent too. With so many people dead, land is easy to come by and my tenants could just leave for a better deal. Workers are valuable now, so I have to make staying worth it. If I squeeze them harder, my fields end up empty.",
+      "core": "I'd switch their labour duties to money rent and keep rents low, because tenants were scarce and could easily go elsewhere.",
+      "flawed": "I'd demand more labour days from the remaining tenants to make up for the ones who died. Since there are so few workers, I need every hour from them, and they have nowhere else to go.",
+      "flaw": "Landowners actually had to swap labour services for money rents to keep tenants, since workers could move for better terms.",
+      "side_error": "I'd switch their labour duties to money rent and keep rents low, because tenants were scarce and could easily go elsewhere. Collecting taxes and tithes would be easy too, since there were fewer people to chase."
+    },
+    {
+      "id": "C14.q1",
+      "full": "With so many dead, workers became more valuable and ordinary people got more freedom. Workers moved around to get better deals, and landowners had to swap labour duties for money rents. Survivors found food cheaper and land more plentiful, and many inherited land from dead relatives. All this weakened the old power setup of the fiefs and the church.",
+      "core": "Mass death made workers scarce and valuable, so they gained freedom and land while lords lost control.",
+      "flawed": "Lords grabbed the land of the dead and tightened control over the peasants who were left. But peasants rebelled, which slowly broke feudalism apart.",
+      "flaw": "It says lords gained more control, while the material says workers gained value and freedom, inherited property, and lords had to offer better terms.",
+      "side_error": "Mass death made workers scarce and valuable, so they gained freedom and land while lords lost control. Food prices shot up afterward, which pushed peasants to leave their lords."
+    },
+    {
+      "id": "C14.q2",
+      "full": "It weakens the lord a lot. If workers can just leave for a better offer, he can't keep them tied to his land under the old terms. He'd have to pay more, cut rents or switch to money rent to hold onto them. That kind of bargaining power for workers chips away at the whole feudal system.",
+      "core": "The lord loses power, because he has to compete for workers instead of keeping them bound to his land.",
+      "flawed": "It actually helps the lord, since lots of workers are now passing through and he can pick the cheapest ones. He gets more choice and can lower his costs.",
+      "flaw": "Workers were scarce after the plague, so their mobility gave them bargaining power and weakened lords rather than helping them.",
+      "side_error": "The lord loses power, because he has to compete for workers instead of keeping them bound to his land. This mostly happened because the population was booming right after the plague."
+    },
+    {
+      "id": "C15.q1",
+      "full": "Doctors and governments couldn't explain or stop the disease, so people looked for someone or something to blame. Besides astrology and earthquakes, rumours spread that Jews had poisoned wells. Religious feeling ran high and many saw it as God punishing sins, so outsiders like Jews, lepers, foreigners, beggars and Romani became scapegoats. This led to massacres, like about 2,000 Jews killed in Strasbourg in 1349.",
+      "core": "Nobody could explain the disease, so people looked for scapegoats, like claims that Jews poisoned wells.",
+      "flawed": "The Medical Faculty of Paris officially reported that Jews had poisoned the wells, so people believed it and turned on them. Lepers were blamed too because of their skin disease.",
+      "flaw": "The Paris medical report blamed a conjunction of planets, not Jews; the well-poisoning idea was a popular accusation.",
+      "side_error": "Nobody could explain the disease, so people looked for scapegoats, like claims that Jews poisoned wells. In Strasbourg in 1349, about 200 Jews were killed."
+    },
+    {
+      "id": "C15.q2",
+      "full": "I'd probably hear that it's God punishing us, or bad stars, or earthquakes. I'd also likely hear rumours that outsiders like Jews had poisoned the wells. That kind of talk could lead to mobs attacking minorities, like the massacres in Strasbourg, Mainz and Cologne. Many Jews ended up fleeing to Poland, where the king welcomed them.",
+      "core": "Ideas like God's punishment, the stars, or Jews poisoning wells would spread, which could lead to violent attacks on minorities.",
+      "flawed": "Most people would just see it as God's punishment and focus on prayer. Because of that, minority groups were mostly left alone during the plague years.",
+      "flaw": "Minorities were not left alone: Jews, lepers and others were attacked and many communities were destroyed.",
+      "side_error": "Ideas like God's punishment, the stars, or Jews poisoning wells would spread, which could lead to violent attacks on minorities. Many Jews fled to England, where the king took them in."
+    },
+    {
+      "id": "C16.q1",
+      "full": "In 1377 Ragusa, which is now Dubrovnik in Croatia, made new arrivals from plague areas stay isolated for thirty days. Later they stretched it to forty days. The forty-day period got called 'quarantino', from the Italian for forty. That's where our word 'quarantine' comes from, though isolating sick people was already an older idea.",
+      "core": "Ragusa made arrivals from plague areas isolate for 30 days, later 40, and 'quarantine' comes from the Italian word for forty.",
+      "flawed": "In 1377 Ragusa started making arrivals isolate for thirty days. The word 'quarantine' comes from that thirty-day rule.",
+      "flaw": "The word comes from the later forty-day period ('quaranta' = forty), not the thirty-day rule.",
+      "side_error": "Ragusa made arrivals from plague areas isolate for 30 days, later 40, and 'quarantine' comes from the Italian word for forty. Ragusa is the old name of Split in Croatia."
+    },
+    {
+      "id": "C17.q1",
+      "full": "The idea is that Florence and Italy got hit really badly, so people became very used to death. That may have changed how people saw the world. Thinkers started focusing more on life here and now instead of on the spiritual and the afterlife. That shift could have helped lead to the Renaissance.",
+      "core": "Being surrounded by death made people focus more on life on Earth than the afterlife, which shifted their worldview toward the Renaissance.",
+      "flawed": "The constant death made people focus much more on the afterlife and spirituality. That deep religious turn is what sparked the Renaissance in Italy.",
+      "flaw": "The theory says people turned toward earthly life and away from the afterlife, not the other way around.",
+      "side_error": "Being surrounded by death made people focus more on life on Earth than the afterlife, which shifted their worldview toward the Renaissance. Italy actually got off fairly lightly compared to northern Europe."
+    },
+    {
+      "id": "C17.q2",
+      "full": "No, I don't think it is. The plague might have changed attitudes, but it doesn't explain why it happened specifically in Italy. It was probably a mix of several factors working together. Things like Greek scholars coming over after the Byzantine Empire fell also played a big part.",
+      "core": "No, it was probably a mix of factors, including Greek scholars arriving after the Byzantine Empire fell.",
+      "flawed": "Yes, the plague is enough on its own. Italy was hit hardest, so it makes sense the Renaissance started there and not anywhere else.",
+      "flaw": "The material says the plague doesn't fully explain it; the Renaissance came from a complex mix of factors, including Greek scholars after Byzantium fell.",
+      "side_error": "No, it was probably a mix of factors, including Greek scholars arriving after the Byzantine Empire fell. Those scholars came after the fall of the Ottoman Empire."
+    },
+    {
+      "id": "C18.q1",
+      "full": "It kept coming back over and over from the 1300s through the 1600s. Biraben thought plague was somewhere in Europe every single year from 1346 to 1671, though some people are careful with his data. There were big waves like 1360–1363 and the London plague in 1665. It finally pulled back from most of Europe in the 1700s, and from North Africa in the 1800s.",
+      "core": "It kept returning from the 14th to the 17th century and retreated from most of Europe in the 18th century.",
+      "flawed": "Plague came back a few times but was mostly gone from Europe by around 1400. After that it only stuck around in North Africa until the 1800s.",
+      "flaw": "It kept recurring in Europe until the 17th century (e.g. London 1665) and only retreated in the 18th century.",
+      "side_error": "It kept returning from the 14th to the 17th century and retreated from most of Europe in the 18th century. The Great Plague of London was in 1565."
+    },
+    {
+      "id": "C19.q1",
+      "full": "He noticed each outbreak was less deadly than the one before. In the first, about two thirds of people got sick and most of them died. In the next, half got sick but only some died, and in the third only a tenth got sick and many lived. By the fourth, just one in twenty got ill and most survived.",
+      "core": "Each outbreak was milder, with fewer people getting sick and more of them surviving each time.",
+      "flawed": "He saw that each outbreak got worse, with more people getting sick and dying every time. By 1382 the plague was killing almost everyone it touched.",
+      "flaw": "He actually observed mortality going down with each outbreak, not up.",
+      "side_error": "Each outbreak was milder, with fewer people getting sick and more of them surviving each time. He believed bloodletting was the best way to cure it."
+    },
+    {
+      "id": "C20.q1",
+      "full": "The third pandemic ran from about 1855 to 1960. It started in China in the mid-1800s and spread to every inhabited continent, killing around 10 million in India alone. In 1894 scientists went to Hong Kong to study it, including Alexandre Yersin. He identified the bacterium there, and it was named Yersinia pestis after him.",
+      "core": "It ran from 1855 to 1960, started in China, and Yersin found the bacterium in Hong Kong in 1894, so it was named after him.",
+      "flawed": "The third pandemic started in India around 1855 and lasted until about 1960. Louis Pasteur studied it in Hong Kong in 1894, and the bacterium was named after his team.",
+      "flaw": "It started in China, and the bacterium is named after Alexandre Yersin (Pasteur's pupil), who discovered it.",
+      "side_error": "It ran from 1855 to 1960, started in China, and Yersin found the bacterium in Hong Kong in 1894, so it was named after him. Yersin was a German doctor."
+    }
+  ]
+}

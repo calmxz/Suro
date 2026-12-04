@@ -1,0 +1,364 @@
+{
+  "answers": [
+    {
+      "id": "C1.q1",
+      "full": "The three are encoding, storage, and retrieval. Encoding is getting info into your memory in the first place, where your brain sorts it and links it to stuff you already know. Storage is holding onto that info over time. Retrieval is pulling it back out into your awareness when you need it, kind of like opening a saved file on a computer.",
+      "core": "Encoding puts info into memory, storage keeps it there, and retrieval gets it back out when you need it.",
+      "flawed": "The three functions are encoding, storage, and retrieval. Encoding is when you pull info back out of your memory to use it, like answering a test question. Storage is keeping the info around, and retrieval is when info first comes in from your senses. They work together like saving and opening files on a computer.",
+      "flaw": "It swaps encoding and retrieval: encoding is getting info in, and retrieval is getting it back out.",
+      "side_error": "Encoding puts info into memory, storage keeps it there, and retrieval gets it back out when you need it. Encoding always takes conscious effort, so it never happens without you noticing."
+    },
+    {
+      "id": "C2.q1",
+      "full": "Automatic processing happens without you really trying or even noticing, and it covers things like time, place, how often something happens, and what words mean. An example is being able to say what you ate for lunch today without ever trying to memorize it. Effortful processing takes real attention and work, like studying the material for a test. Something like driving starts out effortful and later turns automatic once you know the skill.",
+      "core": "Automatic processing happens without conscious effort, like remembering what you had for lunch; effortful processing takes attention and work, like studying for a test.",
+      "flawed": "Automatic processing is encoding that happens without you being aware of it, and effortful processing needs focus and concentration. For example, when you first learn to drive, stuff like braking and turning gets encoded automatically because your body just picks it up. Studying test material, on the other hand, is effortful because you have to sit and concentrate.",
+      "flaw": "It says first learning to drive is automatic, but brand-new skills like driving take effortful processing at first and only become automatic later.",
+      "side_error": "Automatic processing happens without conscious effort, like remembering what you had for lunch; effortful processing takes attention and work, like studying for a test. Automatic processing is mainly what handles complicated material like textbook concepts."
+    },
+    {
+      "id": "C3.q1",
+      "full": "Semantic encoding is encoding the meaning of words, visual encoding is encoding images, and acoustic encoding is encoding sounds. Craik and Tulving gave people words with questions about font, sound, or meaning, and the meaning questions led to the best memory. That's because thinking about meaning is a deeper level of processing, while looks and sounds are shallow. It works even better if you connect the info to yourself.",
+      "core": "Semantic (meaning), visual (images), and acoustic (sounds); semantic is best for verbal info because it involves deeper processing.",
+      "flawed": "The three types are semantic for meaning, visual for pictures, and acoustic for sounds. Acoustic encoding gives the best memory for verbal info, which is why songs and rhymes stick in your head for years. Since words are basically sounds, encoding how they sound is the deepest kind of processing.",
+      "flaw": "It says acoustic encoding is best, but research found semantic encoding works best because meaning is processed more deeply, while sound is shallow.",
+      "side_error": "Semantic (meaning), visual (images), and acoustic (sounds); semantic is best for verbal info because it involves deeper processing. This was shown by Bousfield, who asked people questions about the fonts and rhymes of words."
+    },
+    {
+      "id": "C3.q2",
+      "full": "I should focus on what each term actually means instead of just staring at it. Explaining it in my own words and linking it to things I already know makes the processing deeper. Relating the terms to my own life helps even more because of the self-reference effect. If I can picture something concrete for a term, that adds a visual code too.",
+      "core": "Focus on the meaning of each term and connect it to myself or stuff I already know, since meaning-based, personal encoding sticks best.",
+      "flawed": "The best way is to read through the list many times and really pay attention to how each word is spelled and what the letters look like. Visual encoding is the strongest kind, so getting a clear picture of the word on the page locks it in. Repeating that a bunch of times should get them into long-term memory.",
+      "flaw": "It recommends shallow processing of the letters' appearance, when the research shows that thinking about meaning (semantic encoding) gives much better memory.",
+      "side_error": "Focus on the meaning of each term and connect it to myself or stuff I already know, since meaning-based, personal encoding sticks best. Abstract words like 'truth' are actually easier to remember than concrete ones like 'dog'."
+    },
+    {
+      "id": "C4.q1",
+      "full": "Recall is getting info out of memory with no cues at all, so you have to come up with it yourself. An essay test is an example because you're starting from a blank page. Recognition is spotting info you learned before when you see it again, which means comparing what's in front of you to your memory. A multiple-choice test uses recognition because the right answer is right there among the choices.",
+      "core": "Recall is pulling up info with no cues, like on an essay test; recognition is picking out info you've seen before, like on a multiple-choice test.",
+      "flawed": "Recall means pulling info back out when you see it again, like on a multiple-choice test where you spot the right answer. Recognition is when you have to come up with everything on your own with no hints, like writing an essay. Recall is usually easier because the options jog your memory.",
+      "flaw": "It swaps the two: multiple choice relies on recognition, and essay tests rely on recall without cues.",
+      "side_error": "Recall is pulling up info with no cues, like on an essay test; recognition is picking out info you've seen before, like on a multiple-choice test. Relearning, the third way, is basically just another name for recognition."
+    },
+    {
+      "id": "C4.q2",
+      "full": "This is relearning. She already learned French once, so learning it again goes much faster than it did the first time. Even though she probably couldn't recall much of it before the course, the old learning was still stored. That's why it came back quicker than learning a totally new language would.",
+      "core": "Relearning, because she's learning something she already learned before, and it comes back faster the second time.",
+      "flawed": "This is recognition. When she takes the course she sees the French words again and recognizes them from school, so she picks it up quickly. Recognition works by comparing what you see to what's already in your memory.",
+      "flaw": "It calls this recognition, but learning previously learned material again faster is relearning.",
+      "side_error": "Relearning, because she's learning something she already learned before, and it comes back faster the second time. Relearning only works if you've used the info within about the last year."
+    },
+    {
+      "id": "C5.q1",
+      "full": "First is sensory memory, which holds sights, sounds and so on for just a couple of seconds. If the info seems important it moves into short-term memory. From there, rehearsal can move it into long-term memory. Anything that doesn't get passed along at each stage is lost.",
+      "core": "Sensory memory first, then short-term memory, then long-term memory.",
+      "flawed": "Info first lands in short-term memory, where you hold onto it for a bit. Then it goes through sensory memory, which filters out what doesn't matter. Whatever's left finally gets stored in long-term memory.",
+      "flaw": "It puts short-term memory before sensory memory, but sensory memory comes first.",
+      "side_error": "Sensory memory first, then short-term memory, then long-term memory. This model was proposed by Baddeley and Hitch."
+    },
+    {
+      "id": "C5.q2",
+      "full": "Everything you see first goes into sensory memory, but it only stays there for a couple of seconds. There's way too much to take in, and most of it doesn't matter to you. Only things you see as valuable move on to short-term memory. The rest just gets dropped, so an hour later it's gone.",
+      "core": "Sensory memory only holds things for a couple of seconds, and since most of it didn't seem important it never moved to short-term memory, so it was lost.",
+      "flawed": "Sensory memory takes in everything you see and holds it for around 20 seconds. After that, anything you weren't paying close attention to gets dumped. Only the important stuff moves on to short-term memory, so most of the street just disappears.",
+      "flaw": "It says sensory memory lasts about 20 seconds, but it only lasts up to a couple of seconds; 20 seconds is short-term memory.",
+      "side_error": "Sensory memory only holds things for a couple of seconds, and since most of it didn't seem important it never moved to short-term memory, so it was lost. Sensory memory only handles sights, not sounds or smells."
+    },
+    {
+      "id": "C6.q1",
+      "full": "Short-term memory can hold about 7 items, give or take 2, according to Miller. It only lasts around 20 seconds. It's like what's open on your computer screen. To get info into long-term memory you rehearse it, meaning you consciously repeat it, and that move is called memory consolidation; otherwise it gets thrown out.",
+      "core": "STM holds about 7 items (plus or minus 2) for around 20 seconds, and rehearsing the info moves it into long-term memory.",
+      "flawed": "Short-term memory holds about 7 items, give or take 2, for around 20 seconds. You don't really have to do anything to move it into long-term memory. After the 20 seconds are up, the info automatically transfers over to long-term storage.",
+      "flaw": "It says info moves to long-term memory automatically, but it needs rehearsal, and otherwise it's discarded.",
+      "side_error": "STM holds about 7 items (plus or minus 2) for around 20 seconds, and rehearsing the info moves it into long-term memory. Recall in STM is usually better for random letters than for random numbers."
+    },
+    {
+      "id": "C6.q2",
+      "full": "7 plus or minus 2 means anywhere from 5 to 9 items. So a person who gets 9 digits right is still within the range. They're just at the top end of it. Most people land around 7.",
+      "core": "The range is 5 to 9 items, so yes, 9 digits is within it, at the top end.",
+      "flawed": "Seven plus or minus two basically means 7 is the normal max, and the 2 is just wiggle room on the low side. So the range is about 5 to 7. Someone recalling 9 digits is outside the range and has above-normal short-term memory.",
+      "flaw": "It ignores the plus 2; the range is 5 to 9, so 9 digits is within it.",
+      "side_error": "The range is 5 to 9 items, so yes, 9 digits is within it, at the top end. Miller came up with this number by testing people's long-term memory for word lists."
+    },
+    {
+      "id": "C7.q1",
+      "full": "Short-term memory is small and quick, holding about 7 items for around 20 seconds. Long-term memory has no limit on how much it can hold. It keeps things from a few minutes ago all the way back to years ago. It's like the screen versus the hard drive on a computer.",
+      "core": "STM holds only about 7 items for about 20 seconds, while LTM has no capacity limit and can keep info for years.",
+      "flawed": "Short-term memory holds around 7 items for about 20 seconds. Long-term memory can hold info for years, and its capacity is huge but still limited. That's why older memories get pushed out as new ones come in.",
+      "flaw": "It says long-term memory has a limited capacity, but long-term memory has no storage limit.",
+      "side_error": "STM holds only about 7 items for about 20 seconds, while LTM has no capacity limit and can keep info for years. Everything in long-term memory can be pulled up easily without needing any prompts."
+    },
+    {
+      "id": "C8.q1",
+      "full": "Procedural memory stores how to do things, like swimming, brushing your teeth, or driving. It's implicit, meaning you don't consciously recall it, you just do it. Declarative memory stores facts and events you've experienced. It's explicit, because you consciously try to remember it, and it splits into semantic and episodic memory.",
+      "core": "Procedural memory stores skills (how to do things) and is implicit; declarative memory stores facts and events and is explicit.",
+      "flawed": "Procedural memory stores skills like driving and swimming, and declarative memory stores facts and events. Procedural memory is explicit because you consciously practice the skill over and over. Declarative memory is implicit since facts just sit there in your head until you need them.",
+      "flaw": "It reverses them: procedural memory is implicit and declarative memory is explicit.",
+      "side_error": "Procedural memory stores skills (how to do things) and is implicit; declarative memory stores facts and events and is explicit. Procedural memories fade fast if you stop practicing the skill for a few years."
+    },
+    {
+      "id": "C8.q2",
+      "full": "This is procedural memory, the memory for how to do skilled actions. It's implicit, since he doesn't have to consciously think through every move. Once a skill like that is learned, it sticks even after years without practice. That's why he can still play well.",
+      "core": "Procedural memory, which is implicit.",
+      "flawed": "This is episodic memory, because he's remembering all the times he practiced and played before. Since he has to think back to those experiences, it's explicit memory. That's why it comes back so well when he picks up the guitar.",
+      "flaw": "Playing a skill is procedural memory, which is implicit, not episodic explicit memory.",
+      "side_error": "Procedural memory, which is implicit. Procedural memory is considered a type of declarative memory."
+    },
+    {
+      "id": "C9.q1",
+      "full": "Both are kinds of explicit, or declarative, memory. Semantic memory is general knowledge, like facts, concepts, and what words mean, such as knowing what democracy is. Episodic memory is about events you personally went through, tied to a specific time and place. It's basically your autobiographical memory, the what, where, and when of things that happened to you.",
+      "core": "Semantic memory is general facts and knowledge; episodic memory is events you personally lived through, tied to a time and place.",
+      "flawed": "Semantic memory is all your general knowledge, like facts and word meanings, and it's part of implicit memory because you just know these things without trying. Episodic memory is explicit, covering events you lived through at a certain time and place. So they're in different branches of long-term memory.",
+      "flaw": "It puts semantic memory under implicit memory, but semantic and episodic are both explicit (declarative) memory.",
+      "side_error": "Semantic memory is general facts and knowledge; episodic memory is events you personally lived through, tied to a time and place. Episodic memory was first proposed by Lashley."
+    },
+    {
+      "id": "C9.q2",
+      "full": "Knowing what the longest river in the world is counts as semantic memory. It's a general fact that isn't tied to any personal experience. Remembering your own graduation day is episodic memory. That's an event you lived through at a specific time and place.",
+      "core": "The longest river is semantic memory; your graduation day is episodic memory.",
+      "flawed": "Remembering your graduation day is episodic since it's your own event. The longest river fact is also episodic, because you remember learning it in a geography class at a certain time. Anything you learned in a specific moment counts as episodic.",
+      "flaw": "A general fact like the longest river is semantic memory, even if you learned it in a class.",
+      "side_error": "The longest river is semantic memory; your graduation day is episodic memory. Both of these are types of implicit memory."
+    },
+    {
+      "id": "C10.q1",
+      "full": "Lashley trained rats to run a maze and then burned lesions into their cerebral cortex with a soldering iron, trying to wipe out the memory trace. No matter how big the damage was or where he put it, the rats could still get through the maze. So he never found the engram. He concluded that if part of a memory area is damaged, another part of the same area can take over, which he called equipotentiality.",
+      "core": "He trained rats in a maze and then damaged their cortex, but they still remembered the maze, so he concluded other parts of the area can take over the memory (equipotentiality).",
+      "flawed": "Lashley trained rats on a maze and then made lesions in different spots of their cortex. When he hit one particular spot, the rats forgot the maze, so he found where the engram was. That led him to say each memory is stored in one exact place.",
+      "flaw": "Lashley never found the engram; the rats still ran the maze no matter where the lesion was, which led to equipotentiality.",
+      "side_error": "He trained rats in a maze and then damaged their cortex, but they still remembered the maze, so he concluded other parts of the area can take over the memory (equipotentiality). He made the lesions in the rats' hippocampus."
+    },
+    {
+      "id": "C10.q2",
+      "full": "Lashley's view was that a memory isn't stuck in one exact spot, and if part of a memory area is damaged, another part of it can pick up the job. A lot of scientists still think the whole brain is involved in memory. Later researchers looked more closely and argued memory is tied to specific areas, mainly the amygdala, hippocampus, cerebellum, and prefrontal cortex. They also say specific neurons can be identified as helping form memories, and Kandel's work on synapses supports this.",
+      "core": "Lashley thought memory wasn't in one spot and other parts could take over, while later scientists argued memory involves specific areas like the hippocampus, amygdala, cerebellum, and prefrontal cortex.",
+      "flawed": "Lashley said damaged memory areas could be covered by other parts of the same area. Later scientists basically confirmed this by showing that memory is spread evenly across the whole brain with no special regions. Kandel's synapse research was the final proof that no area is more important than another.",
+      "flaw": "Later scientists argued the opposite: that memory is tied to specific brain parts and specific neurons.",
+      "side_error": "Lashley thought memory wasn't in one spot and other parts could take over, while later scientists argued memory involves specific areas like the hippocampus, amygdala, cerebellum, and prefrontal cortex. Lashley did his research mostly on human patients with brain injuries."
+    },
+    {
+      "id": "C11.q1",
+      "full": "Neurons talk to each other by releasing neurotransmitters across synapses. When the same neurons fire again and again, more neurotransmitter builds up in those synapses. The connections get more efficient and there are more of them. That strengthening is how memories get consolidated into long-term memory.",
+      "core": "When neurons fire together over and over, neurotransmitters build up in the synapses and the connections get stronger and more numerous, which consolidates the memory.",
+      "flawed": "When neurons communicate, they send neurotransmitters across the synapse. With repeated activity, the neurons use up their neurotransmitters, so the levels drop and extra connections get pruned away. That trimming makes the remaining pathway clean and efficient, which is how consolidation happens.",
+      "flaw": "Repeated activity increases neurotransmitters and creates more connections; it doesn't reduce them or prune connections.",
+      "side_error": "When neurons fire together over and over, neurotransmitters build up in the synapses and the connections get stronger and more numerous, which consolidates the memory. Only one neurotransmitter, dopamine, is involved in this."
+    },
+    {
+      "id": "C11.q2",
+      "full": "Researchers know a bunch of neurotransmitters are involved, like epinephrine, dopamine, serotonin, glutamate, and acetylcholine. They also know neurons communicating through neurotransmitters is essential for making new memories, and that stress boosts glutamate, which helps you remember. What they don't know yet is which neurotransmitter plays which specific role. That part is still being argued about.",
+      "core": "They know several neurotransmitters like dopamine, glutamate, and acetylcholine are involved and are key for making memories, but not exactly which one does what.",
+      "flawed": "Researchers know that epinephrine, dopamine, serotonin, glutamate, and acetylcholine are all involved in memory. They've already worked out each one's job, for example dopamine handles encoding and serotonin handles retrieval. What's still unknown is whether neurons actually need to communicate to form memories.",
+      "flaw": "It's backwards: the specific role of each neurotransmitter is still unknown, while it is known that neuron communication is critical for memory.",
+      "side_error": "They know several neurotransmitters like dopamine, glutamate, and acetylcholine are involved and are key for making memories, but not exactly which one does what. Stress lowers glutamate levels, which makes stressful events harder to remember."
+    },
+    {
+      "id": "C12.q1",
+      "full": "Arousal theory says strong emotions lead to strong memories, and weak emotions lead to weaker ones. That's because emotional events trigger neurotransmitters and hormones, like more glutamate under stress, that strengthen the memory. A flashbulb memory is a super vivid memory of an important, shocking event, like where you were when you heard about 9/11. Even so, those memories can still become less accurate over time.",
+      "core": "Arousal theory says strong emotions make strong memories by releasing neurotransmitters and hormones, which is why memories of shocking events are so vivid.",
+      "flawed": "Arousal theory says strong emotions make stronger memories because the brain releases chemicals like glutamate during stressful events. Flashbulb memories are vivid memories of shocking events like 9/11. Because the emotion is so strong, these memories are recorded perfectly and stay completely accurate forever.",
+      "flaw": "Flashbulb memories are not perfectly accurate; they can become less accurate over time, as with President Bush's account of 9/11.",
+      "side_error": "Arousal theory says strong emotions make strong memories by releasing neurotransmitters and hormones, which is why memories of shocking events are so vivid. A Pew survey found only about half of Americans could recall where they were when they heard about 9/11."
+    },
+    {
+      "id": "C12.q2",
+      "full": "Shocking news hits you with strong emotion. That emotion triggers neurotransmitters and hormones, like extra glutamate, that strengthen the memory, so you get a flashbulb memory. An ordinary school day doesn't stir up much emotion. So that memory is much weaker.",
+      "core": "Shocking news triggers strong emotion, which strengthens the memory into a flashbulb memory, while an ordinary day doesn't.",
+      "flawed": "It's mostly because you've talked about the news and seen it replayed on TV so many times afterward. All that repetition is rehearsal, which moves it into long-term memory. A normal school day never gets rehearsed, so it fades.",
+      "flaw": "It leaves out the emotional arousal that the material says makes flashbulb memories strong, crediting only rehearsal.",
+      "side_error": "Shocking news triggers strong emotion, which strengthens the memory into a flashbulb memory, while an ordinary day doesn't. Memories like this are formed mainly by the cerebellum."
+    },
+    {
+      "id": "C13.q1",
+      "full": "The amygdala's main job is handling emotions like fear and aggression. It affects how memories get stored because storage is influenced by stress hormones. It's especially important for fear memories, which faded in rats when part of the amygdala was destroyed. It also helps with consolidation, making emotionally intense events get encoded more deeply.",
+      "core": "The amygdala handles emotions like fear and helps store emotional memories, especially fear memories, more deeply.",
+      "flawed": "The amygdala is mostly in charge of memory for skills and movements, like how to play the piano or ride a bike. It helps these procedural memories get stored so you can do them without thinking. It also plays a part in moving new learning into long-term memory.",
+      "flaw": "Procedural memory is linked to the cerebellum; the amygdala is about emotion and fear memories.",
+      "side_error": "The amygdala handles emotions like fear and helps store emotional memories, especially fear memories, more deeply. Damaging the amygdala actually makes fear memories stronger."
+    },
+    {
+      "id": "C13.q2",
+      "full": "After the neurons in the lateral amygdala were killed off, the fear memory faded. The rats stopped freezing when they heard the tone. That shows the lateral amygdala is the part responsible for fear memories. Without it, the learned connection between the tone and the shock was lost.",
+      "core": "The fear memory faded and the rats stopped freezing, showing the lateral amygdala is key for fear memories.",
+      "flawed": "Even after the cell death, the rats still froze at the tone. That shows the fear memory wasn't stored in the amygdala but somewhere else. It backs up the idea that other parts of the brain can take over memory.",
+      "flaw": "The fear memory actually faded after the lateral amygdala cells died, showing that area is responsible for fear memories.",
+      "side_error": "The fear memory faded and the rats stopped freezing, showing the lateral amygdala is key for fear memories. The rats were conditioned by getting a food reward every time they froze."
+    },
+    {
+      "id": "C14.q1",
+      "full": "The hippocampus is mainly involved in explicit, or declarative, memory. Rats with hippocampus damage had trouble with object recognition and mazes, so it matters for recognition and spatial memory. It also sends info to the cortex so memories get meaning and connect to related memories. And it helps consolidate new learning into long-term memory, which is why damage there stops you forming new declarative memories.",
+      "core": "The hippocampus helps form new declarative memories, like recognition and spatial memory, and moves new learning into long-term memory.",
+      "flawed": "The hippocampus is where all your old memories are permanently stored. That's why damaging it wipes out your memories of the past. It's also involved in recognition and spatial memory, like finding your way through a maze.",
+      "flaw": "Hippocampus damage mainly stops new declarative memories from forming; old memories from before the damage usually stay, as with H.M.",
+      "side_error": "The hippocampus helps form new declarative memories, like recognition and spatial memory, and moves new learning into long-term memory. It's also the main area for learning conditioned responses like eye blinks."
+    },
+    {
+      "id": "C14.q2",
+      "full": "After the surgery H.M. couldn't form new declarative memories. He'd read the same magazine like it was new and reintroduce himself to people he'd just met. But he still remembered his life and info from before the surgery. He could also still learn skills, because he got faster at the same puzzle day after day even though he didn't remember seeing it.",
+      "core": "He couldn't form new declarative memories, but he still remembered things from before surgery and could still get better at skills like puzzles.",
+      "flawed": "After the surgery, H.M. lost his memories of everything from before the operation. He could still form new memories, though, so he learned about people he met afterward. He could also get better at puzzles with practice.",
+      "flaw": "H.M. had anterograde amnesia: he kept his pre-surgery memories but couldn't form new declarative memories.",
+      "side_error": "He couldn't form new declarative memories, but he still remembered things from before surgery and could still get better at skills like puzzles. His surgery was done to treat severe migraines."
+    },
+    {
+      "id": "C15.q1",
+      "full": "The hippocampus is mainly for explicit memories, like facts, events, and recognition and spatial memory. The cerebellum handles implicit memories: procedural skills, motor learning, and classical conditioning. In one study, rabbits with cerebellum damage couldn't learn to blink at a puff of air. So you could lose your hippocampus and still form implicit memories thanks to the cerebellum.",
+      "core": "The hippocampus handles explicit memories like facts and events, while the cerebellum handles implicit ones like skills and classical conditioning.",
+      "flawed": "The cerebellum is the processing area for explicit memories like facts and events. The hippocampus takes care of implicit stuff, like motor skills and classical conditioning. That's why rabbits with hippocampus damage couldn't learn the eye-blink response.",
+      "flaw": "It swaps them: the hippocampus is for explicit memory and the cerebellum for implicit memory, and the eye-blink study damaged the cerebellum.",
+      "side_error": "The hippocampus handles explicit memories like facts and events, while the cerebellum handles implicit ones like skills and classical conditioning. In the eye-blink study, rabbits with cerebellum damage learned the response faster than normal rabbits."
+    },
+    {
+      "id": "C15.q2",
+      "full": "People either searched words for the letter a, which is a perceptual task, or sorted nouns as living or non-living, which is a semantic task. Later they were much better at remembering the words from the semantic task. PET scans showed a lot more activity in the left inferior prefrontal cortex during the semantic task. So that area seems to be involved in processing meaning and encoding.",
+      "core": "Words from the semantic task were remembered much better, and that task showed far more activity in the left inferior prefrontal cortex, so that area is involved in semantic encoding.",
+      "flawed": "The study found people remembered words from the living or non-living task much better than words from the letter search. The PET scans showed much more activity in the right prefrontal cortex during that meaning-based task. So the right prefrontal cortex is involved in semantic encoding.",
+      "flaw": "The extra activity was in the left inferior prefrontal cortex, not the right.",
+      "side_error": "Words from the semantic task were remembered much better, and that task showed far more activity in the left inferior prefrontal cortex, so that area is involved in semantic encoding. Another study found retrieval was linked to the left frontal area and encoding to the right."
+    },
+    {
+      "id": "C16.q1",
+      "full": "This is anterograde amnesia. He keeps his old memories but can't form new ones after the injury. The problem is with consolidation, which means moving info from short-term into long-term memory. The hippocampus is usually the part that's damaged.",
+      "core": "Anterograde amnesia; he can't consolidate new info from short-term into long-term memory.",
+      "flawed": "This is retrograde amnesia, since the memory loss started with the accident. The problem is that he can't move new info from short-term memory into long-term memory. It usually happens when the hippocampus gets damaged.",
+      "flaw": "Being unable to form new memories after an injury while old ones stay intact is anterograde amnesia, not retrograde.",
+      "side_error": "Anterograde amnesia; he can't consolidate new info from short-term into long-term memory. People with this type usually also lose the ability to learn new skills like puzzles."
+    },
+    {
+      "id": "C17.q1",
+      "full": "Retrograde amnesia means losing memories from before the trauma, some or all of your past, especially episodic memories. Scott Bolzan lost 46 years of his life this way. Anterograde amnesia means you keep your old memories but can't form new ones after the injury, like H.M. So retrograde goes backward in time from the injury and anterograde goes forward.",
+      "core": "Retrograde amnesia wipes out memories from before the injury, while anterograde amnesia stops you from forming new memories after it.",
+      "flawed": "Retrograde amnesia means you can't form new memories after an injury, so everything after it gets lost. Anterograde amnesia is when you lose memories from before the injury, like forgetting your family. Both usually come from head trauma.",
+      "flaw": "It swaps the definitions: retrograde is losing past memories, anterograde is being unable to form new ones.",
+      "side_error": "Retrograde amnesia wipes out memories from before the injury, while anterograde amnesia stops you from forming new memories after it. H.M. is the classic example of retrograde amnesia."
+    },
+    {
+      "id": "C18.q1",
+      "full": "Construction means forming new memories, and reconstruction means bringing old ones back up. When you pull a memory out of long-term storage into short-term memory, it becomes flexible. New info can get added and you can change what you think happened. People don't mean to distort things, but mixing old memories with newer stuff causes errors.",
+      "core": "Construction is forming new memories and reconstruction is recalling old ones; recalled memories are flexible and can get mixed with newer info, so they change.",
+      "flawed": "Construction is making a new memory and reconstruction is bringing an old one back. Reconstruction just replays the memory exactly as it was saved, like opening a file. Any inaccuracies come from mistakes made back when the memory was first constructed.",
+      "flaw": "Reconstruction isn't an exact replay; memories become flexible when recalled and can be changed, which causes inaccuracies.",
+      "side_error": "Construction is forming new memories and reconstruction is recalling old ones; recalled memories are flexible and can get mixed with newer info, so they change. People who change their memories this way are usually doing it on purpose."
+    },
+    {
+      "id": "C18.q2",
+      "full": "This is reconstruction. When she brings up the old memory, it becomes flexible. Newer info she learned later gets blended in without her realizing it. She isn't lying, that's just how recalling memories can distort them.",
+      "core": "Reconstruction, because recalling an old memory lets newer info get mixed in.",
+      "flawed": "This is construction, because she's building new details into the memory as she tells it. Whenever you add info to a memory, you're constructing it. That's why the story ends up different from what really happened.",
+      "flaw": "Bringing up an old memory and altering it is reconstruction; construction is forming new memories.",
+      "side_error": "Reconstruction, because recalling an old memory lets newer info get mixed in. This kind of distortion only happens to people with brain damage."
+    },
+    {
+      "id": "C19.q1",
+      "full": "Wells and Quinlivan blame suggestive police identification procedures. When she picked Cotton's photo and asked if she did OK, the detective told her she did great, which reinforced her choice. Things like stacking lineups so the suspect stands out, telling a witness who to pick, or saying 'good choice' all build false confidence. So by the trial she was totally sure even though her first ID was shaky.",
+      "core": "Suggestive police procedures, especially feedback confirming her choice, made her more and more confident.",
+      "flawed": "Wells and Quinlivan say her memory just got clearer over time. Each time she looked at Cotton's photo and the lineup, more real details of the attack came back to her. By the trial her memory had fully recovered, so she was certain.",
+      "flaw": "They blame suggestive police procedures and confirming feedback, not her memory naturally getting clearer.",
+      "side_error": "Suggestive police procedures, especially feedback confirming her choice, made her more and more confident. DNA evidence cleared Cotton after he'd spent only about a year in prison."
+    },
+    {
+      "id": "C19.q2",
+      "full": "This is suggestibility. Seeing the white van on TV planted the idea, and witnesses started remembering a white van that probably wasn't there. The suggestion came from an outside source and created false memories. Everyone focused on white vans and ignored other tips.",
+      "core": "Suggestibility: the TV image of the white van planted false memories in the witnesses.",
+      "flawed": "This is misattribution. The witnesses confused the source of their memories on their own, mixing up some van they'd seen another day with the shooting. Nobody really suggested anything to them, they just got their memories crossed.",
+      "flaw": "The false memories came from an outside source (the TV broadcast), which makes it suggestibility, not misattribution.",
+      "side_error": "Suggestibility: the TV image of the white van planted false memories in the witnesses. Police only got a few hundred tips during the case."
+    },
+    {
+      "id": "C20.q1",
+      "full": "The misinformation effect is when wrong or leading info you get after an event changes how you remember it. Loftus and Palmer showed people films of car crashes and asked how fast the cars were going when they smashed, collided, bumped, hit, or contacted each other. People who heard 'smashed' guessed much higher speeds than those who heard 'contacted'. A week later the 'smashed' group was more than twice as likely to say they saw broken glass, even though there wasn't any.",
+      "core": "Misleading info after an event can change memory; people asked about cars that 'smashed' guessed higher speeds and later falsely remembered broken glass.",
+      "flawed": "The misinformation effect is when info you get after an event changes your memory of it. In Loftus and Palmer's study, people who heard 'smashed' guessed faster speeds than people who heard 'contacted'. But a week later both groups were equally likely to report broken glass, so the effect only changed the speed guesses.",
+      "flaw": "The 'smashed' group was more than twice as likely to falsely report broken glass, so the effect changed more than just speed estimates.",
+      "side_error": "Misleading info after an event can change memory; people asked about cars that 'smashed' guessed higher speeds and later falsely remembered broken glass. The study involved about 500 participants."
+    },
+    {
+      "id": "C20.q2",
+      "full": "The 'smashed' group will probably guess much higher speeds than the 'contacted' group. The word itself suggests a violent crash. Later on, the 'smashed' group will also be more likely, maybe twice as likely, to say they saw broken glass even if there wasn't any. That's the misinformation effect.",
+      "core": "The 'smashed' group will give higher speed estimates and be more likely to falsely report broken glass.",
+      "flawed": "Both groups saw the same crash, so their speed estimates should be about the same. The wording might matter a little later, though, so the 'smashed' group could be more likely to remember broken glass. The verb mostly affects details, not speed.",
+      "flaw": "The verb does change speed estimates; the 'smashed' group guesses much higher speeds than the 'contacted' group.",
+      "side_error": "The 'smashed' group will give higher speed estimates and be more likely to falsely report broken glass. The 'contacted' group would give the second-highest speed estimates after 'smashed'."
+    },
+    {
+      "id": "C21.q1",
+      "full": "Encoding failure means the info never got stored in the first place. Even though we've seen pennies tons of times, we never paid attention to the details. We only encoded enough to tell a penny apart from other coins. Since the details aren't in long-term memory, there's nothing to remember.",
+      "core": "We never encoded the penny's details, just enough to tell it from other coins, so the info was never stored.",
+      "flawed": "We did store what the penny looks like when we first saw one, but that memory faded from not using it. Over time the details decayed, so now we can't pick the right drawing. It's like forgetting a book you read years ago.",
+      "flaw": "The problem is encoding failure, meaning the details were never stored, not that a stored memory decayed.",
+      "side_error": "We never encoded the penny's details, just enough to tell it from other coins, so the info was never stored. This study was done by Ebbinghaus."
+    },
+    {
+      "id": "C22.q1",
+      "full": "Transience means memories fade over time, especially when you don't use them, which is called storage decay. Ebbinghaus memorized nonsense syllables and tested how much he kept over time. The curve drops really steeply at first, with about half gone after 20 minutes and around 70% after a day. Then it flattens out and the loss slows way down.",
+      "core": "Transience is memories fading over time when unused; the curve drops sharply right after learning and then levels off.",
+      "flawed": "Transience is when memories fade over time from not being used. The Ebbinghaus forgetting curve shows that we lose memories at a steady, even rate. So you lose about the same amount each day until it's basically all gone.",
+      "flaw": "The curve isn't steady; it drops very fast right after learning and then levels off.",
+      "side_error": "Transience is memories fading over time when unused; the curve drops sharply right after learning and then levels off. Ebbinghaus tested this by memorizing lists of normal everyday words."
+    },
+    {
+      "id": "C22.q2",
+      "full": "If 70% is lost after 24 hours, then 30% is retained. You just subtract 70 from 100. Most of the loss happens fast, about half in the first 20 minutes. After that the forgetting slows down.",
+      "core": "30% is retained after 24 hours.",
+      "flawed": "You lose 50% in the first 20 minutes, and then the 70% loss comes on top of that. So 70% of the remaining half is gone too. That leaves only about 15% of the info after a day.",
+      "flaw": "The 70% is the total lost after 24 hours, not extra loss on top of the 50%, so 30% is retained.",
+      "side_error": "30% is retained after 24 hours. Ebbinghaus found forgetting keeps going at the same steep rate after the first day."
+    },
+    {
+      "id": "C23.q1",
+      "full": "Absentmindedness is caused by lapses in attention, when your focus is somewhere else, like losing your phone or forgetting why you walked into a room. Blocking is when the info is stored but you temporarily can't get to it. That's the tip-of-the-tongue feeling, where you know a name but can't pull it up. Both are forgetting errors in Schacter's list.",
+      "core": "Absentmindedness comes from not paying attention; blocking is when stored info is temporarily hard to access, like tip of the tongue.",
+      "flawed": "Absentmindedness happens when the info is stored but you just can't reach it for a while, like a name on the tip of your tongue. Blocking is caused by attention lapses, like forgetting where you put your keys because you were distracted. Both are types of forgetting.",
+      "flaw": "It swaps the causes: attention lapses cause absentmindedness, and temporarily inaccessible stored info is blocking.",
+      "side_error": "Absentmindedness comes from not paying attention; blocking is when stored info is temporarily hard to access, like tip of the tongue. Schacter classifies both of these as distortion errors."
+    },
+    {
+      "id": "C23.q2",
+      "full": "Forgetting why you walked into a room is absentmindedness. Your attention slipped or was on something else. Not being able to come up with the actor's name even though you can picture him is blocking. That's the tip-of-the-tongue thing, where the info is stored but you can't reach it for now.",
+      "core": "Walking into a room is absentmindedness; the actor's name is blocking.",
+      "flawed": "Forgetting why you walked into the room is blocking, because the reason is in your head but you can't get to it. Not remembering the actor's name is absentmindedness, since you weren't really paying attention to the credits. Both are forgetting errors.",
+      "flaw": "It swaps the two: the room is absentmindedness (attention lapse) and the actor's name is blocking (tip of the tongue).",
+      "side_error": "Walking into a room is absentmindedness; the actor's name is blocking. Blocking happens because the memory never got stored in the first place."
+    },
+    {
+      "id": "C24.q1",
+      "full": "Both misattribution and suggestibility are distortion errors involving false memories. With misattribution you mix up where a memory came from, and you create the false memory yourself. An example is the woman who blamed Donald Thomson because she'd seen him on TV during the attack. With suggestibility the false memory comes from someone else, like a police officer or therapist asking leading questions.",
+      "core": "Both involve false memories, but misattribution is confusing the source on your own, while suggestibility comes from outside, like leading questions.",
+      "flawed": "Both are distortion errors involving false memories. Misattribution happens when someone else, like a police officer, feeds you wrong info that changes your memory. Suggestibility is when you mix up where a memory came from all on your own, like confusing a dream with real life.",
+      "flaw": "It swaps them: misattribution is confusing the source on your own, and suggestibility comes from outside sources like leading questions.",
+      "side_error": "Both involve false memories, but misattribution is confusing the source on your own, while suggestibility comes from outside, like leading questions. In the Donald Thomson case, the victim's false memory came from police asking her leading questions."
+    },
+    {
+      "id": "C24.q2",
+      "full": "This is bias, specifically hindsight bias. It's the 'I knew it all along' thing, where after you know the outcome it seems like it was obvious. He wasn't sure beforehand, but his memory got reshaped to match how things turned out. Memory being reconstructive is part of why this happens.",
+      "core": "Bias, specifically hindsight bias, because he now thinks he knew the outcome all along.",
+      "flawed": "This is misattribution. He's confusing the source of his memory, mixing up what he thinks now with what he thought before the game. So he wrongly attributes his current confidence to his past self.",
+      "flaw": "Thinking an outcome was inevitable after the fact is hindsight bias, not misattribution.",
+      "side_error": "Bias, specifically hindsight bias, because he now thinks he knew the outcome all along. Schacter lists hindsight bias as one of the forgetting errors."
+    },
+    {
+      "id": "C25.q1",
+      "full": "This is persistence, Schacter's seventh memory error. It's when you keep remembering something you don't want to, so you can't get it out of your head. It's involuntary and usually involves unpleasant or traumatic memories. It gets in the way of concentrating on other things, like his work.",
+      "core": "Persistence, which is involuntarily recalling an unwanted memory over and over.",
+      "flawed": "This is absentmindedness. His attention keeps slipping at work because his focus is somewhere else. It's a forgetting error caused by lapses in attention.",
+      "flaw": "Involuntarily reliving an unwanted memory is persistence, not absentmindedness.",
+      "side_error": "Persistence, which is involuntarily recalling an unwanted memory over and over. Schacter puts persistence in the distortion group of errors."
+    },
+    {
+      "id": "C26.q1",
+      "full": "This is proactive interference. The old phone number, which you learned first, is getting in the way of remembering the new one. Old info blocking new info is what makes it proactive. Writing last year's date in January is another example.",
+      "core": "Proactive interference, because old info (the old number) gets in the way of recalling new info.",
+      "flawed": "This is retroactive interference. The new number is messing with your memory, so you fall back on the old one. Whenever newer and older info clash, that's retroactive.",
+      "flaw": "Old info blocking new info is proactive interference; retroactive is new info blocking old info.",
+      "side_error": "Proactive interference, because old info (the old number) gets in the way of recalling new info. Interference happens because the info was never stored in memory in the first place."
+    },
+    {
+      "id": "C27.q1",
+      "full": "Both are types of interference, where info is stored but hard to reach. Proactive interference is when old info gets in the way of remembering new info, like giving out your old phone number. Retroactive interference is the opposite, when new info gets in the way of older info. For example, studying Maslow this week makes it harder to remember Freud from last week.",
+      "core": "Proactive is old info blocking new info; retroactive is new info blocking old info.",
+      "flawed": "Proactive interference is when something you just learned makes it hard to remember older stuff, like Maslow crowding out Freud. Retroactive interference is when older info gets in the way of new info, like writing last year's date in January. Both mean the info is stored but hard to get to.",
+      "flaw": "It swaps the definitions: proactive is old blocking new, and retroactive is new blocking old.",
+      "side_error": "Proactive is old info blocking new info; retroactive is new info blocking old info. Both are kinds of encoding failure, since the info never gets stored."
+    }
+  ]
+}

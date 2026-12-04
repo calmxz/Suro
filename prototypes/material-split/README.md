@@ -23,6 +23,9 @@ The prototype skill offers two shapes, a logic demo and a set of UI variants. Ne
 | `results/ledger.jsonl` | The cost of every paid call. |
 | `advisor.py` | The later trial of Sonnet 5.5 with an Opus 5.5 advisor. |
 | `baseline.py` | The comparison of a model-written criterion with the hand-written checklist of the first judge test. |
+| `critfix.py` | The later test of a mastery criterion that asks for too much. |
+| `materials/psych-memory.pdf` | A 22-page material that states its own objectives. |
+| `materials/black-death.pdf` | A 16-page material that states no objectives. |
 
 ## The method
 
@@ -262,6 +265,66 @@ It uses the 52 questions of form a with their mastery criteria and quotes. Each 
 - The check of the reason counted only its opening and its length. Many reasons state the correct answer.
 - Suro's explanation and the earlier tries were not in the judge's input. Two verdicts have no consistency runs.
 
+## A later test: a mastery criterion that asks for too much
+
+This test belongs to the ticket [How does Suro stop a mastery criterion from asking for more than a correct answer gives?](https://github.com/calmxz/Suro/issues/35). The owner agreed the variants, the spending ceiling, the pass lines, and the rule for the winner on 2026-12-04, before any paid run. The ticket has them in its comments. The script is `critfix.py`, and the results are in `results/critfix/`.
+
+**The run.** Two new materials gave 75 quiz questions that no earlier test used, 19 of them on fact concepts. Opus 5.5 wrote the test answers, so that neither judge under test wrote them. With the copy of the quote and the answers to one part, the run has 415 answers.
+
+Six variants ran on Sonnet 5.5 at `low` and on Haiku 5.5 at `high`, 4,980 verdicts:
+
+- `v1`: the judge prompt of step 2 of the judge test. It is the baseline.
+- `v2`: `v1` plus the rule on the passage. A statement that the passage does not mention is not wrong for that reason.
+- `v3`: `v1` plus the rule that the judge reads the question first. A part of the criterion that the question does not ask for is not required.
+- `v4`: `v2` and `v3` together.
+- `v5`: the baseline prompt, with a mastery criterion that a second call wrote under a stricter rule.
+- `v6`: `v5` plus the rule on the passage.
+
+Step 2 ran `v1` and `v6` twice more on 60 answers. Fable 5.2 at `medium` read 35 of the 41 answers on which the Sonnet 5.5 variants did not agree on Move on. The test cost $7.37 of a ceiling of $8.
+
+**The table.** Counts are wrong verdicts of answers, on run 1. `*` marks a count over its pass line. "Denied" is full plus core.
+
+| variant | model | flawed | flawed, fact | side error | repeat | one part | full | core | denied | same | form | lines failed | $ per verdict |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| v1 | sonnet-5-5 low | 0/75 | 0/19 | 3/75 | 0/75 | 5/40* | 19/75* | 13/75* | 32 | 58/60 | 282/289 | 3 | 0.0015 |
+| v2 | sonnet-5-5 low | 0/75 | 0/19 | 3/75 | 0/75 | 6/40* | 13/75* | 9/75* | 22 | - | 267/278 | 3 | 0.0015 |
+| v3 | sonnet-5-5 low | 1/75 | 0/19 | 2/75 | 0/75 | 6/40* | 17/75* | 7/75 | 24 | - | 273/280 | 2 | 0.0016 |
+| v4 | sonnet-5-5 low | 0/75 | 0/19 | 4/75 | 0/75 | 5/40* | 12/75* | 6/75 | 18 | - | 266/274 | 2 | 0.0017 |
+| v5 | sonnet-5-5 low | 0/75 | 0/19 | 3/75 | 0/75 | 3/40 | 15/75* | 11/75* | 26 | - | 274/285 | 2 | 0.0015 |
+| v6 | sonnet-5-5 low | 0/75 | 0/19 | 2/75 | 0/75 | 3/40 | 11/75* | 11/75* | 22 | 55/60 | 271/282 | 2 | 0.0015 |
+| v1 | haiku-5-5 high | 0/74 | 0/19 | 1/73 | 0/73 | 4/39* | 15/75* | 20/73* | 35 | 51/59* | 282/289 | 4 | 0.0002 |
+| v2 | haiku-5-5 high | 0/74 | 0/19 | 5/73 | 0/74 | 2/39 | 14/75* | 18/74* | 32 | - | 276/285 | 2 | 0.0001 |
+| v3 | haiku-5-5 high | 0/74 | 0/19 | 3/73 | 0/74 | 2/39 | 12/75* | 12/75* | 24 | - | 274/279 | 2 | 0.0002 |
+| v4 | haiku-5-5 high | 0/74 | 0/19 | 4/73 | 0/73 | 1/39 | 14/75* | 8/73* | 22 | - | 274/276 | 2 | 0.0002 |
+| v5 | haiku-5-5 high | 1/73 | 0/19 | 3/73 | 0/74 | 0/39 | 19/74* | 20/73* | 39 | - | 289/294 | 2 | 0.0002 |
+| v6 | haiku-5-5 high | 1/73 | 0/19 | 4/73 | 0/74 | 1/39 | 12/74* | 15/73* | 27 | 50/58* | 277/280 | 3 | 0.0001 |
+
+The Haiku 5.5 counts leave out 45 requests that the model refused.
+
+**What the test found.**
+
+- **The baseline did much worse than in the judge test.** Sonnet 5.5 denied 19 of 75 full answers and 13 of 75 core answers. In the judge test it denied 3 of 52 and 5 of 52. Two things changed between the tests: the materials, and the model that wrote the answers.
+- **The mastery criterion is the smaller cause.** The agent in the session read the 32 denials of the baseline. About 7 name a part of the criterion that the answer does not state. About 25 call a statement wrong or unsupported because the quote does not show it. A few reasons name both.
+- **The statements that the judge rejected are in the material.** Nine answers were denied by all six Sonnet 5.5 variants. A text search found the rejected statement of each one in the pages. In two of them, the judge used its own knowledge to call the statement false: "Plague did not appear in Flanders until the turn of the 15th century", and the arrival of Greek scholars after the fall of the Byzantine Empire.
+- **A judge with the pages of the concept has the same fault.** Fable 5.2 got those pages, and it marked 4 of the 28 full and core answers that it read as not correct. Each of the four statements is on another page of the material. So Fable 5.2 found no faulty full or core answer.
+- **Every variant lowers the denials, and none passes the line for full answers.** That line allows 1 denial of 75. The lowest count is 11.
+- **The rule on the passage removes about half of the "unsupported" denials.** By a word match on the reason, they fall from 18 to 8 on Sonnet 5.5.
+- **The rule that the judge reads the question first lowers the denials of core answers** from 13 to 7.
+- **The stricter rule made the criteria longer,** from 19.3 words to 22.1 on average. The second call tends to restate the short answer. The denials of core answers moved from 13 to 11. A Move on for an answer to one part fell from 5 to 3.
+- **Two answers to one part look complete.** Three such answers got Move on from every Sonnet 5.5 variant. One names the regions that the question asks for, and one lists the three stages in order. The owner rules on them, because the line for an answer to one part turns on them: `v4` has 5 of 40, and the line allows 4.
+- **The second check is too small to show the gain.** The 60 sampled answers hold 18 full and core answers. On them, `v1` denied 5, 5, and 5 on the three runs, and `v6` denied 5, 5, and 4. `v1` gave one verdict on 3 runs for 58 of 60 answers, and `v6` for 55 of 60.
+- **Haiku 5.5 does not pass.** It fails the lines for full and core answers in every variant, and the consistency line in both variants of step 2. It refused 45 requests, all on the two questions of the concept "How fleas transmit Yersinia pestis". The test did not record the category of the refusal. Sonnet 5.5 refused none.
+
+**Limits.**
+
+- Each variant judged each answer once. A gap of 1 or 2 answers is a tie.
+- The wording of each rule was fitted to the five denials of the judge test, and it was tested on the new materials only.
+- The stricter rule ran in its own call, and not inside the split call.
+- No person read an answer. The answer key is the answer type. The agent in the session read the denials of the baseline and searched the material for the rejected statements.
+- Fable 5.2 read 35 of the 41 disputed answers, with the pages of the concept only. It did not read the nine answers that every variant denied, or the three answers to one part that every variant let through.
+- The split of causes rests on a word match and on one reading by a model.
+- Both materials are in English. One is a textbook chapter, and one is an encyclopedia article.
+
 ## Limits of this test
 
 - An AI model wrote the test answers, and the judge is a model of the same family. No person checked the answers or the verdicts.
@@ -292,3 +355,7 @@ Do not run two paid commands at the same time. Each one checks the ledger only w
 `econ-short.pdf` and `econ-long.pdf` are pages from *Principles of Economics 2e* by OpenStax, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Download for free at https://openstax.org/details/books/principles-economics-2e. The pages are unchanged.
 
 `article.pdf` is the Wikipedia article [Greenhouse effect](https://en.wikipedia.org/wiki/Greenhouse_effect), downloaded on 2026-12-02 and unchanged. Its text is by Wikipedia contributors, licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+
+`psych-memory.pdf` is pages 263 to 284 of the PDF file of *Psychology* by OpenStax, first edition: the start of chapter 8, "Memory", and its sections 8.1 to 8.3. It is licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Download for free at https://openstax.org/details/books/psychology. The pages are unchanged.
+
+`black-death.pdf` is the first 16 pages of the Wikipedia article [Black Death](https://en.wikipedia.org/wiki/Black_Death), downloaded on 2026-12-04. The file is cut: it leaves out the footnotes and the reference list. Its text is by Wikipedia contributors, licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).

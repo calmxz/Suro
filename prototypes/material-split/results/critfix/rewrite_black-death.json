@@ -1,0 +1,124 @@
+{
+  "criteria": [
+    {
+      "id": "C1.q1",
+      "mastery_criterion": "The Black Death was a plague pandemic caused by the bacterium Yersinia pestis."
+    },
+    {
+      "id": "C2.q1",
+      "mastery_criterion": "At the time the pandemic was called names such as 'pestilence' or 'great death', and the term 'black death' was not used for it in English until the 1750s."
+    },
+    {
+      "id": "C3.q1",
+      "mastery_criterion": "The origin is still disputed because evidence points to several different regions, such as China, Central Asia, West Asia and Europe."
+    },
+    {
+      "id": "C3.q2",
+      "mastery_criterion": "The case for a Chinese origin rests on genetic work placing the evolution of Yersinia pestis in or near China, while the case against rests on the lack of physical or specific textual evidence of the Black Death in 14th-century China."
+    },
+    {
+      "id": "C4.q1",
+      "mastery_criterion": "Replicating Y. pestis blocks the flea's gut, so the starving flea tries to clear the blockage by regurgitating while feeding, which flushes bacteria into the bite wound."
+    },
+    {
+      "id": "C4.q2",
+      "mastery_criterion": "When the non-resistant rodents die, the fleas move on to other hosts including people, which creates a human epidemic."
+    },
+    {
+      "id": "C5.q1",
+      "mastery_criterion": "Y. pestis DNA was found in skeletons of Black Death victims from mass graves, in 2010 by PCR testing of tooth sockets and in 2011 through genetic work confirming it."
+    },
+    {
+      "id": "C6.q1",
+      "mastery_criterion": "Researchers doubted it because the epidemic spread inland faster than a rat-flea mechanism would predict, and they proposed person-to-person spread instead."
+    },
+    {
+      "id": "C6.q2",
+      "mastery_criterion": "The rat-flea-human model would have produced a delayed, very high spike in deaths that contradicts historical data, whereas the human flea and body lice model fits the trends of the death toll better."
+    },
+    {
+      "id": "C7.q1",
+      "mastery_criterion": "The plague was reportedly brought by Genoese traders from Kaffa in Crimea to Constantinople and Sicily in 1347, then entered Italy and spread northwest across Europe and then east and north until 1353."
+    },
+    {
+      "id": "C8.q1",
+      "mastery_criterion": "Plague reached Alexandria by sea from Constantinople on a single slave-carrying merchant ship, and when it reached Cairo more than a third of the residents died."
+    },
+    {
+      "id": "C9.q1",
+      "mastery_criterion": "Plague was less common in isolated places because they had less-established trade relations, and the disease travelled along trade routes."
+    },
+    {
+      "id": "C9.q2",
+      "mastery_criterion": "The major Mediterranean trading port would be reached sooner because the plague spread by ship along trade routes between maritime cities."
+    },
+    {
+      "id": "C10.q1",
+      "mastery_criterion": "The most commonly noted symptom was the bubo, a swollen lymph node, appearing in the groin, neck and armpits."
+    },
+    {
+      "id": "C11.q1",
+      "mastery_criterion": "Pneumonic plague infects the lungs and has an untreated mortality of 90-95%, whereas septicemic plague causes high fevers and purple skin patches and has an untreated mortality near 100%."
+    },
+    {
+      "id": "C11.q2",
+      "mastery_criterion": "In these forms the disease progressed so rapidly that there was no time for the lymph nodes to enlarge into buboes."
+    },
+    {
+      "id": "C12.q1",
+      "mastery_criterion": "No exact figure can be given because the death rate varied widely by locality, and estimates for Europe range from about 25 to 60% of the population."
+    },
+    {
+      "id": "C12.q2",
+      "mastery_criterion": "Crowded cities lost up to half or more of their population, whereas isolated or less-connected areas had lower mortality."
+    },
+    {
+      "id": "C13.q1",
+      "mastery_criterion": "The fall in population created a labour shortage that pushed wages up, and in some places rents collapsed."
+    },
+    {
+      "id": "C13.q2",
+      "mastery_criterion": "Landowners would substitute monetary rents for labour services to keep tenants, because labour was scarce and valuable."
+    },
+    {
+      "id": "C14.q1",
+      "mastery_criterion": "The drastic reduction in population raised the value of the working class, which gave commoners more freedom and weakened the power of the fiefs."
+    },
+    {
+      "id": "C14.q2",
+      "mastery_criterion": "Workers moving freely to the best position reduces the feudal lord's control over labour and so weakens his power."
+    },
+    {
+      "id": "C15.q1",
+      "mastery_criterion": "Because healers and governments could not explain or stop the disease, people looked for other causes and blamed groups such as Jews for poisoning wells."
+    },
+    {
+      "id": "C15.q2",
+      "mastery_criterion": "Likely explanations were astrological forces, earthquakes, well poisoning by Jews, or divine punishment, and this led to attacks on Jewish communities."
+    },
+    {
+      "id": "C16.q1",
+      "mastery_criterion": "Ragusa introduced a thirty-day isolation period for new arrivals from plague-affected areas, which was later extended to forty days and called 'quarantino' from the Italian word for 'forty'."
+    },
+    {
+      "id": "C17.q1",
+      "mastery_criterion": "The devastation of Florence and Italy's resulting familiarity with death may have shifted thinkers' focus from spirituality and the afterlife to life on Earth, leading to the Renaissance."
+    },
+    {
+      "id": "C17.q2",
+      "mastery_criterion": "No, because the Renaissance most likely resulted from a complex interaction of several factors rather than from the Black Death by itself."
+    },
+    {
+      "id": "C18.q1",
+      "mastery_criterion": "Plague kept returning to Europe from the 14th to the 17th century (Biraben: every year from 1346 to 1671) and retreated from most of Europe in the 18th century."
+    },
+    {
+      "id": "C19.q1",
+      "mastery_criterion": "He observed that mortality fell with each successive outbreak."
+    },
+    {
+      "id": "C20.q1",
+      "mastery_criterion": "The third plague pandemic lasted from 1855 to 1960 and started in China, and the pathogen was named Yersinia pestis after Alexandre Yersin, one of the scientists who investigated it in Hong Kong in 1894."
+    }
+  ]
+}

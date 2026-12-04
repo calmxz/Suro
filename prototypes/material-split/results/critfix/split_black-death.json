@@ -1,0 +1,497 @@
+{
+  "session_name": "The Black Death Pandemic",
+  "material_states_objectives": false,
+  "stated_objectives_found": [],
+  "objectives": [
+    {
+      "id": "O1",
+      "title": "Define the Black Death and how it got its name",
+      "from_material": false,
+      "builds_on": [],
+      "concepts": [
+        {
+          "id": "C1",
+          "name": "What the Black Death was and its cause",
+          "kind": "fact_or_definition",
+          "pages": [
+            1
+          ],
+          "quote": "The disease was caused by the bacterium Yersinia pestis, which is primarily spread by flea bites, though it may also spread through contact with infected tissues or fluids and, in pneumonic cases, through respiratory droplets.",
+          "questions": [
+            {
+              "type": "explain",
+              "question": "What was the Black Death and what caused it?",
+              "short_answer": "The Black Death was a plague pandemic that struck Europe from 1346 to 1353 and killed up to 50 million people. It was caused by the bacterium Yersinia pestis, mainly spread by flea bites.",
+              "mastery_criterion": "The answer states that the Black Death was a plague pandemic caused by the bacterium Yersinia pestis."
+            }
+          ]
+        },
+        {
+          "id": "C2",
+          "name": "Names used for the pandemic",
+          "kind": "fact_or_definition",
+          "pages": [
+            1,
+            2
+          ],
+          "quote": "In English, \"Black death\" was not used to describe this plague pandemic, however, until the 1750s; the term is first attested in 1755, where it translated Danish: den sorte død, lit. 'the black death'.",
+          "questions": [
+            {
+              "type": "explain",
+              "question": "What did people call this pandemic at the time, and when did the term 'black death' come to be used for it in English?",
+              "short_answer": "At the time it was called names such as the 'pestilence', 'great pestilence' or 'great death', and Latin writers used terms like magna mortalitas. The term 'black death' was not used for it in English until the 1750s, first attested in 1755 as a translation of a Danish phrase.",
+              "mastery_criterion": "The answer states that the term 'black death' was not used for this pandemic at the time and entered English only in the 1750s."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "O2",
+      "title": "Explain where the Black Death came from and how it spread between hosts",
+      "from_material": false,
+      "builds_on": [
+        "C1"
+      ],
+      "concepts": [
+        {
+          "id": "C3",
+          "name": "The disputed origin of the Black Death",
+          "kind": "idea",
+          "pages": [
+            3,
+            6,
+            7
+          ],
+          "quote": "The immediate territorial origins of the Black Death and its outbreak remain unclear, with some evidence pointing towards China, Central Asia, West Asia, and Europe.",
+          "questions": [
+            {
+              "type": "explain",
+              "question": "Why is the origin of the Black Death still disputed, and what are the main competing views?",
+              "short_answer": "Evidence points to several regions, including China, Central Asia, West Asia and Europe. Some researchers place the origin in or near China or the Tian Shan mountains, while others argue for an origin in Europe, the Middle East, Kurdistan or near the Caspian Sea.",
+              "mastery_criterion": "The answer states that the origin is disputed because the evidence points to several different regions without settling on one."
+            },
+            {
+              "type": "compare",
+              "question": "Compare the case for a Chinese origin of the Black Death with the case against it.",
+              "short_answer": "For China: genetic work placed the evolution of Yersinia pestis in or near China, and the theory links spread to the Silk Road and Mongol armies. Against: there is no physical or specific textual evidence of the Black Death in 14th-century China, the earliest Chinese descriptions of bubonic plague date from the 1640s, and the Silk Road was already disrupted.",
+              "mastery_criterion": "The answer states that genetic studies pointed to China but that there is no physical or textual evidence of the Black Death in 14th-century China."
+            }
+          ]
+        },
+        {
+          "id": "C4",
+          "name": "How fleas transmit Yersinia pestis",
+          "kind": "idea",
+          "pages": [
+            4
+          ],
+          "quote": "This blockage starves the fleas, drives them to aggressive feeding behaviour, and causes them to try to clear the blockage via regurgitation, resulting in thousands of plague bacteria flushing into the feeding site and infecting the host.",
+          "questions": [
+            {
+              "type": "explain",
+              "question": "How does a flea infected with Yersinia pestis pass the bacterium to a new host?",
+              "short_answer": "Several days after feeding on an infected host, replicating Y. pestis obstructs the flea's gut. The starving flea feeds aggressively and tries to clear the blockage by regurgitating, which flushes thousands of bacteria into the bite wound.",
+              "mastery_criterion": "The answer states that the bacteria block the flea's gut and the flea regurgitates bacteria into the wound while feeding."
+            },
+            {
+              "type": "apply",
+              "question": "In the bubonic plague mechanism there are two rodent populations, one resistant to the disease and one that lacks resistance. What happens to the fleas when the non-resistant population dies, and why does this matter for people?",
+              "short_answer": "The resistant rodents act as hosts that keep the disease endemic. When the non-resistant population dies, the fleas move on to other hosts, including people, and this creates a human epidemic.",
+              "mastery_criterion": "The answer states that when the non-resistant rodents die the fleas move onto other hosts including humans, which starts a human epidemic."
+            }
+          ]
+        },
+        {
+          "id": "C5",
+          "name": "DNA evidence that Y. pestis caused the Black Death",
+          "kind": "fact_or_definition",
+          "pages": [
+            4,
+            5
+          ],
+          "quote": "They assessed the presence of DNA/RNA with polymerase chain reaction (PCR) techniques for Y. pestis from the tooth sockets in human skeletons from mass graves in northern, central and southern Europe that were associated archaeologically with the Black Death and subsequent resurgences.",
+          "questions": [
+            {
+              "type": "explain",
+              "question": "What evidence from 2010 and 2011 showed that Yersinia pestis was the cause of the Black Death?",
+              "short_answer": "In 2010 Haensch et al. used PCR to find Y. pestis DNA/RNA in tooth sockets of skeletons from Black Death mass graves across Europe. In 2011 genetic work on victims from East Smithfield confirmed this and showed the strain is ancestral to most modern Y. pestis strains.",
+              "mastery_criterion": "The answer states that Y. pestis DNA was found in skeletons from Black Death mass graves."
+            }
+          ]
+        },
+        {
+          "id": "C6",
+          "name": "Alternative explanations of transmission",
+          "kind": "idea",
+          "pages": [
+            3,
+            5,
+            6
+          ],
+          "quote": "There is evidence that once it came ashore, the Black Death mainly spread from person-to-person as pneumonic plague, thus explaining the quick inland spread of the epidemic, which was faster than would be expected if the primary vector was rat fleas causing bubonic plague.",
+          "questions": [
+            {
+              "type": "explain",
+              "question": "Why did some researchers doubt that rat fleas were the main way the Black Death spread, and what did they propose instead?",
+              "short_answer": "The epidemic spread inland faster than a rat-flea mechanism would predict, and there was insufficient archaeological evidence of mass rat deaths. They proposed person-to-person spread, through pneumonic plague or through human fleas and body lice.",
+              "mastery_criterion": "The answer states that the disease spread faster than the rat-flea model predicts, so person-to-person transmission was proposed."
+            },
+            {
+              "type": "compare",
+              "question": "Compare the rat-flea-human model of transmission with the human flea and body lice model suggested in 2018.",
+              "short_answer": "The rat-flea-human model (black rat to rat flea to human) would have produced a delayed but very high spike in deaths, which contradicts historical data, and the Oriental rat flea survives poorly in cooler climates. The human flea and body lice model claims to fit the trends of the plague's death toll better.",
+              "mastery_criterion": "The answer states that the human flea and body lice model fits the historical death trends better than the rat-flea-human model, which would predict a delayed, very high spike."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "O3",
+      "title": "Describe how the plague travelled across Europe, West Asia and North Africa",
+      "from_material": false,
+      "builds_on": [
+        "C1",
+        "C4"
+      ],
+      "concepts": [
+        {
+          "id": "C7",
+          "name": "The route of the plague into and across Europe",
+          "kind": "fact_or_definition",
+          "pages": [
+            8
+          ],
+          "quote": "From Italy, the disease spread northwest across Europe, striking France, Spain, Portugal, and England by June 1348, then spreading east and north through Germany, Scotland and Scandinavia from 1348 to 1350.",
+          "questions": [
+            {
+              "type": "explain",
+              "question": "Trace how the Black Death entered Europe and spread across it between 1347 and 1353.",
+              "short_answer": "It was reportedly brought by Genoese traders fleeing Kaffa in Crimea, reaching Constantinople in summer 1347 and Sicily in October 1347. It then entered northern Italy via Pisa in early 1348, spread northwest to France, Spain, Portugal and England by June 1348, then east and north through Germany and Scandinavia, reaching northern Russia in 1352 and Moscow in 1353.",
+              "mastery_criterion": "The answer states that the plague came by sea from Kaffa via Constantinople and Sicily to Italy and then spread north across Europe."
+            }
+          ]
+        },
+        {
+          "id": "C8",
+          "name": "Spread in West Asia and North Africa",
+          "kind": "fact_or_definition",
+          "pages": [
+            9
+          ],
+          "quote": "By autumn 1347, plague had reached Alexandria in Egypt, transmitted by sea from Constantinople via a single merchant ship carrying slaves.",
+          "questions": [
+            {
+              "type": "explain",
+              "question": "How did plague reach Egypt, and what happened when it arrived in Cairo?",
+              "short_answer": "It reached Alexandria by sea from Constantinople in autumn 1347 on a single slave-carrying merchant ship. It reached Cairo by late summer 1348, where more than a third of the 600,000 residents died, and spread on to cities such as Damascus, Aleppo, Tunis and Mecca.",
+              "mastery_criterion": "The answer states that plague reached Alexandria by sea from Constantinople in 1347 and then spread to Cairo and other cities of West Asia and North Africa."
+            }
+          ]
+        },
+        {
+          "id": "C9",
+          "name": "Why some areas were spared",
+          "kind": "idea",
+          "pages": [
+            8,
+            11
+          ],
+          "quote": "Plague was less common in parts of Europe with less-established trade relations, including the majority of the Basque Country, isolated parts of Belgium and the Netherlands, and isolated Alpine villages throughout the continent.",
+          "questions": [
+            {
+              "type": "explain",
+              "question": "Why was plague less common in places such as isolated Alpine villages?",
+              "short_answer": "These places had less-established trade relations, and the disease travelled along trade routes, especially by ship. The most isolated areas were less vulnerable to contagion.",
+              "mastery_criterion": "The answer states that areas with less trade and more isolation were less exposed to the contagion."
+            },
+            {
+              "type": "choose_and_give_reason",
+              "question": "In 1348, which would you expect plague to reach sooner, a major Mediterranean trading port or an isolated Alpine village? Give your reason.",
+              "short_answer": "The trading port, because the plague spread by ship between maritime cities, arriving through ports such as Constantinople, Sicily, Genoa and Venice. Isolated villages with little trade were less affected.",
+              "mastery_criterion": "The answer states that the port would be hit sooner because the disease travelled along trade routes by ship."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "O4",
+      "title": "Recognise the symptoms and forms of plague",
+      "from_material": false,
+      "builds_on": [
+        "C4"
+      ],
+      "concepts": [
+        {
+          "id": "C10",
+          "name": "Buboes and bubonic symptoms",
+          "kind": "fact_or_definition",
+          "pages": [
+            9,
+            10
+          ],
+          "quote": "The most commonly noted symptom was the appearance of buboes (or gavocciolos) in the groin, neck and armpits, which oozed pus and bled when opened.",
+          "questions": [
+            {
+              "type": "explain",
+              "question": "What was the most commonly noted symptom of the Black Death and where did it appear on the body?",
+              "short_answer": "The most commonly noted symptom was the bubo, a swollen lymph node, in the groin, neck and armpits, which oozed pus and bled when opened. It came with fever, and untreated 80% of victims died within eight days.",
+              "mastery_criterion": "The answer states that the most commonly noted symptom was buboes, swollen lymph nodes in the groin, neck and armpits."
+            }
+          ]
+        },
+        {
+          "id": "C11",
+          "name": "Pneumonic and septicemic plague",
+          "kind": "idea",
+          "pages": [
+            10
+          ],
+          "quote": "In cases of pneumonic and particularly septicemic plague, the progress of the disease is so rapid that there would often be no time for the development of the enlarged lymph nodes that were noted as buboes.",
+          "questions": [
+            {
+              "type": "compare",
+              "question": "Compare pneumonic plague and septicemic plague in their symptoms and untreated mortality.",
+              "short_answer": "Pneumonic plague infects the lungs, causing fever, cough and blood-tinged sputum, with 90–95% mortality. Septicemic plague is the least common form, with high fevers and purple skin patches, and an untreated mortality rate near 100%.",
+              "mastery_criterion": "The answer states that pneumonic plague affects the lungs and septicemic plague causes purple skin patches, with both having untreated mortality above 90%."
+            },
+            {
+              "type": "explain",
+              "question": "Why did victims of pneumonic and septicemic plague often die without developing buboes?",
+              "short_answer": "In these forms the disease progressed so rapidly that there was often no time for the lymph nodes to enlarge into buboes.",
+              "mastery_criterion": "The answer states that the disease progressed too rapidly for enlarged lymph nodes to develop."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "O5",
+      "title": "Assess the death toll and economic consequences",
+      "from_material": false,
+      "builds_on": [
+        "C1"
+      ],
+      "concepts": [
+        {
+          "id": "C12",
+          "name": "Death toll and regional variation",
+          "kind": "idea",
+          "pages": [
+            10,
+            11
+          ],
+          "quote": "The Black Death killed, by various estimations, from 25 to 60% of Europe's population.",
+          "questions": [
+            {
+              "type": "explain",
+              "question": "Why can no single exact death toll be given for the Black Death, and what range do estimates give for Europe?",
+              "short_answer": "There are no exact figures, and the death rate varied widely by locality. Estimates for Europe range from about 25 to 60% of the population.",
+              "mastery_criterion": "The answer states that mortality varied widely by locality, so estimates for Europe range from about 25 to 60%."
+            },
+            {
+              "type": "compare",
+              "question": "Compare the mortality in crowded cities such as Florence or Paris with that in isolated or less-connected areas such as Bohemia or Flanders.",
+              "short_answer": "In crowded cities up to 50% or more died: Paris lost half its population and Florence's tax records suggest 80% died within four months. Bohemia and Galicia had under 15% mortality, and plague did not appear in Flanders until the turn of the 15th century.",
+              "mastery_criterion": "The answer states that crowded cities suffered much higher mortality than isolated or less-connected areas."
+            }
+          ]
+        },
+        {
+          "id": "C13",
+          "name": "Labour shortage, wages and rents",
+          "kind": "idea",
+          "pages": [
+            12,
+            14
+          ],
+          "quote": "But along with population decline from the pandemic, wages soared in response to a subsequent labour shortage.",
+          "questions": [
+            {
+              "type": "explain",
+              "question": "Why did wages rise after the Black Death, and what happened to rents in some places?",
+              "short_answer": "The population fell sharply, creating a labour shortage that pushed wages up. In some places rents collapsed.",
+              "mastery_criterion": "The answer states that the labour shortage caused by population decline pushed wages up."
+            },
+            {
+              "type": "apply",
+              "question": "You are a landowner in the 1350s and your tenants are scarce. What would you do to keep them, and why?",
+              "short_answer": "Landowners substituted monetary rents for labour services in an effort to keep tenants. Labour was scarce and valuable, so they had to offer better terms.",
+              "mastery_criterion": "The answer states that the landowner would replace labour services with monetary rents to keep tenants."
+            }
+          ]
+        },
+        {
+          "id": "C14",
+          "name": "Destabilisation of feudalism",
+          "kind": "idea",
+          "pages": [
+            14
+          ],
+          "quote": "The survivors of the pandemic found not only that the prices of food were lower but also that lands were more abundant, and many of them inherited property from their dead relatives, and this probably contributed to the destabilisation of feudalism.",
+          "questions": [
+            {
+              "type": "explain",
+              "question": "How did the Black Death help to destabilise feudalism?",
+              "short_answer": "The drastic reduction in population raised the value of the working class, and survivors found food cheaper, land more abundant and property inherited from dead relatives. Commoners gained more freedom, and the power of fiefs and city-states crumbled.",
+              "mastery_criterion": "The answer states that the loss of population raised the value of labour and gave survivors more land and freedom, weakening feudal power structures."
+            },
+            {
+              "type": "apply",
+              "question": "Suppose workers can travel freely to find the most economically favourable position, as they did after the plague. What does this do to the power of a feudal lord?",
+              "short_answer": "Workers who move to the best position reduce the lord's control over labour. This fits the material's view that commoners gained freedom and the power dynamics of the fiefs crumbled.",
+              "mastery_criterion": "The answer states that workers could move to better positions, which reduced the lord's control."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "O6",
+      "title": "Explain social, religious and cultural responses",
+      "from_material": false,
+      "builds_on": [
+        "C12"
+      ],
+      "concepts": [
+        {
+          "id": "C15",
+          "name": "Persecutions and scapegoating",
+          "kind": "idea",
+          "pages": [
+            13
+          ],
+          "quote": "Because 14th-century healers and governments were at a loss to explain or stop the disease, Europeans turned to astrological forces, earthquakes and the poisoning of wells by Jews as possible reasons for outbreaks.",
+          "questions": [
+            {
+              "type": "explain",
+              "question": "Why did Europeans blame groups such as Jews and lepers for the Black Death?",
+              "short_answer": "Healers and governments could not explain or stop the disease, so people turned to astrological forces, earthquakes and the poisoning of wells by Jews. Many also saw the plague as God's punishment, and groups were scapegoated.",
+              "mastery_criterion": "The answer states that because healers and governments could not explain or stop the disease, people blamed outsider groups such as Jews."
+            },
+            {
+              "type": "apply",
+              "question": "Imagine you are a townsperson in 1349 with no medical explanation for the deaths around you. What explanations would be likely to spread, and what could result for minority groups?",
+              "short_answer": "Likely explanations were astrological forces, earthquakes, well poisoning by Jews, or divine punishment. This led to attacks on Jewish communities, such as the Strasbourg massacre in February 1349, in which about 2,000 Jews were murdered.",
+              "mastery_criterion": "The answer states that rumours such as well poisoning by Jews led to attacks on Jewish communities."
+            }
+          ]
+        },
+        {
+          "id": "C16",
+          "name": "Origin of quarantine",
+          "kind": "fact_or_definition",
+          "pages": [
+            14
+          ],
+          "quote": "In the city-state of Ragusa (modern Dubrovnik, Croatia), a thirty-day isolation period was implemented in 1377 for new arrivals to the city from plague-affected areas.",
+          "questions": [
+            {
+              "type": "explain",
+              "question": "What did the city-state of Ragusa introduce in 1377, and how did the word 'quarantine' arise from it?",
+              "short_answer": "Ragusa introduced a thirty-day isolation period for new arrivals from plague-affected areas. It was later extended to forty days and called 'quarantino' from the Italian word for 'forty'.",
+              "mastery_criterion": "The answer states that Ragusa required an isolation period for arrivals from plague-affected areas, later forty days, giving the word 'quarantine'."
+            }
+          ]
+        },
+        {
+          "id": "C17",
+          "name": "The Black Death and the Renaissance",
+          "kind": "idea",
+          "pages": [
+            13,
+            14
+          ],
+          "quote": "One theory that has been advanced is that the Black Death's devastation of Florence, between 1348 and 1350, resulted in a shift in the world view of people in 14th-century Italy that ultimately led to the Renaissance.",
+          "questions": [
+            {
+              "type": "explain",
+              "question": "According to one theory, how might the Black Death have contributed to the Renaissance?",
+              "short_answer": "The devastation of Florence and Italy's resulting familiarity with death may have caused thinkers to dwell more on life on Earth than on spirituality and the afterlife. It has also been argued that a new wave of piety led to sponsorship of religious art.",
+              "mastery_criterion": "The answer states that familiarity with death led thinkers to dwell more on earthly life than on spirituality and the afterlife."
+            },
+            {
+              "type": "choose_and_give_reason",
+              "question": "Is the Black Death alone a sufficient explanation for the Renaissance in 14th-century Italy? Give your reason.",
+              "short_answer": "No. The material says this does not fully explain why the Renaissance occurred in Italy, and that it most likely resulted from a complex interaction of factors, including an influx of Greek scholars after the fall of the Byzantine Empire.",
+              "mastery_criterion": "The answer states that the Black Death alone is not sufficient because the Renaissance resulted from a complex interaction of several factors."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "O7",
+      "title": "Trace recurrences and later plague pandemics",
+      "from_material": false,
+      "builds_on": [
+        "C1"
+      ],
+      "concepts": [
+        {
+          "id": "C18",
+          "name": "The second plague pandemic and recurrences",
+          "kind": "fact_or_definition",
+          "pages": [
+            15
+          ],
+          "quote": "According to Jean-Noël Biraben, the plague was present somewhere in Europe in every year between 1346 and 1671",
+          "questions": [
+            {
+              "type": "explain",
+              "question": "How long did plague keep returning to Europe after the Black Death, and when did it retreat?",
+              "short_answer": "Plague repeatedly returned to Europe and the Mediterranean throughout the 14th to 17th centuries, and Biraben holds that it was present somewhere in Europe every year from 1346 to 1671. It retreated from most of Europe in the 18th century and from North Africa in the 19th century.",
+              "mastery_criterion": "The answer states that plague kept recurring in Europe through the 14th to 17th centuries after the Black Death."
+            }
+          ]
+        },
+        {
+          "id": "C19",
+          "name": "Declining mortality in successive outbreaks",
+          "kind": "fact_or_definition",
+          "pages": [
+            11
+          ],
+          "quote": "In the first outbreak, two thirds of the population contracted the illness and most patients died; in the next, half the population became ill but only some died; by the third, a tenth were affected and many survived; while by the fourth occurrence, only one in twenty people were sickened and most of them survived.",
+          "questions": [
+            {
+              "type": "explain",
+              "question": "What did the physician Raimundo Chalmel de Vinario observe about the outbreaks of 1347–1348, 1362, 1371 and 1382?",
+              "short_answer": "He observed that mortality fell with each outbreak. In the first, two thirds fell ill and most died; by the fourth, only one in twenty were sickened and most survived.",
+              "mastery_criterion": "The answer states that each successive outbreak sickened fewer people and killed a smaller share of them."
+            }
+          ]
+        },
+        {
+          "id": "C20",
+          "name": "The third plague pandemic",
+          "kind": "fact_or_definition",
+          "pages": [
+            16
+          ],
+          "quote": "The third plague pandemic (1855–1960) started in China in the mid-19th century, spreading to all inhabited continents and killing 10 million people in India alone.",
+          "questions": [
+            {
+              "type": "explain",
+              "question": "When was the third plague pandemic, where did it start, and how is it linked to the naming of Yersinia pestis?",
+              "short_answer": "It lasted from 1855 to 1960, started in China in the mid-19th century, spread to all inhabited continents and killed 10 million people in India alone. Scientists investigating it in Hong Kong in 1894, including Alexandre Yersin, led to the pathogen being named after Yersin.",
+              "mastery_criterion": "The answer states that the third plague pandemic (1855–1960) started in China in the mid-19th century and spread to all inhabited continents."
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "conflicts": [
+    "Page 1 gives 25,000,000–50,000,000 deaths (up to 50 million), but page 10 says some estimate 75,000,000–200,000,000 deaths in Eurasia.",
+    "Page 1 says 30% to 60% of the European population died, while page 11 gives 25 to 60%, and Daileader's estimate on page 11 is 45–50%.",
+    "Page 3 says Yersinia pestis evolved about 7,000 years ago, but page 6 says Achtman's team found it evolved in or near China over 2,600 years ago.",
+    "Page 5 quotes the conclusion that the Black Death was caused by a variant of Y. pestis that may no longer exist, yet also says DNA from 14th-century London skeletons showed a strain almost identical to the one that hit Madagascar in 2013.",
+    "Page 4 says the Oriental rat flea is the primary vector in most plague epidemics, whereas pages 3, 5 and 6 say the Black Death spread mainly person-to-person or via human fleas and body lice.",
+    "Page 3 says the Caffa siege was in 1347, while page 8 says the siege lasted 1345–1346 and page 7 refers to the Crimean outbreak in 1346.",
+    "Page 15 says Sussman argued plague had not occurred in East Africa until the 20th century, but other sources suggest the second pandemic reached sub-Saharan Africa."
+  ],
+  "notes": "The material states no learning objectives, so the objectives are self-written. Material is a long encyclopedia article. Footnotes and reference markers were ignored, and quotes omit citation markers."
+}
