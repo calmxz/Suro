@@ -14,11 +14,12 @@ Every page cited here was fetched on 2026-12-04. Leaderboards and prices change,
 
 - **TutorBench**: no. The live leaderboard lists 27 models. The newest Claude entries are `claude-opus-4-6`. No Haiku model is listed at all.
 - **MathTutorBench**: no. The leaderboard lists 17 models. The only Claude entry is `anthropic/claude-sonnet-4.6`.
-- **One other benchmark has all three**: The Pedagogy Benchmark. Its leaderboard lists Opus 5.5 at 91.9%, Sonnet 5.5 at 88.3%, and Haiku 5.5 at 85.9%. It is a multiple-choice test of teaching knowledge from teacher exams. It measures none of the four tutor behaviours.
+- **One other benchmark has all three**: The Pedagogy Benchmark. At each model's best listed setting, Opus 5.5 scores 91.9%, Sonnet 5.5 scores 88.3%, and Haiku 5.5 scores 85.9%. It is a multiple-choice test of teaching knowledge from teacher exams. It measures none of the four tutor behaviours.
+- No other candidate in section 3 lists any of the three models. The newest tutoring benchmark found, TutorCaseBench, tested Claude Opus 4.7 and Claude Haiku 4.5.
 - **Cost to run the two named benchmarks on the three models**, as estimates:
   - MathTutorBench: about $60 to $115 in total, plus a local run of a small scoring model.
   - TutorBench: about $90 to $630 in total. Most of the range comes from the benchmark's judge model.
-- **A self-run TutorBench number does not compare with the published numbers.** The evaluation code and the judge prompt are not public. The published judge model, Claude Sonnet 4, was retired from the Claude API on June 15, 2026.
+- **A self-run TutorBench number does not compare with the published numbers.** This research found no public evaluation code and no public judge prompt. The public data set has 1,473 items, and the paper states 1,490. The published judge model, Claude Sonnet 4, was retired from the Claude API on June 15, 2026.
 
 ### Point 2: fit with what Suro's tutor does
 
@@ -29,11 +30,13 @@ No benchmark found here measures all four tutor behaviours on a material that th
 | Explain a concept from a given material | No | No |
 | Ask practice questions | No | Partly |
 | Respond to a wrong answer | Yes | Yes |
-| Search for a missing idea | Partly | Partly |
+| Search for a missing idea | No | No |
 | Subjects | Six STEM subjects | Mathematics only |
 | Level | High school and AP | Middle school to high school word problems |
 
 Both benchmarks score one generated reply to a conversation that is already written. Neither gives the model a material to teach from.
+
+Both measure a nearby skill: finding a student's mistake or misconception in one reply. That is not a search for an idea that the material assumes.
 
 ### Point 3: licence
 
@@ -43,7 +46,7 @@ Both benchmarks score one generated reply to a conversation that is already writ
 
 ### Closest benchmark, and what it leaves unmeasured
 
-MathTutorBench is the closest benchmark that the owner can run today with a clear licence. It measures the response to a wrong answer well. It leaves these unmeasured:
+MathTutorBench is the closest benchmark that the owner can run today with a stated licence. The statement is in the paper and in a README badge. It measures the response to a wrong answer well. It leaves these unmeasured:
 
 - Teaching from a material that the learner supplies.
 - Any subject other than mathematics.
@@ -52,7 +55,7 @@ MathTutorBench is the closest benchmark that the owner can run today with a clea
 - The search for a missing idea over several exchanges.
 - Adult learners.
 
-TutorBench has wider subjects and expert-written rubrics. A run today is a reimplementation with a different judge model and an unstated licence.
+TutorBench has wider subjects and expert-written rubrics. A run today is a reimplementation: no judge prompt is public, and the full data set states no licence.
 
 TeachArena is closer in shape than either named benchmark. It has 100 tutoring conversations with a simulated student across 13 disciplines, under CC BY 4.0. It needs a third-party harness and non-Claude models to run, and this file did not cost it.
 
@@ -85,7 +88,7 @@ TeachArena is closer in shape than either named benchmark. It has 100 tutoring c
 
 ### 1.2 Published scores
 
-Source: [Scale Labs leaderboard for TutorBench](https://labs.scale.com/leaderboard/tutorbench).
+Read from: [Scale Labs leaderboard for TutorBench](https://labs.scale.com/leaderboard/tutorbench).
 
 - The leaderboard lists 27 models. None is Haiku 5.5, Sonnet 5.5, or Opus 5.5.
 - The scores below are for other model versions. They are not scores for the three candidate models.
@@ -110,7 +113,7 @@ Source: [Scale Labs leaderboard for TutorBench](https://labs.scale.com/leaderboa
 - **Explain a concept from a given material: no.** No item supplies a material. The paper lists "introducing new concepts" among the tasks it omits (paper, section 5).
 - **Ask practice questions: no.** The paper lists "generating practice problems" among the tasks it omits (paper, section 5). One rubric tag is "asking guiding questions," which applies inside a hint.
 - **Respond to a wrong answer: yes.** Two of the three task types start from an incorrect or partial student solution.
-- **Search for a missing idea: partly.** One rubric tag is "identifying core misconceptions." The model gets one reply, so the benchmark does not measure a search over several exchanges.
+- **Search for a missing idea: no.** The nearest thing is the rubric tag "identifying core misconceptions." That is a mistake about the question at hand, not an idea that a material assumes. The model also gets one reply, so no search over several exchanges is measured.
 - The paper also states that its STEM focus "excludes humanities domains" (paper, section 5).
 
 ### 1.4 Licence
@@ -124,7 +127,8 @@ Source: [Scale Labs leaderboard for TutorBench](https://labs.scale.com/leaderboa
 
 - The paper says the authors "will soon release the full dataset along with the evaluation code." The data set is out. This research found no official evaluation code and no judge prompt.
 - The published benchmark judge, `claude-sonnet-4-20250514`, was retired from the Claude API on June 15, 2026 ([model deprecations](https://platform.claude.com/docs/en/about-claude/model-deprecations.md)). The pricing page lists it as retired, except on "Claude Models on Google Cloud (Google managed)" ([pricing](https://platform.claude.com/docs/en/about-claude/pricing.md)).
-- A run today needs a new judge prompt and a different judge model. Its scores are not comparable with the leaderboard.
+- This research did not check whether Claude Sonnet 4 is still usable through that Google platform.
+- A run today needs a newly written judge prompt. It also uses 1,473 items, and the paper states 1,490. Its scores are not comparable with the leaderboard, even with the same judge model.
 
 ## 2. MathTutorBench
 
@@ -153,7 +157,7 @@ Source: [Scale Labs leaderboard for TutorBench](https://labs.scale.com/leaderboa
 
 ### 2.2 Published scores
 
-Source: the leaderboard in the [README](https://github.com/eth-lre/mathtutorbench/blob/main/README.md).
+Read from: the leaderboard in the [README](https://github.com/eth-lre/mathtutorbench/blob/main/README.md).
 
 - The leaderboard lists 17 models. None is Haiku 5.5, Sonnet 5.5, or Opus 5.5.
 - The row below is for Claude Sonnet 4.6. It is not a score for the three candidate models.
@@ -172,7 +176,7 @@ Source: the leaderboard in the [README](https://github.com/eth-lre/mathtutorbenc
 - **Explain a concept from a given material: no.** The input is a word problem and a conversation. No material is given.
 - **Ask practice questions: partly.** The Socratic questioning task asks for step-by-step questions that lead to a problem's solution. These are not practice questions about a concept.
 - **Respond to a wrong answer: yes.** Five of the seven tasks start from a student's solution or mistake.
-- **Search for a missing idea: partly.** Mistake location finds the first wrong step in a solution. The model gets one reply, so no search over several exchanges is measured.
+- **Search for a missing idea: no.** The nearest task is mistake location, which finds the first wrong step in a solution. That is not an idea that a material assumes. The model also gets one reply.
 - The paper states that its insights are limited "to multi-step math problems" (paper, limitations).
 
 ### 2.4 Licence
@@ -213,7 +217,7 @@ Each benchmark below exists. Its primary page was fetched.
 - The words in brackets are the leaderboard's labels. This file reads them as effort levels.
 - **Fit: none of the four behaviours.** The model picks an answer about teaching. It does not explain, ask, or respond to a student.
 - Licence: the data set card states MIT ([Hugging Face search API](https://huggingface.co/api/datasets?search=pedagogy-benchmark)).
-- The paper warns that the gap between first and second place is under 1% and "may not be meaningful" (paper, section 5.1).
+- The paper warns that the difference between first and second place is under 1% and "may not be meaningful" (paper, section 5.1).
 
 ### 3.2 TeachArena: closest in shape, no scores for the three models
 
@@ -264,8 +268,8 @@ Each benchmark below exists. Its primary page was fetched.
 | [BEA 2025 shared task](https://sig-edu.org/sharedtask/2025) | Systems that classify the quality of tutor replies in mathematics conversations | It scores classifiers of replies, not tutors. Mathematics only. |
 | [SocraticLM](https://github.com/Ljyustc/SocraticLM) | A data set and a fine-tuned model for Socratic mathematics teaching | Mathematics only. The data licence is CC BY-NC 4.0. |
 | [KMP-Bench](https://arxiv.org/abs/2603.02775) | Mathematics tutoring for grades K to 8 | Mathematics only. Children. |
-| [SafeTutors](https://arxiv.org/abs/2603.17373) | Harmful tutoring patterns in mathematics, physics, and chemistry | Measures harm, not teaching quality. |
-| [TutorCaseBench](https://arxiv.org/abs/2610.30828) | Replies to students with challenging behaviour, 923 conversations | Measures behaviour support, not teaching from a material. |
+| [SafeTutors](https://arxiv.org/abs/2603.17373) | Harmful tutoring patterns in mathematics, physics, and chemistry | Measures harm, not teaching quality. Its Claude entry is Claude Sonnet 4.5. |
+| [TutorCaseBench](https://arxiv.org/abs/2610.30828) | Replies to students with challenging behaviour, 923 conversations | Measures behaviour support, not teaching from a material. Its Claude entries are Claude Opus 4.7 and Claude Haiku 4.5. |
 | [TutorGym](https://arxiv.org/abs/2505.01563) | Hints and step feedback inside existing tutoring systems | Fixed problem sets inside those systems. |
 | [EduBench](https://arxiv.org/abs/2505.16160) | Nine education scenarios with synthetic data | Broad education tasks, not one-to-one tutoring from a material. |
 | [EduEVAL-DB](https://arxiv.org/abs/2602.15531) | 854 explanations with risk labels | A data set for training evaluators. |
@@ -306,7 +310,7 @@ Every figure in this section is an estimate. No API call was made and no benchma
 
 ### 5.1 Prices used
 
-Source: [Anthropic pricing page](https://platform.claude.com/docs/en/about-claude/pricing.md). Prices are in US dollars for each million tokens (MTok).
+Read from: [Anthropic pricing page](https://platform.claude.com/docs/en/about-claude/pricing.md). Prices are in US dollars for each million tokens (MTok).
 
 | Model | Input | Output |
 |---|---|---|
@@ -322,7 +326,7 @@ Source: [Anthropic pricing page](https://platform.claude.com/docs/en/about-claud
 
 ### 5.2 Thinking settings change the cost and the comparison
 
-Source: [thinking documentation](https://platform.claude.com/docs/en/build-with-claude/thinking.md).
+Read from: [thinking documentation](https://platform.claude.com/docs/en/build-with-claude/thinking.md).
 
 - Thinking is on by default on all three models.
 - Claude Opus 5.5 rejects a request to turn thinking off.
@@ -410,7 +414,7 @@ Source: [thinking documentation](https://platform.claude.com/docs/en/build-with-
 | Opus 5.5 | (2.28 × $4) + (0.74 × $20) = $23.83 | (4.61 × $4) + (4.42 × $20) = $106.84 |
 | **All three, tutor calls** | **about $36** | **about $163** |
 
-**Benchmark judge.** An LLM judge is required. The published judge, Claude Sonnet 4, is retired on the Claude API. The estimate uses Claude Sonnet 4.6 at $3 and $15, the same list prices as Claude Sonnet 4.
+**Benchmark judge.** An LLM judge is required. The published judge, Claude Sonnet 4, is retired on the Claude API. As a stand-in, the estimate uses Claude Sonnet 4.6 at $3 and $15, the same list prices as Claude Sonnet 4.
 
 The paper does not say whether the judge gets one call for each item or one call for each criterion. Both cases are shown.
 
@@ -447,6 +451,7 @@ Case B, one judge call for each criterion:
 
 - **Whether official TutorBench evaluation code exists.** The paper promises it. A search of the `scaleapi` GitHub organization for "tutor" returned no repository. The fetched pages of the Scale blog post and the leaderboard contain no link to one. It may exist at a place this research did not check.
 - **The licence of the full TutorBench data set.** The card states none. This file does not judge whether a private run is permitted. Scale AI can answer that.
+- **Whether Claude Sonnet 4 can still be called through "Claude Models on Google Cloud (Google managed)".** The pricing page names that exception. This research did not check access or price there.
 - **Why the full TutorBench data set has 1,473 items and the paper states 1,490.** No page explains the difference.
 - **How the TutorBench judge is called.** The judge prompt, the call for each item or each criterion, and whether the judge sees the image are not published. Section 5.4 shows both cases for that reason.
 - **Whether the MathTutorBench harness runs against the three models without changes.** The harness calls an OpenAI-type API and sets `temperature` to 0.0 by default (README). Anthropic documents an OpenAI SDK compatibility layer "primarily intended to test and compare model capabilities" ([documentation](https://platform.claude.com/docs/en/api/openai-sdk.md)). This research did not test the two together.
@@ -463,6 +468,7 @@ Case B, one judge call for each criterion:
 - **The cost to run TeachArena.** It needs Qwen3-Max and a panel of judge models. Their identities and prices were not checked.
 - **Where the DeepTutor benchmark data is published.** A search of the repository's file names for "bench" found only other evaluation code.
 - **The level of the TutorEval textbook chapters.** The paper says they come from libretexts.org. It does not state a grade level in the sections read.
+- **Scores for the three models in pages read only as abstracts.** The full pages of both named benchmarks, the Pedagogy Benchmark, TeachArena, TutorCaseBench, SafeTutors, TutorEval, EducationQ, DeepTutor, EduBench, and EduEVAL-DB were searched for the three models. MRBench, KMP-Bench, TutorGym, and the LearnLM arena were read as abstracts only.
 - **Search coverage.** The list in section 3 comes from two web searches and the papers' own related-work sections. Another benchmark may exist.
 
 ## References
