@@ -1,0 +1,10 @@
+{"step": "refusal-probe", "model": "claude-haiku-5-5", "usage": {"input": 1329, "write": 0, "read": 0, "output": 87}, "usd": 0.00018, "effort": "high", "arm": "v4"}
+{"step": "refusal-probe", "model": "claude-haiku-5-5", "usage": {"input": 1365, "write": 0, "read": 0, "output": 84}, "usd": 0.00018, "effort": "high", "arm": "v4"}
+{"step": "refusal-probe", "model": "claude-haiku-5-5", "usage": {"input": 1350, "write": 0, "read": 0, "output": 379}, "usd": 0.00032, "effort": "high", "arm": "v4"}
+{"step": "refusal-probe", "model": "claude-haiku-5-5", "usage": {"input": 1394, "write": 0, "read": 0, "output": 699}, "usd": 0.00049, "effort": "high", "arm": "v4"}
+{"step": "refusal-probe", "model": "claude-haiku-5-5", "usage": {"input": 1366, "write": 0, "read": 0, "output": 476}, "usd": 0.00037, "effort": "high", "arm": "v4"}
+{"step": "refusal-probe-batch", "model": "claude-haiku-5-5", "usage": {"input": 1394, "write": 0, "read": 0, "output": 122}, "usd": 0.0001, "effort": "high", "arm": "v4"}
+{"step": "refusal-probe-batch", "model": "claude-haiku-5-5", "usage": {"input": 1365, "write": 0, "read": 0, "output": 59}, "usd": 8e-05, "effort": "high", "arm": "v4"}
+{"step": "refusal-probe-batch", "model": "claude-haiku-5-5", "usage": {"input": 1366, "write": 0, "read": 0, "output": 417}, "usd": 0.00017, "effort": "high", "arm": "v4"}
+{"step": "refusal-probe-batch", "model": "claude-haiku-5-5", "usage": {"input": 1350, "write": 0, "read": 0, "output": 102}, "usd": 9e-05, "effort": "high", "arm": "v4"}
+{"step": "refusal-probe-batch", "model": "claude-haiku-5-5", "usage": {"input": 1329, "write": 0, "read": 0, "output": 0}, "usd": 7e-05, "effort": "high", "arm": "v4"}
