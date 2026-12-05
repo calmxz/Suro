@@ -49,7 +49,7 @@ A page outside the material that a learner can open to check a fact that Suro st
 _Avoid_: Reference, citation, link
 
 **Mastery**:
-The state in which a learner has shown, by explaining or applying a concept, that they understand it. A concept reaches mastery when the latest verdict on each of its quiz questions is move on. A learner reaches mastery of a material when every concept that is not skipped is at mastery.
+The state in which a learner has shown, by explaining or applying a concept, that they understand it. A concept reaches mastery when the latest verdict on each of its quiz questions is move on. A learner reaches mastery of a material when every concept that is not skipped and not unavailable is at mastery.
 _Avoid_: Demonstrated understanding, completion, proficiency
 
 **Not checked**:
@@ -63,6 +63,10 @@ _Avoid_: Weakness, mistake
 **Skipped**:
 The state of a concept in an objective that the learner removed. Suro does not teach or check it.
 _Avoid_: Dropped, excluded
+
+**Unavailable**:
+The state of a concept that Suro cannot teach or cannot check because the AI model refused the request. The concept is not a gap, and it is not skipped.
+_Avoid_: Blocked, refused, failed
 
 **Quiz**:
 The questions that Suro asks at the end of an objective. Each concept in the objective gets one or two questions, and each answer gets a verdict.
