@@ -13,16 +13,16 @@ The decision was made on 2026-12-02 in [Which of Suro's AI jobs get their own mo
 These names are for the build. They are not glossary terms, because a learner meets only Suro.
 
 - **Split**: the model call that turns a material into objectives, concepts, quiz questions, and mastery criteria. The split runs once for each material.
-- **Tutor**: the model conversation that teaches. It explains a concept, writes the practice questions and each question for a new try, responds to a verdict, and searches for a missing idea. It does not ask the saved quiz questions. Plain code shows them.
+- **Tutor**: the model conversation that teaches. It explains a concept, writes the practice questions and each question for a new try, responds to a verdict, and finds the missing idea. It does not ask the saved quiz questions. Plain code shows them.
 - **Judge**: the model call that gives a verdict on one answer.
 
 ## The decision
 
 1. Plain code is the only writer of the mastery record. The judge returns a verdict, and code sets the state of the concept and counts the try.
-2. Plain code applies the fixed rules of the session flow. Examples are the three tries, the start of the search for a missing idea, and the pause after a step. The tutor writes the words for the move that code chose.
+2. Plain code applies the fixed rules of the session flow. Examples are the three tries, the moment when the tutor looks for a missing idea, and the pause after a step. The tutor writes the words for the move that code chose.
 3. The judge is its own call, separate from the tutor. It returns a verdict and a short reason that names the missing part of the answer.
 4. The judge does not read the whole material. It gets the question, the answer, the mastery criterion, the passage for the concept, Suro's explanation, and the earlier tries on the concept.
-5. The tutor searches for a missing idea inside its own conversation, when code starts the search. The search is not a separate job.
+5. The tutor finds the missing idea inside its own conversation, when code asks for it. This is not a separate job. The word "search" means a search for a source, and ADR 0005 holds that design.
 6. Every tutor call in a session has one model, one system text, one effort level, and one reply format. The instruction for the job comes after the material. Any later job that reads the material follows the same rule. The split is the exception: it runs once, and it pays for its own read of the material.
 7. No job uses the advisor tool in v1. Where a second opinion is needed, code calls a stronger model directly. Look at the tool again if Suro sends only the pages of the current objective.
 8. Plain code builds the note after a pause from the saved records.
@@ -62,4 +62,5 @@ The split is one call. Until 2026-12-03 it was two calls, and that choice was pr
 - The judge's verdict is only as good as the mastery criterion and the passage. In the test of 2026-12-03, 5 of the 8 wrong denials that were left named a part of the mastery criterion that a correct answer did not state. The test of 2026-12-04 found that the mastery criterion is the smaller cause: about 7 of 32 wrong denials named such a part, and the question-first rule removed most of them. The split prompt does not change. A stricter rule for how to write the criterion gave a smaller gain, it made the criteria longer, and it ran only in a separate call. With the two new rules, the judge still denied 12 of 75 full answers, and the pass line allows 1. The passage is the larger cause. [How does Suro stop a mastery criterion from asking for more than a correct answer gives?](https://github.com/calmxz/Suro/issues/35) has the result.
 - The tutor reports what it notices, such as a learner who says they are under 18. Code writes the flag.
 - No published arrangement of AI jobs has a learning result behind it. This arrangement rests on reasoning and on Suro's own tests.
+- The source search adds three kinds of model call: the writer, the checker, and the reviewer. None of them reads the material. The owner decided this on 2026-12-05, and ADR 0005 holds the design. The tutor's reply gets fields for the kind of a learner's question, the missing idea, and each outside fact. The judge's reply gets a field for a statement that it doubts, and no judge test ran with that field. [How does Suro search for and check a source?](https://github.com/calmxz/Suro/issues/18) has the decision.
 - A model can refuse a request. The owner decided on 2026-12-05 what each call then does, mostly as trials. The split, the tutor, and the judge use the API's fallback, so Sonnet 5 can serve a reply in place of Sonnet 5.5. After a refused verdict, the tutor writes a new question on the same concept. If that fails, the tutor writes a replacement concept from the same pages, and code gives it a record. Sonnet 5.5 repeats a source check that Haiku 5.5 refused. Code still chooses each of these moves, and code alone marks a concept as unavailable. [What does Suro do when a model refuses a part of a material that a learner gave?](https://github.com/calmxz/Suro/issues/43) has the decision.

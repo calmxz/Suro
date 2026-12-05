@@ -1,0 +1,42 @@
+---
+status: accepted
+---
+
+# Suro's server runs the source search, and code shows the checked answer
+
+For each outside fact, Suro's server runs the search, fetches the pages, and has separate model calls write and check a short answer. Plain code then shows the checked answer word for word, with its source. The tutor does not search, and it does not write the sourced answer. We chose this because the server must start every search, and because the learner must read exactly the text that passed the checks.
+
+The decision was made on 2026-12-05 in [How does Suro search for and check a source?](https://github.com/calmxz/Suro/issues/18). That ticket holds the facts from the documentation and the points that are not tested.
+
+## The decision
+
+1. The tutor names the kind of each learner question in a field of its reply: the material answers it, it is closely related, or it is unrelated. It names a missing idea the same way. It also marks each outside fact that it states while it teaches. Plain code starts every search.
+2. Suro searches first and writes second. The tutor restates the question as one sentence that stands alone, and code uses that sentence as the first query.
+3. Suro's server calls the search service and fetches each page itself. Code applies the block list before a fetch. The quote always comes from Suro's own copy of the page.
+4. Three model calls work on a search, and none of them reads the material. The writer writes one to three sentences from the page text and cites a block of the page for each sentence. The checker says whether each block supports its sentence. The reviewer can object to the fact.
+5. A source passes four checks: the link opens, the quote is on the page word for word, the checker answers "supported", and the reviewer has no objection.
+6. Plain code shows the checked answer word for word, with the link, the site name, the quote, and the date. Code adds it to the tutor's conversation, and the tutor ties it back to the material.
+7. Suro never shows its own outside fact before the checks end. The learner sees a status line until the source or the label is ready.
+8. Suro saves each checked answer in the records of the session and shows it again with its original date.
+
+The model of each call, the search service, the number of attempts, and the reviewer are trials. The ticket names each one.
+
+## Considered options
+
+- **The Claude web search tool inside the tutor's conversation.** We did not choose it. Sonnet 5.5 rejects a forced tool call, so the model decides whether to search, and it skips a search for an established fact. The result gives a quote of at most 150 characters, and the page text is encrypted, so the word-for-word check needs a second fetch. The search results also stay in the conversation and are paid again on every later turn.
+- **The tutor answers first, and Suro then looks for a page that supports each fact.** We did not choose it for a question. It needs one search for each fact, and more answers end without a source. Suro still works in this order when the claim exists before the search: a fact that the tutor marked, or a statement that the judge doubts.
+- **The tutor writes the sourced answer from the passages.** We did not choose it. The tutor has a fixed reply format, and the API rejects a request that has both citations and a fixed reply format. The tutor's wording can also differ from the text that was checked.
+- **The Claude web fetch tool.** We did not choose it. The model decides when to fetch, and its documentation warns of a data risk with untrusted input. A fetch by the server is also the first check.
+- **A search through an MCP server, or through a skill.** With an MCP server, the model decides when to call the tool. A skill on the API runs in a container with no network access. A later test still compares one MCP arm.
+
+## Consequences
+
+- The tutor's reply format has fields for the kind of question, the stand-alone question, the missing idea, and each marked outside fact. Every tutor call carries them, because a session has one reply format.
+- The writer does not read the material, so its answer can be pitched wrongly for the learner. The tutor's next message is the only place that connects the answer to the material.
+- The search service sits behind one piece of code, so Suro can change it. A query comes from a learner's question, so the privacy notice names the service.
+- A fetched page is untrusted input. The writer and the checker have no tools, no material, and no learner data. Code removes scripts, comments, and hidden elements before a model reads a page. The page text goes to the model as citable blocks, and the prompt treats a block as text to quote. The checker reports a block that gives instructions, and Suro then drops the page. v1 runs no browser, so it does not detect text that only a style hides.
+- The server fetches pages from addresses that a search returns. The fetch code refuses private addresses, and it limits the size and the time of a fetch.
+- A page that needs JavaScript, or a site that refuses the fetch, gives no source.
+- The judge names a doubted statement in a field of its reply. No judge test ran with that field.
+- The reviewer judges by the model's own knowledge, and the model can be wrong. It can drop a true source. It never makes a fact count as true.
+- ADR 0004 names the split, the tutor, and the judge. This decision adds the writer, the checker, and the reviewer. The rules of ADR 0004 hold for them: a call returns a result, and plain code saves it and applies the fixed rules.
