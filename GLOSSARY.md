@@ -73,7 +73,7 @@ The questions that Suro asks at the end of an objective. Each concept in the obj
 _Avoid_: Test, objective check
 
 **Final assessment**:
-The questions that Suro asks on every concept, when the learner chooses to take it. Suro suggests it when the session is complete, and the learner can start it earlier. It gives no concept mastery and does not decide mastery of the material, but a verdict in it can make a concept a gap.
+The questions that Suro asks on every concept that is not skipped and not unavailable, when the learner chooses to take it. Suro suggests it when the session is complete, and the learner can start it earlier. It gives no concept mastery and does not decide mastery of the material, but a verdict in it can make a concept a gap.
 _Avoid_: Exam, final test
 
 **Verdict**:
