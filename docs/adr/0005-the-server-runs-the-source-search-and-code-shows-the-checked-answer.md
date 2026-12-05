@@ -13,9 +13,9 @@ The decision was made on 2026-12-05 in [How does Suro search for and check a sou
 1. The tutor names the kind of each learner question in a field of its reply: the material answers it, it is closely related, or it is unrelated. It names a missing idea the same way. It also marks each outside fact that it states while it teaches. Plain code starts every search.
 2. Suro searches first and writes second. The tutor restates the question as one sentence that stands alone, and code uses that sentence as the first query.
 3. Suro's server calls the search service and fetches each page itself. Code applies the block list before a fetch. The quote always comes from Suro's own copy of the page.
-4. Three model calls work on a search, and none of them reads the material. The writer writes one to three sentences from the page text and cites a block of the page for each sentence. The checker says whether each block supports its sentence. The reviewer can object to the fact.
+4. Three model calls work on a search, and none of them reads the material. The writer writes one to three sentences from the page text, in its own words, and cites a block of the page for each sentence. A block is one or two sentences of the page. The checker says whether each block supports its sentence. The reviewer can object to the fact.
 5. A source passes four checks: the link opens, the quote is on the page word for word, the checker answers "supported", and the reviewer has no objection.
-6. Plain code shows the checked answer word for word, with the link, the site name, the quote, and the date. Code adds it to the tutor's conversation, and the tutor ties it back to the material.
+6. Plain code shows the checked answer word for word, with the link, the site name, and the date. The quote is the cited block. The learner sees it only after they open it with a control. Code adds the answer to the tutor's conversation, and the tutor ties it back to the material.
 7. Suro never shows its own outside fact before the checks end. The learner sees a status line until the source or the label is ready.
 8. Suro saves each checked answer in the records of the session and shows it again with its original date.
 
@@ -35,6 +35,7 @@ The model of each call, the search service, the number of attempts, and the revi
 - The writer does not read the material, so its answer can be pitched wrongly for the learner. The tutor's next message is the only place that connects the answer to the material.
 - The search service sits behind one piece of code, so Suro can change it. A query comes from a learner's question, so the privacy notice names the service.
 - A fetched page is untrusted input. The writer and the checker have no tools, no material, and no learner data. Code removes scripts, comments, and hidden elements before a model reads a page. The page text goes to the model as citable blocks, and the prompt treats a block as text to quote. The checker reports a block that gives instructions, and Suro then drops the page. v1 runs no browser, so it does not detect text that only a style hides.
+- The owner chose the short, closed quote on 2026-12-05. The learner reads the writer's own words, and Suro shows and saves little of a page's text. The check of the quote runs on the server, so it does not need the learner to see the quote. A short block gives the checker less context, and no test covers that. A learner who does not open the quote does not compare it with the page.
 - The server fetches pages from addresses that a search returns. The fetch code refuses private addresses, and it limits the size and the time of a fetch.
 - A page that needs JavaScript, or a site that refuses the fetch, gives no source.
 - The judge names a doubted statement in a field of its reply. No judge test ran with that field.
