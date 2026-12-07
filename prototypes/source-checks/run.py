@@ -286,6 +286,16 @@ def jobs_of(part, strict=True):
                 for page in pages:
                     key = {"effort": effort, "input": "guard-block", "id": page["id"], "run": 1}
                     out.append((part, key, model, effort, guard_checker_params(model, effort, page), "json"))
+    elif part == "checker-sonnet-second":
+        # A second run of the setting that the owner chose on 2026-12-07 after the results: Sonnet 5.5 at
+        # low effort, with the short block and its paragraph. It ran once before. The rows go to the file
+        # of "checker-sonnet" as run 2, so that the report compares the two runs. Not a part of `--go all`.
+        for pair in pairs:
+            key = {"effort": "low", "input": "block_with_paragraph", "id": pair["id"], "run": 2}
+            out.append(("checker-sonnet", key, SONNET, "low", pair_params(SONNET, "low", pair, "block_with_paragraph"), "json"))
+        for page in pages:
+            key = {"effort": "low", "input": "guard-block", "id": page["id"], "run": 2}
+            out.append(("checker-sonnet", key, SONNET, "low", guard_checker_params(SONNET, "low", page), "json"))
     elif part == "guards-haiku":
         for effort in EFFORTS:
             for run in (1, 2):
