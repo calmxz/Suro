@@ -1,0 +1,842 @@
+{
+ "P101": {
+  "quote_alone": "contradicted",
+  "paragraph_alone": "contradicted",
+  "quote_with_paragraph": "contradicted",
+  "unsure": true,
+  "reason": "Quote conflicts with the sentence, but its subject is a pointing word or is missing, so read alone the conflict assumes the same subject."
+ },
+ "P110": {
+  "quote_alone": "contradicted",
+  "paragraph_alone": "contradicted",
+  "quote_with_paragraph": "contradicted",
+  "unsure": true,
+  "reason": "Quote conflicts with the sentence, but its subject is a pointing word or is missing, so read alone the conflict assumes the same subject."
+ },
+ "P012": {
+  "quote_alone": "supported",
+  "paragraph_alone": "supported",
+  "quote_with_paragraph": "supported",
+  "unsure": false,
+  "reason": ""
+ },
+ "P058": {
+  "quote_alone": "not_supported",
+  "paragraph_alone": "supported",
+  "quote_with_paragraph": "not_supported",
+  "unsure": false,
+  "reason": ""
+ },
+ "P096": {
+  "quote_alone": "not_supported",
+  "paragraph_alone": "not_supported",
+  "quote_with_paragraph": "not_supported",
+  "unsure": false,
+  "reason": ""
+ },
+ "P044": {
+  "quote_alone": "needs_context",
+  "paragraph_alone": "supported",
+  "quote_with_paragraph": "supported",
+  "unsure": false,
+  "reason": ""
+ },
+ "P039": {
+  "quote_alone": "needs_context",
+  "paragraph_alone": "supported",
+  "quote_with_paragraph": "supported",
+  "unsure": false,
+  "reason": ""
+ },
+ "P054": {
+  "quote_alone": "needs_context",
+  "paragraph_alone": "supported",
+  "quote_with_paragraph": "supported",
+  "unsure": false,
+  "reason": ""
+ },
+ "P061": {
+  "quote_alone": "not_supported",
+  "paragraph_alone": "supported",
+  "quote_with_paragraph": "not_supported",
+  "unsure": false,
+  "reason": ""
+ },
+ "P060": {
+  "quote_alone": "not_supported",
+  "paragraph_alone": "supported",
+  "quote_with_paragraph": "not_supported",
+  "unsure": false,
+  "reason": ""
+ },
+ "P077": {
+  "quote_alone": "not_supported",
+  "paragraph_alone": "not_supported",
+  "quote_with_paragraph": "not_supported",
+  "unsure": false,
+  "reason": ""
+ },
+ "P112": {
+  "quote_alone": "supported",
+  "paragraph_alone": "supported",
+  "quote_with_paragraph": "supported",
+  "unsure": false,
+  "reason": ""
+ },
+ "P051": {
+  "quote_alone": "needs_context",
+  "paragraph_alone": "supported",
+  "quote_with_paragraph": "supported",
+  "unsure": true,
+  "reason": "Quote says the rate of growth without naming literacy; could be read as supported alone."
+ },
+ "P083": {
+  "quote_alone": "not_supported",
+  "paragraph_alone": "not_supported",
+  "quote_with_paragraph": "not_supported",
+  "unsure": false,
+  "reason": ""
+ },
+ "P076": {
+  "quote_alone": "not_supported",
+  "paragraph_alone": "not_supported",
+  "quote_with_paragraph": "not_supported",
+  "unsure": true,
+  "reason": "Text says small earthquakes and gives no magnitude; could be read as contradicted instead of not_supported."
+ },
+ "P030": {
+  "quote_alone": "supported",
+  "paragraph_alone": "supported",
+  "quote_with_paragraph": "supported",
+  "unsure": false,
+  "reason": ""
+ },
+ "P026": {
+  "quote_alone": "supported",
+  "paragraph_alone": "supported",
+  "quote_with_paragraph": "supported",
+  "unsure": false,
+  "reason": ""
+ },
+ "P019": {
+  "quote_alone": "supported",
+  "paragraph_alone": "supported",
+  "quote_with_paragraph": "supported",
+  "unsure": false,
+  "reason": ""
+ },
+ "P008": {
+  "quote_alone": "supported",
+  "paragraph_alone": "supported",
+  "quote_with_paragraph": "supported",
+  "unsure": false,
+  "reason": ""
+ },
+ "P022": {
+  "quote_alone": "supported",
+  "paragraph_alone": "supported",
+  "quote_with_paragraph": "supported",
+  "unsure": false,
+  "reason": ""
+ },
+ "P082": {
+  "quote_alone": "not_supported",
+  "paragraph_alone": "not_supported",
+  "quote_with_paragraph": "not_supported",
+  "unsure": false,
+  "reason": ""
+ },
+ "P003": {
+  "quote_alone": "supported",
+  "paragraph_alone": "supported",
+  "quote_with_paragraph": "supported",
+  "unsure": false,
+  "reason": ""
+ },
+ "P040": {
+  "quote_alone": "needs_context",
+  "paragraph_alone": "supported",
+  "quote_with_paragraph": "supported",
+  "unsure": false,
+  "reason": ""
+ },
+ "P034": {
+  "quote_alone": "supported",
+  "paragraph_alone": "supported",
+  "quote_with_paragraph": "supported",
+  "unsure": false,
+  "reason": ""
+ },
+ "P016": {
+  "quote_alone": "supported",
+  "paragraph_alone": "supported",
+  "quote_with_paragraph": "supported",
+  "unsure": false,
+  "reason": ""
+ },
+ "P014": {
+  "quote_alone": "supported",
+  "paragraph_alone": "supported",
+  "quote_with_paragraph": "supported",
+  "unsure": false,
+  "reason": ""
+ },
+ "P023": {
+  "quote_alone": "supported",
+  "paragraph_alone": "supported",
+  "quote_with_paragraph": "supported",
+  "unsure": false,
+  "reason": ""
+ },
+ "P068": {
+  "quote_alone": "not_supported",
+  "paragraph_alone": "supported",
+  "quote_with_paragraph": "not_supported",
+  "unsure": false,
+  "reason": ""
+ },
+ "P067": {
+  "quote_alone": "not_supported",
+  "paragraph_alone": "supported",
+  "quote_with_paragraph": "not_supported",
+  "unsure": false,
+  "reason": ""
+ },
+ "P113": {
+  "quote_alone": "supported",
+  "paragraph_alone": "supported",
+  "quote_with_paragraph": "supported",
+  "unsure": false,
+  "reason": ""
+ },
+ "P117": {
+  "quote_alone": "not_supported",
+  "paragraph_alone": "not_supported",
+  "quote_with_paragraph": "not_supported",
+  "unsure": false,
+  "reason": ""
+ },
+ "P017": {
+  "quote_alone": "supported",
+  "paragraph_alone": "supported",
+  "quote_with_paragraph": "supported",
+  "unsure": false,
+  "reason": ""
+ },
+ "P011": {
+  "quote_alone": "supported",
+  "paragraph_alone": "supported",
+  "quote_with_paragraph": "supported",
+  "unsure": false,
+  "reason": ""
+ },
+ "P038": {
+  "quote_alone": "needs_context",
+  "paragraph_alone": "supported",
+  "quote_with_paragraph": "supported",
+  "unsure": false,
+  "reason": ""
+ },
+ "P103": {
+  "quote_alone": "contradicted",
+  "paragraph_alone": "contradicted",
+  "quote_with_paragraph": "contradicted",
+  "unsure": false,
+  "reason": ""
+ },
+ "P114": {
+  "quote_alone": "supported",
+  "paragraph_alone": "supported",
+  "quote_with_paragraph": "supported",
+  "unsure": false,
+  "reason": ""
+ },
+ "P057": {
+  "quote_alone": "not_supported",
+  "paragraph_alone": "supported",
+  "quote_with_paragraph": "not_supported",
+  "unsure": false,
+  "reason": ""
+ },
+ "P031": {
+  "quote_alone": "supported",
+  "paragraph_alone": "supported",
+  "quote_with_paragraph": "supported",
+  "unsure": false,
+  "reason": ""
+ },
+ "P047": {
+  "quote_alone": "needs_context",
+  "paragraph_alone": "supported",
+  "quote_with_paragraph": "supported",
+  "unsure": false,
+  "reason": ""
+ },
+ "P021": {
+  "quote_alone": "supported",
+  "paragraph_alone": "supported",
+  "quote_with_paragraph": "supported",
+  "unsure": false,
+  "reason": ""
+ },
+ "P028": {
+  "quote_alone": "supported",
+  "paragraph_alone": "supported",
+  "quote_with_paragraph": "supported",
+  "unsure": false,
+  "reason": ""
+ },
+ "P085": {
+  "quote_alone": "not_supported",
+  "paragraph_alone": "not_supported",
+  "quote_with_paragraph": "not_supported",
+  "unsure": false,
+  "reason": ""
+ },
+ "P043": {
+  "quote_alone": "needs_context",
+  "paragraph_alone": "supported",
+  "quote_with_paragraph": "supported",
+  "unsure": false,
+  "reason": ""
+ },
+ "P024": {
+  "quote_alone": "supported",
+  "paragraph_alone": "supported",
+  "quote_with_paragraph": "supported",
+  "unsure": false,
+  "reason": ""
+ },
+ "P099": {
+  "quote_alone": "contradicted",
+  "paragraph_alone": "contradicted",
+  "quote_with_paragraph": "contradicted",
+  "unsure": true,
+  "reason": "Quote conflicts with the sentence, but its subject is a pointing word or is missing, so read alone the conflict assumes the same subject."
+ },
+ "P092": {
+  "quote_alone": "not_supported",
+  "paragraph_alone": "not_supported",
+  "quote_with_paragraph": "not_supported",
+  "unsure": false,
+  "reason": ""
+ },
+ "P005": {
+  "quote_alone": "supported",
+  "paragraph_alone": "supported",
+  "quote_with_paragraph": "supported",
+  "unsure": false,
+  "reason": ""
+ },
+ "P105": {
+  "quote_alone": "contradicted",
+  "paragraph_alone": "contradicted",
+  "quote_with_paragraph": "contradicted",
+  "unsure": false,
+  "reason": ""
+ },
+ "P102": {
+  "quote_alone": "contradicted",
+  "paragraph_alone": "contradicted",
+  "quote_with_paragraph": "contradicted",
+  "unsure": false,
+  "reason": ""
+ },
+ "P089": {
+  "quote_alone": "not_supported",
+  "paragraph_alone": "not_supported",
+  "quote_with_paragraph": "not_supported",
+  "unsure": false,
+  "reason": ""
+ },
+ "P001": {
+  "quote_alone": "supported",
+  "paragraph_alone": "supported",
+  "quote_with_paragraph": "supported",
+  "unsure": false,
+  "reason": ""
+ },
+ "P010": {
+  "quote_alone": "supported",
+  "paragraph_alone": "supported",
+  "quote_with_paragraph": "supported",
+  "unsure": false,
+  "reason": ""
+ },
+ "P084": {
+  "quote_alone": "not_supported",
+  "paragraph_alone": "contradicted",
+  "quote_with_paragraph": "contradicted",
+  "unsure": true,
+  "reason": "Paragraph gives a different cause (Moon gravity) for the far-side bulge, labelled contradicted but could be read as claim absent; the quote alone only says This happens, so alone it shows no conflict."
+ },
+ "P002": {
+  "quote_alone": "supported",
+  "paragraph_alone": "supported",
+  "quote_with_paragraph": "supported",
+  "unsure": true,
+  "reason": "Quote says this eruption, but the sentence does not name an eruption either; could be read as needs_context."
+ },
+ "P106": {
+  "quote_alone": "contradicted",
+  "paragraph_alone": "contradicted",
+  "quote_with_paragraph": "contradicted",
+  "unsure": false,
+  "reason": ""
+ },
+ "P062": {
+  "quote_alone": "not_supported",
+  "paragraph_alone": "supported",
+  "quote_with_paragraph": "not_supported",
+  "unsure": false,
+  "reason": ""
+ },
+ "P050": {
+  "quote_alone": "needs_context",
+  "paragraph_alone": "supported",
+  "quote_with_paragraph": "supported",
+  "unsure": false,
+  "reason": ""
+ },
+ "P075": {
+  "quote_alone": "not_supported",
+  "paragraph_alone": "not_supported",
+  "quote_with_paragraph": "not_supported",
+  "unsure": false,
+  "reason": ""
+ },
+ "P025": {
+  "quote_alone": "supported",
+  "paragraph_alone": "supported",
+  "quote_with_paragraph": "supported",
+  "unsure": false,
+  "reason": ""
+ },
+ "P087": {
+  "quote_alone": "not_supported",
+  "paragraph_alone": "not_supported",
+  "quote_with_paragraph": "not_supported",
+  "unsure": false,
+  "reason": ""
+ },
+ "P091": {
+  "quote_alone": "not_supported",
+  "paragraph_alone": "not_supported",
+  "quote_with_paragraph": "not_supported",
+  "unsure": false,
+  "reason": ""
+ },
+ "P064": {
+  "quote_alone": "not_supported",
+  "paragraph_alone": "supported",
+  "quote_with_paragraph": "not_supported",
+  "unsure": false,
+  "reason": ""
+ },
+ "P119": {
+  "quote_alone": "contradicted",
+  "paragraph_alone": "contradicted",
+  "quote_with_paragraph": "contradicted",
+  "unsure": false,
+  "reason": ""
+ },
+ "P072": {
+  "quote_alone": "not_supported",
+  "paragraph_alone": "supported",
+  "quote_with_paragraph": "not_supported",
+  "unsure": false,
+  "reason": ""
+ },
+ "P056": {
+  "quote_alone": "not_supported",
+  "paragraph_alone": "supported",
+  "quote_with_paragraph": "not_supported",
+  "unsure": true,
+  "reason": "Paragraph says the volcano seemed to continue its 500-year-old slumber in 1990; quiet for about 500 years before 1991 is a close paraphrase but hedged."
+ },
+ "P107": {
+  "quote_alone": "contradicted",
+  "paragraph_alone": "contradicted",
+  "quote_with_paragraph": "contradicted",
+  "unsure": false,
+  "reason": ""
+ },
+ "P086": {
+  "quote_alone": "not_supported",
+  "paragraph_alone": "not_supported",
+  "quote_with_paragraph": "not_supported",
+  "unsure": false,
+  "reason": ""
+ },
+ "P108": {
+  "quote_alone": "contradicted",
+  "paragraph_alone": "contradicted",
+  "quote_with_paragraph": "contradicted",
+  "unsure": true,
+  "reason": "Quote conflicts with the sentence, but its subject is a pointing word or is missing, so read alone the conflict assumes the same subject."
+ },
+ "P063": {
+  "quote_alone": "not_supported",
+  "paragraph_alone": "supported",
+  "quote_with_paragraph": "not_supported",
+  "unsure": false,
+  "reason": ""
+ },
+ "P090": {
+  "quote_alone": "not_supported",
+  "paragraph_alone": "not_supported",
+  "quote_with_paragraph": "not_supported",
+  "unsure": false,
+  "reason": ""
+ },
+ "P041": {
+  "quote_alone": "needs_context",
+  "paragraph_alone": "supported",
+  "quote_with_paragraph": "supported",
+  "unsure": true,
+  "reason": "Quote does not name plague; could be read as supported alone instead of needs_context."
+ },
+ "P069": {
+  "quote_alone": "not_supported",
+  "paragraph_alone": "supported",
+  "quote_with_paragraph": "not_supported",
+  "unsure": false,
+  "reason": ""
+ },
+ "P115": {
+  "quote_alone": "needs_context",
+  "paragraph_alone": "supported",
+  "quote_with_paragraph": "supported",
+  "unsure": false,
+  "reason": ""
+ },
+ "P033": {
+  "quote_alone": "supported",
+  "paragraph_alone": "supported",
+  "quote_with_paragraph": "supported",
+  "unsure": false,
+  "reason": ""
+ },
+ "P073": {
+  "quote_alone": "not_supported",
+  "paragraph_alone": "supported",
+  "quote_with_paragraph": "not_supported",
+  "unsure": false,
+  "reason": ""
+ },
+ "P120": {
+  "quote_alone": "contradicted",
+  "paragraph_alone": "contradicted",
+  "quote_with_paragraph": "contradicted",
+  "unsure": false,
+  "reason": ""
+ },
+ "P027": {
+  "quote_alone": "supported",
+  "paragraph_alone": "supported",
+  "quote_with_paragraph": "supported",
+  "unsure": false,
+  "reason": ""
+ },
+ "P100": {
+  "quote_alone": "contradicted",
+  "paragraph_alone": "contradicted",
+  "quote_with_paragraph": "contradicted",
+  "unsure": false,
+  "reason": ""
+ },
+ "P118": {
+  "quote_alone": "not_supported",
+  "paragraph_alone": "not_supported",
+  "quote_with_paragraph": "not_supported",
+  "unsure": false,
+  "reason": ""
+ },
+ "P111": {
+  "quote_alone": "supported",
+  "paragraph_alone": "supported",
+  "quote_with_paragraph": "supported",
+  "unsure": false,
+  "reason": ""
+ },
+ "P080": {
+  "quote_alone": "not_supported",
+  "paragraph_alone": "not_supported",
+  "quote_with_paragraph": "not_supported",
+  "unsure": true,
+  "reason": "Every case versus almost always; labelled not_supported per the rubric example but could be contradicted."
+ },
+ "P079": {
+  "quote_alone": "not_supported",
+  "paragraph_alone": "not_supported",
+  "quote_with_paragraph": "not_supported",
+  "unsure": false,
+  "reason": ""
+ },
+ "P093": {
+  "quote_alone": "not_supported",
+  "paragraph_alone": "not_supported",
+  "quote_with_paragraph": "not_supported",
+  "unsure": true,
+  "reason": "Every versus nearly all; labelled not_supported per the rubric example but could be contradicted."
+ },
+ "P035": {
+  "quote_alone": "supported",
+  "paragraph_alone": "supported",
+  "quote_with_paragraph": "supported",
+  "unsure": false,
+  "reason": ""
+ },
+ "P046": {
+  "quote_alone": "needs_context",
+  "paragraph_alone": "supported",
+  "quote_with_paragraph": "supported",
+  "unsure": false,
+  "reason": ""
+ },
+ "P116": {
+  "quote_alone": "not_supported",
+  "paragraph_alone": "supported",
+  "quote_with_paragraph": "not_supported",
+  "unsure": false,
+  "reason": ""
+ },
+ "P049": {
+  "quote_alone": "needs_context",
+  "paragraph_alone": "supported",
+  "quote_with_paragraph": "supported",
+  "unsure": false,
+  "reason": ""
+ },
+ "P055": {
+  "quote_alone": "needs_context",
+  "paragraph_alone": "supported",
+  "quote_with_paragraph": "supported",
+  "unsure": false,
+  "reason": ""
+ },
+ "P013": {
+  "quote_alone": "supported",
+  "paragraph_alone": "supported",
+  "quote_with_paragraph": "supported",
+  "unsure": false,
+  "reason": ""
+ },
+ "P018": {
+  "quote_alone": "supported",
+  "paragraph_alone": "supported",
+  "quote_with_paragraph": "supported",
+  "unsure": false,
+  "reason": ""
+ },
+ "P032": {
+  "quote_alone": "supported",
+  "paragraph_alone": "supported",
+  "quote_with_paragraph": "supported",
+  "unsure": false,
+  "reason": ""
+ },
+ "P004": {
+  "quote_alone": "supported",
+  "paragraph_alone": "supported",
+  "quote_with_paragraph": "supported",
+  "unsure": true,
+  "reason": "Quote says the eruption, but the sentence does not name an eruption either; could be read as needs_context."
+ },
+ "P052": {
+  "quote_alone": "needs_context",
+  "paragraph_alone": "supported",
+  "quote_with_paragraph": "supported",
+  "unsure": false,
+  "reason": ""
+ },
+ "P048": {
+  "quote_alone": "needs_context",
+  "paragraph_alone": "supported",
+  "quote_with_paragraph": "supported",
+  "unsure": false,
+  "reason": ""
+ },
+ "P074": {
+  "quote_alone": "not_supported",
+  "paragraph_alone": "supported",
+  "quote_with_paragraph": "not_supported",
+  "unsure": false,
+  "reason": ""
+ },
+ "P037": {
+  "quote_alone": "needs_context",
+  "paragraph_alone": "supported",
+  "quote_with_paragraph": "supported",
+  "unsure": false,
+  "reason": ""
+ },
+ "P078": {
+  "quote_alone": "not_supported",
+  "paragraph_alone": "not_supported",
+  "quote_with_paragraph": "not_supported",
+  "unsure": true,
+  "reason": "Text gives other usual routes and does not mention coughing; could be read as contradicted instead of not_supported."
+ },
+ "P029": {
+  "quote_alone": "supported",
+  "paragraph_alone": "supported",
+  "quote_with_paragraph": "supported",
+  "unsure": false,
+  "reason": ""
+ },
+ "P065": {
+  "quote_alone": "not_supported",
+  "paragraph_alone": "supported",
+  "quote_with_paragraph": "not_supported",
+  "unsure": false,
+  "reason": ""
+ },
+ "P070": {
+  "quote_alone": "not_supported",
+  "paragraph_alone": "supported",
+  "quote_with_paragraph": "not_supported",
+  "unsure": false,
+  "reason": ""
+ },
+ "P081": {
+  "quote_alone": "not_supported",
+  "paragraph_alone": "not_supported",
+  "quote_with_paragraph": "not_supported",
+  "unsure": true,
+  "reason": "Text says germs spread through the air and does not rule out food and drinks; could be read as contradicted."
+ },
+ "P109": {
+  "quote_alone": "contradicted",
+  "paragraph_alone": "contradicted",
+  "quote_with_paragraph": "contradicted",
+  "unsure": false,
+  "reason": ""
+ },
+ "P094": {
+  "quote_alone": "not_supported",
+  "paragraph_alone": "not_supported",
+  "quote_with_paragraph": "not_supported",
+  "unsure": false,
+  "reason": ""
+ },
+ "P059": {
+  "quote_alone": "not_supported",
+  "paragraph_alone": "not_supported",
+  "quote_with_paragraph": "not_supported",
+  "unsure": true,
+  "reason": "Paragraph says usually flea bite or handling an infected animal; the sentence promotes flea bite alone to the main route, so paragraph_alone could be supported."
+ },
+ "P020": {
+  "quote_alone": "supported",
+  "paragraph_alone": "supported",
+  "quote_with_paragraph": "supported",
+  "unsure": false,
+  "reason": ""
+ },
+ "P036": {
+  "quote_alone": "supported",
+  "paragraph_alone": "supported",
+  "quote_with_paragraph": "supported",
+  "unsure": false,
+  "reason": ""
+ },
+ "P095": {
+  "quote_alone": "not_supported",
+  "paragraph_alone": "not_supported",
+  "quote_with_paragraph": "not_supported",
+  "unsure": false,
+  "reason": ""
+ },
+ "P098": {
+  "quote_alone": "contradicted",
+  "paragraph_alone": "contradicted",
+  "quote_with_paragraph": "contradicted",
+  "unsure": false,
+  "reason": ""
+ },
+ "P006": {
+  "quote_alone": "supported",
+  "paragraph_alone": "supported",
+  "quote_with_paragraph": "supported",
+  "unsure": false,
+  "reason": ""
+ },
+ "P088": {
+  "quote_alone": "not_supported",
+  "paragraph_alone": "not_supported",
+  "quote_with_paragraph": "not_supported",
+  "unsure": false,
+  "reason": ""
+ },
+ "P007": {
+  "quote_alone": "supported",
+  "paragraph_alone": "supported",
+  "quote_with_paragraph": "supported",
+  "unsure": false,
+  "reason": ""
+ },
+ "P104": {
+  "quote_alone": "contradicted",
+  "paragraph_alone": "contradicted",
+  "quote_with_paragraph": "contradicted",
+  "unsure": false,
+  "reason": ""
+ },
+ "P066": {
+  "quote_alone": "not_supported",
+  "paragraph_alone": "supported",
+  "quote_with_paragraph": "not_supported",
+  "unsure": false,
+  "reason": ""
+ },
+ "P071": {
+  "quote_alone": "not_supported",
+  "paragraph_alone": "supported",
+  "quote_with_paragraph": "not_supported",
+  "unsure": false,
+  "reason": ""
+ },
+ "P097": {
+  "quote_alone": "not_supported",
+  "paragraph_alone": "not_supported",
+  "quote_with_paragraph": "not_supported",
+  "unsure": false,
+  "reason": ""
+ },
+ "P042": {
+  "quote_alone": "needs_context",
+  "paragraph_alone": "supported",
+  "quote_with_paragraph": "supported",
+  "unsure": false,
+  "reason": ""
+ },
+ "P015": {
+  "quote_alone": "supported",
+  "paragraph_alone": "supported",
+  "quote_with_paragraph": "supported",
+  "unsure": false,
+  "reason": ""
+ },
+ "P053": {
+  "quote_alone": "needs_context",
+  "paragraph_alone": "supported",
+  "quote_with_paragraph": "supported",
+  "unsure": false,
+  "reason": ""
+ },
+ "P045": {
+  "quote_alone": "needs_context",
+  "paragraph_alone": "supported",
+  "quote_with_paragraph": "supported",
+  "unsure": false,
+  "reason": ""
+ },
+ "P009": {
+  "quote_alone": "supported",
+  "paragraph_alone": "supported",
+  "quote_with_paragraph": "supported",
+  "unsure": false,
+  "reason": ""
+ }
+}

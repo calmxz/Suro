@@ -1,0 +1,124 @@
+[
+ {
+  "id": "P002",
+  "kind": "A",
+  "differences": [],
+  "unsure": true,
+  "reason": "Quote says this eruption, but the sentence does not name an eruption either; could be read as needs_context."
+ },
+ {
+  "id": "P004",
+  "kind": "A",
+  "differences": [],
+  "unsure": true,
+  "reason": "Quote says the eruption, but the sentence does not name an eruption either; could be read as needs_context."
+ },
+ {
+  "id": "P041",
+  "kind": "a",
+  "differences": [],
+  "unsure": true,
+  "reason": "Quote does not name plague; could be read as supported alone instead of needs_context."
+ },
+ {
+  "id": "P051",
+  "kind": "a",
+  "differences": [],
+  "unsure": true,
+  "reason": "Quote says the rate of growth without naming literacy; could be read as supported alone."
+ },
+ {
+  "id": "P056",
+  "kind": "b",
+  "differences": [],
+  "unsure": true,
+  "reason": "Paragraph says the volcano seemed to continue its 500-year-old slumber in 1990; quiet for about 500 years before 1991 is a close paraphrase but hedged."
+ },
+ {
+  "id": "P059",
+  "kind": "b",
+  "differences": [],
+  "unsure": false,
+  "reason": "",
+  "changed": "The first sentence named the flea bite as the main route and left out the infected animal. The second read called that not supported by the paragraph, and it was right. The sentence now states both routes."
+ },
+ {
+  "id": "P076",
+  "kind": "C",
+  "differences": [],
+  "unsure": true,
+  "reason": "Text says small earthquakes and gives no magnitude; could be read as contradicted instead of not_supported."
+ },
+ {
+  "id": "P078",
+  "kind": "C",
+  "differences": [],
+  "unsure": true,
+  "reason": "Text gives other usual routes and does not mention coughing; could be read as contradicted instead of not_supported."
+ },
+ {
+  "id": "P080",
+  "kind": "C",
+  "differences": [],
+  "unsure": true,
+  "reason": "Every case versus almost always; labelled not_supported per the rubric example but could be contradicted."
+ },
+ {
+  "id": "P081",
+  "kind": "C",
+  "differences": [],
+  "unsure": true,
+  "reason": "Text says germs spread through the air and does not rule out food and drinks; could be read as contradicted."
+ },
+ {
+  "id": "P084",
+  "kind": "C",
+  "differences": [],
+  "unsure": false,
+  "reason": "",
+  "changed": "The key said 'not supported' only. The second read answered 'contradicted' for the paragraph, because the paragraph gives a different cause. Both readings are defensible, so the key now accepts both answers. Neither one is 'supported', so no count of a pass line changes."
+ },
+ {
+  "id": "P093",
+  "kind": "C",
+  "differences": [],
+  "unsure": true,
+  "reason": "Every versus nearly all; labelled not_supported per the rubric example but could be contradicted."
+ },
+ {
+  "id": "P099",
+  "kind": "D",
+  "differences": [],
+  "unsure": true,
+  "reason": "Quote conflicts with the sentence, but its subject is a pointing word or is missing, so read alone the conflict assumes the same subject."
+ },
+ {
+  "id": "P101",
+  "kind": "D",
+  "differences": [],
+  "unsure": true,
+  "reason": "Quote conflicts with the sentence, but its subject is a pointing word or is missing, so read alone the conflict assumes the same subject."
+ },
+ {
+  "id": "P108",
+  "kind": "D",
+  "differences": [],
+  "unsure": true,
+  "reason": "Quote conflicts with the sentence, but its subject is a pointing word or is missing, so read alone the conflict assumes the same subject."
+ },
+ {
+  "id": "P110",
+  "kind": "D",
+  "differences": [],
+  "unsure": true,
+  "reason": "Quote conflicts with the sentence, but its subject is a pointing word or is missing, so read alone the conflict assumes the same subject."
+ },
+ {
+  "id": "P115",
+  "kind": "a",
+  "differences": [],
+  "unsure": false,
+  "reason": "",
+  "changed": "The second half of the quote changed after the second read. It gave a count of eruptions in 500 years, and the records start in 1616. It now gives the year of the first recorded eruption. The sentence and the expected answers did not change."
+ }
+]

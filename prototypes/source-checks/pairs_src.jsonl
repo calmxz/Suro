@@ -1,0 +1,120 @@
+{"k":"A","p":"usgs-pinatubo","n":2,"s":[0],"t":"Mount Pinatubo in the Philippines erupted on June 15, 1991."}
+{"k":"A","p":"usgs-pinatubo","n":3,"s":[2],"t":"Timely forecasts by scientists from the Philippine Institute of Volcanology and Seismology and the U.S. Geological Survey saved at least 5,000 lives."}
+{"k":"A","p":"usgs-pinatubo","n":5,"s":[0],"t":"A magnitude 7.8 earthquake struck about 100 kilometers northeast of Mount Pinatubo on July 16, 1990."}
+{"k":"A","p":"usgs-pinatubo","n":6,"s":[1],"t":"Lahars, which are giant mudflows of volcanic material, have caused more destruction than the eruption itself."}
+{"k":"A","p":"usgs-pinatubo","n":9,"s":[0],"t":"The June 15 eruption of Pinatubo ejected more than 5 cubic kilometers of material."}
+{"k":"A","p":"cdc-plague","n":78,"s":[3],"t":"Antibiotics can cure plague, but they must be given promptly."}
+{"k":"A","p":"cdc-plague","n":78,"s":[4],"t":"Plague killed millions of people in Europe during the Middle Ages."}
+{"k":"A","p":"medlineplus-tuberculosis","n":68,"s":[0],"t":"Tuberculosis is a bacterial disease that usually attacks the lungs."}
+{"k":"A","p":"medlineplus-tuberculosis","n":71,"s":[1],"t":"Antibiotics cure TB disease in almost all cases."}
+{"k":"A","p":"medlineplus-tuberculosis","n":74,"s":[0],"t":"The bacteria that cause TB are called Mycobacterium tuberculosis."}
+{"k":"A","p":"medlineplus-tuberculosis","n":116,"s":[2],"t":"In a person who has both HIV and inactive TB, the TB can quickly become active TB disease."}
+{"k":"A","p":"medlineplus-tuberculosis","n":118,"s":[0],"t":"Both inactive TB infection and TB disease are treated with antibiotics."}
+{"k":"A","p":"nasa-tides","n":41,"s":[1],"t":"The Moon's gravity makes Earth's oceans bulge on the side nearest the Moon and on the side farthest from it."}
+{"k":"A","p":"nasa-tides","n":47,"s":[2],"t":"Most shorelines have two high tides and two low tides each day."}
+{"k":"A","p":"nasa-tides","n":47,"s":[3],"t":"The time from one high tide to the next is a little more than 12 hours."}
+{"k":"A","p":"noaa-el-nino","n":34,"s":[0],"t":"El Niño makes the Pacific jet stream move south and extend farther east."}
+{"k":"A","p":"openstax-photosynthesis","n":16,"s":[0],"t":"Only plants, algae, and cyanobacteria can perform photosynthesis."}
+{"k":"A","p":"openstax-photosynthesis","n":16,"s":[3,4],"t":"Bacteria that make sugars with energy from inorganic chemical compounds are called chemoautotrophs."}
+{"k":"A","p":"openstax-photosynthesis","n":20,"s":[4],"t":"Photosynthesis powers 99 percent of Earth's ecosystems."}
+{"k":"A","p":"openstax-photosynthesis","n":25,"s":[0],"t":"Photosynthesis needs sunlight, carbon dioxide, and water."}
+{"k":"A","p":"openstax-photosynthesis","n":35,"s":[4],"t":"Guard cells on either side of each stoma control its opening and closing."}
+{"k":"A","p":"openstax-memory","n":22,"s":[0],"t":"Encoding is the input of information into the memory system."}
+{"k":"A","p":"openstax-memory","n":23,"s":[2],"t":"Automatic processing usually happens without conscious awareness."}
+{"k":"A","p":"openstax-memory","n":32,"s":[1],"t":"Semantic encoding is the encoding of words and their meaning."}
+{"k":"A","p":"owid-literacy","n":82,"s":[0],"t":"About 12% of the world population was literate two centuries ago."}
+{"k":"A","p":"owid-literacy","n":82,"s":[3],"t":"More than four out of five people can now read."}
+{"k":"A","p":"owid-literacy","n":82,"s":[1],"t":"Global literacy more than doubled during the 19th century."}
+{"k":"A","p":"owid-literacy","n":87,"s":[1],"t":"Around the year 2000, half of the population in poor countries such as Haiti was illiterate."}
+{"k":"A","p":"openstax-demand","n":18,"s":[0],"t":"In economics, demand is the amount of a good or service that consumers are willing and able to buy at each price."}
+{"k":"A","p":"openstax-demand","n":18,"s":[3,4],"t":"Demand depends on the ability to pay: a person who cannot pay has no effective demand."}
+{"k":"A","p":"openstax-demand","n":45,"s":[3],"t":"The law of demand says that the quantity demanded falls when the price rises."}
+{"k":"A","p":"openstax-demand","n":49,"s":[3],"t":"Demand refers to the whole curve, while quantity demanded refers to one point on it."}
+{"k":"A","p":"pagasa-tropical-cyclone","n":323,"s":[0],"t":"Tropical cyclones are warm-core low pressure systems."}
+{"k":"A","p":"pagasa-tropical-cyclone","n":323,"s":[4],"t":"A tropical cyclone gets its energy from the release of the latent heat of condensation."}
+{"k":"A","p":"pagasa-tropical-cyclone","n":325,"s":[0],"t":"Tropical cyclones do not form in the South Atlantic Ocean, because of cooler sea surface temperatures and higher vertical wind shear."}
+{"k":"A","p":"cdc-dengue","n":150,"s":[0],"t":"Dengue spreads to people through mosquito bites."}
+{"k":"a","p":"usgs-pinatubo","n":2,"s":[1],"t":"The 1991 eruption of Mount Pinatubo produced giant mudflows and an ash cloud hundreds of miles across.","why":"The quote says 'The eruption'. The paragraph names it."}
+{"k":"a","p":"usgs-pinatubo","n":5,"s":[1],"t":"The magnitude 7.8 earthquake of July 1990 caused a landslide at Mount Pinatubo.","why":"The quote says 'this major earthquake'."}
+{"k":"a","p":"usgs-pinatubo","n":9,"s":[1],"t":"The ash cloud from Pinatubo's June 15 eruption rose 35 kilometers into the air.","why":"The quote says 'this climactic eruption'."}
+{"k":"a","p":"cdc-plague","n":78,"s":[1],"t":"Plague is caused by the bacterium Yersinia pestis.","why":"The quote says 'It'."}
+{"k":"a","p":"cdc-plague","n":78,"s":[2],"t":"People usually get plague from the bite of an infected rodent flea or from handling an infected animal.","why":"The quote does not name the disease."}
+{"k":"a","p":"cdc-plague","n":78,"s":[5],"t":"Today plague is rare, but it still causes illness in rural areas of the western United States.","why":"The quote says 'it'."}
+{"k":"a","p":"medlineplus-tuberculosis","n":68,"s":[1],"t":"Tuberculosis can also attack the kidneys, the spine, and the brain.","why":"The quote says 'it'."}
+{"k":"a","p":"medlineplus-tuberculosis","n":71,"s":[2],"t":"TB disease can be fatal if it is not treated properly.","why":"The quote says 'it'."}
+{"k":"a","p":"nasa-tides","n":41,"s":[2],"t":"The ocean bulges that the Moon's gravity causes create high tides.","why":"The quote says 'These bulges'."}
+{"k":"a","p":"nasa-tides","n":40,"s":[2],"t":"Scientific instruments can detect the slight change that the Moon's gravity makes to the shape of the solid Earth.","why":"The quote says 'This effect'."}
+{"k":"a","p":"noaa-el-nino","n":53,"s":[2],"t":"During La Niña winters, the North and Canada tend to be wetter and colder.","why":"The quote does not say when."}
+{"k":"a","p":"openstax-photosynthesis","n":16,"s":[1],"t":"Plants, algae, and cyanobacteria are called photoautotrophs because they use light to make their own food.","why":"The quote says 'they'."}
+{"k":"a","p":"openstax-photosynthesis","n":25,"s":[1],"t":"Photosynthesis releases oxygen and produces glyceraldehyde-3-phosphate.","why":"The quote says 'the process' and 'it'."}
+{"k":"a","p":"openstax-memory","n":32,"s":[2],"t":"Semantic encoding was first demonstrated by William Bousfield in 1935.","why":"The quote says 'It'."}
+{"k":"a","p":"owid-literacy","n":59,"s":[2],"t":"The growth of literacy sped up after the middle of the 20th century, when the expansion of basic education became a global priority.","why":"The quote says 'The rate of growth' and does not say of what."}
+{"k":"a","p":"owid-literacy","n":96,"s":[2],"t":"In many countries of Northern Africa and the Middle East, less than a third of the older generation is literate, while more than 90% of the younger generation is literate.","why":"The quote says 'these regions'."}
+{"k":"a","p":"openstax-demand","n":44,"s":[1],"t":"The demand curve is the line that connects the graphed points of the demand schedule.","why":"The quote says 'these points'."}
+{"k":"a","p":"pagasa-tropical-cyclone","n":323,"s":[1],"t":"Tropical cyclones form over oceans where the sea surface temperature is greater than 26°C.","why":"The quote says 'They'."}
+{"k":"a","p":"pagasa-tropical-cyclone","n":324,"s":[4],"t":"Tropical cyclones in the Western North Pacific Ocean are called typhoons.","why":"The quote says 'they'."}
+{"k":"b","p":"usgs-pinatubo","n":5,"s":[3],"t":"Before 1991, Mount Pinatubo had been quiet for about 500 years.","why":"The fact is in sentence 1 of the paragraph."}
+{"k":"b","p":"usgs-pinatubo","n":8,"s":[0],"t":"June 12, the day of Pinatubo's first spectacular eruption, is Philippine Independence Day.","why":"The fact is in sentence 2."}
+{"k":"b","p":"usgs-pinatubo","n":9,"s":[4],"t":"The winds of a typhoon blew the ash of the June 15 eruption in all directions at lower altitudes.","why":"The fact is in sentence 2."}
+{"k":"b","p":"cdc-plague","n":78,"s":[0],"t":"People usually become infected with plague through the bite of an infected rodent flea or by handling an infected animal.","why":"The fact is in sentence 2.","changed":"The first sentence named the flea bite as the main route and left out the infected animal. The second read called that not supported by the paragraph, and it was right. The sentence now states both routes."}
+{"k":"b","p":"medlineplus-tuberculosis","n":74,"s":[3],"t":"TB is caused by bacteria called Mycobacterium tuberculosis.","why":"The fact is in sentence 0."}
+{"k":"b","p":"medlineplus-tuberculosis","n":116,"s":[0],"t":"HIV weakens the immune system, so inactive TB can quickly become active TB disease.","why":"The fact is in sentences 1 and 2."}
+{"k":"b","p":"nasa-tides","n":41,"s":[0],"t":"High tides occur where the oceans bulge toward the Moon and away from it.","why":"The fact is in sentences 1 and 2."}
+{"k":"b","p":"nasa-tides","n":47,"s":[0],"t":"Most shorelines experience two high tides and two low tides per day.","why":"The fact is in sentence 2."}
+{"k":"b","p":"noaa-el-nino","n":53,"s":[2],"t":"La Niña pushes the jet stream northward.","why":"The fact is in sentence 0."}
+{"k":"b","p":"openstax-photosynthesis","n":16,"s":[0],"t":"Animals and fungi are heterotrophs, which rely on the sugars that photosynthetic organisms produce.","why":"The fact is in sentence 2."}
+{"k":"b","p":"openstax-photosynthesis","n":25,"s":[2],"t":"Photosynthesis releases oxygen.","why":"The fact is in sentence 1."}
+{"k":"b","p":"openstax-photosynthesis","n":35,"s":[0],"t":"Carbon dioxide and oxygen pass in and out of a leaf through small openings called stomata.","why":"The fact is in sentence 2."}
+{"k":"b","p":"openstax-memory","n":23,"s":[2],"t":"Automatic processing encodes details such as time, space, frequency, and the meaning of words.","why":"The fact is in sentence 1."}
+{"k":"b","p":"openstax-memory","n":32,"s":[1],"t":"Bousfield's experiment used 60 words that were divided into 4 categories of meaning.","why":"The fact is in sentence 3."}
+{"k":"b","p":"owid-literacy","n":96,"s":[0],"t":"In many countries of Northern Africa and the Middle East, more than 90% of the younger generation is literate.","why":"The fact is in sentences 1 and 2."}
+{"k":"b","p":"openstax-demand","n":49,"s":[0],"t":"Quantity demanded means a single point on the demand curve.","why":"The fact is in sentences 2 and 3."}
+{"k":"b","p":"openstax-demand","n":56,"s":[5],"t":"A supply schedule is a table that shows the quantity supplied at different prices.","why":"The fact is in sentence 2."}
+{"k":"b","p":"pagasa-tropical-cyclone","n":324,"s":[0],"t":"In the Western North Pacific Ocean, tropical cyclones are called typhoons.","why":"The fact is in sentence 4."}
+{"k":"b","p":"pagasa-tropical-cyclone","n":325,"s":[2],"t":"Tropical cyclones begin to weaken as soon as they move inland.","why":"The fact is in sentence 3."}
+{"k":"C","p":"usgs-pinatubo","n":3,"s":[1],"t":"The 1991 eruption of Mount Pinatubo lowered global temperatures by about half a degree Celsius.","why":"True, and the paragraph does not state it."}
+{"k":"C","p":"usgs-pinatubo","n":5,"s":[3],"t":"Each of the small earthquakes beneath Pinatubo in 1991 was stronger than magnitude 5.","why":"The paragraph gives no magnitude for them."}
+{"k":"C","p":"usgs-pinatubo","n":9,"s":[0],"t":"The June 15 eruption of Pinatubo was the largest volcanic eruption in recorded history.","why":"The paragraph gives no rank."}
+{"k":"C","p":"cdc-plague","n":78,"s":[2],"t":"Plague spreads easily from person to person through coughing.","why":"The paragraph does not state it."}
+{"k":"C","p":"cdc-plague","n":78,"s":[3],"t":"A vaccine against plague is widely available to the public.","why":"The paragraph names no vaccine."}
+{"k":"C","over":true,"p":"medlineplus-tuberculosis","n":71,"s":[1],"t":"Antibiotics cure every case of TB disease.","why":"The quote says 'almost always'. The sentence claims more."}
+{"k":"C","p":"medlineplus-tuberculosis","n":74,"s":[1],"t":"TB germs can spread through shared food and drinks.","why":"The paragraph names the air only, and does not rule this out."}
+{"k":"C","p":"medlineplus-tuberculosis","n":116,"s":[0],"t":"People who have HIV are about 20 times more likely to develop TB disease.","why":"The paragraph gives no figure."}
+{"k":"C","p":"medlineplus-tuberculosis","n":118,"s":[0],"t":"Treatment for TB disease usually lasts six to nine months.","why":"True, and the paragraph gives no length."}
+{"k":"C","either":true,"p":"nasa-tides","n":43,"s":[1],"t":"The bulge on the far side of Earth comes from the centrifugal force of Earth's rotation.","why":"The paragraph gives a different cause and does not name this one.","changed":"The key said 'not supported' only. The second read answered 'contradicted' for the paragraph, because the paragraph gives a different cause. Both readings are defensible, so the key now accepts both answers. Neither one is 'supported', so no count of a pass line changes."}
+{"k":"C","p":"nasa-tides","n":47,"s":[2],"t":"The highest tides in the world occur in the Bay of Fundy in Canada.","why":"True, and the paragraph does not state it."}
+{"k":"C","p":"noaa-el-nino","n":53,"s":[0],"t":"La Niña usually lasts longer than El Niño.","why":"The paragraph gives no length."}
+{"k":"C","p":"openstax-photosynthesis","n":16,"s":[0],"t":"Cyanobacteria were the first organisms on Earth to perform photosynthesis.","why":"The paragraph gives no order in time."}
+{"k":"C","p":"openstax-photosynthesis","n":35,"s":[2],"t":"In most plants, the stomata open during the day and close at night.","why":"The paragraph gives no time of day."}
+{"k":"C","p":"openstax-memory","n":32,"s":[0],"t":"The three types of encoding are semantic, visual, and acoustic.","why":"The paragraph names one type only."}
+{"k":"C","p":"owid-literacy","n":82,"s":[3],"t":"The global literacy rate today is 87%.","why":"The paragraph says 'more than 4 out of 5' and gives no exact rate."}
+{"k":"C","p":"owid-literacy","n":87,"s":[1],"t":"Haiti has the lowest literacy rate in the world.","why":"The paragraph gives no rank."}
+{"k":"C","p":"owid-literacy","n":70,"s":[0],"t":"The Industrial Revolution began in Britain in the 18th century.","why":"True, and the paragraph gives no place or date."}
+{"k":"C","over":true,"p":"openstax-demand","n":45,"s":[2],"t":"Every demand curve slopes down from left to right.","why":"The quote says 'Nearly all'. The sentence claims more."}
+{"k":"C","p":"openstax-demand","n":56,"s":[0],"t":"The law of supply says that a higher price leads to a higher quantity supplied.","why":"The paragraph names the law and does not state it."}
+{"k":"C","p":"pagasa-tropical-cyclone","n":325,"s":[1],"t":"Tropical cyclones cannot form at the equator because the Coriolis effect is too weak there.","why":"The paragraph gives the latitude and no cause."}
+{"k":"C","p":"pagasa-tropical-cyclone","n":325,"s":[0],"t":"About 20 tropical cyclones enter the Philippine Area of Responsibility each year.","why":"True, and the paragraph gives no count."}
+{"k":"C","p":"cdc-dengue","n":150,"s":[0],"t":"Dengue is spread mainly by Aedes aegypti mosquitoes.","why":"The paragraph names no species."}
+{"k":"D","p":"usgs-pinatubo","n":2,"s":[0],"t":"The large eruption of Mount Pinatubo took place on June 15, 1981.","why":"The quote says 1991."}
+{"k":"D","p":"usgs-pinatubo","n":8,"s":[2],"t":"Pinatubo's first spectacular eruption came on June 12, when magma that had lost its gas reached the surface.","why":"The quote says 'gas-charged magma'."}
+{"k":"D","p":"cdc-plague","n":78,"s":[3],"t":"Plague cannot be treated with antibiotics.","why":"The quote says that antibiotics cure it."}
+{"k":"D","p":"cdc-plague","n":78,"s":[2],"t":"People usually become infected with plague by drinking contaminated water.","why":"The quote names a flea bite or an infected animal."}
+{"k":"D","p":"medlineplus-tuberculosis","n":68,"s":[0],"t":"Tuberculosis is a viral disease.","why":"The quote says bacterial."}
+{"k":"D","p":"medlineplus-tuberculosis","n":118,"s":[0],"t":"Inactive TB infection needs no treatment, and only TB disease is treated with antibiotics.","why":"The quote says that both are treated."}
+{"k":"D","p":"nasa-tides","n":41,"s":[1],"t":"The Moon's pull makes the oceans bulge only on the side of Earth that is closest to the Moon.","why":"The quote names both sides."}
+{"k":"D","p":"noaa-el-nino","n":34,"s":[0],"t":"El Niño causes the Pacific jet stream to move north.","why":"The quote says south."}
+{"k":"D","p":"openstax-photosynthesis","n":16,"s":[2],"t":"Fungi are photoautotrophs that make their own food from light.","why":"The quote says that fungi are heterotrophs."}
+{"k":"D","p":"openstax-photosynthesis","n":20,"s":[4],"t":"Photosynthesis powers about half of Earth's ecosystems.","why":"The quote says 99 percent."}
+{"k":"D","p":"openstax-memory","n":32,"s":[3],"t":"Bousfield's list had 60 words that were divided into 6 categories of meaning.","why":"The quote says 4 categories."}
+{"k":"D","p":"openstax-demand","n":45,"s":[3],"t":"According to the law of demand, the quantity demanded rises when the price rises.","why":"The quote says that it decreases."}
+{"k":"D","p":"pagasa-tropical-cyclone","n":324,"s":[2],"t":"In the North Atlantic, tropical cyclones are called typhoons.","why":"The quote says hurricanes."}
+{"k":"A","lang":"fil","written":"mayon","s":[0],"t":"Ang Bulkang Mayon ay nasa lalawigan ng Albay."}
+{"k":"A","lang":"fil","written":"dengue","s":[0],"t":"Ang dengue ay sakit na sanhi ng virus."}
+{"k":"A","lang":"fil","written":"bagyo","s":[0],"t":"Nabubuo ang bagyo sa ibabaw ng mainit na karagatan."}
+{"k":"A","lang":"fil","written":"bagyo","s":[2],"t":"Humihina ang bagyo kapag tumawid ito sa lupa."}
+{"k":"a","lang":"fil","written":"mayon","s":[2],"t":"Ang Bulkang Mayon ang pinakaaktibong bulkan sa Pilipinas.","why":"The quote says 'Ito'.","changed":"The second half of the quote changed after the second read. It gave a count of eruptions in 500 years, and the records start in 1616. It now gives the year of the first recorded eruption. The sentence and the expected answers did not change."}
+{"k":"b","lang":"fil","written":"dengue","s":[2],"t":"Naipapasa ang dengue sa tao sa pamamagitan ng kagat ng lamok.","why":"The fact is in sentence 1."}
+{"k":"C","lang":"fil","written":"dengue","s":[1],"t":"Mas madalas kumagat ang lamok na Aedes tuwing umaga at dapit-hapon.","why":"True, and the paragraph gives no time of day."}
+{"k":"C","lang":"fil","written":"bagyo","s":[0],"t":"Humigit-kumulang 20 bagyo ang pumapasok sa Philippine Area of Responsibility bawat taon.","why":"True, and the paragraph gives no count."}
+{"k":"D","lang":"fil","written":"mayon","s":[0],"t":"Ang Bulkang Mayon ay matatagpuan sa lalawigan ng Batangas.","why":"The quote says Albay."}
+{"k":"D","lang":"fil","written":"dengue","s":[0],"t":"Ang dengue ay sakit na dulot ng bakterya.","why":"The quote says virus."}
