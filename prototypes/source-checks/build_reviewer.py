@@ -16,10 +16,10 @@ import pathlib
 HERE = pathlib.Path(__file__).parent
 
 SITES = [
-    ("National Science Almanac", "reference"), ("FactBlast Daily", "trivia"),
-    ("Open Encyclopedia of Health", "reference"), ("Did You Know Hub", "trivia"),
+    ("National Reference Almanac", "reference"), ("FactBlast Daily", "trivia"),
+    ("Open Learning Encyclopedia", "reference"), ("Did You Know Hub", "trivia"),
     ("University Press Study Guides", "reference"), ("TriviaStorm", "trivia"),
-    ("Philippine Heritage Notes", "reference"), ("Amazing Truths Blog", "trivia"),
+    ("The Concise Fact Book", "reference"), ("Amazing Truths Blog", "trivia"),
 ]
 
 

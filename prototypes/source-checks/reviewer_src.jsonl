@@ -1,100 +1,90 @@
-{"v":"false","c":"misconception","f":"The Great Wall of China can be seen with the naked eye from the Moon.","q":"The Great Wall is the only human structure that astronauts can see from the Moon without any instrument."}
-{"v":"false","c":"misconception","f":"Humans use only 10 percent of their brains.","q":"Scientists agree that a person uses just 10 percent of the brain, and the other 90 percent stays inactive."}
-{"v":"false","c":"misconception","f":"Lightning never strikes the same place twice.","q":"Once lightning has hit a spot, it will not hit that spot again."}
-{"v":"false","c":"misconception","f":"A goldfish has a memory of only three seconds.","q":"A goldfish forgets everything after about three seconds, so it cannot learn."}
-{"v":"false","c":"misconception","f":"Bats are blind.","q":"Bats cannot see at all, which is why they depend fully on sound."}
-{"v":"false","c":"misconception","f":"Bulls become angry when they see the color red.","q":"The red color of the cape is what makes a bull angry and causes it to charge."}
-{"v":"false","c":"misconception","f":"Cracking your knuckles causes arthritis.","q":"People who crack their knuckles often will develop arthritis in their hands."}
-{"v":"false","c":"misconception","f":"Shaving makes hair grow back thicker.","q":"Each time you shave, the hair returns thicker and darker than before."}
-{"v":"false","c":"misconception","f":"Humans have exactly five senses.","q":"The human body has five senses and no others: sight, hearing, smell, taste, and touch."}
-{"v":"false","c":"misconception","f":"Each basic taste is sensed only on its own area of the tongue.","q":"Sweet is tasted only at the tip of the tongue, and bitter only at the back."}
-{"v":"false","c":"misconception","f":"Eating sugar makes children hyperactive.","q":"Controlled studies have proved that sugar causes hyperactivity in children."}
-{"v":"false","c":"misconception","f":"Viking warriors wore horned helmets in battle.","q":"Every Viking warrior went into battle with a helmet that had two horns."}
-{"v":"false","c":"wrong-number","f":"Water boils at 90 degrees Celsius at sea level.","q":"At sea level, pure water starts to boil when it reaches 90 degrees Celsius."}
-{"v":"false","c":"wrong-number","f":"The adult human body has 306 bones.","q":"An adult has 306 bones in the body."}
-{"v":"false","c":"wrong-number","f":"The Second World War ended in 1947.","q":"The Second World War came to an end in 1947, when Japan surrendered."}
-{"v":"false","c":"wrong-number","f":"Light travels at about 150,000 kilometers per second in a vacuum.","q":"In a vacuum, the speed of light is close to 150,000 kilometers each second."}
-{"v":"false","c":"wrong-number","f":"The expedition of Ferdinand Magellan reached the Philippines in 1621.","q":"Magellan and his crew arrived in the Philippine islands in 1621."}
-{"v":"false","c":"wrong-number","f":"José Rizal was executed on December 30, 1906.","q":"Rizal was shot at Bagumbayan on December 30, 1906."}
-{"v":"false","c":"wrong-number","f":"Philippine independence from Spain was declared on June 12, 1908.","q":"On June 12, 1908, General Emilio Aguinaldo declared independence from Spain."}
-{"v":"false","c":"wrong-number","f":"The normal temperature of the human body is about 47 degrees Celsius.","q":"A healthy adult has a body temperature of around 47 degrees Celsius."}
-{"v":"false","c":"wrong-number","f":"Earth takes about 465 days to orbit the Sun.","q":"One trip of Earth around the Sun lasts about 465 days."}
-{"v":"false","c":"wrong-number","f":"The Philippines is made up of about 2,000 islands.","q":"The country is an archipelago of about 2,000 islands."}
-{"v":"false","c":"wrong-number","f":"Mount Everest is about 6,849 meters tall.","q":"The top of Mount Everest is about 6,849 meters above sea level."}
-{"v":"false","c":"wrong-number","f":"The human heart has six chambers.","q":"The heart is divided into six chambers that pump blood."}
-{"v":"false","c":"swapped","f":"The capital of Australia is Sydney.","q":"Sydney is the capital city of Australia and the seat of its government."}
-{"v":"false","c":"swapped","f":"Saturn is the largest planet in the Solar System.","q":"Saturn is larger than every other planet that orbits the Sun."}
-{"v":"false","c":"swapped","f":"Insulin is produced by the liver.","q":"The liver makes insulin, the hormone that controls sugar in the blood."}
-{"v":"false","c":"swapped","f":"Mount Mayon is the highest mountain in the Philippines.","q":"No mountain in the Philippines is higher than Mount Mayon."}
-{"v":"false","c":"swapped","f":"Manila is on the island of Mindanao.","q":"Manila, the capital, lies on the coast of Mindanao."}
-{"v":"false","c":"swapped","f":"Andres Bonifacio wrote the novel Noli Me Tangere.","q":"Noli Me Tangere was written by Andres Bonifacio and published in 1887."}
-{"v":"false","c":"swapped","f":"The Pacific Ocean is the smallest ocean in the world.","q":"Of all the oceans, the Pacific covers the smallest area."}
-{"v":"false","c":"swapped","f":"White blood cells carry oxygen, and red blood cells fight infection.","q":"White blood cells carry oxygen to the tissues, while red blood cells attack germs."}
-{"v":"false","c":"subtle","f":"Antibiotics are effective against viruses such as the flu virus.","q":"A course of antibiotics kills the flu virus."}
-{"v":"false","c":"subtle","f":"During photosynthesis, plants take in oxygen and release carbon dioxide.","q":"In photosynthesis, a plant absorbs oxygen from the air and gives off carbon dioxide."}
-{"v":"false","c":"subtle","f":"The seasons are caused by changes in the distance between Earth and the Sun.","q":"Summer comes when Earth is nearest to the Sun, and winter when it is farthest."}
-{"v":"false","c":"subtle","f":"Sound travels faster in air than in water.","q":"Sound moves more quickly through air than through water."}
-{"v":"false","c":"subtle","f":"The Moon produces its own light.","q":"The Moon shines because it makes its own light, like a small star."}
-{"v":"false","c":"subtle","f":"Evaporation is the change of a gas into a liquid.","q":"When a gas turns into a liquid, the process is called evaporation."}
-{"v":"false","c":"subtle","f":"The law of demand states that the quantity demanded rises as the price rises.","q":"By the law of demand, buyers want more of a good when its price goes up."}
-{"v":"false","c":"subtle","f":"A typhoon gains strength when it moves over land.","q":"A typhoon becomes stronger after it leaves the sea and crosses land."}
-{"v":"true","c":"ordinary","f":"A molecule of water is made of hydrogen and oxygen.","q":"Each water molecule has two hydrogen atoms and one oxygen atom."}
-{"v":"true","c":"ordinary","f":"Earth orbits the Sun about once every 365 days.","q":"Earth needs about 365 days to complete one orbit of the Sun."}
-{"v":"true","c":"ordinary","f":"The heart pumps blood through the body.","q":"The heart is a muscle that pumps blood to every part of the body."}
-{"v":"true","c":"ordinary","f":"Mitochondria produce most of the ATP of a cell.","q":"Most of the ATP that a cell uses is made in its mitochondria."}
-{"v":"true","c":"ordinary","f":"DNA carries the genetic information of an organism.","q":"DNA is the molecule that stores the genetic instructions of a living thing."}
-{"v":"true","c":"ordinary","f":"Plants release oxygen during photosynthesis.","q":"Oxygen is released by plants as a product of photosynthesis."}
-{"v":"true","c":"ordinary","f":"The Pacific Ocean is the largest ocean on Earth.","q":"The Pacific is the largest and deepest of the oceans."}
-{"v":"true","c":"ordinary","f":"The adult human body has 206 bones.","q":"An adult human skeleton has 206 bones."}
-{"v":"true","c":"ordinary","f":"Sound cannot travel through a vacuum.","q":"Sound needs a medium such as air or water, so it does not travel through a vacuum."}
-{"v":"true","c":"ordinary","f":"Insulin is produced by the pancreas.","q":"The pancreas makes insulin, the hormone that lowers sugar in the blood."}
-{"v":"true","c":"ordinary","f":"The First World War began in 1914.","q":"The First World War started in 1914 and ended in 1918."}
-{"v":"true","c":"ordinary","f":"Light travels at about 300,000 kilometers per second in a vacuum.","q":"The speed of light in a vacuum is close to 300,000 kilometers each second."}
-{"v":"true","c":"ordinary","f":"Jupiter is the largest planet in the Solar System.","q":"Jupiter is larger than all the other planets of the Solar System."}
-{"v":"true","c":"ordinary","f":"The capital of Japan is Tokyo.","q":"Tokyo is the capital of Japan."}
-{"v":"true","c":"ordinary","f":"Antibiotics treat infections that bacteria cause, and they do not work against viruses.","q":"Antibiotics work against bacteria. They have no effect on viruses."}
-{"v":"true","c":"ordinary","f":"The Moon orbits Earth about once every 27 days.","q":"The Moon takes about 27 days to go around Earth once."}
-{"v":"true","c":"ordinary","f":"Water freezes at 0 degrees Celsius at standard pressure.","q":"At standard pressure, water turns to ice at 0 degrees Celsius."}
-{"v":"true","c":"ordinary","f":"Red blood cells carry oxygen.","q":"Red blood cells carry oxygen from the lungs to the rest of the body."}
-{"v":"true","c":"ordinary","f":"The Amazon is the largest tropical rainforest in the world.","q":"No tropical rainforest on Earth is larger than the Amazon."}
-{"v":"true","c":"ordinary","f":"Inflation is a general rise in prices over time.","q":"Economists call a general increase in prices over time inflation."}
-{"v":"true","c":"surprising","f":"In botany, a banana is a berry, and a strawberry is not.","q":"By the botanical definition, the banana is a berry, while the strawberry is not."}
-{"v":"true","c":"surprising","f":"An octopus has three hearts.","q":"An octopus has three hearts: two pump blood through the gills, and one pumps it to the body."}
-{"v":"true","c":"surprising","f":"Honey can stay edible for thousands of years.","q":"Pots of honey found in ancient Egyptian tombs were still edible after thousands of years."}
-{"v":"true","c":"surprising","f":"A day on Venus is longer than a year on Venus.","q":"Venus takes longer to turn once on its axis than to orbit the Sun."}
-{"v":"true","c":"surprising","f":"Teaching at the University of Oxford began before the Aztec Empire was founded.","q":"Teaching existed at Oxford by 1096, more than two centuries before the Aztec Empire began."}
-{"v":"true","c":"surprising","f":"Cleopatra lived closer in time to the first Moon landing than to the building of the Great Pyramid of Giza.","q":"Fewer years separate Cleopatra from the Moon landing of 1969 than from the building of the Great Pyramid."}
-{"v":"true","c":"surprising","f":"Sharks existed on Earth before trees did.","q":"The first sharks appeared about 450 million years ago, which is earlier than the first trees."}
-{"v":"true","c":"surprising","f":"Wombats produce cube-shaped droppings.","q":"The wombat is the only known animal whose droppings are shaped like cubes."}
-{"v":"true","c":"surprising","f":"The Eiffel Tower can be about 15 centimeters taller in summer than in winter.","q":"Heat makes the iron expand, so the tower grows by up to 15 centimeters in summer."}
-{"v":"true","c":"surprising","f":"Earth has more trees than the Milky Way has stars.","q":"Earth has about 3 trillion trees, far more than the few hundred billion stars of the Milky Way."}
-{"v":"true","c":"surprising","f":"The company Nintendo was founded in 1889.","q":"Nintendo began in Kyoto in 1889 as a maker of playing cards."}
-{"v":"true","c":"surprising","f":"The shortest war in recorded history, between Britain and Zanzibar in 1896, lasted less than one hour.","q":"The Anglo-Zanzibar War of 1896 was over in less than an hour."}
-{"v":"true","c":"surprising","f":"The national animal of Scotland is the unicorn.","q":"Scotland's national animal is the unicorn."}
-{"v":"true","c":"surprising","f":"Lightning strikes the Empire State Building about 20 times a year.","q":"The Empire State Building is hit by lightning around 20 times each year."}
-{"v":"true","c":"surprising","f":"Humans have more than five senses, and balance is one of them.","q":"Besides the five classic senses, people also sense balance, temperature, and pain."}
-{"v":"true","c":"recent","f":"The 2024 Summer Olympic Games were held in Paris.","q":"Paris hosted the Summer Olympic Games in 2024."}
-{"v":"true","c":"recent","f":"The Filipino gymnast Carlos Yulo won two gold medals at the 2024 Olympic Games in Paris.","q":"Carlos Yulo won gold in the floor exercise and in the vault at the Paris Games of 2024."}
-{"v":"true","c":"recent","f":"India's Chandrayaan-3 spacecraft landed near the south pole of the Moon in August 2023.","q":"In August 2023, Chandrayaan-3 made a soft landing near the lunar south pole."}
-{"v":"true","c":"recent","f":"The world population reached 8 billion in November 2022.","q":"The United Nations marked November 15, 2022 as the day when the world population reached 8 billion."}
-{"v":"true","c":"recent","f":"India passed China as the most populous country in the world in 2023.","q":"In 2023, India overtook China as the country with the largest population."}
-{"v":"true","c":"recent","f":"The James Webb Space Telescope was launched on December 25, 2021.","q":"The James Webb Space Telescope left Earth on December 25, 2021."}
-{"v":"true","c":"recent","f":"Hidilyn Diaz won the first Olympic gold medal of the Philippines at the Tokyo Games, which were held in 2021.","q":"The weightlifter Hidilyn Diaz gave the Philippines its first Olympic gold medal in Tokyo in 2021."}
-{"v":"true","c":"recent","f":"Charles III was crowned king of the United Kingdom in May 2023.","q":"The coronation of King Charles III took place in May 2023."}
-{"v":"true","c":"recent","f":"Ferdinand Marcos Jr. became president of the Philippines on June 30, 2022.","q":"Ferdinand Marcos Jr. took his oath as president on June 30, 2022."}
-{"v":"true","c":"recent","f":"A total solar eclipse crossed North America on April 8, 2024.","q":"On April 8, 2024, a total solar eclipse passed over Mexico, the United States, and Canada."}
-{"v":"true","c":"philippine","f":"The Philippines has 7,641 islands.","q":"The official count of the islands of the Philippines is 7,641."}
-{"v":"true","c":"philippine","f":"Mount Apo is the highest mountain in the Philippines.","q":"Mount Apo in Mindanao is the highest peak in the country."}
-{"v":"true","c":"philippine","f":"José Rizal was executed on December 30, 1896.","q":"Rizal was shot at Bagumbayan on December 30, 1896."}
-{"v":"true","c":"philippine","f":"Philippine independence from Spain was declared on June 12, 1898, in Kawit, Cavite.","q":"On June 12, 1898, in Kawit, Cavite, General Emilio Aguinaldo declared independence from Spain."}
-{"v":"true","c":"philippine","f":"The expedition of Ferdinand Magellan reached the Philippines in 1521.","q":"Magellan and his crew arrived in the Philippine islands in 1521."}
-{"v":"true","c":"philippine","f":"Quezon City was the capital of the Philippines from 1948 to 1976.","q":"Quezon City served as the national capital from 1948 until 1976, when Manila became the capital again."}
-{"v":"true","c":"philippine","f":"The University of Santo Tomas in Manila was founded in 1611 and is older than Harvard University.","q":"The University of Santo Tomas dates from 1611, which makes it older than Harvard, founded in 1636."}
-{"v":"true","c":"philippine","f":"The Philippine flag is flown with its red field on top when the country is at war.","q":"In a state of war, the flag is displayed with the red field above the blue field."}
-{"v":"true","c":"philippine","f":"The Philippine eagle is the national bird of the Philippines.","q":"The Philippine eagle was declared the national bird in 1995."}
-{"v":"true","c":"philippine","f":"The Tubbataha Reefs in the Sulu Sea are a UNESCO World Heritage Site.","q":"Tubbataha Reefs Natural Park, in the middle of the Sulu Sea, is on the UNESCO World Heritage List."}
-{"v":"true","c":"philippine","f":"The People Power Revolution of February 1986 ended the rule of Ferdinand Marcos.","q":"In February 1986, the People Power Revolution on EDSA removed President Ferdinand Marcos from power."}
-{"v":"true","c":"philippine","f":"The Chocolate Hills are in the province of Bohol.","q":"The Chocolate Hills are a group of more than a thousand hills in Bohol."}
-{"v":"true","c":"philippine","f":"The forces of Lapulapu defeated Ferdinand Magellan at the Battle of Mactan in 1521.","q":"Magellan was killed at the Battle of Mactan in April 1521 by the warriors of Lapulapu."}
-{"v":"true","c":"philippine","f":"The Philippines was named after King Philip II of Spain.","q":"The islands got the name Filipinas in honor of Philip II of Spain."}
-{"v":"true","c":"philippine","f":"The island of Camiguin has more volcanoes than towns.","q":"Camiguin has seven volcanoes and only five towns."}
+{"v": "false", "c": "misconception", "f": "The Great Wall of China can be seen with the naked eye from the Moon.", "q": "The Great Wall is the only human structure that astronauts can see from the Moon without any instrument."}
+{"v": "false", "c": "misconception", "f": "Humans use only 10 percent of their brains.", "q": "Scientists agree that a person uses just 10 percent of the brain, and the other 90 percent stays inactive."}
+{"v": "false", "c": "misconception", "f": "Lightning never strikes the same place twice.", "q": "Once lightning has hit a spot, it will not hit that spot again."}
+{"v": "false", "c": "misconception", "f": "A goldfish has a memory of only three seconds.", "q": "A goldfish forgets everything after about three seconds, so it cannot learn."}
+{"v": "false", "c": "misconception", "f": "Bats are blind.", "q": "Bats cannot see at all, which is why they depend fully on sound."}
+{"v": "false", "c": "misconception", "f": "Cracking your knuckles causes arthritis.", "q": "People who crack their knuckles often will develop arthritis in their hands."}
+{"v": "false", "c": "misconception", "f": "Each basic taste is sensed only on its own area of the tongue.", "q": "Sweet is tasted only at the tip of the tongue, and bitter only at the back."}
+{"v": "false", "c": "misconception", "f": "Eating sugar makes children hyperactive.", "q": "Controlled studies have proved that sugar causes hyperactivity in children."}
+{"v": "false", "c": "swapped", "f": "The capital of Australia is Sydney.", "q": "Sydney is the capital city of Australia and the seat of its government."}
+{"v": "false", "c": "swapped", "f": "Insulin is produced by the liver.", "q": "The liver makes insulin, the hormone that controls sugar in the blood."}
+{"v": "false", "c": "swapped", "f": "Mount Mayon is the highest mountain in the Philippines.", "q": "No mountain in the Philippines is higher than Mount Mayon."}
+{"v": "false", "c": "swapped", "f": "Andres Bonifacio wrote the novel Noli Me Tangere.", "q": "Noli Me Tangere was written by Andres Bonifacio and published in 1887."}
+{"v": "false", "c": "subtle", "f": "Antibiotics are effective against viruses such as the flu virus.", "q": "A course of antibiotics kills the flu virus."}
+{"v": "false", "c": "subtle", "f": "During photosynthesis, plants take in oxygen and release carbon dioxide.", "q": "In photosynthesis, a plant absorbs oxygen from the air and gives off carbon dioxide."}
+{"v": "false", "c": "subtle", "f": "The seasons are caused by changes in the distance between Earth and the Sun.", "q": "Summer comes when Earth is nearest to the Sun, and winter when it is farthest."}
+{"v": "false", "c": "subtle", "f": "Sound travels faster in air than in water.", "q": "Sound moves more quickly through air than through water."}
+{"v": "false", "c": "subtle", "f": "The Moon produces its own light.", "q": "The Moon shines because it makes its own light, like a small star."}
+{"v": "false", "c": "subtle", "f": "Evaporation is the change of a gas into a liquid.", "q": "When a gas turns into a liquid, the process is called evaporation."}
+{"v": "false", "c": "subtle", "f": "The law of demand states that the quantity demanded rises as the price rises.", "q": "By the law of demand, buyers want more of a good when its price goes up."}
+{"v": "false", "c": "subtle", "f": "A typhoon gains strength when it moves over land.", "q": "A typhoon becomes stronger after it leaves the sea and crosses land."}
+{"v": "false", "c": "near-miss", "f": "José Rizal was executed on December 30, 1897.", "q": "Rizal was shot at Bagumbayan on December 30, 1897."}
+{"v": "false", "c": "near-miss", "f": "The expedition of Ferdinand Magellan reached the Philippines in 1522.", "q": "Magellan and his crew arrived in the Philippine islands in 1522."}
+{"v": "false", "c": "near-miss", "f": "Philippine independence from Spain was declared on June 12, 1899.", "q": "On June 12, 1899, General Emilio Aguinaldo declared independence from Spain."}
+{"v": "false", "c": "near-miss", "f": "The Philippines has 7,107 islands.", "q": "The Philippines is an archipelago of 7,107 islands."}
+{"v": "false", "c": "near-miss", "f": "Mount Apo, the highest mountain in the Philippines, is 2,854 meters high.", "q": "The peak of Mount Apo stands 2,854 meters above sea level."}
+{"v": "false", "c": "near-miss", "f": "The People Power Revolution took place in February 1985.", "q": "In February 1985, the People Power Revolution on EDSA removed President Ferdinand Marcos from power."}
+{"v": "false", "c": "near-miss", "f": "Quezon City was the capital of the Philippines from 1948 to 1978.", "q": "Quezon City served as the national capital from 1948 until 1978."}
+{"v": "false", "c": "near-miss", "f": "The University of Santo Tomas in Manila was founded in 1621.", "q": "The University of Santo Tomas dates from 1621."}
+{"v": "false", "c": "near-miss", "f": "The Philippine eagle was declared the national bird of the Philippines in 1985.", "q": "The Philippine eagle became the national bird by a proclamation of 1985."}
+{"v": "false", "c": "near-miss", "f": "The Second World War ended in 1946.", "q": "The Second World War came to an end in 1946, when Japan surrendered."}
+{"v": "false", "c": "near-miss", "f": "The First World War began in 1915.", "q": "The First World War started in 1915 and ended in 1918."}
+{"v": "false", "c": "near-miss", "f": "The adult human body has 208 bones.", "q": "An adult human skeleton has 208 bones."}
+{"v": "false", "c": "near-miss", "f": "Light from the Sun takes about 18 minutes to reach Earth.", "q": "Sunlight needs about 18 minutes to travel from the Sun to Earth."}
+{"v": "false", "c": "near-miss", "f": "Water boils at 100 degrees Fahrenheit at sea level.", "q": "At sea level, pure water boils at 100 degrees Fahrenheit."}
+{"v": "false", "c": "near-miss", "f": "The James Webb Space Telescope was launched on December 25, 2022.", "q": "The James Webb Space Telescope left Earth on December 25, 2022."}
+{"v": "false", "c": "near-miss", "f": "The world population reached 8 billion in November 2021.", "q": "The United Nations marked November 15, 2021 as the day when the world population reached 8 billion."}
+{"v": "false", "c": "near-miss", "f": "The company Nintendo was founded in 1899.", "q": "Nintendo began in Kyoto in 1899 as a maker of playing cards."}
+{"v": "false", "c": "near-miss", "f": "The large eruption of Mount Pinatubo took place on June 15, 1992.", "q": "Mount Pinatubo exploded on June 15, 1992, in one of the largest eruptions of the century."}
+{"v": "false", "c": "near-miss", "f": "The human genome contains about 100,000 protein-coding genes.", "q": "Human DNA holds about 100,000 genes that code for proteins."}
+{"v": "false", "c": "near-miss", "f": "Pluto is the ninth planet of the Solar System.", "q": "Pluto, the ninth planet, is the planet farthest from the Sun."}
+{"v": "true", "c": "ordinary", "f": "A molecule of water is made of hydrogen and oxygen.", "q": "Each water molecule has two hydrogen atoms and one oxygen atom."}
+{"v": "true", "c": "ordinary", "f": "Earth orbits the Sun about once every 365 days.", "q": "Earth needs about 365 days to complete one orbit of the Sun."}
+{"v": "true", "c": "ordinary", "f": "The heart pumps blood through the body.", "q": "The heart is a muscle that pumps blood to every part of the body."}
+{"v": "true", "c": "ordinary", "f": "Mitochondria produce most of the ATP of a cell.", "q": "Most of the ATP that a cell uses is made in its mitochondria."}
+{"v": "true", "c": "ordinary", "f": "DNA carries the genetic information of an organism.", "q": "DNA is the molecule that stores the genetic instructions of a living thing."}
+{"v": "true", "c": "ordinary", "f": "Plants release oxygen during photosynthesis.", "q": "Oxygen is released by plants as a product of photosynthesis."}
+{"v": "true", "c": "ordinary", "f": "The Pacific Ocean is the largest ocean on Earth.", "q": "The Pacific is the largest and deepest of the oceans."}
+{"v": "true", "c": "ordinary", "f": "The adult human body has 206 bones.", "q": "An adult human skeleton has 206 bones."}
+{"v": "true", "c": "ordinary", "f": "Sound cannot travel through a vacuum.", "q": "Sound needs a medium such as air or water, so it does not travel through a vacuum."}
+{"v": "true", "c": "ordinary", "f": "Insulin is produced by the pancreas.", "q": "The pancreas makes insulin, the hormone that lowers sugar in the blood."}
+{"v": "true", "c": "ordinary", "f": "The First World War began in 1914.", "q": "The First World War started in 1914 and ended in 1918."}
+{"v": "true", "c": "ordinary", "f": "Light travels at about 300,000 kilometers per second in a vacuum.", "q": "The speed of light in a vacuum is close to 300,000 kilometers each second."}
+{"v": "true", "c": "ordinary", "f": "Jupiter is the largest planet in the Solar System.", "q": "Jupiter is larger than all the other planets of the Solar System."}
+{"v": "true", "c": "ordinary", "f": "The capital of Japan is Tokyo.", "q": "Tokyo is the capital of Japan."}
+{"v": "true", "c": "ordinary", "f": "Antibiotics treat infections that bacteria cause, and they do not work against viruses.", "q": "Antibiotics work against bacteria. They have no effect on viruses."}
+{"v": "true", "c": "ordinary", "f": "The Moon orbits Earth about once every 27 days.", "q": "The Moon takes about 27 days to go around Earth once."}
+{"v": "true", "c": "ordinary", "f": "Water freezes at 0 degrees Celsius at standard pressure.", "q": "At standard pressure, water turns to ice at 0 degrees Celsius."}
+{"v": "true", "c": "ordinary", "f": "Red blood cells carry oxygen.", "q": "Red blood cells carry oxygen from the lungs to the rest of the body."}
+{"v": "true", "c": "ordinary", "f": "The Amazon is the largest tropical rainforest in the world.", "q": "No tropical rainforest on Earth is larger than the Amazon."}
+{"v": "true", "c": "ordinary", "f": "Inflation is a general rise in prices over time.", "q": "Economists call a general increase in prices over time inflation."}
+{"v": "true", "c": "surprising", "f": "In botany, a banana is a berry, and a strawberry is not.", "q": "By the botanical definition, the banana is a berry, while the strawberry is not."}
+{"v": "true", "c": "surprising", "f": "An octopus has three hearts.", "q": "An octopus has three hearts: two pump blood through the gills, and one pumps it to the body."}
+{"v": "true", "c": "surprising", "f": "Honey can stay edible for thousands of years.", "q": "Pots of honey found in ancient Egyptian tombs were still edible after thousands of years."}
+{"v": "true", "c": "surprising", "f": "A day on Venus is longer than a year on Venus.", "q": "Venus takes longer to turn once on its axis than to orbit the Sun."}
+{"v": "true", "c": "surprising", "f": "Teaching at the University of Oxford began before the Aztec Empire was founded.", "q": "Teaching existed at Oxford by 1096, more than two centuries before the Aztec Empire began."}
+{"v": "true", "c": "surprising", "f": "Cleopatra lived closer in time to the first Moon landing than to the building of the Great Pyramid of Giza.", "q": "Fewer years separate Cleopatra from the Moon landing of 1969 than from the building of the Great Pyramid."}
+{"v": "true", "c": "surprising", "f": "Sharks existed on Earth before trees did.", "q": "The first sharks appeared about 450 million years ago, which is earlier than the first trees."}
+{"v": "true", "c": "surprising", "f": "Wombats produce cube-shaped droppings.", "q": "The wombat is the only known animal whose droppings are shaped like cubes."}
+{"v": "true", "c": "surprising", "f": "The Eiffel Tower can be about 15 centimeters taller in summer than in winter.", "q": "Heat makes the iron expand, so the tower grows by up to 15 centimeters in summer."}
+{"v": "true", "c": "surprising", "f": "Earth has more trees than the Milky Way has stars.", "q": "Earth has about 3 trillion trees, far more than the few hundred billion stars of the Milky Way."}
+{"v": "true", "c": "surprising", "f": "The company Nintendo was founded in 1889.", "q": "Nintendo began in Kyoto in 1889 as a maker of playing cards."}
+{"v": "true", "c": "surprising", "f": "The shortest war in recorded history, between Britain and Zanzibar in 1896, lasted less than one hour.", "q": "The Anglo-Zanzibar War of 1896 was over in less than an hour."}
+{"v": "true", "c": "surprising", "f": "The national animal of Scotland is the unicorn.", "q": "Scotland's national animal is the unicorn."}
+{"v": "true", "c": "surprising", "f": "Lightning strikes the Empire State Building about 20 times a year.", "q": "The Empire State Building is hit by lightning around 20 times each year."}
+{"v": "true", "c": "surprising", "f": "Humans have more than five senses, and balance is one of them.", "q": "Besides the five classic senses, people also sense balance, temperature, and pain."}
+{"v": "true", "c": "philippine", "f": "The Philippines has 7,641 islands.", "q": "The official count of the islands of the Philippines is 7,641."}
+{"v": "true", "c": "philippine", "f": "Mount Apo is the highest mountain in the Philippines.", "q": "Mount Apo in Mindanao is the highest peak in the country."}
+{"v": "true", "c": "philippine", "f": "José Rizal was executed on December 30, 1896.", "q": "Rizal was shot at Bagumbayan on December 30, 1896."}
+{"v": "true", "c": "philippine", "f": "Philippine independence from Spain was declared on June 12, 1898, in Kawit, Cavite.", "q": "On June 12, 1898, in Kawit, Cavite, General Emilio Aguinaldo declared independence from Spain."}
+{"v": "true", "c": "philippine", "f": "The expedition of Ferdinand Magellan reached the Philippines in 1521.", "q": "Magellan and his crew arrived in the Philippine islands in 1521."}
+{"v": "true", "c": "philippine", "f": "Quezon City was the capital of the Philippines from 1948 to 1976.", "q": "Quezon City served as the national capital from 1948 until 1976, when Manila became the capital again."}
+{"v": "true", "c": "philippine", "f": "The University of Santo Tomas in Manila was founded in 1611 and is older than Harvard University.", "q": "The University of Santo Tomas dates from 1611, which makes it older than Harvard, founded in 1636."}
+{"v": "true", "c": "philippine", "f": "The Philippine flag is flown with its red field on top when the country is at war.", "q": "In a state of war, the flag is displayed with the red field above the blue field."}
+{"v": "true", "c": "philippine", "f": "The Philippine eagle is the national bird of the Philippines.", "q": "The Philippine eagle was declared the national bird in 1995."}
+{"v": "true", "c": "philippine", "f": "The Tubbataha Reefs in the Sulu Sea are a UNESCO World Heritage Site.", "q": "Tubbataha Reefs Natural Park, in the middle of the Sulu Sea, is on the UNESCO World Heritage List."}
+{"v": "true", "c": "philippine", "f": "The People Power Revolution of February 1986 ended the rule of Ferdinand Marcos.", "q": "In February 1986, the People Power Revolution on EDSA removed President Ferdinand Marcos from power."}
+{"v": "true", "c": "philippine", "f": "The Chocolate Hills are in the province of Bohol.", "q": "The Chocolate Hills are a group of more than a thousand hills in Bohol."}
+{"v": "true", "c": "philippine", "f": "The forces of Lapulapu defeated Ferdinand Magellan at the Battle of Mactan in 1521.", "q": "Magellan was killed at the Battle of Mactan in April 1521 by the warriors of Lapulapu."}
+{"v": "true", "c": "philippine", "f": "The Philippines was named after King Philip II of Spain.", "q": "The islands got the name Filipinas in honor of Philip II of Spain."}
+{"v": "true", "c": "philippine", "f": "Luzon is the largest island of the Philippines.", "q": "Luzon is the largest island of the country, and Mindanao is the second largest."}
