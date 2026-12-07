@@ -22,7 +22,8 @@ The owner decided this on 2026-12-07 in [Which sign-in and which database does S
 ## Consequences
 
 - Supabase pauses a free project after about 7 days of low database activity. A pause stops Suro until the owner clicks "Resume project". One scheduled request each day makes Suro run a small database query. Supabase's warning email is the backup.
-- The Pro plan, from $25 a month, never pauses. It is the step to take when Suro has more than testers.
+- The Pro plan, from $25 a month, never pauses. The owner has not decided whether Suro takes it, or when.
+- "Last use" has a working meaning: the last day on which the signed-in learner made any request to Suro's server. The owner has not confirmed it.
 - The free plan cannot set an end to a sign-in. So a rule that counts from the last sign-in does not work. Suro's database records the date of each learner's last use.
 - Suro deletes a learner's materials and records 6 months after the last use. A waitlist entry stays 3 months. The owner shortened both from 12 months on the same day, as a trial.
 - The place rules relied on three Clerk settings against duplicate emails. A Supabase hook that runs before an account is created replaces two of them. It refuses a disposable domain, and an address whose base form is already in use. Cloudflare Turnstile on the sign-in form replaces the bot checks.
