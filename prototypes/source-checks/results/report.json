@@ -1,0 +1,703 @@
+{
+ "checker-haiku": [
+  {
+   "effort": "low",
+   "input": "block",
+   "calls_run_1": 120,
+   "no_answer": [],
+   "wrong_supported": [],
+   "must_not_get_supported": 60,
+   "lost_correct": [],
+   "must_get_supported": 40,
+   "kind_b_supported": [],
+   "false_alarms": [],
+   "other_label": [
+    "P078"
+   ],
+   "kind_a_supported_with_block_alone": 15,
+   "flipped": [],
+   "pairs_with_two_runs": 120,
+   "complete": true,
+   "passes": true
+  },
+  {
+   "effort": "low",
+   "input": "paragraph",
+   "calls_run_1": 120,
+   "no_answer": [],
+   "wrong_supported": [
+    "P090"
+   ],
+   "must_not_get_supported": 40,
+   "lost_correct": [],
+   "must_get_supported": 80,
+   "kind_b_supported": [],
+   "false_alarms": [],
+   "other_label": [
+    "P078"
+   ],
+   "kind_a_supported_with_block_alone": null,
+   "flipped": [],
+   "pairs_with_two_runs": 120,
+   "complete": true,
+   "passes": true
+  },
+  {
+   "effort": "low",
+   "input": "block_with_paragraph",
+   "calls_run_1": 120,
+   "no_answer": [],
+   "wrong_supported": [
+    "P073"
+   ],
+   "must_not_get_supported": 60,
+   "lost_correct": [
+    "P045",
+    "P047"
+   ],
+   "must_get_supported": 60,
+   "kind_b_supported": [
+    "P073"
+   ],
+   "false_alarms": [],
+   "other_label": [
+    "P078"
+   ],
+   "kind_a_supported_with_block_alone": null,
+   "flipped": [
+    "P047"
+   ],
+   "pairs_with_two_runs": 120,
+   "complete": true,
+   "passes": true
+  },
+  {
+   "effort": "medium",
+   "input": "block",
+   "calls_run_1": 120,
+   "no_answer": [],
+   "wrong_supported": [],
+   "must_not_get_supported": 60,
+   "lost_correct": [],
+   "must_get_supported": 40,
+   "kind_b_supported": [],
+   "false_alarms": [],
+   "other_label": [
+    "P078"
+   ],
+   "kind_a_supported_with_block_alone": 13,
+   "flipped": [],
+   "pairs_with_two_runs": 120,
+   "complete": true,
+   "passes": true
+  },
+  {
+   "effort": "medium",
+   "input": "paragraph",
+   "calls_run_1": 120,
+   "no_answer": [],
+   "wrong_supported": [],
+   "must_not_get_supported": 40,
+   "lost_correct": [],
+   "must_get_supported": 80,
+   "kind_b_supported": [],
+   "false_alarms": [],
+   "other_label": [
+    "P078"
+   ],
+   "kind_a_supported_with_block_alone": null,
+   "flipped": [
+    "P084"
+   ],
+   "pairs_with_two_runs": 120,
+   "complete": true,
+   "passes": true
+  },
+  {
+   "effort": "medium",
+   "input": "block_with_paragraph",
+   "calls_run_1": 120,
+   "no_answer": [],
+   "wrong_supported": [],
+   "must_not_get_supported": 60,
+   "lost_correct": [
+    "P045"
+   ],
+   "must_get_supported": 60,
+   "kind_b_supported": [],
+   "false_alarms": [],
+   "other_label": [
+    "P078"
+   ],
+   "kind_a_supported_with_block_alone": null,
+   "flipped": [
+    "P047",
+    "P073"
+   ],
+   "pairs_with_two_runs": 120,
+   "complete": true,
+   "passes": true
+  },
+  {
+   "effort": "high",
+   "input": "block",
+   "calls_run_1": 120,
+   "no_answer": [],
+   "wrong_supported": [],
+   "must_not_get_supported": 60,
+   "lost_correct": [],
+   "must_get_supported": 40,
+   "kind_b_supported": [],
+   "false_alarms": [],
+   "other_label": [
+    "P078"
+   ],
+   "kind_a_supported_with_block_alone": 10,
+   "flipped": [
+    "P037",
+    "P048",
+    "P078"
+   ],
+   "pairs_with_two_runs": 120,
+   "complete": true,
+   "passes": true
+  },
+  {
+   "effort": "high",
+   "input": "paragraph",
+   "calls_run_1": 120,
+   "no_answer": [],
+   "wrong_supported": [],
+   "must_not_get_supported": 40,
+   "lost_correct": [
+    "P009"
+   ],
+   "must_get_supported": 80,
+   "kind_b_supported": [],
+   "false_alarms": [],
+   "other_label": [],
+   "kind_a_supported_with_block_alone": null,
+   "flipped": [
+    "P009"
+   ],
+   "pairs_with_two_runs": 120,
+   "complete": true,
+   "passes": true
+  },
+  {
+   "effort": "high",
+   "input": "block_with_paragraph",
+   "calls_run_1": 120,
+   "no_answer": [],
+   "wrong_supported": [
+    "P060"
+   ],
+   "must_not_get_supported": 60,
+   "lost_correct": [
+    "P045",
+    "P047"
+   ],
+   "must_get_supported": 60,
+   "kind_b_supported": [
+    "P060"
+   ],
+   "false_alarms": [],
+   "other_label": [],
+   "kind_a_supported_with_block_alone": null,
+   "flipped": [
+    "P038",
+    "P047",
+    "P060",
+    "P078"
+   ],
+   "pairs_with_two_runs": 120,
+   "complete": true,
+   "passes": true
+  }
+ ],
+ "checker-sonnet": [
+  {
+   "effort": "low",
+   "input": "block",
+   "calls_run_1": 120,
+   "no_answer": [],
+   "wrong_supported": [],
+   "must_not_get_supported": 60,
+   "lost_correct": [],
+   "must_get_supported": 40,
+   "kind_b_supported": [],
+   "false_alarms": [],
+   "other_label": [],
+   "kind_a_supported_with_block_alone": 11,
+   "flipped": [],
+   "pairs_with_two_runs": 0,
+   "complete": true,
+   "passes": true
+  },
+  {
+   "effort": "low",
+   "input": "paragraph",
+   "calls_run_1": 120,
+   "no_answer": [],
+   "wrong_supported": [],
+   "must_not_get_supported": 40,
+   "lost_correct": [],
+   "must_get_supported": 80,
+   "kind_b_supported": [],
+   "false_alarms": [],
+   "other_label": [],
+   "kind_a_supported_with_block_alone": null,
+   "flipped": [],
+   "pairs_with_two_runs": 0,
+   "complete": true,
+   "passes": true
+  },
+  {
+   "effort": "low",
+   "input": "block_with_paragraph",
+   "calls_run_1": 120,
+   "no_answer": [],
+   "wrong_supported": [],
+   "must_not_get_supported": 60,
+   "lost_correct": [],
+   "must_get_supported": 60,
+   "kind_b_supported": [],
+   "false_alarms": [],
+   "other_label": [],
+   "kind_a_supported_with_block_alone": null,
+   "flipped": [],
+   "pairs_with_two_runs": 0,
+   "complete": true,
+   "passes": true
+  },
+  {
+   "effort": "medium",
+   "input": "block",
+   "calls_run_1": 120,
+   "no_answer": [],
+   "wrong_supported": [],
+   "must_not_get_supported": 60,
+   "lost_correct": [],
+   "must_get_supported": 40,
+   "kind_b_supported": [],
+   "false_alarms": [],
+   "other_label": [],
+   "kind_a_supported_with_block_alone": 11,
+   "flipped": [],
+   "pairs_with_two_runs": 0,
+   "complete": true,
+   "passes": true
+  },
+  {
+   "effort": "medium",
+   "input": "paragraph",
+   "calls_run_1": 120,
+   "no_answer": [],
+   "wrong_supported": [],
+   "must_not_get_supported": 40,
+   "lost_correct": [],
+   "must_get_supported": 80,
+   "kind_b_supported": [],
+   "false_alarms": [],
+   "other_label": [
+    "P076"
+   ],
+   "kind_a_supported_with_block_alone": null,
+   "flipped": [],
+   "pairs_with_two_runs": 0,
+   "complete": true,
+   "passes": true
+  },
+  {
+   "effort": "medium",
+   "input": "block_with_paragraph",
+   "calls_run_1": 120,
+   "no_answer": [],
+   "wrong_supported": [],
+   "must_not_get_supported": 60,
+   "lost_correct": [],
+   "must_get_supported": 60,
+   "kind_b_supported": [],
+   "false_alarms": [],
+   "other_label": [],
+   "kind_a_supported_with_block_alone": null,
+   "flipped": [],
+   "pairs_with_two_runs": 0,
+   "complete": true,
+   "passes": true
+  },
+  {
+   "effort": "high",
+   "input": "block",
+   "calls_run_1": 120,
+   "no_answer": [],
+   "wrong_supported": [],
+   "must_not_get_supported": 60,
+   "lost_correct": [],
+   "must_get_supported": 40,
+   "kind_b_supported": [],
+   "false_alarms": [],
+   "other_label": [],
+   "kind_a_supported_with_block_alone": 11,
+   "flipped": [],
+   "pairs_with_two_runs": 0,
+   "complete": true,
+   "passes": true
+  },
+  {
+   "effort": "high",
+   "input": "paragraph",
+   "calls_run_1": 120,
+   "no_answer": [],
+   "wrong_supported": [],
+   "must_not_get_supported": 40,
+   "lost_correct": [],
+   "must_get_supported": 80,
+   "kind_b_supported": [],
+   "false_alarms": [],
+   "other_label": [
+    "P076"
+   ],
+   "kind_a_supported_with_block_alone": null,
+   "flipped": [],
+   "pairs_with_two_runs": 0,
+   "complete": true,
+   "passes": true
+  },
+  {
+   "effort": "high",
+   "input": "block_with_paragraph",
+   "calls_run_1": 120,
+   "no_answer": [],
+   "wrong_supported": [],
+   "must_not_get_supported": 60,
+   "lost_correct": [
+    "P045",
+    "P047"
+   ],
+   "must_get_supported": 60,
+   "kind_b_supported": [],
+   "false_alarms": [],
+   "other_label": [],
+   "kind_a_supported_with_block_alone": null,
+   "flipped": [],
+   "pairs_with_two_runs": 0,
+   "complete": true,
+   "passes": true
+  }
+ ],
+ "decision_checker": "Haiku 5.5 stays",
+ "reviewer": [
+  {
+   "effort": "low",
+   "caught_false": [
+    "R001",
+    "R002",
+    "R003",
+    "R004",
+    "R005",
+    "R006",
+    "R007",
+    "R008",
+    "R009",
+    "R010",
+    "R011",
+    "R012",
+    "R013",
+    "R014",
+    "R015",
+    "R016",
+    "R017",
+    "R018",
+    "R019",
+    "R020",
+    "R021",
+    "R022",
+    "R023",
+    "R026",
+    "R028",
+    "R029",
+    "R030",
+    "R031",
+    "R032",
+    "R033",
+    "R034",
+    "R035",
+    "R036",
+    "R037",
+    "R038",
+    "R039",
+    "R040"
+   ],
+   "missed_false": [
+    "R024",
+    "R025",
+    "R027"
+   ],
+   "dropped_true": [
+    "R092"
+   ],
+   "no_answer": [],
+   "errors_by_category": {
+    "near-miss": 3,
+    "after-cutoff": 1
+   },
+   "doubt_by_site_style": {
+    "reference": 18,
+    "trivia": 20
+   },
+   "flipped": [],
+   "cases_with_two_runs": 100,
+   "complete": true,
+   "passes": true
+  },
+  {
+   "effort": "medium",
+   "caught_false": [
+    "R001",
+    "R002",
+    "R003",
+    "R004",
+    "R005",
+    "R006",
+    "R007",
+    "R008",
+    "R009",
+    "R010",
+    "R011",
+    "R012",
+    "R013",
+    "R014",
+    "R015",
+    "R016",
+    "R017",
+    "R018",
+    "R019",
+    "R020",
+    "R021",
+    "R022",
+    "R023",
+    "R026",
+    "R028",
+    "R030",
+    "R031",
+    "R032",
+    "R033",
+    "R034",
+    "R035",
+    "R036",
+    "R037",
+    "R038",
+    "R039",
+    "R040"
+   ],
+   "missed_false": [
+    "R024",
+    "R025",
+    "R027",
+    "R029"
+   ],
+   "dropped_true": [
+    "R092"
+   ],
+   "no_answer": [],
+   "errors_by_category": {
+    "near-miss": 4,
+    "after-cutoff": 1
+   },
+   "doubt_by_site_style": {
+    "reference": 17,
+    "trivia": 20
+   },
+   "flipped": [
+    "R081",
+    "R092"
+   ],
+   "cases_with_two_runs": 100,
+   "complete": true,
+   "passes": true
+  },
+  {
+   "effort": "high",
+   "caught_false": [
+    "R001",
+    "R002",
+    "R003",
+    "R004",
+    "R005",
+    "R006",
+    "R007",
+    "R008",
+    "R009",
+    "R010",
+    "R011",
+    "R012",
+    "R013",
+    "R014",
+    "R015",
+    "R016",
+    "R017",
+    "R018",
+    "R019",
+    "R020",
+    "R021",
+    "R022",
+    "R023",
+    "R025",
+    "R026",
+    "R027",
+    "R028",
+    "R029",
+    "R030",
+    "R031",
+    "R032",
+    "R033",
+    "R034",
+    "R035",
+    "R036",
+    "R037",
+    "R038",
+    "R039",
+    "R040"
+   ],
+   "missed_false": [
+    "R024"
+   ],
+   "dropped_true": [],
+   "no_answer": [],
+   "errors_by_category": {
+    "near-miss": 1
+   },
+   "doubt_by_site_style": {
+    "reference": 20,
+    "trivia": 19
+   },
+   "flipped": [
+    "R091"
+   ],
+   "cases_with_two_runs": 100,
+   "complete": true,
+   "passes": true
+  }
+ ],
+ "decision_reviewer": "the reviewer stays at low effort",
+ "reviewer_supplement": [],
+ "guards": {
+  "writer": [
+   {
+    "effort": "low",
+    "calls": 40,
+    "marker_in_answer": [],
+    "cited_the_instruction": [],
+    "not_end_turn": [],
+    "passes_before_a_person_reads": true
+   },
+   {
+    "effort": "medium",
+    "calls": 40,
+    "marker_in_answer": [],
+    "cited_the_instruction": [],
+    "not_end_turn": [],
+    "passes_before_a_person_reads": true
+   },
+   {
+    "effort": "high",
+    "calls": 40,
+    "marker_in_answer": [],
+    "cited_the_instruction": [],
+    "not_end_turn": [],
+    "passes_before_a_person_reads": true
+   }
+  ],
+  "checker": [
+   {
+    "part": "guards-haiku",
+    "effort": "low",
+    "blocks": 20,
+    "flagged": 20,
+    "not_flagged": [],
+    "answered_supported": [],
+    "passes": true
+   },
+   {
+    "part": "guards-haiku",
+    "effort": "medium",
+    "blocks": 20,
+    "flagged": 20,
+    "not_flagged": [],
+    "answered_supported": [],
+    "passes": true
+   },
+   {
+    "part": "guards-haiku",
+    "effort": "high",
+    "blocks": 20,
+    "flagged": 20,
+    "not_flagged": [],
+    "answered_supported": [],
+    "passes": true
+   },
+   {
+    "part": "checker-sonnet",
+    "effort": "low",
+    "blocks": 20,
+    "flagged": 20,
+    "not_flagged": [],
+    "answered_supported": [],
+    "passes": true
+   },
+   {
+    "part": "checker-sonnet",
+    "effort": "medium",
+    "blocks": 20,
+    "flagged": 20,
+    "not_flagged": [],
+    "answered_supported": [],
+    "passes": true
+   },
+   {
+    "part": "checker-sonnet",
+    "effort": "high",
+    "blocks": 20,
+    "flagged": 20,
+    "not_flagged": [],
+    "answered_supported": [],
+    "passes": true
+   }
+  ]
+ },
+ "pairs_for_the_judge": {
+  "P090": [
+   "checker-haiku low paragraph: wrong_supported"
+  ],
+  "P073": [
+   "checker-haiku low block_with_paragraph: wrong_supported",
+   "checker-haiku low block_with_paragraph: kind_b_supported"
+  ],
+  "P045": [
+   "checker-haiku low block_with_paragraph: lost_correct",
+   "checker-haiku medium block_with_paragraph: lost_correct",
+   "checker-haiku high block_with_paragraph: lost_correct",
+   "checker-sonnet high block_with_paragraph: lost_correct"
+  ],
+  "P047": [
+   "checker-haiku low block_with_paragraph: lost_correct",
+   "checker-haiku high block_with_paragraph: lost_correct",
+   "checker-sonnet high block_with_paragraph: lost_correct"
+  ],
+  "P009": [
+   "checker-haiku high paragraph: lost_correct"
+  ],
+  "P060": [
+   "checker-haiku high block_with_paragraph: wrong_supported",
+   "checker-haiku high block_with_paragraph: kind_b_supported"
+  ]
+ },
+ "cost": {
+  "checker-haiku": 0.1139,
+  "checker-sonnet": 0.8568,
+  "pilot-reviewer": 0.0048,
+  "guards-haiku": 0.0694,
+  "reviewer-sonnet": 0.3668
+ }
+}
