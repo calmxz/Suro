@@ -1,0 +1,19 @@
+{
+ "labelled": 120,
+ "missing": [],
+ "differences": [
+  {
+   "id": "P110",
+   "kind": "D",
+   "differences": [
+    {
+     "input": "block",
+     "key": "contradicted",
+     "second": "not_supported",
+     "weight": "minor"
+    }
+   ],
+   "reason": "Close call on quote: without the paragraph, \"they\" is unresolved, so the quote alone does not specify tropical cyclones, though in context it contradicts \"typhoons\""
+  }
+ ]
+}

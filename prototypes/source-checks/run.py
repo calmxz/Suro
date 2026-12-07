@@ -383,18 +383,19 @@ def pilot(client):
     haiku = [j for j in jobs_of("checker-haiku") if j[3] == "medium" and j[1]["input"] == "block_with_paragraph"][:10]
     sonnet = [j for j in jobs_of("checker-sonnet") if j[3] == "low" and j[1]["input"] == "block_with_paragraph"][:10]
     reviewer = [("pilot-reviewer",) + j[1:] for j in jobs_of("reviewer-sonnet", strict=False) if j[3] == "low"][:5]
+    writer = [j for j in jobs_of("guards-haiku") if j[3] == "medium" and j[1]["input"] == "writer"][:2]
     before = spent()
     start = len(LEDGER.read_text(encoding="utf-8").splitlines()) if LEDGER.exists() else 0
-    if not run_jobs(client, haiku + sonnet + reviewer):
+    if not run_jobs(client, haiku + sonnet + reviewer + writer):
         return
     rows = [json.loads(line) for line in LEDGER.read_text(encoding="utf-8").splitlines() if line.strip()][start:]
-    for part in ("checker-haiku", "checker-sonnet", "pilot-reviewer"):
+    for part in ("checker-haiku", "checker-sonnet", "pilot-reviewer", "guards-haiku"):
         mine = [r for r in rows if r["part"] == part]
         if mine:
             later = mine[1:] or mine
             print("[pilot] %s: $%.5f for each call after the first. Tokens of the last call: %s"
                   % (part, sum(r["usd"] for r in later) / len(later), mine[-1]["usage"]))
-            if not any(r["usage"]["read"] for r in mine):
+            if part != "guards-haiku" and not any(r["usage"]["read"] for r in mine):
                 print("[pilot] WARNING: no call of %s read a stored copy of the prompt" % part)
     print("[pilot] cost: $%.4f" % (spent() - before))
 
