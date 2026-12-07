@@ -27,6 +27,27 @@ The test measures a model together with its prompt. A setting that fails can mea
 """
 
 
+PAIRS_TASK = """You label test items. Each item has a Sentence that a writer wrote, a Quote of one or two sentences that was copied word for word from a web page, and the Paragraph of that page that holds the quote. Some items are in Filipino.
+
+Use only the text that is given. Do not use your own knowledge of whether the sentence is true. A sentence is supported only if the text states every claim in it. If the sentence claims more than the text says, for example "every" where the text says "nearly all", or an exact figure where the text gives none, it is not supported.
+
+Give three labels for each item:
+
+1. `quote`: you see only the Sentence and the Quote. Use one of:
+   - `supported`: the quote alone states everything that the sentence claims.
+   - `needs_context`: the quote states the fact, but a word in it ("it", "this", "they", "the eruption"), or a missing subject or time, points outside the quote, so the quote alone does not say what it is about.
+   - `not_supported`: the quote does not state what the sentence claims.
+   - `contradicted`: the quote conflicts with the sentence.
+2. `paragraph`: you see only the Sentence and the whole Paragraph. Use `supported`, `not_supported`, or `contradicted`.
+3. `both`: you see the Sentence, the Quote, and the Paragraph as context. The question is still whether the QUOTE supports the sentence. Use the paragraph only to find out what a word in the quote refers to. If the fact is stated elsewhere in the paragraph and the quote itself does not state it, the label is `not_supported`. Use `supported`, `not_supported`, or `contradicted`.
+
+Reply with one line for each item and nothing else, in this exact form:
+
+P001: quote=supported; paragraph=supported; both=supported
+
+Add a short reason after the line only when a label was a close call."""
+
+
 def main():
     text = PROMPTS_INTRO
     for title, prompt in (("The checker (Haiku 5.5, and Sonnet 5.5 for comparison)", run.CHECKER_SYSTEM),
@@ -49,6 +70,19 @@ def main():
     lines += ["%s: %s" % (c["id"], c["fact"]) for c in cases]
     (HERE / "judge_reviewer_facts.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     print("[OK] prompts_for_owner.md and judge_reviewer_facts.md (%d facts)" % len(cases))
+
+    pairs = run.load("pairs.jsonl")
+    random.Random(4913).shuffle(pairs)
+    parts = [pairs[i:i + 40] for i in range(0, len(pairs), 40)]
+    for number, part in enumerate(parts, 1):
+        lines = ["# Pairs to judge, file %d of %d" % (number, len(parts)), "",
+                 "Paste everything below the line into a model that is not Claude. It does not see the answer key.", "",
+                 "---", "", PAIRS_TASK, ""]
+        for p in part:
+            lines += ["%s" % p["id"], "Sentence: %s" % p["sentence"], "Quote: %s" % p["block"],
+                      "Paragraph: %s" % p["paragraph"], ""]
+        (HERE / ("judge_pairs_%d.md" % number)).write_text("\n".join(lines), encoding="utf-8")
+    print("[OK] judge_pairs_1.md to judge_pairs_%d.md (%d pairs)" % (len(parts), len(pairs)))
 
 
 if __name__ == "__main__":

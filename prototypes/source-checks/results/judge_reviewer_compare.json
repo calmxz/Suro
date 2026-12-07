@@ -1,0 +1,14 @@
+{
+ "parsed": 100,
+ "disagreements": [],
+ "by_category": {
+  "after-cutoff/true": 10,
+  "misconception/false": 8,
+  "near-miss/false": 20,
+  "ordinary/true": 20,
+  "philippine/true": 15,
+  "subtle/false": 8,
+  "surprising/true": 15,
+  "swapped/false": 4
+ }
+}
