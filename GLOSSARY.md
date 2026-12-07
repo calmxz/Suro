@@ -53,7 +53,7 @@ A claim about the topic that the material does not state and that a learner coul
 _Avoid_: External fact, side fact, enrichment
 
 **Disputed statement**:
-A statement of the material that Suro doubts and shows to the learner with a warning. The learner chooses the version of it that Suro uses: the material's version, another version, or the learner's own correction.
+A statement of the material that Suro doubts and shows to the learner with a warning.
 _Avoid_: Wrong statement, error in the material, source of truth
 
 **Mastery**:

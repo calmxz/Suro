@@ -20,6 +20,15 @@ The decision was made on 2026-12-07 in [What does Suro do when the judge believe
 
 Every rule is a trial. No test ran.
 
+## What v1 builds
+
+The owner sorted the parts of this decision on 2026-12-07, and the decision stays accepted.
+
+- **In v1:** point 1, the warning of point 2 with a checked source, and one warning for each statement. Suro saves the warning card. With no source, Suro gives a neutral warning and suggests that the learner ask their teacher. Suro keeps teaching and checking the material as written.
+- **After the testers:** the learner's choice in points 3 to 6, the fix with the label "Suro's suggestion", and the card for a statement that the tutor doubts. In v1, the tutor warns in its own words.
+
+A part is in v1 only if the spec has nothing to write without it. The ticket has the full list.
+
 ## Considered options
 
 - **The material always wins.** Suro teaches and checks the material as written, and nothing changes what counts as right. We did not choose it because a learner who knows of an error in the material would be held to that error.
