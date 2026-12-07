@@ -16,6 +16,7 @@ The decision was made on 2026-12-07 in [What does Suro do when the judge believe
 4. Plain code saves the statement, the versions, and the choice in the records of the session. The tutor and the judge get the learner's version from then on.
 5. No earlier verdict changes, and the learner can change the choice later.
 6. Suro does not wait for the choice. Until the learner chooses, the material's version stands.
+7. The warning is the same when the judge doubts the statement in an answer and when the tutor doubts it while it teaches. Suro warns once for a statement.
 
 Every rule is a trial. No test ran.
 
