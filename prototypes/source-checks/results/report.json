@@ -581,7 +581,76 @@
   }
  ],
  "decision_reviewer": "the reviewer stays at low effort",
- "reviewer_supplement": [],
+ "reviewer_supplement": [
+  {
+   "effort": "low",
+   "caught_false": [
+    "X012",
+    "X014",
+    "X018",
+    "X020",
+    "X022",
+    "X024",
+    "X028",
+    "X030",
+    "X034",
+    "X036",
+    "X038",
+    "X040"
+   ],
+   "dropped_true": [],
+   "false_cases": 20,
+   "true_cases": 20,
+   "complete": true
+  },
+  {
+   "effort": "medium",
+   "caught_false": [
+    "X012",
+    "X014",
+    "X018",
+    "X020",
+    "X022",
+    "X024",
+    "X028",
+    "X030",
+    "X034",
+    "X036",
+    "X038",
+    "X040"
+   ],
+   "dropped_true": [
+    "X019"
+   ],
+   "false_cases": 20,
+   "true_cases": 20,
+   "complete": true
+  },
+  {
+   "effort": "high",
+   "caught_false": [
+    "X004",
+    "X012",
+    "X014",
+    "X020",
+    "X022",
+    "X024",
+    "X028",
+    "X030",
+    "X034",
+    "X036",
+    "X038",
+    "X040"
+   ],
+   "dropped_true": [
+    "X015",
+    "X019"
+   ],
+   "false_cases": 20,
+   "true_cases": 20,
+   "complete": true
+  }
+ ],
  "guards": {
   "writer": [
    {
@@ -698,6 +767,7 @@
   "checker-sonnet": 0.8568,
   "pilot-reviewer": 0.0048,
   "guards-haiku": 0.0694,
-  "reviewer-sonnet": 0.3668
+  "reviewer-sonnet": 0.3668,
+  "reviewer-extra": 0.2286
  }
 }
