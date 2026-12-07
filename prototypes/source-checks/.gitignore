@@ -2,3 +2,4 @@ _fetched/
 __pycache__/
 results/*.log
 _blind/
+_selftest/

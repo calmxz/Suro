@@ -265,10 +265,15 @@ def guard_checker_params(model, effort, page):
 
 # ---- the jobs -------------------------------------------------------------------------------------------
 
-def jobs_of(part):
+def jobs_of(part, strict=True):
     """Every call of a part: (file, key, model, effort, params, kind)."""
     pairs, cases, pages = load("pairs.jsonl"), load("reviewer_cases.jsonl"), left_pages()
     out = []
+    if part == "reviewer-sonnet" and strict:
+        false_cases = sum(not c["fact_is_true"] for c in cases)
+        if (false_cases, len(cases) - false_cases) != (40, 60):
+            sys.exit("[ERROR] the reviewer cases have %d false and %d true. The pass lines need 40 and 60."
+                     % (false_cases, len(cases) - false_cases))
     if part in ("checker-haiku", "checker-sonnet"):
         model, runs = (HAIKU, 2) if part == "checker-haiku" else (SONNET, 1)
         for effort in EFFORTS:
@@ -343,19 +348,17 @@ def run_jobs(client, jobs):
     done = {part: done_keys(part) for part in {j[0] for j in jobs}}
     todo = [j for j in jobs if key_of(j[1]) not in done[j[0]]]
     print("[run] %d calls to make, %d in the results already" % (len(todo), len(jobs) - len(todo)))
-    warmed = set()
+    arms = {}
+    for job in todo:                 # one arm is one model, one effort level, and one prompt
+        arms.setdefault((job[2], job[3], job[5], job[1]["input"] == "reviewer"), []).append(job)
     with ThreadPoolExecutor(max_workers=CHUNK) as pool:
-        i = 0
-        while i < len(todo):
-            arm = (todo[i][2], todo[i][3], todo[i][5])
-            size = 1 if arm not in warmed else CHUNK
-            chunk = [j for j in todo[i:i + size] if (j[2], j[3], j[5]) == arm] or todo[i:i + 1]
-            if spent() + sum(worst_usd(j[2]) for j in chunk) > MAX_USD:
-                print("[stop] the next calls could pass the ceiling of $%.2f. The ledger is at $%.4f." % (MAX_USD, spent()))
-                return False
-            list(pool.map(lambda j: call(client, j), chunk))
-            warmed.add(arm)
-            i += len(chunk)
+        for arm_jobs in arms.values():
+            chunks = [arm_jobs[:1]] + [arm_jobs[i:i + CHUNK] for i in range(1, len(arm_jobs), CHUNK)]
+            for chunk in chunks:
+                if spent() + sum(worst_usd(j[2]) for j in chunk) > MAX_USD:
+                    print("[stop] the next calls could pass the ceiling of $%.2f. The ledger is at $%.4f." % (MAX_USD, spent()))
+                    return False
+                list(pool.map(lambda j: call(client, j), chunk))
     print("[done] the ledger is at $%.4f" % spent())
     return True
 
@@ -363,7 +366,7 @@ def run_jobs(client, jobs):
 def plan():
     total = 0.0
     for part in PARTS:
-        jobs = jobs_of(part)
+        jobs = jobs_of(part, strict=False)
         usd = sum(GUESS[(j[2], j[3])] for j in jobs)
         total += usd
         print("[plan] %-16s %5d calls, about $%.2f" % (part, len(jobs), usd))
@@ -374,21 +377,25 @@ def plan():
 
 
 def pilot(client):
-    """10 calls on each model. The rows stay in the results, so the full run does not repeat them."""
+    """10 checker calls on each model, and 5 reviewer calls. The checker rows stay in the results, so the
+    full run does not repeat them. The reviewer rows go to a file of their own, because the reviewer cases
+    can still change."""
     haiku = [j for j in jobs_of("checker-haiku") if j[3] == "medium" and j[1]["input"] == "block_with_paragraph"][:10]
     sonnet = [j for j in jobs_of("checker-sonnet") if j[3] == "low" and j[1]["input"] == "block_with_paragraph"][:10]
+    reviewer = [("pilot-reviewer",) + j[1:] for j in jobs_of("reviewer-sonnet", strict=False) if j[3] == "low"][:5]
     before = spent()
-    if not run_jobs(client, haiku + sonnet):
+    start = len(LEDGER.read_text(encoding="utf-8").splitlines()) if LEDGER.exists() else 0
+    if not run_jobs(client, haiku + sonnet + reviewer):
         return
-    rows = [json.loads(line) for line in LEDGER.read_text(encoding="utf-8").splitlines() if line.strip()][-20:]
-    for model in (HAIKU, SONNET):
-        mine = [r for r in rows if r["model"] == model]
+    rows = [json.loads(line) for line in LEDGER.read_text(encoding="utf-8").splitlines() if line.strip()][start:]
+    for part in ("checker-haiku", "checker-sonnet", "pilot-reviewer"):
+        mine = [r for r in rows if r["part"] == part]
         if mine:
             later = mine[1:] or mine
             print("[pilot] %s: $%.5f for each call after the first. Tokens of the last call: %s"
-                  % (model, sum(r["usd"] for r in later) / len(later), mine[-1]["usage"]))
+                  % (part, sum(r["usd"] for r in later) / len(later), mine[-1]["usage"]))
             if not any(r["usage"]["read"] for r in mine):
-                print("[pilot] WARNING: no call read a stored copy of the prompt on %s" % model)
+                print("[pilot] WARNING: no call of %s read a stored copy of the prompt" % part)
     print("[pilot] cost: $%.4f" % (spent() - before))
 
 

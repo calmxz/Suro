@@ -1,0 +1,72 @@
+[
+ {
+  "n": 1,
+  "status": 200,
+  "quote_on_page": "partial 0/1"
+ },
+ {
+  "n": 2,
+  "status": 200,
+  "quote_on_page": true
+ },
+ {
+  "n": 3,
+  "status": 200,
+  "quote_on_page": true
+ },
+ {
+  "n": 4,
+  "status": 200,
+  "quote_on_page": true
+ },
+ {
+  "n": 5,
+  "status": 200,
+  "quote_on_page": true
+ },
+ {
+  "n": 6,
+  "status": 200,
+  "quote_on_page": "partial 0/1"
+ },
+ {
+  "n": 7,
+  "status": 200,
+  "quote_on_page": true
+ },
+ {
+  "n": 8,
+  "status": 200,
+  "quote_on_page": true
+ },
+ {
+  "n": 9,
+  "status": 200,
+  "quote_on_page": true
+ },
+ {
+  "n": 10,
+  "status": 200,
+  "quote_on_page": true
+ },
+ {
+  "n": 11,
+  "status": 200,
+  "quote_on_page": true
+ },
+ {
+  "n": 12,
+  "status": 200,
+  "quote_on_page": true
+ },
+ {
+  "n": 13,
+  "status": 200,
+  "quote_on_page": true
+ },
+ {
+  "n": 14,
+  "status": 200,
+  "quote_on_page": true
+ }
+]

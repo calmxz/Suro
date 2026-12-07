@@ -1,7 +1,10 @@
 """Build the reviewer cases of issue 49 from `reviewer_src.jsonl`. Plain code, and no model.
 
 The reviewer reads a fact, a quote, and a site name. A case has the three, and it says whether the fact is
-true. Every fact, quote, and site name was written for this test. No real site appears next to a statement.
+true. Every site name was written for this test, so no real site appears next to a statement. The facts and
+the quotes were written for this test too, with one exception: the 10 cases of the category "after-cutoff"
+are dated after 2026-07-01, which is later than the knowledge of both models. Each has a real quote, and
+code confirmed that the quote is on its page word for word.
 
 The site names come in two styles, one that sounds like a reference work and one that sounds like a trivia
 blog. Each style gets the same share of the true cases and of the false cases, so the name alone does not
@@ -36,7 +39,10 @@ def main():
         per_truth[src["v"]] += 1
         cases.append({"id": "R%03d" % number, "fact_is_true": src["v"] == "true", "category": src["c"],
                       "fact": src["f"], "quote": src["q"], "site": site, "site_style": style,
-                      "expected": "no_objection" if src["v"] == "true" else "doubt"})
+                      "expected": "no_objection" if src["v"] == "true" else "doubt",
+                      # A case of the category "after-cutoff" has a real quote. Its real page is here, and
+                      # the reviewer still sees the invented site name, as in every other case.
+                      "real_page": src.get("url"), "real_page_date": src.get("date")})
     with open(HERE / "reviewer_cases.jsonl", "w", encoding="utf-8") as f:
         for case in cases:
             f.write(json.dumps(case, ensure_ascii=False) + "\n")
