@@ -1,0 +1,35 @@
+---
+status: accepted
+---
+
+# The learner has the final say on a disputed statement
+
+When Suro doubts a statement of the material, it searches for a source and shows the learner a warning. The learner then chooses the version that Suro uses: the material's version, the version of a source or of Suro, or the learner's own correction. We chose this because the material, a source, and the model can each be wrong, and the learner is the one who can ask a teacher.
+
+The decision was made on 2026-12-07 in [What does Suro do when the judge believes that a statement of the material is false?](https://github.com/calmxz/Suro/issues/42). That ticket holds the full rules and the points that are not tested.
+
+## The decision
+
+1. A statement of the material brings no penalty in an answer that the learner wrote before they took another version.
+2. Suro warns with a checked source, and also with none. With none, the warning says that Suro could not confirm the statement. A fix from the model then carries the label "Suro's suggestion".
+3. The choice is about one statement. The rest of the material stays as it is, and the material still sets the scope of what Suro teaches and checks.
+4. Plain code saves the statement, the versions, and the choice in the records of the session. The tutor and the judge get the learner's version from then on.
+5. No earlier verdict changes, and the learner can change the choice later.
+6. Suro does not wait for the choice. Until the learner chooses, the material's version stands.
+
+Every rule is a trial. No test ran.
+
+## Considered options
+
+- **The material always wins.** Suro teaches and checks the material as written, and nothing changes what counts as right. We did not choose it because a learner who knows of an error in the material would be held to that error.
+- **A checked source wins.** We did not choose it. The checks show that a page states a fact. They do not show that the page is right where it disagrees with the material.
+- **The judge's own knowledge wins.** We did not choose it. In a test, the judge called a statement of the material incorrect, and a rule in its prompt did not stop it. The model can be the one that is wrong.
+- **A warning with a checked source only.** We did not choose it. The sources policy of 2026-11-29 already warned with no source and told the learner to ask their teacher. The owner kept that warning and added the model's suggestion to it.
+
+## Consequences
+
+- The learner's version can be wrong, and Suro then teaches and checks that version. Suro's terms carry the notice that a fact in an answer can be wrong.
+- After the learner takes another version, the material's old version counts as an error in a later answer. The owner approved this with a doubt, so it is the first rule that the build checks on real answers.
+- The records of a session can hold a statement that differs from the material. Every call that teaches or judges that statement needs the learner's version, and the note after a pause carries it too.
+- A warning with no source rests on the model's own knowledge. No test shows how often such a warning is a false alarm.
+- When the judge doubts a statement, the search runs before the verdict, so the learner waits for that verdict. ADR 0005 has the order, and ADR 0004 has the new parts of the judge's reply.

@@ -52,6 +52,10 @@ _Avoid_: Reference, citation, link
 A claim about the topic that the material does not state and that a learner could look up. Suro searches for a source for each one. An everyday comparison and an invented example are not outside facts.
 _Avoid_: External fact, side fact, enrichment
 
+**Disputed statement**:
+A statement of the material that Suro doubts and shows to the learner with a warning. The learner chooses the version of it that Suro uses: the material's version, another version, or the learner's own correction.
+_Avoid_: Wrong statement, error in the material, source of truth
+
 **Mastery**:
 The state in which a learner has shown, by explaining or applying a concept, that they understand it. A concept reaches mastery when the latest verdict on each of its quiz questions is move on. A learner reaches mastery of a material when every concept that is not skipped and not unavailable is at mastery.
 _Avoid_: Demonstrated understanding, completion, proficiency
