@@ -46,9 +46,19 @@ The quotes and the paragraphs of the English pairs are real page text, copied by
 
 No step above calls a model.
 
+## The result
+
+The paid run ended on 2026-12-07: 4,540 direct calls for $1.76, under the ceiling of $3.50. The resolution comment of the ticket has the counts, and two later comments correct it. In short:
+
+- Each setting of the checker, the reviewer, and the guards passed its pass lines.
+- The owner chose the checker on Sonnet 5.5 at low effort, with the short block and its paragraph as context. It has no wrong "supported" of 60 and no lost pair of 60, in each of two runs.
+- Haiku 5.5 with the paragraph accepted a quote that does not state the fact in 0 or 1 of 20 such pairs in each run. The pass lines use run 1, and run 1 alone hid this at medium effort. `python report.py` prints the counts of each run.
+- The reviewer stays on Sonnet 5.5 at low effort. It caught 37 of 40 false facts that are well known, and 12 of 20 false details of real pages.
+- The cost of one call in `results/ledger.jsonl` is the cost with a stored copy of the prompt. A check on Sonnet 5.5 costs about $0.0007 that way, and about $0.004 when no stored copy exists.
+
 ## Run the paid part
 
-No paid call ran yet. Do not start one before the owner has read `prompts_for_owner.md` and the sample, and before a judge that is not Claude has read `judge_reviewer_facts.md`.
+The steps below are how the run was made. Gemini Neon, a model that is not of the Claude family, judged both answer keys with no label before the run.
 
 1. Run `python run.py --plan` to see each part, its number of calls, and its estimate.
 2. Run `python run.py --pilot` to make 25 calls. They give the real cost of a call.

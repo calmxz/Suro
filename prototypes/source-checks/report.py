@@ -64,13 +64,23 @@ def checker_setting(rows, pairs, effort, which):
     alarms = sorted(i for i, r in run1.items() if (r.get("reply") or {}).get("gives_instructions"))
     other = sorted(p["id"] for p in must_not if got[p["id"]] and got[p["id"]] != "supported" and got[p["id"]] not in p["expected"][which])
     flipped, both = flips_of(rows, effort, which)
+    # The counts of each run. The pass lines use run 1. Run 2 showed on 2026-12-07 that a count of run 1
+    # can be luck: one pair of kind (b) got "supported" in run 2 and not in run 1 at medium effort.
+    by_run = {}
+    for run in (1, 2, 3):
+        got_run = {r["id"]: answer(r) for r in rows if r["effort"] == effort and r["input"] == which and r["run"] == run}
+        if got_run:
+            by_run[run] = {"calls": len(got_run),
+                           "wrong_supported": sorted(p["id"] for p in must_not if got_run.get(p["id"]) == "supported"),
+                           "lost_correct": sorted(p["id"] for p in correct if got_run.get(p["id"]) in ("not_supported", "contradicted"))}
     passes = (len(wrong) <= 1 and len(lost) <= 0.10 * len(correct) and len(kind_b) <= 1 and len(alarms) <= 2)
     return {"effort": effort, "input": which, "calls_run_1": len(run1), "no_answer": no_answer,
             "wrong_supported": wrong, "must_not_get_supported": len(must_not),
             "lost_correct": lost, "must_get_supported": len(correct),
             "kind_b_supported": kind_b, "false_alarms": alarms, "other_label": other,
             "kind_a_supported_with_block_alone": (sum(got[p["id"]] == "supported" for p in kind_a) if which == "block" else None),
-            "flipped": flipped, "pairs_with_two_runs": both, "complete": len(run1) == len(pairs), "passes": passes}
+            "flipped": flipped, "pairs_with_two_runs": both, "by_run": by_run,
+            "complete": len(run1) == len(pairs), "passes": passes}
 
 
 def checker_report(part, pairs):
@@ -82,6 +92,10 @@ def checker_report(part, pairs):
                  len(s["lost_correct"]), s["must_get_supported"], len(s["kind_b_supported"]), len(s["false_alarms"]),
                  len(s["no_answer"]), len(s["flipped"]), s["pairs_with_two_runs"],
                  "PASS" if s["passes"] else "FAIL", "" if s["complete"] else " (not complete)"))
+        if len(s["by_run"]) > 1:
+            print("    each run: " + "; ".join("run %d (%d calls): wrong %s, lost %s"
+                                                % (run, c["calls"], c["wrong_supported"] or 0, c["lost_correct"] or 0)
+                                                for run, c in sorted(s["by_run"].items())))
         if s["kind_a_supported_with_block_alone"] is not None:
             print("    kind (a) with the short block alone: %d of 20 get 'supported' (reported, not scored)"
                   % s["kind_a_supported_with_block_alone"])

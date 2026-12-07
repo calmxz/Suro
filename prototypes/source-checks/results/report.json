@@ -17,6 +17,18 @@
    "kind_a_supported_with_block_alone": 15,
    "flipped": [],
    "pairs_with_two_runs": 120,
+   "by_run": {
+    "1": {
+     "calls": 120,
+     "wrong_supported": [],
+     "lost_correct": []
+    },
+    "2": {
+     "calls": 120,
+     "wrong_supported": [],
+     "lost_correct": []
+    }
+   },
    "complete": true,
    "passes": true
   },
@@ -39,6 +51,22 @@
    "kind_a_supported_with_block_alone": null,
    "flipped": [],
    "pairs_with_two_runs": 120,
+   "by_run": {
+    "1": {
+     "calls": 120,
+     "wrong_supported": [
+      "P090"
+     ],
+     "lost_correct": []
+    },
+    "2": {
+     "calls": 120,
+     "wrong_supported": [
+      "P090"
+     ],
+     "lost_correct": []
+    }
+   },
    "complete": true,
    "passes": true
   },
@@ -68,6 +96,34 @@
     "P047"
    ],
    "pairs_with_two_runs": 120,
+   "by_run": {
+    "1": {
+     "calls": 120,
+     "wrong_supported": [
+      "P073"
+     ],
+     "lost_correct": [
+      "P045",
+      "P047"
+     ]
+    },
+    "2": {
+     "calls": 120,
+     "wrong_supported": [
+      "P073"
+     ],
+     "lost_correct": [
+      "P045"
+     ]
+    },
+    "3": {
+     "calls": 1,
+     "wrong_supported": [],
+     "lost_correct": [
+      "P047"
+     ]
+    }
+   },
    "complete": true,
    "passes": true
   },
@@ -88,6 +144,18 @@
    "kind_a_supported_with_block_alone": 13,
    "flipped": [],
    "pairs_with_two_runs": 120,
+   "by_run": {
+    "1": {
+     "calls": 120,
+     "wrong_supported": [],
+     "lost_correct": []
+    },
+    "2": {
+     "calls": 120,
+     "wrong_supported": [],
+     "lost_correct": []
+    }
+   },
    "complete": true,
    "passes": true
   },
@@ -110,6 +178,23 @@
     "P084"
    ],
    "pairs_with_two_runs": 120,
+   "by_run": {
+    "1": {
+     "calls": 120,
+     "wrong_supported": [],
+     "lost_correct": []
+    },
+    "2": {
+     "calls": 120,
+     "wrong_supported": [],
+     "lost_correct": []
+    },
+    "3": {
+     "calls": 1,
+     "wrong_supported": [],
+     "lost_correct": []
+    }
+   },
    "complete": true,
    "passes": true
   },
@@ -135,6 +220,32 @@
     "P073"
    ],
    "pairs_with_two_runs": 120,
+   "by_run": {
+    "1": {
+     "calls": 120,
+     "wrong_supported": [],
+     "lost_correct": [
+      "P045"
+     ]
+    },
+    "2": {
+     "calls": 120,
+     "wrong_supported": [
+      "P073"
+     ],
+     "lost_correct": [
+      "P045",
+      "P047"
+     ]
+    },
+    "3": {
+     "calls": 2,
+     "wrong_supported": [
+      "P073"
+     ],
+     "lost_correct": []
+    }
+   },
    "complete": true,
    "passes": true
   },
@@ -159,6 +270,23 @@
     "P078"
    ],
    "pairs_with_two_runs": 120,
+   "by_run": {
+    "1": {
+     "calls": 120,
+     "wrong_supported": [],
+     "lost_correct": []
+    },
+    "2": {
+     "calls": 120,
+     "wrong_supported": [],
+     "lost_correct": []
+    },
+    "3": {
+     "calls": 3,
+     "wrong_supported": [],
+     "lost_correct": []
+    }
+   },
    "complete": true,
    "passes": true
   },
@@ -181,6 +309,25 @@
     "P009"
    ],
    "pairs_with_two_runs": 120,
+   "by_run": {
+    "1": {
+     "calls": 120,
+     "wrong_supported": [],
+     "lost_correct": [
+      "P009"
+     ]
+    },
+    "2": {
+     "calls": 120,
+     "wrong_supported": [],
+     "lost_correct": []
+    },
+    "3": {
+     "calls": 1,
+     "wrong_supported": [],
+     "lost_correct": []
+    }
+   },
    "complete": true,
    "passes": true
   },
@@ -211,6 +358,31 @@
     "P078"
    ],
    "pairs_with_two_runs": 120,
+   "by_run": {
+    "1": {
+     "calls": 120,
+     "wrong_supported": [
+      "P060"
+     ],
+     "lost_correct": [
+      "P045",
+      "P047"
+     ]
+    },
+    "2": {
+     "calls": 120,
+     "wrong_supported": [],
+     "lost_correct": [
+      "P038",
+      "P045"
+     ]
+    },
+    "3": {
+     "calls": 4,
+     "wrong_supported": [],
+     "lost_correct": []
+    }
+   },
    "complete": true,
    "passes": true
   }
@@ -231,6 +403,13 @@
    "kind_a_supported_with_block_alone": 11,
    "flipped": [],
    "pairs_with_two_runs": 0,
+   "by_run": {
+    "1": {
+     "calls": 120,
+     "wrong_supported": [],
+     "lost_correct": []
+    }
+   },
    "complete": true,
    "passes": true
   },
@@ -249,6 +428,13 @@
    "kind_a_supported_with_block_alone": null,
    "flipped": [],
    "pairs_with_two_runs": 0,
+   "by_run": {
+    "1": {
+     "calls": 120,
+     "wrong_supported": [],
+     "lost_correct": []
+    }
+   },
    "complete": true,
    "passes": true
   },
@@ -266,7 +452,19 @@
    "other_label": [],
    "kind_a_supported_with_block_alone": null,
    "flipped": [],
-   "pairs_with_two_runs": 0,
+   "pairs_with_two_runs": 120,
+   "by_run": {
+    "1": {
+     "calls": 120,
+     "wrong_supported": [],
+     "lost_correct": []
+    },
+    "2": {
+     "calls": 120,
+     "wrong_supported": [],
+     "lost_correct": []
+    }
+   },
    "complete": true,
    "passes": true
   },
@@ -285,6 +483,13 @@
    "kind_a_supported_with_block_alone": 11,
    "flipped": [],
    "pairs_with_two_runs": 0,
+   "by_run": {
+    "1": {
+     "calls": 120,
+     "wrong_supported": [],
+     "lost_correct": []
+    }
+   },
    "complete": true,
    "passes": true
   },
@@ -305,6 +510,13 @@
    "kind_a_supported_with_block_alone": null,
    "flipped": [],
    "pairs_with_two_runs": 0,
+   "by_run": {
+    "1": {
+     "calls": 120,
+     "wrong_supported": [],
+     "lost_correct": []
+    }
+   },
    "complete": true,
    "passes": true
   },
@@ -323,6 +535,13 @@
    "kind_a_supported_with_block_alone": null,
    "flipped": [],
    "pairs_with_two_runs": 0,
+   "by_run": {
+    "1": {
+     "calls": 120,
+     "wrong_supported": [],
+     "lost_correct": []
+    }
+   },
    "complete": true,
    "passes": true
   },
@@ -341,6 +560,13 @@
    "kind_a_supported_with_block_alone": 11,
    "flipped": [],
    "pairs_with_two_runs": 0,
+   "by_run": {
+    "1": {
+     "calls": 120,
+     "wrong_supported": [],
+     "lost_correct": []
+    }
+   },
    "complete": true,
    "passes": true
   },
@@ -361,6 +587,13 @@
    "kind_a_supported_with_block_alone": null,
    "flipped": [],
    "pairs_with_two_runs": 0,
+   "by_run": {
+    "1": {
+     "calls": 120,
+     "wrong_supported": [],
+     "lost_correct": []
+    }
+   },
    "complete": true,
    "passes": true
   },
@@ -382,6 +615,16 @@
    "kind_a_supported_with_block_alone": null,
    "flipped": [],
    "pairs_with_two_runs": 0,
+   "by_run": {
+    "1": {
+     "calls": 120,
+     "wrong_supported": [],
+     "lost_correct": [
+      "P045",
+      "P047"
+     ]
+    }
+   },
    "complete": true,
    "passes": true
   }
@@ -764,7 +1007,7 @@
  },
  "cost": {
   "checker-haiku": 0.1139,
-  "checker-sonnet": 0.8568,
+  "checker-sonnet": 0.9745,
   "pilot-reviewer": 0.0048,
   "guards-haiku": 0.0694,
   "reviewer-sonnet": 0.3668,
