@@ -1,0 +1,34 @@
+---
+status: accepted
+---
+
+# Use Supabase's free plan for sign-in and the database, behind Suro's server
+
+Suro uses one Supabase project in Singapore, on the free plan, for sign-in and for its Postgres database. A learner signs in with a code by email, or with Google, and stays signed in until the learner signs out. The browser uses Supabase for sign-in only. Suro's server makes every read and write of data, and Supabase's Data API is off. We chose Supabase because the owner wants a sign-in longer than 7 days at no cost, with the typed code. Clerk's free plan fixes the sign-in at 7 days, and a longer one costs $20 to $25 a month.
+
+The owner decided this on 2026-12-07 in [Which sign-in and which database does Suro use, and what does each choice cost?](https://github.com/calmxz/Suro/issues/51). That ticket holds the figures, the sources, and the points that are not verified. It replaces the choice of Clerk in [How do sign-in, the adults-only gate, and per-learner spending limits work?](https://github.com/calmxz/Suro/issues/15).
+
+## Considered options
+
+- **Clerk's free plan.** It was the choice on record, and it needs the least work. We rejected it because a learner signs in again every 7 days. Its Pro plan removes the limit with no code change, for $240 to $300 a year.
+- **Sign-in built in FastAPI.** It gives any sign-in lifetime for $0. We rejected it because Suro then builds and secures about eight parts that are not AI engineering.
+- **Firebase Authentication.** It has no fixed end to a sign-in. We rejected it because its pages show an email link, and no typed code. Google sign-in does not work in an in-app browser, so the email method must work there.
+- **Neon's managed sign-in.** We rejected it because Neon does not support a frontend and a backend that are deployed apart.
+- **Neon's free database.** It wakes by itself, and it was the choice next to Clerk. It fell away because Supabase Auth keeps its accounts in the Supabase project's own Postgres.
+- **Firestore.** It costs $0 and has no idle state. We rejected it because Suro's records are lists and ledgers, and a later move to Postgres rewrites every query.
+- **Cloud SQL.** We rejected it because the smallest instance in Singapore costs about $13 a month. That is more than the monthly credit, and no spending cap covers it.
+- **Direct access to the tables from the browser.** Supabase offers it, with access rules in SQL. We rejected it because plain code in the server decides and records: see ADR 0004.
+
+## Consequences
+
+- Supabase pauses a free project after about 7 days of low database activity. A pause stops Suro until the owner clicks "Resume project". One scheduled request each day makes Suro run a small database query. Supabase's warning email is the backup.
+- The Pro plan, from $25 a month, never pauses. It is the step to take when Suro has more than testers.
+- The free plan cannot set an end to a sign-in. So a rule that counts from the last sign-in does not work. Suro's database records the date of each learner's last use.
+- Suro deletes a learner's materials and records 6 months after the last use. A waitlist entry stays 3 months. The owner shortened both from 12 months on the same day, as a trial.
+- The place rules relied on three Clerk settings against duplicate emails. A Supabase hook that runs before an account is created replaces two of them. It refuses a disposable domain, and an address whose base form is already in use. Cloudflare Turnstile on the sign-in form replaces the bot checks.
+- Supabase's own email sender reaches only the project's team. Resend's free plan sends the code, on the owner's domain. The domain is no longer for Clerk.
+- The free plan makes no backup. v1 has no scheduled backup, and the owner exports the database by hand before each change to its structure.
+- The materials stay in a private bucket on Google Cloud, in Singapore: see ADR 0001. The bucket bills outside the Cloud Run spending cap: see ADR 0002.
+- Suro's server verifies the token of each request. A learner with no place gets nothing, whatever the token says.
+- A later move to another Postgres host is an export and an import. A later change of the sign-in service changes the token check, the sign-in screens, and the mapping of the account IDs.
+- Nothing was deployed or tested before this choice. The build tests the scheduled request, the hook on a Google sign-up, the bot check on the free plan, and the sign-in in Safari.

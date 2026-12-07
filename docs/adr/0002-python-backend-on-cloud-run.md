@@ -23,6 +23,9 @@ On 2026-12-04, the owner chose Cloud Run without that test, in [Do the shortlist
 - Cloud Run needs a billing account with a payment card. The project otherwise prefers free plans with no card. The spending cap and the credits are what make this acceptable.
 - The cap counts the cost before credits and the free tier. At the cap, Suro is offline until the first day of the next month, unless the owner lifts the cap.
 - The cap is not instant, and Google bills any overage. The service also runs at most one copy at a time, to bound the cost.
+- The cap covers Cloud Run only. Google offers a spending cap for four services, and a database or a bucket is not among them. This was read on 2026-12-07.
+- The bucket for the materials is in Singapore, and it bills outside the cap, at about $0.02 to $0.20 a month. A budget alert at $10 on the billing account is the guard. It sends an email and stops nothing.
+- The database is not on Google Cloud: see ADR 0007.
 - The server sleeps when idle. The frontend must show a waiting message and retry by itself, so that a learner never needs a refresh.
 - One always-warm copy of the server goes on only if the measured wait is too long. The resolution of the backend ticket holds the rule, and the first build issue measures the wait.
 - Slides and Word files are left out of v1 for now. If the owner wants them, a Gotenberg test on Cloud Run comes first. Gotenberg then runs as a second, private Cloud Run service in the same project, and the same cap covers both services.
