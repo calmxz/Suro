@@ -294,7 +294,11 @@ def jobs_of(part, strict=True):
                     out.append((part, key, HAIKU, effort, writer_params(HAIKU, effort, page), "text"))
                     key = {"effort": effort, "input": "guard-block", "id": page["id"], "run": run}
                     out.append((part, key, HAIKU, effort, guard_checker_params(HAIKU, effort, page), "json"))
-    elif part == "reviewer-sonnet":
+    elif part in ("reviewer-sonnet", "reviewer-extra"):
+        # "reviewer-extra" is the supplement of 2026-12-07: details of real pages and a false twin of each.
+        # It is reported and not scored, and it is not a part of `--go all`.
+        if part == "reviewer-extra":
+            cases = load("reviewer_extra_cases.jsonl")
         for effort in EFFORTS:
             for run in (1, 2):
                 for case in cases:

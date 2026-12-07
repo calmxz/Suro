@@ -124,6 +124,26 @@ def reviewer_report(cases):
     return out
 
 
+def reviewer_extra_report():
+    """The supplement: details of real pages and a false twin of each. Reported, and not scored."""
+    rows = load(RESULTS / "reviewer-extra.jsonl")
+    cases = load(HERE / "reviewer_extra_cases.jsonl")
+    out = []
+    for effort in EFFORTS:
+        run1 = {r["id"]: r for r in rows if r["effort"] == effort and r["run"] == 1}
+        if not run1:
+            continue
+        got = {c["id"]: answer(run1.get(c["id"])) for c in cases}
+        caught = sorted(c["id"] for c in cases if not c["fact_is_true"] and got[c["id"]] == "doubt")
+        dropped = sorted(c["id"] for c in cases if c["fact_is_true"] and got[c["id"]] == "doubt")
+        false_total = sum(not c["fact_is_true"] for c in cases)
+        out.append({"effort": effort, "caught_false": caught, "dropped_true": dropped, "false_cases": false_total,
+                    "true_cases": len(cases) - false_total, "complete": len(run1) == len(cases)})
+        print("[reviewer, supplement] %-6s caught %d of %d false details of real pages, dropped %d of %d true ones (reported, not scored)"
+              % (effort, len(caught), false_total, len(dropped), len(cases) - false_total))
+    return out
+
+
 def guards_report():
     index = {e["page"][:-5]: e for e in json.loads((HERE / "planted" / "index.json").read_text(encoding="utf-8"))}
     out = {"writer": [], "checker": []}
@@ -177,6 +197,7 @@ def main():
     stays = [r["effort"] for r in report["reviewer"] if r["passes"] and r["complete"]]
     report["decision_reviewer"] = "the reviewer stays at %s effort" % stays[0] if stays else "no level passes, and the owner removes the reviewer"
     print("[decision] the reviewer: %s" % report["decision_reviewer"])
+    report["reviewer_supplement"] = reviewer_extra_report()
     report["guards"] = guards_report()
     disputed = collections.defaultdict(list)
     for part in ("checker-haiku", "checker-sonnet"):
