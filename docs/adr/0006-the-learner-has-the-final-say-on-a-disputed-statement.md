@@ -24,7 +24,8 @@ Every rule is a trial. No test ran.
 
 The owner sorted the parts of this decision on 2026-12-07, and the decision stays accepted.
 
-- **In v1:** point 1, the warning of point 2 with a checked source, and one warning for each statement. Suro saves the warning card. With no source, Suro gives a neutral warning and suggests that the learner ask their teacher. Suro keeps teaching and checking the material as written.
+- **In v1:** point 1, the warning of point 2 with a checked source, and one warning for each statement. Suro saves the warning card. With no source, Suro gives a neutral warning and suggests that the learner ask their teacher. Suro keeps teaching and checking the material as written, and the warning card says so, because an answer with the source's version can count as an error.
+- **How point 1 holds in v1:** for a statement that the judge's own pages state, the judge gives its verdict both ways, and code takes the one that does not count the statement. A rule in the judge's prompt alone did not stop the judge in a test.
 - **After the testers:** the learner's choice in points 3 to 6, the fix with the label "Suro's suggestion", and the card for a statement that the tutor doubts. In v1, the tutor warns in its own words.
 
 A part is in v1 only if the spec has nothing to write without it. The ticket has the full list.
