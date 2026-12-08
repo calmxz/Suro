@@ -8,6 +8,8 @@ Suro uploads each material once to the Anthropic Files API. Every tutoring reque
 
 The decision was made on 2026-11-29 in [Which materials does v1 accept, and with what limits?](https://github.com/calmxz/Suro/issues/11). That ticket holds the cost figures and the sources.
 
+The owner changed one part on 2026-12-08, as a trial. A tutor call no longer reads the whole material. It reads the pages of the current objective and an index of the material: see ADR 0008. The rest stands. Suro uploads each material once to the Files API, the split and the reading check read the whole material by its `file_id`, and Suro extracts no text.
+
 ## Considered options
 
 - **Extract the text once, then send only the text.** This is about 40% cheaper for each turn. We rejected it because it adds a build step, and because a diagram becomes a description. With prompt caching, the saving is a few cents for each session.
@@ -22,4 +24,5 @@ The decision was made on 2026-11-29 in [Which materials does v1 accept, and with
 - A file stays at Anthropic until Suro deletes it or it expires. The deletion duty to learners covers these files too. The owner decided on 2026-12-07 that a file gets no expiry. An expiry is at most 90 days, and it cannot change after the upload, so it would break a session that a learner still uses. Suro deletes the file when the learner deletes the session or the account, or 6 months after the learner's last use of Suro. The period was first 12 months after the last sign-in. The owner changed it later on 2026-12-07, with the choice of a sign-in that has no end: see ADR 0007. A learner who loses an idle place keeps the account and the records, by the place rules.
 - Suro keeps its own copy of each uploaded file in private storage on Google Cloud, and its database refers to that copy. The owner decided this on 2026-12-07. A file that Suro uploads to the Files API cannot be downloaded again, and the judge needs the pages of a concept. Suro deletes both copies together. The copy is the file as the learner gave it, and not extracted text. In the tests, the judge got text that plain code read from the pages. The build decides whether the judge gets that text or the pages cut from the file.
 - Suro recognizes a material that a learner gives again by a fingerprint of the file's bytes, for that learner only. A photo that the learner takes again has other bytes, so it counts as a new material.
-- Suro holds no extracted text of a material. Work that needs the text, such as splitting a material into concepts, must ask the model.
+- Suro holds no extracted text of a material. Work that needs the text, such as splitting a material into concepts, must ask the model. Since 2026-12-08, Suro holds an index of each material, which is a model's notes on each page. See ADR 0008.
+- Since 2026-12-08, the consequences above on the cost of every request and on the cache hold for a call that reads the whole material: the split, and the reading check. A tutor call pays for the pages of one objective and for the index.

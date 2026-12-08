@@ -57,11 +57,11 @@ A statement of the material that Suro doubts and shows to the learner with a war
 _Avoid_: Wrong statement, error in the material, source of truth
 
 **Mastery**:
-The state in which a learner has shown, by explaining or applying a concept, that they understand it. A concept reaches mastery when the latest verdict on each of its quiz questions is move on. A learner reaches mastery of a material when every concept that is not skipped and not unavailable is at mastery.
+The state in which a learner has shown, by explaining or applying a concept, that they understand it. A concept reaches mastery when the latest verdict on each of its quiz questions is move on, or when its questions in the final assessment end with a move on. A learner reaches mastery of a material when every concept that is not skipped and not unavailable has a move on in the final assessment, or in a check after it.
 _Avoid_: Demonstrated understanding, completion, proficiency
 
 **Not checked**:
-The state of a concept before Suro gives a verdict on any answer about it. The concept is not a gap, and it is not at mastery. A move on in the final assessment leaves the concept not checked, because only a quiz gives mastery.
+The state of a concept before Suro gives a verdict on any answer about it. The concept is not a gap, and it is not at mastery.
 _Avoid_: Unknown, new
 
 **Gap**:
@@ -81,7 +81,7 @@ The questions that Suro asks at the end of an objective. Each concept in the obj
 _Avoid_: Test, objective check
 
 **Final assessment**:
-The questions that Suro asks on every concept that is not skipped and not unavailable, when the learner chooses to take it. Suro suggests it when the session is complete, and the learner can start it earlier. It gives no concept mastery and does not decide mastery of the material, but a verdict in it can make a concept a gap.
+The new questions that Suro asks on every concept that is not skipped and not unavailable, after every objective has had its quiz. The learner chooses when to take it, and a session is complete only with it. It has the last word on a concept: a move on closes a gap, and a concept that ends it with no move on is a gap.
 _Avoid_: Exam, final test
 
 **Verdict**:
@@ -89,7 +89,7 @@ Suro's judgment of one answer in which a learner explains or applies a concept: 
 _Avoid_: Grade, score, result
 
 **Move on**:
-The verdict that the answer shows what its question asks about the concept. A concept reaches mastery when each of its quiz questions has a move on.
+The verdict that the answer shows what its question asks about the concept.
 _Avoid_: Pass, correct
 
 **Probe**:
