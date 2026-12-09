@@ -35,39 +35,27 @@ The rule tables have no row for these three points.
 
 For these points, the rows in the rule tables follow the later record, by the rule that the latest dated note wins. The owner confirms or corrects each row.
 
-1. **The warning with no source, and the learner's choice.**
-   - Map, #12: "It only warns when the material looks wrong, unless a source backs a correction." Its note of 2026-12-07 on the fix and the learner's choice ends: "Both are built after the testers, and v1 keeps the policy as written."
-   - ADR 0006, the check section: "The learner's choice is in v1." Point 2: "A doubt that rests only on the model's own knowledge shows no card."
-2. **The tutor's own warning.**
-   - Map, line of the [sorting of 2026-12-07][c-sort1]: "In v1, feedback goes by email, Suro searches for one doubted statement of an answer, and the tutor warns in its own words."
-   - ADR 0006, the check section, point 9: "The tutor does not warn in its own words."
-3. **The order of the search and the verdict.**
-   - Map, #18: "The owner then sorted that order as built after the testers, so v1 keeps the verdict first." The note of 2026-12-09 on that line covers the search query and the order of the services only.
-   - ADR 0005, later note of 2026-12-09: "When the judge doubts a statement of the material, the search runs before the verdict".
-4. **The one more question in the final assessment.**
+1. **The one more question in the final assessment.**
    - Map, #9, note of 2026-12-08: "An answer with no Move on gets one more question."
    - ADR 0003, later note of 2026-12-09: "the one more question after an answer with no move on comes only after a probe."
-5. **The writer of the questions of the final assessment.**
+2. **The writer of the questions of the final assessment.**
    - Map, "A measurement for the build": "The parts of the required final assessment that no test covers: the tutor as the writer of its new questions, the one more question after an answer with no Move on".
    - ADR 0004, note of 2026-12-09: "the question writer writes each question of the final assessment, and the tutor does not."
-6. **The judge's effort level and its passage.**
+3. **The judge's effort level and its passage.**
    - Map, #20: "Sonnet 5.5 judges at low effort with the quote", and "the quote stands". Map, #35: "Sonnet 5.5 at low effort stays the judge."
    - ADR 0004, consequences: "The judge runs at high effort from 2026-12-04", and "The passage that the judge gets is the pages of the concept." The map agrees with ADR 0004 in the lines of #38 and #39.
-7. **A comparison of models as the tutor.**
+4. **A comparison of models as the tutor.**
    - Map, #14: "Sonnet 5.5 teaches until a model comparison reports".
    - Map, #38: "no test of teaching runs before the testers". The map lists "A comparison of models as the tutor" under "Out of scope".
-8. **The judge prompt.**
+5. **The judge prompt.**
    - Map, "A measurement for the build": "It also covers the choice of the judge prompt, which is still open."
    - ADR 0004, consequence of 2026-12-04 on the third and fourth rule, names the tested prompt, `system("v4")`, and later points call it "the adopted prompt".
-9. **The list of the model calls.**
+6. **The list of the model calls.**
    - Map, #29: "The model calls are the split, the tutor, and the judge." Its notes add the writer, the checker, and the reviewer.
    - ADR 0004, notes of 2026-12-09, add the question writer, the check for doubted statements, and the rewrite after a learner takes another version.
-10. **The states of a concept.**
-    - Map, #8: "A concept is not checked, a gap, at mastery, or skipped."
-    - ADR 0003, note of 2026-12-05: "a concept has a fifth state: unavailable."
-11. **What the warning card says about the material.**
-    - ADR 0006, "What v1 builds": "Suro keeps teaching and checking the material as written, and the warning card says so".
-    - ADR 0006, the check section, point 6: "The tutor, the judge, and the question writer use the version that the learner chose." That section says that the sorting changed, and its list of changes does not name this sentence.
+7. **The states of a concept.**
+   - Map, #8: "A concept is not checked, a gap, at mastery, or skipped."
+   - ADR 0003, note of 2026-12-05: "a concept has a fifth state: unavailable."
 
 ### One term in two meanings
 

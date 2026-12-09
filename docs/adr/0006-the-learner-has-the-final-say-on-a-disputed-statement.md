@@ -45,6 +45,7 @@ The owner decided this on 2026-12-09, as a trial. No test ran. [The owner's read
 9. The tutor does not warn in its own words. When the tutor doubts a statement of the material while it teaches, it marks the statement in a field of its reply, and code runs the same search. A checked source gives the same card. The owner's words: "if it comes from its own knowledge, maybe we can err on the side of caution and search about it".
 
 The owner decided points 7 to 9 later on 2026-12-09, after a side agent's note on point 7. One rule stands behind points 2 and 8: a correction needs a checked source. A note that Suro could not confirm a statement needs none, and it appears only where the statement touched a verdict.
+
 10. After the learner takes the correction or writes their own, one model call rewrites the name of the concept, its quiz questions, and their mastery criteria with the version that the learner chose. It returns a question unchanged when the question does not depend on the statement. The call runs while the tutor teaches the concept, and the quiz of that concept waits for it only if it has not ended. After "keep the material's version", nothing is rewritten.
 11. The judge's prompt gets one more rule: where a mastery criterion and the learner's version of a statement disagree, the learner's version wins.
 
@@ -59,6 +60,7 @@ What this changes in the decision and in the sorting above:
 - **The search before the verdict is in v1 for one case:** a statement of the material that the judge doubts. For a statement that the learner added, the verdict still comes first.
 - **The tutor's field for a doubted statement is in v1.** The line above that the tutor warns in its own words has no more use.
 - **The neutral warning with no source stays for the judge's doubt,** in words that do not assume a student.
+- **The sentence above that Suro keeps teaching and checking the material as written holds until the learner chooses.** After the choice, Suro teaches and checks the version that the learner chose, by point 6.
 
 A gap that the owner knows: a real mistake with no checked source gets no card. The quiz then runs on the material's version, and an answer with the mistake can get Move on.
 
