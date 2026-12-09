@@ -1,0 +1,38 @@
+---
+status: accepted
+---
+
+# The admin page is its own site, behind Cloudflare Access
+
+The owner does the admin actions on an admin page that is its own small site on Cloudflare, apart from the learner app. Cloudflare Access is in front of it and lets in only the owner's email address, with a one-time PIN by email. The admin actions are under one admin path of Suro's server, and one check there verifies the token of Cloudflare Access on every request. We chose this because the owner wants a page with buttons that works from any device, and Suro then builds no owner role of its own.
+
+The owner decided this on 2026-12-09, as a trial. [The owner's reading of the review before the spec](https://github.com/calmxz/Suro/issues/1#issuecomment-7549436530) has the record. Nothing was built or tested.
+
+## The decision
+
+1. The admin page is a separate site on Cloudflare. It is not a part of the learner app.
+2. Cloudflare Access is in front of the admin page. Its policy allows only the owner's email address, and the owner signs in with a one-time PIN by email.
+3. The admin actions are under one admin path of Suro's server. One check in one place verifies the token of Cloudflare Access for every request to that path. The server refuses a request with no valid token, also when the request goes straight to the address on Cloud Run.
+4. The lists are saved views in the database: the learners with "idle" and "at the limit", the waitlist, the flags, the accounts near their deletion, and the month's count of searches. The page shows the views.
+5. Admin functions in Suro's server code do the actions, and each one checks its own input. Removing a learner deletes the files at Anthropic, the copies in the bucket, and the rows in one step. The page asks for a confirmation before a deletion.
+
+The owner accepted the approach as a whole. Points 1 and 3 to 5 came from the agent's proposal, and the owner did not confirm them one by one. The map lists the owner's admin actions.
+
+## Considered options
+
+- **Admin pages inside the learner app.** We did not choose it. It needs an owner role in Suro's own sign-in, and a check of that role on every admin address. The owner said that an admin page was never meant to be a part of the public app.
+- **No admin pages.** The review before the spec proposed it: the owner reads saved views in the Supabase dashboard, edits a row there, and runs a command of the server for an action with several steps. The owner did not take it, because the reason was lacking: nobody sees an admin page in the portfolio in either case. A wrong edit of a row also has no guard.
+- **An admin page that runs only on the owner's computer.** It puts no admin address on the internet. We did not choose it, because it works on one computer only, and that computer then holds the keys of the live service.
+- **A second, private service on Cloud Run behind a Google sign-in.** No session checked it.
+
+## Consequences
+
+- The admin addresses exist on the public server, behind the token check. Cloudflare Access protects only a request that passes through Cloudflare. Its documentation says: "Your origin must validate the token to reject requests that bypass Access", and "Checking that the header exists is not sufficient."
+- The risk rests on two settings: the policy of Cloudflare Access, and the token check on the server.
+- Suro's own sign-in has one kind of account, the learner. ADR 0007 has that sign-in.
+- Cloudflare gets the owner's email address for the one-time PIN. Cloudflare already hosts the frontend.
+- By Cloudflare's pages, read on 2026-12-09, the free Zero Trust plan is "$0 forever", for teams under 50 users, and Access can send a one-time PIN to approved email addresses with no identity provider.
+- Not checked: whether the free plan asks for a payment card at sign-up, and whether the admin site needs a custom domain or can use its `pages.dev` address.
+- Not decided: how a request from the admin page carries the token to Suro's server. If the admin site passes each request on, the lists of learners go through Cloudflare, and the privacy notice then says so.
+- The first build issue gets two checks: Cloudflare Access with the token check, and the table editor of the Supabase dashboard with the Data API off, as the owner's way to read and correct a row when the admin page does not work. [The hosting ticket](https://github.com/calmxz/Suro/issues/17#issuecomment-7549204830) has them.
+- A new admin action costs a saved view or a function, and a control on the page.

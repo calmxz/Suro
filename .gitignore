@@ -6,3 +6,6 @@ HANDOFF.md
 
 # Local secrets, never committed
 .env
+
+# Local review notes, never committed
+docs/local/

@@ -22,13 +22,52 @@ Every rule is a trial. No test ran.
 
 ## What v1 builds
 
-The owner sorted the parts of this decision on 2026-12-07, and the decision stays accepted.
+The owner sorted the parts of this decision on 2026-12-07, and the decision stays accepted. The owner changed the sorting on 2026-12-09, and the next section has the change.
 
 - **In v1:** point 1, the warning of point 2 with a checked source, and one warning for each statement. Suro saves the warning card. With no source, Suro gives a neutral warning and suggests that the learner ask their teacher. Suro keeps teaching and checking the material as written, and the warning card says so, because an answer with the source's version can count as an error.
 - **How point 1 holds in v1:** for a statement that the judge's own pages state, the judge gives its verdict both ways, and code takes the one that does not count the statement. A rule in the judge's prompt alone did not stop the judge in a test.
 - **After the testers:** the learner's choice in points 3 to 6, the fix with the label "Suro's suggestion", and the card for a statement that the tutor doubts. In v1, the tutor warns in its own words.
 
 A part is in v1 only if the spec has nothing to write without it. The ticket has the full list.
+
+## The check for doubted statements, since 2026-12-09
+
+The owner decided this on 2026-12-09, as a trial. No test ran. [The owner's reading of the review before the spec](https://github.com/calmxz/Suro/issues/1#issuecomment-7549436530) has the record. The owner's goal: no quiz and no final assessment runs with a possible mistake of the material.
+
+1. When the learner opens an objective, a check reads the pages of that objective. It names every statement that the model doubts, and it runs before the first teaching call of that objective.
+2. A doubt needs a checked source before the learner sees it. Suro searches for a source for each doubted statement. A statement gets a card only when a checked source supports another version. A doubt that rests only on the model's own knowledge shows no card.
+3. The session continues while a card is open. Suro has no state for a session that waits.
+4. The learner sees the card when they reach the concept of that statement. The card shows the correction and asks for one of three choices: keep the material's version, take the correction, or write their own correction.
+5. No question on that concept runs until the learner chooses. That covers a practice question, a quiz question, a question for a new try, and a question of the final assessment. The other concepts of the objective stay open.
+6. The tutor, the judge, and the question writer use the version that the learner chose.
+
+What this changes in the decision and in the sorting above:
+
+- **The learner's choice is in v1.** Points 3 to 5, the saved version, and the three choices are no longer after the testers. So the consequence below on the material's old version holds in v1: after the learner takes another version, the old version counts as an error in a later answer.
+- **Point 6 changes for a statement with a card.** The questions on its concept wait for the choice. The session does not wait, and a session cannot be complete while a card is open.
+- **Point 2 changes for this check.** The check warns only with a checked source. That is the option "A warning with a checked source only", which was not chosen on 2026-12-07. The owner's words: a doubt "has to be checked with a source first, instead of coming from the internal knowledge of the model".
+- **The fix with the label "Suro's suggestion" has no use in this check,** because it is a fix with no source.
+
+A gap that the owner knows: a real mistake with no checked source gets no card. The quiz then runs on the material's version, and an answer with the mistake can get Move on.
+
+Parts that came from the agent, and that the owner has not confirmed:
+
+- A separate model call makes the check, so no tested call changes. Its doubt only picks what Suro searches for.
+- The correction on a card is the version of the checked source.
+- The searches run while the learner starts the objective. A card must be ready before the tutor teaches the concept of its statement.
+- The tutor gets the statement and the source when it teaches that concept, so it does not teach the doubted version as a plain fact.
+- Plain code matches the page of a statement to a concept. Suro warns once for a statement, at the first concept of that page that the learner reaches.
+- The judge is the net, by the sorting of 2026-12-07. When the judge doubts a statement of the material that has no card, the verdict comes first, the search follows, and a checked source gives the card with the three choices.
+- The tutor's field for a statement that it doubts stays after the testers.
+
+Not decided:
+
+- Two lines of "What v1 builds" rest on a warning with no source: the neutral warning with no source, and the tutor's warning in its own words. The owner stated the rule of a checked source for this check. Nothing on record says whether it also replaces those two lines.
+- What the judge does with a mastery criterion that states the material's version, after the learner took another version. The split writes the criterion from the material.
+- Whether the check reads the pages as images or the text layer of ADR 0008. A reading error of the OCR can look like a mistake of the material.
+- A limit on the number of searches for one objective or one material. A narrower check, only for a statement that a mastery criterion rests on, is the fallback if the build counts too many.
+
+The owner decided two other forms first and changed them in the same reading. A check of the whole material after the upload is a call on the whole material at every upload, which ADR 0008 keeps out of v1. A session on hold until the learner chooses annoys the learner.
 
 ## Considered options
 
