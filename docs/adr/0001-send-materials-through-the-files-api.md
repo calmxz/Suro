@@ -10,6 +10,8 @@ The decision was made on 2026-11-29 in [Which materials does v1 accept, and with
 
 The owner changed one part on 2026-12-08, as a trial. A tutor call no longer reads the whole material. It reads the pages of the current objective and an index of the material: see ADR 0008. The rest stands. Suro uploads each material once to the Files API, the split and the reading check read the whole material by its `file_id`, and Suro extracts no text.
 
+The owner changed a second part on 2026-12-09, as a trial. Suro now keeps the text of each page, the text layer: see ADR 0008. Plain code reads it from a PDF page with real text, and Google's text recognition (OCR) reads it from a scanned page and from a photo. Code uses the text layer to find pages and to check the index. The tutor, the split, and the reading check still read the real pages.
+
 ## Considered options
 
 - **Extract the text once, then send only the text.** This is about 40% cheaper for each turn. We rejected it because it adds a build step, and because a diagram becomes a description. With prompt caching, the saving is a few cents for each session.
@@ -26,3 +28,4 @@ The owner changed one part on 2026-12-08, as a trial. A tutor call no longer rea
 - Suro recognizes a material that a learner gives again by a fingerprint of the file's bytes, for that learner only. A photo that the learner takes again has other bytes, so it counts as a new material.
 - Suro holds no extracted text of a material. Work that needs the text, such as splitting a material into concepts, must ask the model. Since 2026-12-08, Suro holds an index of each material, which is a model's notes on each page. See ADR 0008.
 - Since 2026-12-08, the consequences above on the cost of every request and on the cache hold for a call that reads the whole material: the split, and the reading check. A tutor call pays for the pages of one objective and for the index.
+- Since 2026-12-09, Suro holds the text layer of each material, and "Suro holds no extracted text" no longer stands. This is not the rejected option "extract the text once, then send only the text": a model still reads the real pages, and the text layer only finds pages and checks the index. Suro deletes the text layer with the material. Google reads each scanned page and each photo, so the deletion duty also covers what Google keeps. See ADR 0008.
