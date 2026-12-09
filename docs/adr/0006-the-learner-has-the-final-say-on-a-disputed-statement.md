@@ -43,4 +43,4 @@ A part is in v1 only if the spec has nothing to write without it. The ticket has
 - After the learner takes another version, the material's old version counts as an error in a later answer. The owner approved this with a doubt, so it is the first rule that the build checks on real answers.
 - The records of a session can hold a statement that differs from the material. Every call that teaches or judges that statement needs the learner's version, and the note after a pause carries it too.
 - A warning with no source rests on the model's own knowledge. No test shows how often such a warning is a false alarm.
-- When the judge doubts a statement, the search runs before the verdict, so the learner waits for that verdict. ADR 0005 has the order, and ADR 0004 has the new parts of the judge's reply.
+- When the judge doubts a statement, the search runs before the verdict, so the learner waits for that verdict. ADR 0005 has the order, and ADR 0004 has the new parts of the judge's reply. This order is built after the testers. In v1, the verdict comes first, the search follows as a card, and it does not change the verdict. See ADR 0005.
