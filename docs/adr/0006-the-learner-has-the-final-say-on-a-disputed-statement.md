@@ -45,6 +45,10 @@ The owner decided this on 2026-12-09, as a trial. No test ran. [The owner's read
 9. The tutor does not warn in its own words. When the tutor doubts a statement of the material while it teaches, it marks the statement in a field of its reply, and code runs the same search. A checked source gives the same card. The owner's words: "if it comes from its own knowledge, maybe we can err on the side of caution and search about it".
 
 The owner decided points 7 to 9 later on 2026-12-09, after a side agent's note on point 7. One rule stands behind points 2 and 8: a correction needs a checked source. A note that Suro could not confirm a statement needs none, and it appears only where the statement touched a verdict.
+10. After the learner takes the correction or writes their own, one model call rewrites the name of the concept, its quiz questions, and their mastery criteria with the version that the learner chose. It returns a question unchanged when the question does not depend on the statement. The call runs while the tutor teaches the concept, and the quiz of that concept waits for it only if it has not ended. After "keep the material's version", nothing is rewritten.
+11. The judge's prompt gets one more rule: where a mastery criterion and the learner's version of a statement disagree, the learner's version wins.
+
+The owner decided points 10 and 11 last on 2026-12-09, after a side agent's note. The split writes each quiz question and its mastery criterion from the material at the upload, so they would still carry the material's version after the learner took another one. The owner looked at writing both versions before the choice, and did not take it: it costs one call for every card, and it cannot cover the learner's own correction. Point 10 covers the concepts of the statement's page. For a concept of another page that builds on the statement, point 11 is the only guard. The agent proposed the question writer for the rewrite, and the owner did not confirm that part by itself. No test covers the rewrite or the rule. The build tests both on a material with a planted mistake: after the learner takes the correction, an answer with the corrected value gets Move on, and an answer with the old value does not.
 
 What this changes in the decision and in the sorting above:
 
@@ -72,7 +76,7 @@ Not decided:
 
 - The words of the note of point 8.
 - How long the learner waits for a verdict in the case of point 7. No test measured the wait.
-- What the judge does with a mastery criterion that states the material's version, after the learner took another version. The split writes the criterion from the material.
+- Which model call makes the rewrite of point 10. The agent proposed the question writer of ADR 0004.
 - Whether the check reads the pages as images or the text layer of ADR 0008. A reading error of the OCR can look like a mistake of the material.
 - A limit on the number of searches for one objective or one material. A narrower check, only for a statement that a mastery criterion rests on, is the fallback if the build counts too many.
 
