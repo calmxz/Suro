@@ -52,7 +52,7 @@ For these points, the rows in the rule tables follow the later record, by the ru
    - ADR 0004, consequence of 2026-12-04 on the third and fourth rule, names the tested prompt, `system("v4")`, and later points call it "the adopted prompt".
 6. **The list of the model calls.**
    - Map, #29: "The model calls are the split, the tutor, and the judge." Its notes add the writer, the checker, and the reviewer.
-   - ADR 0004, notes of 2026-12-09, add the question writer, the check for doubted statements, and the rewrite after a learner takes another version.
+   - ADR 0004, notes of 2026-12-09, add the question writer and the check for doubted statements.
 7. **The states of a concept.**
    - Map, #8: "A concept is not checked, a gap, at mastery, or skipped."
    - ADR 0003, note of 2026-12-05: "a concept has a fifth state: unavailable."
@@ -69,7 +69,7 @@ For these points, the rows in the rule tables follow the later record, by the ru
 |---|---|
 | The words of the note that Suro could not confirm a statement. | ADR 0006, check section, "Not decided" |
 | How long the learner waits for a verdict that waits for a search. No test measured the wait. | ADR 0006, check section, "Not decided" |
-| Which model call makes the rewrite after a learner takes another version. The agent proposed the question writer. | ADR 0006, check section, "Not decided" |
+| The name of a concept after the learner changed a version of its statement. The split wrote the name from the material. | ADR 0006, check section, "Not decided" |
 | Whether the check for doubted statements reads the pages as images or reads the text layer. | ADR 0006, check section, "Not decided" |
 | A limit on the number of searches for one objective or one material. | ADR 0006, check section, "Not decided" |
 | How a request from the admin page carries the token of Cloudflare Access to Suro's server. | ADR 0009, consequences |
@@ -278,13 +278,17 @@ Every rule of ADR 0006 is a trial, and no test ran.
 | The tutor, the judge, and the question writer use the version that the learner chose. They get it from the records of the session. | v1 | Trial | ADR 0006, check section, point 6; ADR 0004, consequence of 2026-12-09 on the check |
 | No earlier verdict changes, and the learner can change the choice later. | v1 | Trial | ADR 0006, the decision, point 5 |
 | After the learner takes another version, the material's old version counts as an error in a later answer. | v1 | Trial | ADR 0006, check section, "What this changes"; ADR 0006, consequences |
-| After the learner takes the correction or writes their own, one model call rewrites the name of the concept, its quiz questions, and their mastery criteria with the version that the learner chose. | v1 | Trial | ADR 0006, check section, point 10 |
-| The rewrite returns a question unchanged when the question does not depend on the statement. It returns each question with its own mastery criterion. | v1 | Trial | ADR 0006, check section, point 10; ADR 0004, last consequence of 2026-12-09 |
-| The rewrite runs while the tutor teaches the concept. The quiz of that concept waits for it only if it has not ended. | v1 | Trial | ADR 0006, check section, point 10 |
-| After "keep the material's version", nothing is rewritten. | v1 | Trial | ADR 0006, check section, point 10 |
-| Plain code shows each rewritten question word for word. | v1 | Trial | ADR 0004, last consequence of 2026-12-09 |
-| The question writer makes the rewrite. | v1 | Agent's part | ADR 0006, check section, "Not decided"; ADR 0004, last consequence of 2026-12-09 |
-| The rewrite covers the concepts of the statement's page. For a concept of another page that builds on the statement, the judge rule on the learner's version is the only guard. | v1 | Trial | ADR 0006, check section, note on points 10 and 11 |
+| After the learner takes the correction or writes their own, Suro does not use the saved quiz questions of that concept. | v1 | Trial | ADR 0006, check section, point 10 |
+| The quiz questions of that concept are written when its quiz starts, with the version that the learner chose, each with its own mastery criterion. | v1 | Trial | ADR 0006, check section, point 10 |
+| Every other concept keeps the quiz questions that the split wrote at the upload. | v1 | Trial | ADR 0006, check section, point 10 |
+| After "keep the material's version", the saved quiz questions stay. | v1 | Trial | ADR 0006, check section, point 10 |
+| Plain code shows each late question word for word. | v1 | Trial | ADR 0004, last consequence of 2026-12-09 |
+| The tutor's job that writes a question for a new try writes the late question. | v1 | Agent's part | ADR 0006, check section, note on points 10 to 13; ADR 0004, last consequence of 2026-12-09 |
+| The late question covers the concepts of the statement's page. For a concept of another page that builds on the statement, the judge rule on the learner's version is the only guard. | v1 | Trial | ADR 0006, check section, note on points 10 to 13 |
+| The learner starts the quiz of an objective. When the teaching of the objective ends, Suro says so, and the learner starts the quiz or asks more first. | v1 | Trial | ADR 0006, check section, point 12 |
+| If a card of that objective is still open when its teaching ends, the learner settles it before the quiz starts. | v1 | Trial | ADR 0006, check section, point 12 |
+| The final assessment does not open while a card is open. | v1 | Trial | ADR 0006, check section, point 13 |
+| The learner's own correction stays in v1 as the third choice, because a source and the learner's own subject or teacher can differ. | v1 | Trial | ADR 0006, check section, note after points 10 to 13 |
 | The judge names each statement that it doubts in a field of its reply. For each one, it says whether the pages of the concept state it. | v1 | Trial | ADR 0004, consequence of 2026-12-07 on the judge's reply; ADR 0005, consequences |
 | The one-call reply of the judge is the first choice: the verdict, its reason, each doubted statement, and the verdict both ways. | v1 | Trial | ADR 0004, consequence of 2026-12-09 on the second form |
 | The verdict both ways is in v1 for one case only: a statement that the judge's own pages state. | v1 | Trial | ADR 0004, consequence of 2026-12-07 on the judge's reply; ADR 0006, "What v1 builds" |
@@ -526,7 +530,7 @@ The records say that most rules of the refusal decision are trials, and they do 
 | The parts of the required final assessment that no test covers: the one more question, and how many wrong gaps a learner gets. | Whether the one more question works. | Map, "A measurement for the build"; [review of 2026-12-08][c-review], point 12 |
 | The note after a pause that plain code builds. | Whether point 8 of ADR 0004 stays. | Map, Out of scope, line of [#30][t30] |
 | The check for doubted statements on a real material: how many statements it doubts, how many doubts are false alarms, how many searches it causes, and how often a real mistake finds no checked source. The thin path counts the doubts first. | Whether Suro changes to a narrower check, only for a statement that a mastery criterion rests on. | Map, "A measurement for the build"; ADR 0006, check section |
-| A material with a planted mistake. After the learner takes the correction, an answer with the corrected value gets move on, and an answer with the old value does not. | Whether the rewrite and the judge rule on the learner's version work, and whether the material's old version counts as an error. | ADR 0006, check section, note on points 10 and 11; Map, "A measurement for the build" |
+| A material with a planted mistake. After the learner takes the correction, an answer with the corrected value gets move on, and an answer with the old value does not. | Whether the late question and the judge rule on the learner's version work. | ADR 0006, check section, note on points 10 to 13 |
 | How often a false statement that a learner added ends as "Not confirmed". It waits with the search before the verdict, which is built after the testers. | Whether the rule on a statement that the learner added changes. | Map, "A measurement for the build"; ADR 0005, consequence of 2026-12-07 |
 | A count of refusals on built requests, and whether Suro's rules get past a refusal. | Whether the trials of the refusal decision hold, and whether the replacement concept is worth building. | Map, Out of scope, line of [#46][t46] |
 | The comparison of the search services, with the rule on what a query holds. It also counts the failed fetches. | The order of the services. | ADR 0005, consequence of 2026-12-09 on the order; Map, Out of scope, line of [#47][t47] |
