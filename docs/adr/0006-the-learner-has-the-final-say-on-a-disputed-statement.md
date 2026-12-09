@@ -35,16 +35,16 @@ A part is in v1 only if the spec has nothing to write without it. The ticket has
 The owner decided this on 2026-12-09, as a trial. No test ran. [The owner's reading of the review before the spec](https://github.com/calmxz/Suro/issues/1#issuecomment-7549436530) has the record. The owner's goal: no quiz and no final assessment runs with a possible mistake of the material.
 
 1. When the learner opens an objective, a check reads the pages of that objective. It names every statement that the model doubts, and it runs before the first teaching call of that objective.
-2. A doubt needs a checked source before the learner sees it. Suro searches for a source for each doubted statement. A statement gets a card only when a checked source supports another version. A doubt that rests only on the model's own knowledge shows no card.
+2. Every doubt is checked with a source before the learner sees it. Suro searches for a source for each doubted statement, and the search ends in one of three ways. A checked source gives another version: the statement gets a card. A checked source confirms the material: the learner sees nothing, and the doubt is closed. No checked source settles it: the learner gets a short note.
 3. The session continues while a card is open. Suro has no state for a session that waits.
 4. The learner sees the card when they reach the concept of that statement. The card shows the correction and asks for one of three choices: keep the material's version, take the correction, or write their own correction.
 5. No question on that concept runs until the learner chooses. That covers a practice question, a quiz question, a question for a new try, and a question of the final assessment. The other concepts of the objective stay open.
 6. The tutor, the judge, and the question writer use the version that the learner chose.
 7. The judge is the net for a mistake that the check missed. When the judge doubts a statement of the material in an answer, and the statement has no card, Suro gives no verdict on that answer and searches first. With a checked source, the learner gets the card and chooses a version, and Suro then asks a new question on the concept. With no checked source, the verdict comes, and it does not count the statement.
-8. With that verdict, the learner gets a short note that Suro could not confirm the statement. The note gives no correction and no choices, and nothing waits for it. Its words do not assume that the learner is a student, so it does not say "ask your teacher".
+8. The note says that the statement might be a mistake, and that Suro could not confirm it. It gives no correction and no choices, and nothing waits for it. Its words do not assume that the learner is a student, so it does not say "ask your teacher". The note is the same after a doubt of the check, of the tutor, and of the judge. After the judge's doubt, it comes with the verdict of point 7.
 9. The tutor does not warn in its own words. When the tutor doubts a statement of the material while it teaches, it marks the statement in a field of its reply, and code runs the same search. A checked source gives the same card. The owner's words: "if it comes from its own knowledge, maybe we can err on the side of caution and search about it".
 
-The owner decided points 7 to 9 later on 2026-12-09, after a side agent's note on point 7. One rule stands behind points 2 and 8: a correction needs a checked source. A note that Suro could not confirm a statement needs none, and it appears only where the statement touched a verdict.
+The owner decided points 7 to 9 later on 2026-12-09, after a side agent's note on point 7. One rule stands behind points 2 and 8: a correction needs a checked source, and a note that Suro could not confirm a statement needs none. A first form of that rule showed the note only after the judge's doubt, and nothing after a doubt of the check or of the tutor. The owner corrected it on the same evening: a doubt with no checked source is still shown, as a possible mistake that Suro could not confirm. That a source which confirms the material closes the doubt came from the agent, and the owner did not confirm that part by itself.
 
 10. A quiz question is written late where the learner changed a version. After the learner takes the correction or writes their own, Suro does not use the saved quiz questions of that concept. The questions of that concept are written when its quiz starts, with the version that the learner chose, each with its own mastery criterion. Every other concept keeps the quiz questions that the split wrote at the upload. After "keep the material's version", nothing changes.
 11. The judge's prompt gets one more rule: where a mastery criterion and the learner's version of a statement disagree, the learner's version wins.
@@ -59,14 +59,14 @@ What this changes in the decision and in the sorting above:
 
 - **The learner's choice is in v1.** Points 3 to 5, the saved version, and the three choices are no longer after the testers. So the consequence below on the material's old version holds in v1: after the learner takes another version, the old version counts as an error in a later answer.
 - **Point 6 changes for a statement with a card.** The questions on its concept wait for the choice. The session does not wait, and a session cannot be complete while a card is open.
-- **Point 2 changes for this check.** The check warns only with a checked source. That is the option "A warning with a checked source only", which was not chosen on 2026-12-07. The owner's words: a doubt "has to be checked with a source first, instead of coming from the internal knowledge of the model".
+- **Point 2 holds in a new form.** Suro warns with a checked source, and also with none. With none, the note names a possible mistake, and it gives no correction.
 - **The fix with the label "Suro's suggestion" has no use in this check,** because it is a fix with no source.
 - **The search before the verdict is in v1 for one case:** a statement of the material that the judge doubts. For a statement that the learner added, the verdict still comes first.
 - **The tutor's field for a doubted statement is in v1.** The line above that the tutor warns in its own words has no more use.
-- **The neutral warning with no source stays for the judge's doubt,** in words that do not assume a student.
+- **The neutral warning with no source stays,** for a doubt of the check, of the tutor, and of the judge, in words that do not assume a student.
 - **The sentence above that Suro keeps teaching and checking the material as written holds until the learner chooses.** After the choice, Suro teaches and checks the version that the learner chose, by point 6.
 
-A gap that the owner knows: a real mistake with no checked source gets no card. The quiz then runs on the material's version, and an answer with the mistake can get Move on.
+A gap that the owner knows: for a real mistake with no checked source, the learner gets the note and no card. The quiz then runs on the material's version, and an answer with the mistake can get Move on.
 
 Parts that came from the agent, and that the owner has not confirmed:
 
@@ -75,7 +75,7 @@ Parts that came from the agent, and that the owner has not confirmed:
 - The searches run while the learner starts the objective. A card must be ready before the tutor teaches the concept of its statement.
 - The tutor gets the statement and the source when it teaches that concept, so it does not teach the doubted version as a plain fact.
 - Plain code matches the page of a statement to a concept. Suro warns once for a statement, at the first concept of that page that the learner reaches.
-- After the tutor's doubt with no checked source, the learner sees nothing, as after the check. No verdict is involved there.
+- A checked source that confirms the material closes the doubt, and the learner sees nothing.
 - Suro searches once for a statement. A statement that the check already searched gets no second search when the tutor or the judge doubts it.
 
 Not decided:
@@ -83,6 +83,8 @@ Not decided:
 - The words of the note of point 8.
 - How long the learner waits for a verdict in the case of point 7. No test measured the wait.
 - The name of a concept after the learner changed a version of its statement. The split wrote the name from the material.
+- Whether the learner can write their own correction from a note with no source.
+- What decides that a source confirms the material or gives another version. No test covers that judgment.
 - Whether the check reads the pages as images or the text layer of ADR 0008. A reading error of the OCR can look like a mistake of the material.
 - A limit on the number of searches for one objective or one material. A narrower check, only for a statement that a mastery criterion rests on, is the fallback if the build counts too many.
 
