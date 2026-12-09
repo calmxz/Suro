@@ -67,7 +67,6 @@ For these points, the rows in the rule tables follow the later record, by the ru
 | The words of the note that Suro could not confirm a statement. | ADR 0006, check section, "Not decided" |
 | How long the learner waits for a verdict that waits for a search. No test measured the wait. | ADR 0006, check section, "Not decided" |
 | The name of a concept after the learner changed a version of its statement. The split wrote the name from the material. | ADR 0006, check section, "Not decided" |
-| Whether the learner can write their own correction from a note with no source. | ADR 0006, check section, "Not decided" |
 | What decides that a source confirms the material or gives another version. No test covers that judgment. | ADR 0006, check section, "Not decided" |
 | Whether the check for doubted statements reads the pages as images or reads the text layer. | ADR 0006, check section, "Not decided" |
 | A limit on the number of searches for one objective or one material. | ADR 0006, check section, "Not decided" |
@@ -261,9 +260,13 @@ Every rule of ADR 0006 is a trial, and no test ran.
 | The check for doubted statements is its own model call. It decides nothing: its doubt only picks what Suro searches for. | v1 | Agent's part | ADR 0006, check section, parts from the agent; ADR 0004, consequence of 2026-12-09 on the check |
 | Every doubt is checked with a source before the learner sees it. Suro searches for a source for each doubted statement. | v1 | Trial | ADR 0006, check section, point 2 |
 | If a checked source gives another version, the statement gets a card. | v1 | Trial | ADR 0006, check section, point 2 |
-| If a checked source confirms the material, the learner sees nothing, and the doubt is closed. | v1 | Agent's part | ADR 0006, check section, point 2, and the note on points 7 to 9 |
+| If a checked source confirms the material, the doubt is closed. The learner sees nothing, unless Suro showed the doubt before. | v1 | Trial | ADR 0006, check section, point 2 |
+| If Suro showed the doubt before, it tells the learner that the earlier flag was wrong and that the material is right. | v1 | Trial | ADR 0006, check section, point 2 |
 | If no checked source settles the doubt, the learner gets a short note. | v1 | Trial | ADR 0006, check section, point 2 |
-| The note says that the statement might be a mistake, and that Suro could not confirm it. It gives no correction and no choices, and nothing waits for it. | v1 | Trial | ADR 0006, check section, point 8 |
+| The note says that the statement might be a mistake, and that Suro could not confirm it. It gives no correction, and nothing waits for it. | v1 | Trial | ADR 0006, check section, point 8 |
+| The note has one optional control, "Write my own correction". | v1 | Trial | ADR 0006, check section, point 8 |
+| Suro shows the note, and the message that the material is right, as a notification or as a card, with no interruption of the teaching. The owner left the form open. | v1 | Trial | ADR 0006, check section, point 8 |
+| One list outside the conversation holds the notes and the messages, and a card comes into the conversation only when a question waits. | v1 | Agent's part | ADR 0006, check section, parts from the agent |
 | The searches run while the learner starts the objective. A card must be ready before the tutor teaches the concept of its statement. | v1 | Agent's part | ADR 0006, check section, parts from the agent |
 | The session continues while a card is open. Suro has no state for a session that waits. | v1 | Trial | ADR 0006, check section, point 3 |
 | A session cannot be complete while a card is open. | v1 | Trial | ADR 0006, check section, "What this changes" |
@@ -306,6 +309,7 @@ Every rule of ADR 0006 is a trial, and no test ran.
 | The words of the note do not assume that the learner is a student, so the note does not say "ask your teacher". | v1 | Trial | ADR 0006, check section, point 8 |
 | The tutor does not warn in its own words. When it doubts a statement of the material while it teaches, it marks the statement in a field of its reply, and code runs the same search. | v1 | Trial | ADR 0006, check section, point 9 |
 | A checked source for the tutor's doubt gives the same card. | v1 | Trial | ADR 0006, check section, point 9 |
+| The tutor's field for a doubted statement stays in v1. The thin path counts how often the tutor marks a statement that the check did not. | v1 | Trial | ADR 0006, check section, point 9 |
 | Suro searches once for a statement. A statement that the check already searched gets no second search when the tutor or the judge doubts it. | v1 | Agent's part | ADR 0006, check section, parts from the agent |
 | A statement that contradicts the judge's own pages counts as an error, with no search. | v1 | Trial | ADR 0004, consequence of 2026-12-07 on the judge's reply; [list on ticket 42][t42-list] |
 | For a statement that the learner added, the verdict comes first. Code then searches for a source for one doubted statement of the answer, and the search does not change the verdict. | v1 | Trial | ADR 0005, consequence of 2026-12-07 and later note of 2026-12-09; [list on ticket 42][t42-list] |
