@@ -17,42 +17,7 @@ How to read a row:
 
 This section lists each contradiction and resolves none. The owner decides each one.
 
-### Two current records disagree
-
-The rule tables have no row for these two points.
-
-1. **What the build tries first as the judge's second look.**
-   - ADR 0004, consequence of 2026-12-04 on the passage, on the call "that checks the statements against the whole material": "The owner decided on 2026-12-07 that the build tries this call first as the second look, and embeddings only if it costs too much." The map says the same under "A measurement for the build": "the build tries it first as the second look".
-   - ADR 0008, consequences: that call "loses its low price", and "The build's test of the second look starts from the pages of the objective." The map's Out of scope line on the second look, corrected on 2026-12-09, says that the line "said before ... that the build tries one call on the whole material first", and that "ADR 0008 has the second point". The [review of 2026-12-08][c-review] lists the sentence of ADR 0008 as the agent's reading.
-2. **A quiz question on more than one concept.**
-   - ADR 0003, consequences: "A quiz can still ask one broad question. Suro then judges the answer against each concept that the question covers."
-   - Map, #10: "The quiz runs in the conversation, one concept at a time". ADR 0004, consequence of 2026-12-09, tests a joined question for the final assessment only, and says: "v1 does not use a joined question unless the test passes and the owner then decides."
-
-### A line reads as the current rule, and a later decision changed it with no note
-
-For these points, the rows in the rule tables follow the later record, by the rule that the latest dated note wins. The owner confirms or corrects each row.
-
-1. **The one more question in the final assessment.**
-   - Map, #9, note of 2026-12-08: "An answer with no Move on gets one more question."
-   - ADR 0003, later note of 2026-12-09: "the one more question after an answer with no move on comes only after a probe."
-2. **The writer of the questions of the final assessment.**
-   - Map, "A measurement for the build": "The parts of the required final assessment that no test covers: the tutor as the writer of its new questions, the one more question after an answer with no Move on".
-   - ADR 0004, note of 2026-12-09: "the question writer writes each question of the final assessment, and the tutor does not."
-3. **The judge's effort level and its passage.**
-   - Map, #20: "Sonnet 5.5 judges at low effort with the quote", and "the quote stands". Map, #35: "Sonnet 5.5 at low effort stays the judge."
-   - ADR 0004, consequences: "The judge runs at high effort from 2026-12-04", and "The passage that the judge gets is the pages of the concept." The map agrees with ADR 0004 in the lines of #38 and #39.
-4. **A comparison of models as the tutor.**
-   - Map, #14: "Sonnet 5.5 teaches until a model comparison reports".
-   - Map, #38: "no test of teaching runs before the testers". The map lists "A comparison of models as the tutor" under "Out of scope".
-5. **The judge prompt.**
-   - Map, "A measurement for the build": "It also covers the choice of the judge prompt, which is still open."
-   - ADR 0004, consequence of 2026-12-04 on the third and fourth rule, names the tested prompt, `system("v4")`, and later points call it "the adopted prompt".
-6. **The list of the model calls.**
-   - Map, #29: "The model calls are the split, the tutor, and the judge." Its notes add the writer, the checker, and the reviewer.
-   - ADR 0004, notes of 2026-12-09, add the question writer and the check for doubted statements.
-7. **The states of a concept.**
-   - Map, #8: "A concept is not checked, a gap, at mastery, or skipped."
-   - ADR 0003, note of 2026-12-05: "a concept has a fifth state: unavailable."
+The first version of this file, of 2026-12-09, listed 15 contradictions. The owner decided on the same day the points where two current records disagreed: what the learner sees after a doubt with no checked source, what the build tries first as the judge's second look, and whether a quiz can ask one broad question. Each line that a later decision had changed with no note got its dated note, in the map body or in an ADR. One point is left.
 
 ### One term in two meanings
 
@@ -202,6 +167,7 @@ This pass did not read every closed ticket. A closed ticket can hold the answer.
 | In a quiz, a fact or a definition gets 1 question. An idea or a procedure gets 2 questions of different types. | v1 | Trial | Map, [#9][t9], note of 2026-12-02; [questions comment][c-questions], point 5 |
 | Plain code shows each saved quiz question word for word, and adds it to the tutor's conversation. The tutor's next call comes after the judge gives its verdict. | v1 | Decided | ADR 0004, point 9 |
 | The quiz runs in the conversation, with no limit on the number of questions. | v1 | Decided | Map, [#10][t10] |
+| The quiz asks one concept at a time. A broad question on several concepts waits. | v1 | Decided | ADR 0003, note of the end of 2026-12-09; Map, [#10][t10] |
 | A learner has up to three tries for each concept in a quiz. | v1 | Decided | Map, [#9][t9] |
 | For a new try in a quiz, the tutor writes the question, with a short answer and a mastery criterion. | v1 | Decided | ADR 0004, consequences; ADR 0004, note of 2026-12-09 on the question writer |
 | A question for a new try counts for the quiz question whose last verdict was not move on. If both were not, the first one comes first. | v1 | Trial | [Sorting of 2026-12-07][c-sort1] |
@@ -428,6 +394,7 @@ The records say that most rules of the refusal decision are trials, and they do 
 | Sign-up has one required consent checkbox. It also covers that the developer reads answers to check the judge, while Suro is in a test stage. | v1 | Decided | Map, [#45][t45] |
 | Suro stores the text of each consent version with its date. | v1 | Decided | Map, [#45][t45] |
 | The consent text names Google as a recipient, for the reading of a scan and a photo. The text is ready before a tester gives Suro a scan or a photo. | v1 | Trial | ADR 0008, consequences of 2026-12-09; [later comment of 2026-12-09][c-later], point 3 |
+| The consent text says that Suro can send a short claim from a material, in general words, to a search service, to check it. | v1 | Trial | ADR 0005, note of the end of 2026-12-09 |
 | "Delete account" withdraws consent and removes the learner's data, except what the place rules keep. | v1 | Decided | Map, [#45][t45] |
 | Suro keeps the email and the month's spending of a deleted account until the reset date. | v1 | Decided | Map, "Text or a task", line on the privacy notice |
 | A privacy notice page names the developer's contact. The other rights go by email. | v1 | Decided | Map, [#45][t45] |
@@ -526,6 +493,7 @@ The records say that most rules of the refusal decision are trials, and they do 
 | The comparison of the pages of the concept with the quote as the judge's passage, at low, medium, and high effort, on 3 runs. It records the verdicts, how often 3 runs agree, the cost, and the time of a verdict. | The judge's passage, which is provisional, and the judge's effort level. | ADR 0004, consequence of 2026-12-09 on the effort; [#41][t41] |
 | The stricter rule for the mastery criterion inside the split call, with the pages as the passage. | Whether the split prompt changes. | Map, Out of scope, line of [#41][t41] |
 | A second look at other pages of the material, for a true statement that the judge cannot find on its pages. | Whether the second look goes into v1. It does if the build counts many such cases. | Map, Out of scope, line of [#40][t40]; [correction to round 3][c-corr3] |
+| The second look starts from the pages of the objective. The call on the whole material comes only if that falls short. | What the second look reads, if it goes into v1. | ADR 0004, note of the end of 2026-12-09; ADR 0008, consequences |
 | The two forms of the judge's reply on the same answers. The test also shows whether the list of doubted statements makes the judge lenient. | Which form of the reply v1 keeps, and whether the build trusts a verdict from the one-call reply. | ADR 0004, consequence of 2026-12-09 on the second form; Map, "A measurement for the build" |
 | The judge with the pages of the concept, on a question that asks the learner to use the concept on a new case. | Whether the judge works for the questions of the final assessment. | ADR 0004, consequence of 2026-12-09; Map, "A measurement for the build" |
 | The judge's input with Suro's explanation and the earlier tries, and a copy of a sentence other than the quote. | Whether point 4 of ADR 0004 stays. | ADR 0004, point 4 and considered options; Map, "A measurement for the build" |
