@@ -68,10 +68,12 @@ What this changes in the decision and in the sorting above:
 
 A gap that the owner knows: for a real mistake with no checked source, the learner gets the note and no card. The quiz then runs on the material's version, and an answer with the mistake can get Move on.
 
-The owner decided two more points on 2026-12-11, as trials. No test ran.
+The owner decided these points on 2026-12-11, as trials. No test ran.
 
-- Suro does not search for a source on the learner's own correction by itself. The owner's reason: the correction came from the learner. The owner gave two rough ideas with this answer, and did not decide them. The card warns the learner that a wrong version can affect their progress. And the learner can ask Suro to search for a source on their own correction, with a control that the learner selects.
+- Suro does not search for a source on the learner's own correction by itself. The owner's reason: the correction came from the learner. The owner gave two ideas with this answer, and decided both later on the same day. The card has one fixed sentence in v1. It says that Suro teaches and checks with the version that the learner chooses, so a wrong version can affect their progress. The build writes its words. A control that the learner selects, to make Suro search for a source on their own correction, is built after the testers. Nobody has designed what Suro does when a source disagrees with the learner's own correction.
 - In the case of point 7, the answer that got no verdict does not count as a try. Code counts a try from a verdict, and Suro gave none. The new question on the concept is the try. The owner's view: the material is solid before a practice question, a quiz, or the final assessment, because the check of point 1 runs first. Point 7 stays the net for a mistake that the check missed.
+- When the judge doubts more than one statement in one answer, a statement of the material comes before a statement that the learner added. Suro searches for the statement of the material, and the verdict waits for it by point 7. The statement that the learner added gets no search for that answer.
+- When the judge doubts more than one statement of the material in one answer, Suro searches for each of them. This is the only case where one answer gets more than one search in v1. The limit of one search for an answer stays for a statement that the learner added. The owner's reason is the goal of this check: no Move on rests on a mistake of the material. The agent recommended it and expects the case to be rare. No test counted it.
 
 Parts that came from the agent, and that the owner has not confirmed:
 
