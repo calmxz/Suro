@@ -76,6 +76,7 @@ The owner decided these points on 2026-12-11, as trials. No test ran.
 - When the judge doubts more than one statement of the material in one answer, Suro searches for each of them. This is the only case where one answer gets more than one search in v1. The limit of one search for an answer stays for a statement that the learner added. The owner's reason is the goal of this check: no Move on rests on a mistake of the material. The agent recommended it and expects the case to be rare. No test counted it.
 - The name of a concept stays as the split wrote it, after the learner changed a version of its statement. The agent gave the reason with the choice: a name is a label of the topic, and it rarely holds the value. This closes that point of the list "Not decided" below.
 - The note of point 8, and the message that the material is right, come as a small card in the conversation, at the concept of the statement. The card needs no action, and the teaching continues. v1 has no list outside the conversation for them. This closes the form that point 8 left open.
+- Since 2026-12-11, the term "disputed statement" covers both kinds: a statement with a checked source, and a statement that Suro could not confirm. The owner's view: both come on a card, and the only difference is that one has evidence. The rules do not change. The correction, the three choices, and the wait of the questions hold only for a card with a checked source. `GLOSSARY.md` has the term.
 
 Parts that came from the agent, and that the owner has not confirmed:
 

@@ -31,3 +31,4 @@ On 2026-12-04, the owner chose Cloud Run without that test, in [Do the shortlist
 - Slides and Word files are left out of v1 for now. If the owner wants them, a Gotenberg test on Cloud Run comes first. Gotenberg then runs as a second, private Cloud Run service in the same project, and the same cap covers both services.
 - No test ran before the choice of 2026-12-04. Four points are not verified: a stream of several minutes, a 25 MB upload, the wake-up time, and the effect of the cap on an always-warm copy.
 - The owner learns Python and TypeScript at the same time.
+- Since 2026-12-11, the cap of this ADR has the name "Cloud Run cap", and "AI spending cap" names the most that Suro can spend on AI in one month. The owner chose both terms, so that one term has one meaning. The title and the text above keep the old words, "spending cap". `GLOSSARY.md` has both terms.

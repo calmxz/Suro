@@ -53,7 +53,7 @@ A claim about the topic that the material does not state and that a learner coul
 _Avoid_: External fact, side fact, enrichment
 
 **Disputed statement**:
-A statement of the material that Suro doubts and shows to the learner with a warning.
+A statement of the material that Suro doubts and shows to the learner on a card. With a checked source, the card has the correction, the learner chooses a version, and the questions on the concept wait for that choice. With no checked source, the card says that Suro could not confirm the statement, and nothing waits.
 _Avoid_: Wrong statement, error in the material, source of truth
 
 **Mastery**:
@@ -100,12 +100,16 @@ _Avoid_: Partial, almost
 The verdict that the answer has an important error or shows almost nothing about the concept. The concept is still a gap.
 _Avoid_: Fail, wrong
 
-**Spending cap**:
+**AI spending cap**:
 The most that Suro can spend on AI in one month, for the owner and all learners together.
-_Avoid_: Budget, limit, quota
+_Avoid_: Spending cap with no "AI", budget, limit, quota
+
+**Cloud Run cap**:
+The most that Suro can spend on Google Cloud Run in one month. It does not cover the database or the file storage.
+_Avoid_: Spending cap, server cap, hosting cap
 
 **Learner pool**:
-The part of the spending cap that all learners share.
+The part of the AI spending cap that all learners share.
 _Avoid_: Learner budget, shared budget
 
 **Learner allowance**:
