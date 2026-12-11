@@ -68,6 +68,11 @@ What this changes in the decision and in the sorting above:
 
 A gap that the owner knows: for a real mistake with no checked source, the learner gets the note and no card. The quiz then runs on the material's version, and an answer with the mistake can get Move on.
 
+The owner decided two more points on 2026-12-11, as trials. No test ran.
+
+- Suro does not search for a source on the learner's own correction by itself. The owner's reason: the correction came from the learner. The owner gave two rough ideas with this answer, and did not decide them. The card warns the learner that a wrong version can affect their progress. And the learner can ask Suro to search for a source on their own correction, with a control that the learner selects.
+- In the case of point 7, the answer that got no verdict does not count as a try. Code counts a try from a verdict, and Suro gave none. The new question on the concept is the try. The owner's view: the material is solid before a practice question, a quiz, or the final assessment, because the check of point 1 runs first. Point 7 stays the net for a mistake that the check missed.
+
 Parts that came from the agent, and that the owner has not confirmed:
 
 - A separate model call makes the check, so no tested call changes. Its doubt only picks what Suro searches for.
