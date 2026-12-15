@@ -1,0 +1,14 @@
+# The database for development and for the tests. It holds no real data.
+services:
+  database:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: suro
+      POSTGRES_PASSWORD: suro
+      POSTGRES_DB: suro
+    ports:
+      - "127.0.0.1:54329:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U suro -h 127.0.0.1"]
+      interval: 1s
+      retries: 60

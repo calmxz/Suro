@@ -1,0 +1,29 @@
+---
+status: accepted
+---
+
+# Generate the learner app's types, and attach the tests at three places
+
+The learner app gets its TypeScript types from the OpenAPI schema that the server publishes. `openapi-typesafe` makes them, the generated file is in git, and a check fails when it is out of date. Tests attach at the server's API, at the learner app in a real browser, and at one replaceable boundary for outside services. We chose this so that a change on one side cannot break the other side without a failed check.
+
+The owner chose the three places on 2026-12-14, in [Spec: Suro v1](https://github.com/calmxz/Suro/issues/53). The owner approved the tools on 2026-12-15, in [Build a walking skeleton with the three test seams](https://github.com/calmxz/Suro/issues/54).
+
+## The decision
+
+1. **The types.** Suro uses the types only, and not the client library of the same project. A small function in the learner app sends each request.
+2. **The behavior tests** use pytest. They send requests to the server's API, and read the replies and the saved records.
+3. **The browser tests** use Playwright with Chromium. The learner app and the server run at two addresses, as in production, so a test also covers the rule for requests between them.
+4. **The boundary** is `server/suro/outside.py`. It holds the AI calls and the clock, and each later outside service joins it. A test replaces it with a scripted stand-in.
+5. **One command,** `uv run check.py`, runs every check and every test, on a computer and on each pull request.
+
+## Considered options
+
+- **`openapi-typescript`.** It is the older and better-known generator. We rejected it because it needs the compiler interface of TypeScript 5, and TypeScript 7 does not have it.
+- **TypeScript 5.9 with `openapi-typescript`.** It works. We rejected it because the project starts new, and it would start on an old compiler.
+
+## Consequences
+
+- `openapi-typesafe` was a release candidate on 2026-12-15, about six weeks old, with one maintainer on npm. It runs in development only, and its output is in git, where a review sees each change. It keeps the commands and the output of `openapi-typescript`, so a later move back is small.
+- The types describe what the server promises. The learner app does not check a reply again when it arrives.
+- The tests need Docker.
+- A normal start also uses the scripted AI, until the first ticket that calls a model.

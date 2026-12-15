@@ -9,6 +9,14 @@ These locations override any global rule.
 - **Technical reference:** `docs/local/reference.md`.
 - **Handoff context:** `HANDOFF.md`, overwritten each session.
 
+## Checks and tests
+
+- Run every check and every test with `uv run check.py` from the repo root. Docker must be running.
+- Add a Python package with `uv add` in `server/`, and an npm package with `npm install` in `web/`. Never edit a dependency in `pyproject.toml`, `package.json`, or a lockfile by hand.
+- After a change to the server's API, run `npm run types` in `web/`, and commit `src/api.gen.ts`.
+- Reach every outside service, and the clock, through `server/suro/outside.py`. No test makes a paid call.
+- Never wait for an outside service inside a database transaction. See `docs/adr/0010-async-database-access-with-short-transactions.md`.
+
 ## Pull requests
 
 - Merge a feature branch into `main` with **Squash and merge**. This is the default.
