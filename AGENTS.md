@@ -9,6 +9,11 @@ These locations override any global rule.
 - **Technical reference:** `docs/local/reference.md`.
 - **Handoff context:** `HANDOFF.md`, overwritten each session.
 
+## Pull requests
+
+- Merge a feature branch into `main` with **Squash and merge**. This is the default.
+- Use a **merge commit** only for a long-lived branch, or for a branch whose separate commits are deliberate and worth keeping for debugging.
+
 ## Agent skills
 
 ### Issue tracker
