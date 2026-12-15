@@ -1,10 +1,13 @@
 # Suro
 
-## Decisions
+## Where information goes
 
-Suro records decisions as ADRs in `docs/adr/`, one numbered file per decision.
-This overrides the global `docs/decisions.md` rule for this repo.
-The other global rules still apply: pending work goes to GitHub Issues, technical reference goes to `docs/reference.md`, and handoff context goes to `HANDOFF.md`.
+These locations override any global rule.
+
+- **Decisions:** `docs/adr/`, one numbered file per decision.
+- **Pending work:** GitHub Issues.
+- **Technical reference:** `docs/local/reference.md`.
+- **Handoff context:** `HANDOFF.md`, overwritten each session.
 
 ## Agent skills
 
