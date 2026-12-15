@@ -121,5 +121,5 @@ The right of one learner to start sessions. Suro has a fixed number of places, a
 _Avoid_: Slot, seat, spot
 
 **Waitlist**:
-The people who asked for a place when Suro was full, in the order they asked.
+The people who asked for a place when Suro was full, in the order they asked. v1 has no waitlist.
 _Avoid_: Queue, waiting list
