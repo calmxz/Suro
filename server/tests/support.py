@@ -1,4 +1,5 @@
 import asyncio
+import os
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
@@ -16,6 +17,10 @@ from suro.outside import OutsideServices
 from suro.settings import database_url
 
 SERVER_FOLDER = Path(__file__).parent.parent
+
+# No test makes a paid call, so no test gets a key.
+for name in [name for name in os.environ if name.endswith("_API_KEY")]:
+    del os.environ[name]
 
 
 class FixedClock:
@@ -37,6 +42,12 @@ async def open_client(
         yield client
 
 
+def alembic_config(url: str) -> Config:
+    config = Config(SERVER_FOLDER / "alembic.ini")
+    config.attributes["database_url"] = url
+    return config
+
+
 async def prepare_test_database(name: str) -> str:
     """Makes an empty database, runs every migration on it, and returns its URL."""
     if not name.endswith("_test"):
@@ -49,8 +60,6 @@ async def prepare_test_database(name: str) -> str:
     await engine.dispose()
 
     url = main_url.set(database=name).render_as_string(hide_password=False)
-    config = Config(SERVER_FOLDER / "alembic.ini")
-    config.attributes["database_url"] = url
     # Alembic starts its own event loop, so it needs its own thread.
-    await asyncio.to_thread(command.upgrade, config, "head")
+    await asyncio.to_thread(command.upgrade, alembic_config(url), "head")
     return url

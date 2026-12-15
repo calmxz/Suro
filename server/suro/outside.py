@@ -7,6 +7,8 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Protocol
 
+from suro.database import refuse_inside_a_transaction
+
 
 class Ai(Protocol):
     async def reply(self, prompt: str) -> str: ...
@@ -34,4 +36,5 @@ class ScriptedAi:
         self.replies = list(replies) or ["Hello from Suro."]
 
     async def reply(self, prompt: str) -> str:
+        refuse_inside_a_transaction()
         return self.replies.pop(0) if len(self.replies) > 1 else self.replies[0]
