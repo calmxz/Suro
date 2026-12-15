@@ -6,7 +6,7 @@ status: accepted
 
 The learner app gets its TypeScript types from the OpenAPI schema that the server publishes. `openapi-typesafe` makes them, the generated file is in git, and a check fails when it is out of date. Tests attach at the server's API, at the learner app in a real browser, and at one replaceable boundary for outside services. We chose this so that a change on one side cannot break the other side without a failed check.
 
-The owner chose the three places on 2026-12-14, in [Spec: Suro v1](https://github.com/calmxz/Suro/issues/53). The owner approved the tools on 2026-12-15, in [Build a walking skeleton with the three test seams](https://github.com/calmxz/Suro/issues/54).
+The owner chose the three places on 2026-12-14, in [Spec: Suro v1](https://github.com/calmxz/Suro/issues/53). The owner approved the tools on 2026-12-15, at the start of the work on [Build a walking skeleton with the three test seams](https://github.com/calmxz/Suro/issues/54).
 
 ## The decision
 
