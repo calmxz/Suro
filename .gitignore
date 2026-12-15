@@ -9,3 +9,16 @@ HANDOFF.md
 
 # Local review notes, never committed
 docs/local/
+
+# Installed packages, builds, and the output of tests
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+node_modules/
+dist/
+test-results/
+playwright-report/
+
+# The schema on its way to the generated types
+web/openapi.json
