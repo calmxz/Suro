@@ -3,11 +3,10 @@ from collections.abc import AsyncIterator
 import httpx
 import pytest
 
-from suro.app import create_app
 from suro.database import Database
 from suro.models import Base
 from suro.outside import OutsideServices, ScriptedAi
-from tests.support import FixedClock, prepare_test_database
+from tests.support import FixedClock, open_client, prepare_test_database
 
 TEST_DATABASE = "suro_behavior_test"
 
@@ -46,9 +45,5 @@ def clock() -> FixedClock:
 async def client(
     empty_database: Database, ai: ScriptedAi, clock: FixedClock
 ) -> AsyncIterator[httpx.AsyncClient]:
-    app = create_app(
-        empty_database, OutsideServices(ai=ai, clock=clock), web_origin="http://web.test"
-    )
-    transport = httpx.ASGITransport(app=app)
-    async with httpx.AsyncClient(transport=transport, base_url="http://suro.test") as client:
+    async with open_client(empty_database, OutsideServices(ai=ai, clock=clock)) as client:
         yield client

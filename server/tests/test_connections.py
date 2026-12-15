@@ -1,11 +1,8 @@
 import asyncio
 
-import httpx
-
-from suro.app import create_app
 from suro.database import Database
 from suro.outside import OutsideServices
-from tests.support import FixedClock, prepare_test_database
+from tests.support import FixedClock, open_client, prepare_test_database
 
 
 class MeetingAi:
@@ -24,10 +21,8 @@ async def test_no_database_connection_is_held_during_an_ai_reply() -> None:
     # With one connection, the second request gets to the AI only if the first one holds none.
     database = Database(await prepare_test_database("suro_connections_test"), max_connections=1)
     outside = OutsideServices(ai=MeetingAi(), clock=FixedClock())
-    app = create_app(database, outside, web_origin="http://web.test")
-    transport = httpx.ASGITransport(app=app)
     try:
-        async with httpx.AsyncClient(transport=transport, base_url="http://suro.test") as client:
+        async with open_client(database, outside) as client:
             replies = await asyncio.gather(
                 client.post("/api/greetings"), client.post("/api/greetings")
             )

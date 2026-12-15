@@ -1,8 +1,10 @@
 import { defineConfig, devices } from '@playwright/test';
 
 // These ports differ from the ports of a normal start, so both can run at once.
-const serverUrl = 'http://127.0.0.1:8010';
-const webUrl = 'http://127.0.0.1:4183';
+const serverPort = '8010';
+const webPort = '4183';
+const serverUrl = `http://127.0.0.1:${serverPort}`;
+const webUrl = `http://127.0.0.1:${webPort}`;
 const buildFolder = 'node_modules/.browser-test';
 
 export default defineConfig({
@@ -15,11 +17,11 @@ export default defineConfig({
     {
       command: 'uv run python -m tests.browser_server',
       cwd: '../server',
-      env: { PORT: '8010', SURO_WEB_ORIGIN: webUrl },
+      env: { PORT: serverPort, SURO_WEB_ORIGIN: webUrl },
       url: `${serverUrl}/openapi.json`,
     },
     {
-      command: `npx vite build --outDir ${buildFolder} && npx vite preview --outDir ${buildFolder} --host 127.0.0.1 --port 4183 --strictPort`,
+      command: `npx vite build --outDir ${buildFolder} && npx vite preview --outDir ${buildFolder} --host 127.0.0.1 --port ${webPort} --strictPort`,
       env: { VITE_API_URL: serverUrl },
       url: webUrl,
     },

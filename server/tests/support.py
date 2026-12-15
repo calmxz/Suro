@@ -1,12 +1,18 @@
 import asyncio
+from collections.abc import AsyncGenerator
+from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 from pathlib import Path
 
+import httpx
 from alembic import command
 from alembic.config import Config
 from sqlalchemy import make_url, text
 from sqlalchemy.ext.asyncio import create_async_engine
 
+from suro.app import create_app
+from suro.database import Database
+from suro.outside import OutsideServices
 from suro.settings import database_url
 
 SERVER_FOLDER = Path(__file__).parent.parent
@@ -18,6 +24,17 @@ class FixedClock:
 
     def now(self) -> datetime:
         return self.time
+
+
+@asynccontextmanager
+async def open_client(
+    database: Database, outside: OutsideServices
+) -> AsyncGenerator[httpx.AsyncClient]:
+    """Sends requests to Suro's API, with no server process and no network."""
+    app = create_app(database, outside, web_origin="http://web.test")
+    transport = httpx.ASGITransport(app=app)
+    async with httpx.AsyncClient(transport=transport, base_url="http://suro.test") as client:
+        yield client
 
 
 async def prepare_test_database(name: str) -> str:

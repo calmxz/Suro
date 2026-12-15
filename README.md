@@ -13,24 +13,25 @@ Suro is a tutor that teaches a learner from the learner's own material. This ver
 You need [uv](https://docs.astral.sh/uv/), [Node.js](https://nodejs.org/) 26, and [Docker](https://www.docker.com/). uv installs the correct Python version.
 
 1. Start Docker.
-2. In `server/`, run `uv sync`.
-3. In `web/`, run `npm ci`.
-4. In `web/`, run `npx playwright install chromium`.
+2. Run `uv sync` in `server/`.
+3. Run `npm ci` in `web/`.
+4. Run `npx playwright install chromium` in `web/`.
 
 ## Start Suro
 
-1. In the repo root, run `docker compose up --detach --wait`.
-2. In `server/`, run `uv run alembic upgrade head`.
-3. In `server/`, run `uv run uvicorn suro.main:app --reload`.
-4. In a second terminal, in `web/`, run `npm run dev`.
-5. Open `http://localhost:5173`.
+1. Run `docker compose up --detach --wait` in the repo root.
+2. Run `uv run alembic upgrade head` in `server/`.
+3. Run `uv run uvicorn suro.main:app --reload` in `server/`.
+4. Open a second terminal.
+5. Run `npm run dev` in `web/`.
+6. Open `http://localhost:5173`.
 
 Two settings change the server. `SURO_DATABASE_URL` is the address of the database, and `SURO_WEB_ORIGIN` is the address of the learner app. For the learner app, `VITE_API_URL` is the address of the server. Each one has a default that works on your own computer.
 
 ## Run the checks and the tests
 
 1. Start Docker.
-2. In the repo root, run `uv run check.py`.
+2. Run `uv run check.py` in the repo root.
 
 This command runs the formatters, the linters, the type checkers, the behavior tests, and the browser tests. The same command runs on each pull request.
 

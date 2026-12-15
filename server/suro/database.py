@@ -11,7 +11,7 @@ class Database:
         self._engine = create_async_engine(
             url, pool_size=max_connections, max_overflow=0, pool_timeout=10, pool_pre_ping=True
         )
-        self._sessions = async_sessionmaker(self._engine, expire_on_commit=False)
+        self._transactions = async_sessionmaker(self._engine, expire_on_commit=False)
 
     @asynccontextmanager
     async def transaction(self) -> AsyncGenerator[AsyncSession]:
@@ -19,7 +19,7 @@ class Database:
 
         Never wait for an outside service inside the block: see ADR 0010.
         """
-        async with self._sessions.begin() as db:
+        async with self._transactions.begin() as db:
             yield db
 
     async def close(self) -> None:

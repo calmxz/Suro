@@ -10,9 +10,11 @@ The owner decided this on 2026-12-15, in [Build a walking skeleton with the thre
 
 ## The rule for connections
 
-1. Read what the request needs, and end the transaction.
-2. Wait for the AI, or for another outside service.
-3. Open a new transaction, and save the result.
+1. Read what the request needs.
+2. End the transaction.
+3. Wait for the AI, or for another outside service.
+4. Open a new transaction.
+5. Save the result.
 
 A behavior test holds this rule. It gives the server one connection, and it sends two requests that wait for the AI at the same moment.
 
@@ -25,7 +27,7 @@ A behavior test holds this rule. It gives the server one connection, and it send
 ## Consequences
 
 - Every function that reaches the database is async. A later change to sync calls rewrites each one.
-- A record can change between step 1 and step 3. Code that saves a result must check again what it depends on.
+- A record can change between step 1 and step 5. Code that saves a result must check again what it depends on.
 - `asyncpg` uses prepared statements. Supabase's shared pooler supports them in session mode, and not in transaction mode, as its documentation said on 2026-12-15. The first deployment uses session mode or a direct connection. Nothing was tested on Supabase.
 - A migration is written by Alembic from the models, and a person reads it before the commit.
 - The code says "transaction" for work on the database. "Session" keeps its meaning from `GLOSSARY.md`.

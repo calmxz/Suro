@@ -27,7 +27,7 @@ STEPS = [
 ]
 
 
-def passes(folder: Path, command: str) -> bool:
+def run_step(folder: Path, command: str) -> bool:
     program, *arguments = command.split()
     path = shutil.which(program)
     if path is None:
@@ -43,7 +43,7 @@ def main() -> int:
     failed = []
     for name, folder, command in STEPS:
         print(f"\n== {name}", flush=True)
-        if not passes(folder, command):
+        if not run_step(folder, command):
             failed.append(name)
 
     print()
