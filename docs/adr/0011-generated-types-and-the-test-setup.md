@@ -13,7 +13,7 @@ The owner chose the three places on 2026-12-14, in [Spec: Suro v1](https://githu
 1. **The types.** Suro uses the types only, and not the client library of the same project. A small function in the learner app sends each request.
 2. **The behavior tests** use pytest. They send requests to the server's API, and read the replies and the saved records.
 3. **The browser tests** use Playwright with Chromium. The learner app and the server run at two addresses, as in production, so a test also covers the rule for requests between them.
-4. **The boundary** is `server/suro/outside.py`. It holds the AI calls and the clock, and each later outside service joins it. A test replaces it with a scripted stand-in.
+4. **The boundary** is `server/suro/outside.py`. It holds the AI calls and the clock, and each later outside service joins it. A test replaces it with a scripted stand-in. Since 2026-12-15, a lint rule refuses the AI library, an HTTP client, and the system clock in every other file of the server, and the tests remove every API key from their environment.
 5. **One command,** `uv run check.py`, runs every check and every test, on a computer and on each pull request.
 
 ## Considered options

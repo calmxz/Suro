@@ -1,7 +1,16 @@
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
+from contextvars import ContextVar
 
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+
+_transaction_is_open: ContextVar[bool] = ContextVar("transaction_is_open", default=False)
+
+
+def refuse_inside_a_transaction() -> None:
+    """Stops a wait for an outside service that holds a database connection."""
+    if _transaction_is_open.get():
+        raise RuntimeError("An outside service was called inside a transaction: see ADR 0010.")
 
 
 class Database:
@@ -20,7 +29,11 @@ class Database:
         Never wait for an outside service inside the block: see ADR 0010.
         """
         async with self._transactions.begin() as db:
-            yield db
+            token = _transaction_is_open.set(True)
+            try:
+                yield db
+            finally:
+                _transaction_is_open.reset(token)
 
     async def close(self) -> None:
         await self._engine.dispose()

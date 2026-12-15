@@ -16,7 +16,7 @@ The owner decided this on 2026-12-15, at the start of the work on [Build a walki
 4. Open a new transaction.
 5. Save the result.
 
-A behavior test holds this rule. It gives the server one connection, and it sends two requests that wait for the AI at the same moment.
+A behavior test holds this rule. It gives the server one connection, and it sends two requests that wait for the AI at the same moment. Since 2026-12-15, the scripted AI also refuses a call inside a transaction, so the test of each later endpoint holds the rule too.
 
 ## Considered options
 

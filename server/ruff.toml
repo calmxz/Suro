@@ -1,4 +1,18 @@
 line-length = 100
 
 [lint]
-extend-select = ["I", "UP", "B", "ASYNC", "DTZ", "SIM", "RUF"]
+extend-select = ["I", "UP", "B", "ASYNC", "DTZ", "SIM", "RUF", "TID251"]
+
+# Only the boundary reaches an outside service or the clock: see ADR 0011.
+[lint.flake8-tidy-imports.banned-api]
+"anthropic".msg = "Call the AI through suro/outside.py."
+"httpx".msg = "Reach the network through suro/outside.py."
+"requests".msg = "Reach the network through suro/outside.py."
+"urllib.request".msg = "Reach the network through suro/outside.py."
+"datetime.datetime.now".msg = "Read the time from the clock in suro/outside.py."
+"time.time".msg = "Read the time from the clock in suro/outside.py."
+
+[lint.per-file-ignores]
+"suro/outside.py" = ["TID251"]
+# The tests send requests to Suro's own API with httpx.
+"tests/*" = ["TID251"]
