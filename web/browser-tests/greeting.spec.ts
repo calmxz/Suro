@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-test('the learner app shows a reply from the server and the database', async ({ page }) => {
+test('the learner app shows the reply of the server', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Say hello' }).click();
 
