@@ -11,3 +11,7 @@ A test fails when the behavior in its name breaks. Name a test after what it che
 ## Limits and slow waits
 
 When code checks a limit and then waits for an outside service, it records its claim in the same transaction as the check. Without that record, two requests at the same moment both pass the check, and both make a paid call. A behavior test sends the two requests at once, and counts the calls.
+
+## Paid calls
+
+After a paid call, every way it can fail keeps the usable part of the reply, and records the cost exactly once. Check a cancelled call, a broken-off stream, a value that the database refuses, and a failed or repeated write.
