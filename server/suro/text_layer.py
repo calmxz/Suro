@@ -20,9 +20,9 @@ Reason = Literal["picture", "broken_text"]
 # A page with a picture and fewer letters or digits than this is a scan, a photo, or a drawing.
 FEW_CHARACTERS = 20
 # The operators that paint a path or a shading: a drawing.
+PAINTING = {b"S", b"s", b"f", b"F", b"f*", b"B", b"B*", b"b", b"b*", b"sh"}
 # The flag of an annotation that is not shown.
 HIDDEN = 2
-PAINTING = {b"S", b"s", b"f", b"F", b"f*", b"B", b"B*", b"b", b"b*", b"sh"}
 
 
 @dataclass(frozen=True)
