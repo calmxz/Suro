@@ -16,7 +16,7 @@ from suro.database import Database
 from suro.ledger import ask
 from suro.models import Page
 from suro.outside import AiRequest, OutsideServices
-from suro.replies import Text, parsed
+from suro.replies import MaterialTooLong, Text, parsed
 from suro.text_layer import PageText
 
 log = logging.getLogger(__name__)
@@ -144,6 +144,9 @@ async def check_reading(
         reply = await ask(
             database, outside, request, learner_id=learner_id, material_id=material_id
         )
+        if reply.stop_reason == "max_tokens":
+            # The reading of every page did not fit, so a new try would fail the same way.
+            raise MaterialTooLong(f"the {job} stopped with max_tokens")
         result = parsed(reply, job, Reading)
         readings: dict[int, PageReading] = {}
         for page in result.pages:
@@ -200,9 +203,12 @@ async def check_reading(
         )
         rechecked = await asyncio.to_thread(check_pages, second, pages, again)
         for n in again:
-            # A missing second line never replaces a first one.
-            if rechecked[n].reading is not None:
-                checked[n] = rechecked[n]
+            # A second line replaces a missing first one, or one with as many items not found.
+            new, old = rechecked[n], checked[n]
+            if new.reading is not None and (
+                old.reading is None or len(new.not_found) <= len(old.not_found)
+            ):
+                checked[n] = new
             log.warning(
                 "After the second reading, page %d of the material %d has %d items not confirmed.",
                 n,
@@ -274,13 +280,18 @@ def check(reading: PageReading | None, page: PageText) -> Checked:
     text = _alike(page.text)
     # A hyphen at a line break can join the parts of one word, or two words.
     texts = list(dict.fromkeys(_spaced(_BREAK_AFTER_HYPHEN.sub(j, text)) for j in ("", "-")))
-    numbers = [*reading.dates, *reading.numbers, *_NUMBER.findall(_alike(reading.line))]
+    numbers = [*reading.numbers, *_NUMBER.findall(_alike(reading.line))]
     not_found = [
         item
         for item in [*reading.names, *reading.terms]
         if not any(_has_words(t, item, plural=item in reading.terms) for t in texts)
-    ] + [item for item in numbers if not any(_has_number(t, item) for t in texts)]
-    return Checked(reading, not_found, len(reading.names) + len(reading.terms) + len(numbers))
+    ] + [
+        item
+        for item, date in [*((d, True) for d in reading.dates), *((n, False) for n in numbers)]
+        if not any(_has_number(t, item, date=date) for t in texts)
+    ]
+    item_count = len(reading.names) + len(reading.terms) + len(reading.dates) + len(numbers)
+    return Checked(reading, not_found, item_count)
 
 
 def _has_words(text: str, item: str, *, plural: bool) -> bool:
@@ -303,8 +314,21 @@ def _has_words(text: str, item: str, *, plural: bool) -> bool:
     )
 
 
-def _has_number(text: str, item: str) -> bool:
-    """Whether the text has the date or the number, and not only inside a longer number."""
-    words = _spaced(_alike(item)).split(" ")
-    pattern = r"(?<!\d)(?<!\d[.,])" + " ?".join(map(re.escape, words)) + r"(?![.,]?\d)"
-    return re.search(pattern, text) is not None
+def _has_number(text: str, item: str, *, date: bool) -> bool:
+    """Whether the text has the date or the number, and not only inside a longer number.
+
+    A space can come between a digit and another character, but never between two digits. A
+    date can stand inside a dotted date, such as 1898 in 12.03.1898.
+    """
+    item = _spaced(_alike(item))
+    pattern = ""
+    for before, character in zip(" " + item, item, strict=False):
+        if character == " ":
+            continue
+        if before == " " or not (before.isdigit() and character.isdigit()):
+            pattern += " ?"
+        pattern += re.escape(character)
+    pattern = pattern.removeprefix(" ?")
+    if date:
+        return re.search(rf"(?<!\d){pattern}(?!\d)", text) is not None
+    return re.search(rf"(?<!\d)(?<!\d[.,]){pattern}(?![.,]?\d)", text) is not None

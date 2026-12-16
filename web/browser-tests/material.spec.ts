@@ -334,3 +334,65 @@ test('a pasted text with no page that Suro can read asks for a clearer text', as
   );
   await expect(page.getByRole('button', { name: 'Give Suro this material' })).toBeEnabled();
 });
+
+test('the list of pages stays when a continue gets no answer, and a lost answer finds the material', async ({
+  page,
+}) => {
+  // The server takes the first continue, and its answer is lost.
+  let lost = false;
+  await page.route('**/api/materials/*/continue', async (route) => {
+    if (lost) {
+      return route.continue();
+    }
+    lost = true;
+    await route.fetch();
+    return route.abort();
+  });
+  await page.goto('/');
+  await givePdf(page, [textPage('Cells make energy from food.'), picturePage]);
+  await page.getByRole('button', { name: 'Continue without these pages' }).click();
+
+  await expect(page.getByRole('alert')).toHaveText('Suro did not answer. Try again.');
+  await expect(page.getByRole('listitem')).toHaveText([pictureReason]);
+  await page.getByRole('button', { name: 'Continue without these pages' }).click();
+  await expectTheObjectives(page);
+});
+
+test('the list of pages stays when a new material is refused or gets no answer', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await givePdf(page, [textPage('Cells make energy from food.'), picturePage]);
+  await expect(page.getByRole('listitem')).toHaveText([pictureReason]);
+
+  // The browser's own check.
+  await page.getByLabel('PDF file').setInputFiles({
+    name: 'notes.docx',
+    mimeType: 'application/pdf',
+    buffer: onePagePdf(),
+  });
+  await page.getByRole('button', { name: 'Give Suro this material' }).click();
+  await expect(page.getByRole('alert')).toContainText('does not end in .pdf');
+  await expect(page.getByRole('listitem')).toHaveText([pictureReason]);
+
+  // The server's check.
+  await page.getByLabel('Or paste the text').fill('   ');
+  await page.getByRole('button', { name: 'Give Suro this material' }).click();
+  await expect(page.getByRole('alert')).toHaveText(
+    'The text is empty. Paste the text of your material.',
+  );
+  await expect(page.getByRole('listitem')).toHaveText([pictureReason]);
+
+  // No answer.
+  await page.route('**/api/materials/text', (route) => route.abort());
+  await page.getByLabel('Or paste the text').fill('Cells make energy from food.');
+  await page.getByRole('button', { name: 'Give Suro this material' }).click();
+  await expect(page.getByRole('alert')).toHaveText('Suro did not answer. Try again.');
+  await expect(page.getByRole('button', { name: 'Continue without these pages' })).toBeEnabled();
+
+  // A material that the server takes replaces the list.
+  await page.unroute('**/api/materials/text');
+  await page.getByRole('button', { name: 'Give Suro this material' }).click();
+  await expectTheObjectives(page);
+  await expect(page.getByText(pictureReason)).toHaveCount(0);
+});

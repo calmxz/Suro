@@ -18,7 +18,13 @@ class Database:
 
     def __init__(self, url: str, *, max_connections: int = 5) -> None:
         self._engine = create_async_engine(
-            url, pool_size=max_connections, max_overflow=0, pool_timeout=10, pool_pre_ping=True
+            url,
+            pool_size=max_connections,
+            max_overflow=0,
+            pool_timeout=10,
+            pool_pre_ping=True,
+            # A failed write must not log the material's text.
+            hide_parameters=True,
         )
         self._transactions = async_sessionmaker(self._engine, expire_on_commit=False)
 

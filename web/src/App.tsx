@@ -25,6 +25,7 @@ const tooLargeFile = 'This file is larger than 25 MB. Choose a file of 25 MB or 
 const tooLongText = 'This text is larger than 25 MB. Paste a shorter text.';
 const notAPdfName =
   'The name of this file does not end in .pdf. Choose a PDF file, or paste the text.';
+const noAnswer = 'Suro did not answer. Try again.';
 const reasons: Record<UnreadablePage['reason'], string> = {
   picture: 'a picture with no text that Suro can read, such as a scan, a photo, or a drawing',
   broken_text: 'text that Suro cannot read',
@@ -117,13 +118,19 @@ export function App() {
     setView({ name: 'sending' });
     try {
       const answer = await continueMaterial(material.id);
+      if (answer.ok) {
+        setView({ name: 'reading', id: material.id, wait: 0, failures: 0 });
+        return;
+      }
+      // Suro can have taken an earlier continue whose answer was lost: ask where the material is.
+      const now = await getMaterial(material.id);
       setView(
-        answer.ok
-          ? { name: 'reading', id: material.id, wait: 0, failures: 0 }
+        now.ok && now.value.state !== 'unreadable_pages'
+          ? viewOf(now)
           : { name: 'unreadable_pages', material, message: answer.message },
       );
     } catch {
-      setView({ name: 'unreachable' });
+      setView({ name: 'unreadable_pages', material, message: noAnswer });
     }
   }
 
@@ -131,9 +138,13 @@ export function App() {
     event.preventDefault();
     const entry = new FormData(event.currentTarget).get('pdf');
     const file = typeof entry !== 'string' && entry !== null && entry.size > 0 ? entry : null;
+    // A list of pages that waits for the learner stays, with the problem beside it.
+    const before = view;
+    const refuse = (message: string, otherwise: View) =>
+      setView(before.name === 'unreadable_pages' ? { ...before, message } : otherwise);
     const problem = problemOf(file, text);
     if (problem !== null) {
-      setView({ name: 'refused', message: problem });
+      refuse(problem, { name: 'refused', message: problem });
       return;
     }
     setView({ name: 'sending' });
@@ -143,10 +154,10 @@ export function App() {
         window.history.replaceState(null, '', `?material=${answer.value.id}`);
         setView({ name: 'reading', id: answer.value.id, wait: 0, failures: 0 });
       } else {
-        setView({ name: 'refused', message: answer.message });
+        refuse(answer.message, { name: 'refused', message: answer.message });
       }
     } catch {
-      setView({ name: 'unreachable' });
+      refuse(noAnswer, { name: 'unreachable' });
     }
   }
 
@@ -233,7 +244,7 @@ export function App() {
         </section>
       )}
       {view.name === 'refused' && <p role="alert">{view.message}</p>}
-      {view.name === 'unreachable' && <p role="alert">Suro did not answer. Try again.</p>}
+      {view.name === 'unreachable' && <p role="alert">{noAnswer}</p>}
       {view.name === 'ready' && (
         <section aria-labelledby="session-name">
           <h2 id="session-name">{view.material.session_name}</h2>

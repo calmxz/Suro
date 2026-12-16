@@ -20,6 +20,8 @@ Reason = Literal["picture", "broken_text"]
 # A page with a picture and fewer letters or digits than this is a scan, a photo, or a drawing.
 FEW_CHARACTERS = 20
 # The operators that paint a path or a shading: a drawing.
+# The flag of an annotation that is not shown.
+HIDDEN = 2
 PAINTING = {b"S", b"s", b"f", b"F", b"f*", b"B", b"B*", b"b", b"b*", b"sh"}
 
 
@@ -124,7 +126,7 @@ def _reason(text: str, page: PageObject, reader: PdfReader) -> Reason | None:
         return "broken_text"
     # Only a page with little text pays for the look at its pictures.
     letters = sum(c.isalnum() for c in text)
-    if letters < FEW_CHARACTERS and _paints(page, reader):
+    if letters < FEW_CHARACTERS and (_paints(page, reader) or _shows_an_annotation(page)):
         return "picture"
     return None
 
@@ -135,6 +137,28 @@ def _paints(page: PageObject, reader: PdfReader) -> bool:
     if contents is None:
         return False
     return _shows_something(contents, page.get("/Resources"), reader, set())
+
+
+def _shows_an_annotation(page: PageObject) -> bool:
+    """Whether the page shows an annotation with its own look, such as a stamp, a typed note,
+    or a filled field. A link and a pop-up show no content, and a hidden one shows nothing."""
+    try:
+        annotations = list(_resolved(page.get("/Annots")) or [])
+    except Exception:  # noqa: BLE001
+        return False
+    for reference in annotations:
+        try:
+            annotation = _resolved(reference)
+            if (
+                "/AP" in annotation
+                and annotation.get("/Subtype") not in ("/Link", "/Popup")
+                and not int(annotation.get("/F", 0)) & HIDDEN
+            ):
+                return True
+        except Exception:  # noqa: BLE001, S112
+            # A broken annotation does not stop the reading.
+            continue
+    return False
 
 
 def _resolved(value: Any) -> Any:

@@ -77,12 +77,11 @@ async def test_the_reading_check_reads_the_whole_material_before_the_split_and_s
     "reply",
     [
         ai_reply(stop_reason="refusal", refusal_category="cyber"),
-        ai_reply(stop_reason="max_tokens"),
         ai_reply(stop_reason="suro:broken_off"),
         ai_reply("{not json"),
         ConnectionError("The network is down."),
     ],
-    ids=["refusal", "max_tokens", "broken off", "invalid JSON", "raises"],
+    ids=["refusal", "broken off", "invalid JSON", "raises"],
 )
 async def test_an_unusable_first_reading_fails_the_material_before_the_split_is_paid(
     client: httpx.AsyncClient, empty_database: Database, ai: ScriptedAi, reply: AiReply | Exception
@@ -97,15 +96,22 @@ async def test_an_unusable_first_reading_fails_the_material_before_the_split_is_
     assert [page.line for page in await saved_pages(empty_database)] == [None]
 
 
+@pytest.mark.parametrize(
+    "reply",
+    [ai_reply(stop_reason="suro:too_long", attempts=[]), ai_reply(stop_reason="max_tokens")],
+    ids=["too long to read", "too long to write"],
+)
 async def test_a_material_too_long_for_the_reading_check_shows_as_too_long(
-    client: httpx.AsyncClient, ai: ScriptedAi
+    client: httpx.AsyncClient, empty_database: Database, ai: ScriptedAi, reply: AiReply
 ) -> None:
-    ai.scripts["reading_check"] = [ai_reply(stop_reason="suro:too_long", attempts=[])]
+    ai.scripts["reading_check"] = [reply]
 
     material_id = await give_text(client, "Cells make energy.")
 
     assert (await client.get(f"/api/materials/{material_id}")).json()["state"] == "too_long"
     assert ai.jobs() == ["reading_check"]
+    assert await ledger_jobs(empty_database) == ["reading_check"]
+    assert [page.line for page in await saved_pages(empty_database)] == [None]
 
 
 async def test_lines_for_pages_that_suro_left_out_or_that_do_not_exist_are_ignored(
@@ -150,6 +156,15 @@ MATCHES = [
     ("It cost 1,000 pesos.", "numbers", "1,000", True),
     ("It cost 1,000 pesos.", "numbers", "000", False),
     ("It has 18 parts.", "numbers", "18", True),
+    ("A rise of 50 % in cells.", "numbers", "50%", True),
+    ("It cost $ 3.", "numbers", "$3", True),
+    ("A rise of 50% in cells.", "numbers", "50 %", True),
+    ("In 18 98 it rained.", "dates", "1898", False),
+    ("On 12.03.1898 it rained.", "dates", "1898", True),
+    ("In 03.1898 it rained.", "dates", "1898", True),
+    ("In 11898 it rained.", "dates", "1898", False),
+    ("On 12.03.1898 it rained.", "numbers", "1898", False),
+    ("It cost 1,898 pesos.", "numbers", "18", False),
     ("Plant cells make energy.", "terms", "cell", True),
     ("Two theories of cells.", "terms", "theory", True),
     ("Cells make energy.", "names", "Darwin", False),
@@ -461,3 +476,19 @@ async def test_a_number_written_alike_in_the_line_and_on_the_page_agrees(
     await give_text(client, "The area is 10\u00b2 m.")
 
     assert ai.jobs() == ["reading_check", "split"]
+
+
+async def test_a_second_line_with_more_items_not_found_keeps_the_first_line(
+    client: httpx.AsyncClient, empty_database: Database, ai: ScriptedAi
+) -> None:
+    ai.scripts["reading_check"] = [
+        ai_reply(reading_json(reading_page(1, "Wallace sails.", names=["Wallace"])))
+    ]
+    ai.scripts["reading_check_again"] = [
+        ai_reply(reading_json(reading_page(1, "Huxley sails.", names=["Huxley", "Wallace"])))
+    ]
+
+    await give_text(client, "Darwin sails.")
+
+    [page] = await saved_pages(empty_database)
+    assert (page.line, page.not_confirmed) == ("Wallace sails.", ["Wallace"])
