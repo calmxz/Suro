@@ -17,8 +17,7 @@ from suro.database import Database
 from suro.ledger import ask, cost
 from suro.models import Learner, LedgerLine
 from suro.outside import AnthropicAi, Attempt, LocalStorage, OutsideServices
-from tests.support import FixedClock, open_client, split_json, split_request
-from tests.test_spending import spend
+from tests.support import FixedClock, give_text, open_client, spend, split_json, split_request
 
 START = {
     "type": "message_start",
@@ -177,8 +176,7 @@ async def test_a_reply_that_broke_off_counts_toward_the_owners_budget(
     services = OutsideServices(ai=ai, clock=clock, storage=LocalStorage(tmp_path))
 
     async with open_client(empty_database, services) as client:
-        started = await client.post("/api/materials/text", json={"text": "Cells."})
-        shown = await client.get(f"/api/materials/{started.json()['id']}")
+        shown = await client.get(f"/api/materials/{await give_text(client)}")
         again = await client.post("/api/materials/text", json={"text": "Cells."})
 
     async with empty_database.transaction() as db:

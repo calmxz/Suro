@@ -27,6 +27,17 @@ function countWords(text: string): number {
   return text.split(/\s+/).filter((word) => word !== '').length;
 }
 
+/** The problem of a file or a text. The server checks the content: this only answers fast. */
+function problemOf(file: File | null, text: string): string | null {
+  if (file === null) {
+    return new TextEncoder().encode(text).length > sizeLimit ? tooLongText : null;
+  }
+  if (!file.name.toLowerCase().endsWith('.pdf')) {
+    return notAPdfName;
+  }
+  return file.size > sizeLimit ? tooLargeFile : null;
+}
+
 function firstView(): View {
   // The address holds the material, so a reload finds it again.
   const id = Number(new URLSearchParams(window.location.search).get('material'));
@@ -72,21 +83,19 @@ export function App() {
     return () => clearTimeout(timer);
   }, [view]);
 
+  function clearFile() {
+    if (fileInput.current !== null) {
+      fileInput.current.value = '';
+    }
+  }
+
   async function give(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const entry = new FormData(event.currentTarget).get('pdf');
     const file = typeof entry !== 'string' && entry !== null && entry.size > 0 ? entry : null;
-    // The server checks the content. These checks only answer fast.
-    if (file !== null && !file.name.toLowerCase().endsWith('.pdf')) {
-      setView({ name: 'refused', message: notAPdfName });
-      return;
-    }
-    if (file !== null && file.size > sizeLimit) {
-      setView({ name: 'refused', message: tooLargeFile });
-      return;
-    }
-    if (file === null && new TextEncoder().encode(text).length > sizeLimit) {
-      setView({ name: 'refused', message: tooLongText });
+    const problem = problemOf(file, text);
+    if (problem !== null) {
+      setView({ name: 'refused', message: problem });
       return;
     }
     setView({ name: 'sending' });
@@ -95,9 +104,7 @@ export function App() {
       if (answer.ok) {
         window.history.replaceState(null, '', `?material=${answer.value.id}`);
         setText('');
-        if (fileInput.current !== null) {
-          fileInput.current.value = '';
-        }
+        clearFile();
         setView({ name: 'reading', id: answer.value.id, wait: 0, failures: 0 });
       } else {
         setView({ name: 'refused', message: answer.message });
@@ -135,9 +142,7 @@ export function App() {
             onChange={(event) => {
               // One material at a time: a text replaces the chosen file.
               setText(event.target.value);
-              if (fileInput.current !== null) {
-                fileInput.current.value = '';
-              }
+              clearFile();
             }}
           />
         </label>

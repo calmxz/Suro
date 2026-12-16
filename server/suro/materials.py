@@ -151,23 +151,24 @@ def add_material_routes(app: FastAPI, database: Database, outside: OutsideServic
     async def read(learner_id: int, material_id: int, started_at: datetime, data: bytes) -> None:
         """The step: own copy, upload, split, save. Each wait is outside a transaction."""
         status: State = "failed"
+
+        async def update_material(**values: str) -> None:
+            async with database.transaction() as db:
+                await db.execute(update(Material).where(Material.id == material_id).values(values))
+
         try:
             async with database.transaction() as db:
                 material = await db.get_one(Material, material_id)
             pasted_text = material.kind == "text"
-            name = f"material-{material_id}.{'txt' if pasted_text else 'pdf'}"
-            copy_path = await outside.storage.save(name, data)
-            async with database.transaction() as db:
-                await db.execute(
-                    update(Material).where(Material.id == material_id).values(copy_path=copy_path)
-                )
-            upload = intake.with_page_markers(data.decode()).encode() if pasted_text else data
-            media_type = "text/plain" if pasted_text else "application/pdf"
+            if pasted_text:
+                upload = intake.with_page_markers(data.decode()).encode()
+                suffix, media_type = "txt", "text/plain"
+            else:
+                upload, suffix, media_type = data, "pdf", "application/pdf"
+            name = f"material-{material_id}.{suffix}"
+            await update_material(copy_path=await outside.storage.save(name, data))
             file_id = await outside.ai.upload(name, upload, media_type)
-            async with database.transaction() as db:
-                await db.execute(
-                    update(Material).where(Material.id == material_id).values(file_id=file_id)
-                )
+            await update_material(file_id=file_id)
             result = await split.split(
                 database,
                 outside,

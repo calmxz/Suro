@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Any, Literal, Protocol, cast
 
 from anthropic import APIStatusError, AsyncAnthropic
+from anthropic.lib.streaming import BetaAsyncMessageStream
 from anthropic.types.beta import (
     BetaFallbackBlock,
     BetaMessage,
@@ -189,9 +190,7 @@ class AnthropicAi:
             # A stop from outside, such as a forced stop of the server. It goes on.
             if replying_stream is None:
                 raise
-            snapshot = replying_stream.current_message_snapshot
-            reply = broken_off(snapshot, request, replying_stream.request_id)
-            raise CancelledWithReply(reply) from error
+            raise CancelledWithReply(broken_off(replying_stream, request)) from error
         except Exception as error:
             if isinstance(error, APIStatusError) and too_long(error):
                 log.warning("The material is too long for the model: %s", error.api_message)
@@ -200,12 +199,10 @@ class AnthropicAi:
             if replying_stream is None:
                 raise
             log.exception("The AI call broke off after its reply started.")
-            return broken_off(
-                replying_stream.current_message_snapshot, request, replying_stream.request_id
-            )
+            return broken_off(replying_stream, request)
         if not finished or message.stop_reason is None:
             log.error("The AI stream ended before its reply was finished.")
-            return broken_off(message, request, stream.request_id)
+            return broken_off(stream, request)
         return reply_from_message(message, model_asked=request.model, request_id=stream.request_id)
 
 
@@ -218,29 +215,27 @@ def too_long(error: APIStatusError) -> bool:
     return error.type == "invalid_request_error" and "prompt is too long" in message
 
 
-def broken_off(snapshot: BetaMessage, request: AiRequest, request_id: str | None) -> AiReply:
-    reply = reply_from_message(snapshot, model_asked=request.model, request_id=request_id)
+def broken_off(stream: BetaAsyncMessageStream[Any], request: AiRequest) -> AiReply:
+    """The reply so far of a stream whose reply started."""
+    snapshot = stream.current_message_snapshot
+    reply = reply_from_message(snapshot, model_asked=request.model, request_id=stream.request_id)
     if snapshot.usage.iterations:
         return replace(reply, stop_reason=BROKEN_OFF)
     # Each model that ran read the input, and wrote the blocks up to its own fallback block.
     [counted] = reply.attempts
-    fallbacks = [block for block in snapshot.content if isinstance(block, BetaFallbackBlock)]
-    models = (
-        [fallbacks[0].from_.model, *(b.to.model for b in fallbacks)]
-        if fallbacks
-        else [counted.model]
-    )
-    characters = [0] * len(models)
-    hop = 0
+    fallbacks = (block for block in snapshot.content if isinstance(block, BetaFallbackBlock))
+    written = [(next((b.from_.model for b in fallbacks), counted.model), 0)]
     for block in snapshot.content:
         if isinstance(block, BetaFallbackBlock):
-            hop += 1
+            written.append((block.to.model, 0))
         else:
-            characters[hop] += len(getattr(block, "text", "") or "")
-            characters[hop] += len(getattr(block, "thinking", "") or "")
+            model, characters = written[-1]
+            characters += len(getattr(block, "text", "") or "")
+            characters += len(getattr(block, "thinking", "") or "")
+            written[-1] = (model, characters)
     attempts = [
         replace(counted, model=model, output_tokens=math.ceil(n / CHARACTERS_PER_TOKEN))
-        for model, n in zip(models, characters, strict=True)
+        for model, n in written
     ]
     # The output count that the stream reported belongs to its last attempt only.
     last = attempts[-1]

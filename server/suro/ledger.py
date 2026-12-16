@@ -69,7 +69,7 @@ async def ask(
     learner_id: int,
     material_id: int | None,
 ) -> AiReply:
-    reply = None
+    reply = AiReply([], NO_REPLY, None, None, None, [])
     try:
         reply = await outside.ai.send(request)
         return reply
@@ -77,7 +77,7 @@ async def ask(
         reply = cancelled.reply
         raise
     finally:
-        attempts = reply.attempts if reply else []
+        attempts = reply.attempts
         await _write_line(
             database,
             {
@@ -85,17 +85,17 @@ async def ask(
                 "material_id": material_id,
                 "job": request.job,
                 "model_asked": request.model,
-                "model_served": reply.model if reply else None,
+                "model_served": reply.model,
                 "effort": request.effort,
                 "input_tokens": sum(a.input_tokens for a in attempts),
                 "output_tokens": sum(a.output_tokens for a in attempts),
-                "output_estimated": reply.output_estimated if reply else False,
+                "output_estimated": reply.output_estimated,
                 "cache_write_tokens": sum(a.cache_write_tokens for a in attempts),
                 "cache_read_tokens": sum(a.cache_read_tokens for a in attempts),
                 "cost": sum((cost(a) for a in attempts), Decimal(0)),
-                "stop_reason": reply.stop_reason if reply else NO_REPLY,
-                "refusal_category": reply.refusal_category if reply else None,
-                "request_id": reply.request_id if reply else None,
+                "stop_reason": reply.stop_reason,
+                "refusal_category": reply.refusal_category,
+                "request_id": reply.request_id,
                 "created_at": outside.clock.now(),
             },
         )

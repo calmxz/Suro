@@ -14,6 +14,8 @@ from tests.support import (
     ScriptedAi,
     ai_reply,
     concept,
+    give_pdf,
+    give_text,
     make_pdf,
     objective,
     open_client,
@@ -120,11 +122,7 @@ async def test_a_full_split_is_saved_and_returned_in_suros_order(
         )
     ]
 
-    material_id = (
-        await client.post(
-            "/api/materials/pdf", files={"file": ("a.pdf", make_pdf(3), "application/pdf")}
-        )
-    ).json()["id"]
+    material_id = await give_pdf(client)
     response = await client.get(f"/api/materials/{material_id}")
 
     assert response.json() == {
@@ -181,9 +179,7 @@ async def test_the_own_copy_is_named_in_the_database_when_the_upload_fails(
 ) -> None:
     services = OutsideServices(ai=FailingUploadAi(), clock=FixedClock(), storage=storage)
     async with open_client(empty_database, services) as client:
-        material_id = (await client.post("/api/materials/text", json={"text": "Cells."})).json()[
-            "id"
-        ]
+        material_id = await give_text(client)
 
     material = await saved_material(empty_database, material_id)
     assert material.status == "failed"

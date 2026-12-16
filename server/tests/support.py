@@ -5,6 +5,7 @@ import os
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
+from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
@@ -12,11 +13,12 @@ import httpx
 from alembic import command
 from alembic.config import Config
 from pypdf import PdfWriter
-from sqlalchemy import make_url, text
+from sqlalchemy import make_url, select, text
 from sqlalchemy.ext.asyncio import create_async_engine
 
 from suro.app import create_app
 from suro.database import Database, refuse_inside_a_transaction
+from suro.models import Learner, LedgerLine
 from suro.outside import AiReply, AiRequest, Attempt, OutsideServices
 from suro.settings import database_url
 
@@ -150,6 +152,38 @@ def make_pdf(pages: int = 3, *, algorithm: str | None = None, user_password: str
     output = io.BytesIO()
     writer.write(output)
     return output.getvalue()
+
+
+async def give_pdf(client: httpx.AsyncClient, pages: int = 3) -> int:
+    response = await client.post(
+        "/api/materials/pdf", files={"file": ("a.pdf", make_pdf(pages), "application/pdf")}
+    )
+    assert response.status_code == 202
+    return response.json()["id"]
+
+
+async def give_text(client: httpx.AsyncClient, text: str = "Cells.") -> int:
+    return (await client.post("/api/materials/text", json={"text": text})).json()["id"]
+
+
+async def spend(database: Database, dollars: str, at: datetime) -> None:
+    async with database.transaction() as db:
+        learner = (await db.scalars(select(Learner))).one()
+        db.add(
+            LedgerLine(
+                learner_id=learner.id,
+                job="split",
+                model_asked="claude-sonnet-5-5",
+                effort="high",
+                input_tokens=0,
+                output_tokens=0,
+                cache_write_tokens=0,
+                cache_read_tokens=0,
+                cost=Decimal(dollars),
+                stop_reason="end_turn",
+                created_at=at,
+            )
+        )
 
 
 @asynccontextmanager

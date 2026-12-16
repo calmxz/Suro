@@ -13,32 +13,20 @@ from suro.database import Database
 from suro.ledger import ask, cost
 from suro.models import Learner, LedgerLine
 from suro.outside import Attempt, LocalStorage, OutsideServices, reply_from_message
-from tests.support import FixedClock, ScriptedAi, ai_reply, split_json, split_request
+from tests.support import (
+    FixedClock,
+    ScriptedAi,
+    ai_reply,
+    give_text,
+    spend,
+    split_json,
+    split_request,
+)
 
 
 async def ledger_lines(database: Database) -> list[LedgerLine]:
     async with database.transaction() as db:
         return list((await db.scalars(select(LedgerLine).order_by(LedgerLine.id))).all())
-
-
-async def spend(database: Database, dollars: str, at: datetime) -> None:
-    async with database.transaction() as db:
-        learner = (await db.scalars(select(Learner))).one()
-        db.add(
-            LedgerLine(
-                learner_id=learner.id,
-                job="split",
-                model_asked="claude-sonnet-5-5",
-                effort="high",
-                input_tokens=0,
-                output_tokens=0,
-                cache_write_tokens=0,
-                cache_read_tokens=0,
-                cost=Decimal(dollars),
-                stop_reason="end_turn",
-                created_at=at,
-            )
-        )
 
 
 def fallback_message() -> BetaMessage:
@@ -98,7 +86,7 @@ async def test_a_fallback_reply_counts_the_tokens_of_every_attempt_at_its_own_pr
         reply_from_message(fallback_message(), model_asked="claude-sonnet-5-5", request_id="req_1")
     ]
 
-    material_id = (await client.post("/api/materials/text", json={"text": "Cells."})).json()["id"]
+    material_id = await give_text(client)
 
     assert (await client.get(f"/api/materials/{material_id}")).json()["state"] == "ready"
     [line] = await ledger_lines(empty_database)
@@ -127,7 +115,7 @@ async def test_a_reply_that_a_fallback_served_keeps_the_refusal_category(
 
     reply = reply_from_message(message, model_asked="claude-sonnet-5-5", request_id=None)
     ai.replies = [reply]
-    await client.post("/api/materials/text", json={"text": "Cells."})
+    await give_text(client)
 
     assert (reply.model, reply.refusal_category) == ("claude-sonnet-5", "cyber")
     [line] = await ledger_lines(empty_database)
@@ -165,7 +153,7 @@ async def test_a_model_with_no_price_counts_at_the_highest_price(
 ) -> None:
     ai.replies = [ai_reply(attempts=[Attempt("claude-new-9", 1_000_000, 100_000, 0, 0)])]
 
-    await client.post("/api/materials/text", json={"text": "Cells."})
+    await give_text(client)
 
     [line] = await ledger_lines(empty_database)
     # The highest prices of the list: $10 for each million input tokens, and $50 for output.
@@ -178,7 +166,7 @@ async def test_a_call_that_raises_writes_a_line_with_no_tokens(
 ) -> None:
     ai.replies = [ConnectionError("The network is down.")]
 
-    await client.post("/api/materials/text", json={"text": "Cells."})
+    await give_text(client)
 
     [line] = await ledger_lines(empty_database)
     assert (line.stop_reason, line.model_served, line.cost) == ("suro:no_reply", None, 0)

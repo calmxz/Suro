@@ -5,15 +5,7 @@ from sqlalchemy import func, select
 from suro.database import Database
 from suro.models import BuildsOn, Concept, LedgerLine, Material, Objective
 from suro.outside import AiReply
-from tests.support import ScriptedAi, ai_reply, concept, make_pdf, objective, split_json
-
-
-async def give_pdf(client: httpx.AsyncClient, pages: int = 3) -> int:
-    response = await client.post(
-        "/api/materials/pdf", files={"file": ("a.pdf", make_pdf(pages), "application/pdf")}
-    )
-    assert response.status_code == 202
-    return response.json()["id"]
+from tests.support import ScriptedAi, ai_reply, concept, give_pdf, objective, split_json
 
 
 @pytest.mark.parametrize(
