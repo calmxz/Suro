@@ -149,7 +149,7 @@ def add_material_routes(app: FastAPI, database: Database, outside: OutsideServic
 
     async def read(learner_id: int, material_id: int, started_at: datetime, data: bytes) -> None:
         """The step: own copy, upload, split, save. Each wait is outside a transaction."""
-        status = "failed"
+        status: State = "failed"
         try:
             async with database.transaction() as db:
                 material = await db.get_one(Material, material_id)

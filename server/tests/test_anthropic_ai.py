@@ -14,6 +14,7 @@ from sqlalchemy import select
 
 from suro import outside
 from suro.database import Database
+from suro.ledger import cost
 from suro.models import LedgerLine
 from suro.outside import AnthropicAi, Attempt, LocalStorage, OutsideServices
 from tests.support import FixedClock, open_client, split_json, split_request
@@ -192,3 +193,62 @@ async def test_a_reply_that_broke_off_counts_toward_the_owners_budget(
     assert line.cost == Decimal("2.001770")
     assert shown.json()["state"] == "failed"
     assert again.status_code == 429
+
+
+def fallback(index: int) -> list[dict]:
+    block = {
+        "type": "fallback",
+        "from": {"model": "claude-sonnet-5-5"},
+        "to": {"model": "claude-sonnet-5"},
+        "trigger": {"type": "refusal", "category": "cyber"},
+    }
+    return [
+        {"type": "content_block_start", "index": index, "content_block": block},
+        {"type": "content_block_stop", "index": index},
+    ]
+
+
+def text_block(index: int, chunk: str) -> list[dict]:
+    return [
+        {
+            "type": "content_block_start",
+            "index": index,
+            "content_block": {"type": "text", "text": ""},
+        },
+        {
+            "type": "content_block_delta",
+            "index": index,
+            "delta": {"type": "text_delta", "text": chunk},
+        },
+        {"type": "content_block_stop", "index": index},
+    ]
+
+
+async def test_a_break_after_a_decline_in_mid_output_counts_each_model_that_ran() -> None:
+    events = [START, *text_block(0, "x" * 3000), *fallback(1), *text_block(2, "y" * 600)]
+
+    reply = await anthropic(events, "drop").send(split_request())
+
+    # Each model read the input. Sonnet 5.5 wrote 3,000 characters, and Sonnet 5 wrote 600.
+    assert reply.attempts == [
+        Attempt("claude-sonnet-5-5", 1_000_000, 1000, 300, 200),
+        Attempt("claude-sonnet-5", 1_000_000, 200, 300, 200),
+    ]
+    # $2.01077 for Sonnet 5.5, and $2.00279 for Sonnet 5.
+    assert sum(cost(a) for a in reply.attempts) == Decimal("4.01356")
+
+
+async def test_a_break_after_a_decline_before_any_output_counts_the_declined_model() -> None:
+    # message_start names the fallback model when the decline comes before any output.
+    begun = json.loads(json.dumps(START))
+    begun["message"]["model"] = "claude-sonnet-5"
+    events = [begun, *fallback(0), *text_block(1, "y" * 600)]
+
+    reply = await anthropic(events, "drop").send(split_request())
+
+    assert reply.attempts == [
+        Attempt("claude-sonnet-5-5", 1_000_000, 0, 300, 200),
+        Attempt("claude-sonnet-5", 1_000_000, 200, 300, 200),
+    ]
+    # $2.00077 for Sonnet 5.5, and $2.00279 for Sonnet 5.
+    assert sum(cost(a) for a in reply.attempts) == Decimal("4.00356")

@@ -25,3 +25,5 @@ The owner decided points 2 to 4 on 2026-12-16, at the start of the work on [Give
 - The server must keep running after it answered the request. On Cloud Run, the processor can be slowed between requests. Nothing was tested there, so the deployment must check it.
 - Suro refuses every encrypted PDF, also one that opens with no password, because Anthropic's API accepts none.
 - On 2026-12-16, a 6-page PDF cost $0.15 and a text of 1,600 words cost $0.09. Neither split broke a rule.
+- An AI call can break off after its reply started. The ledger then holds the input count, and an estimate of the output at one token for 3 characters, and it marks the line. The owner approved this on 2026-12-16. Hidden thinking can be missing from the estimate, so the line can be too low.
+- Suro refuses a PDF of more than 600 pages before the upload, because Anthropic's API accepts no more in one request. This is not Suro's own page limit, which waits for the measurement of real sessions.

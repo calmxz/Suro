@@ -13,7 +13,12 @@ from pathlib import Path
 from typing import Any, Literal, Protocol, cast
 
 from anthropic import APIStatusError, AsyncAnthropic
-from anthropic.types.beta import BetaMessage, BetaMessageParam, BetaOutputConfigParam
+from anthropic.types.beta import (
+    BetaFallbackBlock,
+    BetaMessage,
+    BetaMessageParam,
+    BetaOutputConfigParam,
+)
 
 from suro.database import refuse_inside_a_transaction
 
@@ -25,6 +30,7 @@ Effort = Literal["low", "medium", "high", "xhigh", "max"]
 CALL_TIME_LIMIT = timedelta(minutes=20)
 
 # Our own stop reasons. The API has no stop reason with a colon.
+NO_REPLY = "suro:no_reply"  # The call raised.
 BROKEN_OFF = "suro:broken_off"
 TOO_LONG = "suro:too_long"
 # The stop reasons of a material that is too long for the model.
@@ -62,7 +68,7 @@ class AiReply:
     content: list[dict[str, Any]]
     stop_reason: str
     refusal_category: str | None
-    model: str
+    model: str | None  # The model that served the reply, if one did.
     request_id: str | None
     attempts: list[Attempt]
     output_estimated: bool = False
@@ -141,7 +147,7 @@ class AnthropicAi:
         output_config: BetaOutputConfigParam = {"effort": request.effort}
         if request.output_schema is not None:
             output_config["format"] = {"type": "json_schema", "schema": request.output_schema}
-        started = None
+        replying_stream = None
         try:
             async with (
                 asyncio.timeout(CALL_TIME_LIMIT.total_seconds()),
@@ -157,17 +163,19 @@ class AnthropicAi:
             ):
                 async for event in stream:
                     if event.type == "message_start":
-                        started = stream
+                        replying_stream = stream
                 message = await stream.get_final_message()
         except Exception as error:
             if isinstance(error, APIStatusError) and too_long(error):
                 log.warning("The material is too long for the model: %s", error.api_message)
-                return AiReply([], TOO_LONG, None, "", error.request_id, [])
+                return AiReply([], TOO_LONG, None, None, error.request_id, [])
             # The time limit, or a broken connection. Before the reply started, nothing is paid.
-            if started is None:
+            if replying_stream is None:
                 raise
             log.exception("The AI call broke off after its reply started.")
-            return broken_off(started.current_message_snapshot, request, started.request_id)
+            return broken_off(
+                replying_stream.current_message_snapshot, request, replying_stream.request_id
+            )
         return reply_from_message(message, model_asked=request.model, request_id=stream.request_id)
 
 
@@ -184,14 +192,30 @@ def broken_off(snapshot: BetaMessage, request: AiRequest, request_id: str | None
     reply = reply_from_message(snapshot, model_asked=request.model, request_id=request_id)
     if snapshot.usage.iterations:
         return replace(reply, stop_reason=BROKEN_OFF)
-    characters = sum(
-        len(getattr(block, "text", "") or "") + len(getattr(block, "thinking", "") or "")
-        for block in snapshot.content
+    # Each model that ran read the input, and wrote the blocks up to its own fallback block.
+    [counted] = reply.attempts
+    fallbacks = [block for block in snapshot.content if isinstance(block, BetaFallbackBlock)]
+    models = (
+        [fallbacks[0].from_.model, *(b.to.model for b in fallbacks)]
+        if fallbacks
+        else [counted.model]
     )
-    estimate = math.ceil(characters / CHARACTERS_PER_TOKEN)
-    [attempt] = reply.attempts
-    attempt = replace(attempt, output_tokens=max(attempt.output_tokens, estimate))
-    return replace(reply, stop_reason=BROKEN_OFF, attempts=[attempt], output_estimated=True)
+    characters = [0] * len(models)
+    hop = 0
+    for block in snapshot.content:
+        if isinstance(block, BetaFallbackBlock):
+            hop += 1
+        else:
+            characters[hop] += len(getattr(block, "text", "") or "")
+            characters[hop] += len(getattr(block, "thinking", "") or "")
+    attempts = [
+        replace(counted, model=model, output_tokens=math.ceil(n / CHARACTERS_PER_TOKEN))
+        for model, n in zip(models, characters, strict=True)
+    ]
+    # The output count that the stream reported belongs to its last attempt only.
+    last = attempts[-1]
+    attempts[-1] = replace(last, output_tokens=max(last.output_tokens, counted.output_tokens))
+    return replace(reply, stop_reason=BROKEN_OFF, attempts=attempts, output_estimated=True)
 
 
 def reply_from_message(

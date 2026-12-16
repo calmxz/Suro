@@ -9,6 +9,8 @@ from pypdf import PdfReader
 
 SIZE_LIMIT = 25 * 1024 * 1024
 WORDS_PER_PAGE = 500
+# Anthropic's limit of PDF pages in one request. Suro's own page limit is not enforced yet.
+API_PAGE_LIMIT = 600
 
 
 class Refusal(Exception):
@@ -28,6 +30,7 @@ ENCRYPTED = (
     "This PDF has a password or encryption. Save a copy without them, then choose that copy.",
 )
 NO_PAGES = (400, "This PDF has no pages. Choose a PDF that has pages.")
+TOO_MANY_PAGES = (413, "This material is too long for Suro. Give a shorter part of it.")
 EMPTY_TEXT = (400, "The text is empty. Paste the text of your material.")
 BROKEN_TEXT = (400, "This text has characters that are not valid text. Paste it again.")
 
@@ -48,6 +51,8 @@ def _pdf_pages(data: bytes) -> int:
         raise Refusal(NOT_A_PDF) from None
     if pages == 0:
         raise Refusal(NO_PAGES)
+    if pages > API_PAGE_LIMIT:
+        raise Refusal(TOO_MANY_PAGES)
     return pages
 
 

@@ -9,7 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from suro.database import Database
 from suro.models import Learner, LedgerLine
-from suro.outside import AiReply, AiRequest, Attempt, OutsideServices
+from suro.outside import NO_REPLY, AiReply, AiRequest, Attempt, OutsideServices
 
 log = logging.getLogger(__name__)
 
@@ -24,9 +24,6 @@ HIGHEST_PRICES = tuple(max(column) for column in zip(*PRICES.values(), strict=Tr
 
 OWNER_BUDGET = Decimal(20)
 RESET_DAY = 11
-
-# Our own stop reason for a call that raised. The API has no stop reason with a colon.
-NO_REPLY = "suro:no_reply"
 
 
 def cost(attempt: Attempt) -> Decimal:
@@ -64,7 +61,7 @@ async def ask(
                     material_id=material_id,
                     job=request.job,
                     model_asked=request.model,
-                    model_served=(reply.model or None) if reply else None,
+                    model_served=reply.model if reply else None,
                     effort=request.effort,
                     input_tokens=sum(a.input_tokens for a in attempts),
                     output_tokens=sum(a.output_tokens for a in attempts),

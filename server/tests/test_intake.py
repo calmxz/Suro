@@ -47,8 +47,18 @@ def pdf_of_exactly(size: int) -> bytes:
         (make_pdf(2, algorithm="AES-256", user_password="secret"), 400, "password or encryption"),
         (make_pdf(2, algorithm="AES-128"), 400, "password or encryption"),
         (make_pdf(0), 400, "no pages"),
+        (make_pdf(601), 413, "This material is too long for Suro. Give a shorter part of it."),
     ],
-    ids=["over 25 MB", "not a PDF", "broken PDF", "RC4", "AES-256", "empty password", "no pages"],
+    ids=[
+        "over 25 MB",
+        "not a PDF",
+        "broken PDF",
+        "RC4",
+        "AES-256",
+        "empty password",
+        "no pages",
+        "over 600 pages",
+    ],
 )
 async def test_a_refused_file_makes_no_storage_upload_or_ai_call(
     client: httpx.AsyncClient,
@@ -111,5 +121,15 @@ async def test_a_pdf_of_exactly_25_mb_is_accepted(client: httpx.AsyncClient) -> 
 
 async def test_a_text_of_exactly_25_mb_is_accepted(client: httpx.AsyncClient) -> None:
     response = await client.post("/api/materials/text", json={"text": "a" * SIZE_LIMIT})
+
+    assert response.status_code == 202
+
+
+async def test_a_pdf_of_exactly_600_pages_is_accepted(client: httpx.AsyncClient) -> None:
+    pdf = make_pdf(600)
+
+    response = await client.post(
+        "/api/materials/pdf", files={"file": ("notes.pdf", pdf, "application/pdf")}
+    )
 
     assert response.status_code == 202
