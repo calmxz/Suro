@@ -1,15 +1,29 @@
 import { expect, test } from '@playwright/test';
-import type { Page } from '@playwright/test';
+import type { Page, Route } from '@playwright/test';
 
 // The tests share one server and one owner, who can have one step at a time, so they run in order.
 test.describe.configure({ mode: 'serial' });
 
-/** A PDF with one blank page. */
-function onePagePdf(): Buffer {
+/** The contents of a page that writes this text. */
+function textPage(text: string): string {
+  return `BT /F1 12 Tf 20 100 Td (${text}) Tj ET`;
+}
+
+/** The contents of a page that shows only a picture. */
+const picturePage = 'q 100 0 0 100 0 0 cm /Im1 Do Q';
+
+/** A PDF of pages of 200 x 200 points, from the contents of each page. */
+function pdfOf(pages: Array<string>): Buffer {
+  const image = 'PICTURE';
   const objects = [
     '<< /Type /Catalog /Pages 2 0 R >>',
-    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
-    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] >>',
+    `<< /Type /Pages /Kids [${pages.map((_, n) => `${5 + 2 * n} 0 R`).join(' ')}] /Count ${pages.length} >>`,
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
+    `<< /Type /XObject /Subtype /Image /Width ${image.length} /Height 1 /ColorSpace /DeviceGray /BitsPerComponent 8 /Length ${image.length} >>\nstream\n${image}\nendstream`,
+    ...pages.flatMap((contents, n) => [
+      `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Contents ${6 + 2 * n} 0 R /Resources << /Font << /F1 3 0 R >> /XObject << /Im1 4 0 R >> >> >>`,
+      `<< /Length ${contents.length} >>\nstream\n${contents}\nendstream`,
+    ]),
   ];
   let pdf = '%PDF-1.7\n';
   const offsets = objects.map((body, index) => {
@@ -22,6 +36,11 @@ function onePagePdf(): Buffer {
   pdf += offsets.map((offset) => `${String(offset).padStart(10, '0')} 00000 n \n`).join('');
   pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
   return Buffer.from(pdf);
+}
+
+/** A PDF with one page of text. */
+function onePagePdf(): Buffer {
+  return pdfOf([textPage('Cells make energy from food.')]);
 }
 
 async function expectTheObjectives(page: Page) {
@@ -226,4 +245,79 @@ test('Suro says that it did not answer only after several failed status requests
   await expect(page.getByLabel('Or paste the text')).toHaveValue('Cells make energy from food.');
   expect(failures).toBe(3);
   await expect(page.getByRole('button', { name: 'Give Suro this material' })).toBeEnabled();
+});
+
+async function givePdf(page: Page, pages: Array<string>) {
+  await page.getByLabel('PDF file').setInputFiles({
+    name: 'notes.pdf',
+    mimeType: 'application/pdf',
+    buffer: pdfOf(pages),
+  });
+  await page.getByRole('button', { name: 'Give Suro this material' }).click();
+}
+
+const pictureReason =
+  'Page 2: a picture with no text that Suro can read, such as a scan, a photo, or a drawing.';
+
+test('Suro lists the pages that it could not read, and the owner continues without them', async ({
+  page,
+}) => {
+  // The continue waits until the test lets it go on, so that the test sees the busy form.
+  let held: Route | undefined;
+  await page.route('**/api/materials/*/continue', (route) => {
+    held = route;
+  });
+  await page.goto('/');
+  await givePdf(page, [textPage('Cells make energy from food.'), picturePage]);
+
+  await expect(page.getByRole('listitem')).toHaveText([pictureReason]);
+  await expect(page.getByText('Suro cannot read scans yet.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Give Suro this material' })).toBeEnabled();
+  await page.reload();
+  await expect(page.getByRole('listitem')).toHaveText([pictureReason]);
+
+  await page.getByRole('button', { name: 'Continue without these pages' }).click();
+
+  await expect(page.getByRole('button', { name: 'Give Suro this material' })).toBeDisabled();
+  await expect.poll(() => held).toBeDefined();
+  await held?.continue();
+  await expectTheObjectives(page);
+  await expect(
+    page.getByText('Suro could not read page 2. It does not teach or check that page.'),
+  ).toBeVisible();
+  await page.reload();
+  await expectTheObjectives(page);
+  await expect(page.getByText('Suro could not read page 2.')).toBeVisible();
+});
+
+test('a refused continue shows its message and keeps the list of pages', async ({ page }) => {
+  await page.route('**/api/materials/*/continue', (route) =>
+    route.fulfill({
+      status: 409,
+      json: { detail: 'Suro is still working on your other material.' },
+    }),
+  );
+  await page.goto('/');
+  await givePdf(page, [textPage('Cells make energy from food.'), picturePage]);
+  await page.getByRole('button', { name: 'Continue without these pages' }).click();
+
+  await expect(page.getByRole('alert')).toHaveText('Suro is still working on your other material.');
+  await expect(page.getByRole('listitem')).toHaveText([pictureReason]);
+  await expect(page.getByRole('button', { name: 'Continue without these pages' })).toBeEnabled();
+});
+
+test('a material with no page that Suro can read asks for a clearer file', async ({ page }) => {
+  await page.goto('/');
+  await givePdf(page, [picturePage]);
+
+  await expect(page.getByRole('alert')).toContainText(
+    'Suro could not read any page of this material, so it cannot teach it.',
+  );
+  await expect(page.getByRole('alert')).toContainText(
+    'Give a clearer PDF with real text, or paste',
+  );
+  await expect(page.getByRole('heading', { level: 2 })).toHaveCount(0);
+  await page.getByLabel('Or paste the text').fill('Cells make energy from food.');
+  await page.getByRole('button', { name: 'Give Suro this material' }).click();
+  await expectTheObjectives(page);
 });

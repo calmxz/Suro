@@ -1,0 +1,294 @@
+"""The reading check: one AI call writes the page layer of the index, and code checks it."""
+
+import base64
+import json
+import logging
+import re
+import unicodedata
+from dataclasses import dataclass, field
+
+from pydantic import BaseModel, ValidationError
+from sqlalchemy import update
+
+from suro import intake, split, text_layer
+from suro.database import Database
+from suro.ledger import ask
+from suro.models import Page
+from suro.outside import AiRequest, OutsideServices
+from suro.replies import Text, UnusableReply, finished_text
+from suro.text_layer import PageText
+
+log = logging.getLogger(__name__)
+
+MODEL = "claude-sonnet-5-5"
+EFFORT = "low"
+# Thinking counts toward the limit, so it leaves room for the thinking and the whole JSON.
+MAX_TOKENS = 64000
+
+SYSTEM = (
+    "You work on a study material for a tutoring system for adult learners. "
+    "The instructions follow the material."
+)
+
+INSTRUCTIONS = """Read the attached material, and write an entry for each page. Page 1 is the first page of the file, whatever number is printed on it.
+
+For each page, fill these fields.
+- line: one sentence on what the page says, in the language of the page. The line can say what a picture on the page shows. Write a number in the line only if the text of the page writes it.
+- names: the names of people, places, organizations, and works.
+- terms: the terms that the page teaches or uses as special words.
+- dates: the dates and years.
+- numbers: the other numbers.
+
+Take the names, terms, dates, and numbers only from the text of the page, and not from a picture. Copy each one exactly as the text of the page writes it.
+
+For an empty page, write an empty line and empty lists."""
+
+TASK = "Read this material."
+AGAIN = (
+    "Code did not find some items of an earlier reading in the text of these pages. "
+    "Read the pages again, and write each entry again. The items that code did not find:"
+)
+
+_LIST = {"type": "array", "items": {"type": "string"}}
+SCHEMA = {
+    "type": "object",
+    "properties": {
+        "pages": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "page": {"type": "integer"},
+                    "line": {"type": "string"},
+                    "names": _LIST,
+                    "terms": _LIST,
+                    "dates": _LIST,
+                    "numbers": _LIST,
+                },
+                "required": ["page", "line", "names", "terms", "dates", "numbers"],
+                "additionalProperties": False,
+            },
+        }
+    },
+    "required": ["pages"],
+    "additionalProperties": False,
+}
+
+
+class PageReading(BaseModel):
+    page: int
+    line: Text
+    names: list[Text]
+    terms: list[Text]
+    dates: list[Text]
+    numbers: list[Text]
+
+
+class Reading(BaseModel):
+    pages: list[PageReading]
+
+
+@dataclass
+class Checked:
+    """A page's reading after the check by code. A page with no reading has no line."""
+
+    reading: PageReading | None
+    not_found: list[str] = field(default_factory=list)
+    item_count: int = 0
+
+
+async def check_reading(
+    database: Database,
+    outside: OutsideServices,
+    *,
+    learner_id: int,
+    material_id: int,
+    file_id: str,
+    data: bytes,
+    pages: list[PageText],
+    pasted_text: bool,
+) -> None:
+    """Writes the page layer of the index, and saves it. It raises UnusableReply.
+
+    Only the first reading can fail the material. A failed second reading keeps the first.
+    """
+
+    async def read(
+        job: str, document: dict, task: str, numbers: list[int]
+    ) -> dict[int, PageReading]:
+        """The reading of each page, by its number in the material."""
+        request = AiRequest(
+            job=job,
+            model=MODEL,
+            effort=EFFORT,
+            system=SYSTEM,
+            messages=[
+                {
+                    "role": "user",
+                    "content": [
+                        document,
+                        {
+                            "type": "text",
+                            "text": INSTRUCTIONS
+                            + "\n\n"
+                            + task
+                            + (split.TEXT_PAGES if pasted_text else ""),
+                        },
+                    ],
+                }
+            ],
+            output_schema=SCHEMA,
+            max_tokens=MAX_TOKENS,
+        )
+        reply = await ask(
+            database, outside, request, learner_id=learner_id, material_id=material_id
+        )
+        try:
+            result = Reading.model_validate_json(finished_text(reply, job))
+        except ValidationError as error:
+            # The errors quote the reply, which quotes the material, so the log gets only a count.
+            raise UnusableReply(
+                f"the {job} is not valid JSON of the schema: {error.error_count()} errors"
+            ) from None
+        readings: dict[int, PageReading] = {}
+        for page in result.pages:
+            # From the numbers of the file that the model read to the numbers of the material.
+            if 1 <= page.page <= len(numbers):
+                readings.setdefault(numbers[page.page - 1], page)
+        return readings
+
+    # The pages that the model sees. It sees a blank page in place of each other one.
+    seen = [n for n, page in enumerate(pages, 1) if page.unreadable_reason is None]
+    first = await read(
+        "reading_check",
+        {"type": "document", "source": {"type": "file", "file_id": file_id}},
+        TASK,
+        list(range(1, len(pages) + 1)),
+    )
+    checked = {n: check(first.get(n), pages[n - 1]) for n in seen}
+    await save(database, material_id, checked)
+
+    again = [n for n in seen if disagrees(checked[n], pages[n - 1])]
+    if not again:
+        return
+    for n in again:
+        c = checked[n]
+        log.warning(
+            "The reading of page %d of the material %d disagrees with its text: %s.",
+            n,
+            material_id,
+            "no line"
+            if c.reading is None
+            else f"{len(c.not_found)} of {c.item_count} items not found",
+        )
+    not_found = "\n".join(
+        f"Page {i}: "
+        + (
+            "no entry"
+            if checked[n].reading is None
+            else ", ".join(json.dumps(item, ensure_ascii=False) for item in checked[n].not_found)
+        )
+        for i, n in enumerate(again, 1)
+    )
+    try:
+        if pasted_text:
+            marked = intake.marked_pages([pages[n - 1].text for n in again])
+            source = {"type": "text", "media_type": "text/plain", "data": marked}
+        else:
+            cut = base64.b64encode(await text_layer.cut_pdf(data, again)).decode()
+            source = {"type": "base64", "media_type": "application/pdf", "data": cut}
+        second = await read(
+            "reading_check_again",
+            {"type": "document", "source": source},
+            f"{AGAIN}\n{not_found}",
+            again,
+        )
+    except Exception:
+        log.exception("The second reading of the material %d failed.", material_id)
+        return
+    for n in again:
+        if n in second:
+            checked[n] = check(second[n], pages[n - 1])
+        log.warning(
+            "After the second reading, page %d of the material %d has %d items not confirmed.",
+            n,
+            material_id,
+            len(checked[n].not_found),
+        )
+    await save(database, material_id, {n: checked[n] for n in again})
+
+
+def disagrees(checked: Checked, page: PageText) -> bool:
+    return bool(checked.not_found) or (checked.reading is None and page.readable)
+
+
+async def save(database: Database, material_id: int, checked: dict[int, Checked]) -> None:
+    async with database.transaction() as db:
+        for number, c in checked.items():
+            reading = c.reading
+            if reading is None:
+                continue
+            await db.execute(
+                update(Page)
+                .where(Page.material_id == material_id, Page.number == number)
+                .values(
+                    line=reading.line,
+                    names=reading.names,
+                    terms=reading.terms,
+                    dates=reading.dates,
+                    numbers=reading.numbers,
+                    not_confirmed=c.not_found,
+                )
+            )
+
+
+# The code check. A false disagreement costs a paid call, so both sides are made alike.
+_ALIKE = str.maketrans(
+    {
+        **dict.fromkeys("\u2018\u2019\u201a\u201b\u2032", "'"),
+        **dict.fromkeys("\u201c\u201d\u201e\u201f\u2033", '"'),
+        **dict.fromkeys("\u2010\u2011\u2012\u2013\u2014\u2015\u2212", "-"),
+        "\u00ad": None,
+    }
+)
+_BREAK_AFTER_HYPHEN = re.compile(r"-[^\S\n]*\n\s*")
+_NUMBER = re.compile(r"\d+(?:[.,]\d+)*")
+
+
+def _alike(text: str) -> str:
+    return unicodedata.normalize("NFKC", text).casefold().translate(_ALIKE)
+
+
+def _spaced(text: str) -> str:
+    return " ".join(text.split())
+
+
+def check(reading: PageReading | None, page: PageText) -> Checked:
+    """The reading, with each of its items that the text of the page does not have."""
+    if reading is None:
+        return Checked(None)
+    text = _alike(page.text)
+    # A hyphen at a line break can join the parts of one word, or two words.
+    texts = [_spaced(_BREAK_AFTER_HYPHEN.sub(joint, text)) for joint in ("", "-")]
+    numbers = [*reading.dates, *reading.numbers, *_NUMBER.findall(reading.line)]
+    not_found = [
+        item
+        for item in [*reading.names, *reading.terms]
+        if not any(_has_words(t, item, plural=item in reading.terms) for t in texts)
+    ] + [item for item in numbers if not any(_has_number(t, item) for t in texts)]
+    return Checked(reading, not_found, len(reading.names) + len(reading.terms) + len(numbers))
+
+
+def _has_words(text: str, item: str, *, plural: bool) -> bool:
+    spaceless = text.replace(" ", "")
+    item = "".join(_alike(item).split())
+    # A term in the singular also matches its plural, which only adds letters, but for -y.
+    forms = [item, item[:-1] + "ie"] if plural and item.endswith("y") else [item]
+    return any(form in spaceless for form in forms)
+
+
+def _has_number(text: str, item: str) -> bool:
+    """Whether the text has the date or the number, and not only inside a longer number."""
+    words = _spaced(_alike(item)).split(" ")
+    pattern = r"(?<!\d)(?<!\d[.,])" + " ?".join(map(re.escape, words)) + r"(?![.,]?\d)"
+    return re.search(pattern, text) is not None

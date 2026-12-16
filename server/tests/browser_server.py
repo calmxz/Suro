@@ -20,9 +20,8 @@ class BrowserAi(ScriptedAi):
     """
 
     async def send(self, request: AiRequest) -> AiReply:
-        file_id = request.messages[0]["content"][0]["source"]["file_id"]
-        _, data, _ = self.uploads[int(file_id.rsplit("_", 1)[1]) - 1]
-        if b"Suro fails this split" in data:
+        data, _ = self.document(request)
+        if request.job == "split" and b"Suro fails this split" in data:
             return ai_reply(stop_reason="refusal", refusal_category="cyber")
         if b"Suro finds this too long" in data:
             return ai_reply(stop_reason=TOO_LONG, attempts=[])

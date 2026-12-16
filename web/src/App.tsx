@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import { getMaterial, givePdf, giveText } from './api.ts';
-import type { Answer, Material } from './api.ts';
+import { continueMaterial, getMaterial, givePdf, giveText } from './api.ts';
+import type { Answer, Material, UnreadablePage } from './api.ts';
 
 type View =
   | { name: 'start' }
@@ -10,6 +10,9 @@ type View =
   | { name: 'ready'; material: Material }
   | { name: 'failed' }
   | { name: 'too_long' }
+  | { name: 'unreadable' }
+  // The message is the server's refusal of a continue.
+  | { name: 'unreadable_pages'; material: Material; message?: string }
   | { name: 'refused'; message: string }
   | { name: 'unreachable' };
 
@@ -22,6 +25,10 @@ const tooLargeFile = 'This file is larger than 25 MB. Choose a file of 25 MB or 
 const tooLongText = 'This text is larger than 25 MB. Paste a shorter text.';
 const notAPdfName =
   'The name of this file does not end in .pdf. Choose a PDF file, or paste the text.';
+const reasons: Record<UnreadablePage['reason'], string> = {
+  picture: 'a picture with no text that Suro can read, such as a scan, a photo, or a drawing',
+  broken_text: 'text that Suro cannot read',
+};
 
 function countWords(text: string): number {
   return text.split(/\s+/).filter((word) => word !== '').length;
@@ -38,6 +45,16 @@ function problemOf(file: File | null, text: string): string | null {
   return file.size > sizeLimit ? tooLargeFile : null;
 }
 
+/** "page 2", "pages 2 and 5", or "pages 2, 3, and 5". */
+function pageNames(pages: Array<UnreadablePage>): string {
+  const numbers = pages.map((page) => String(page.number));
+  const last = numbers.pop();
+  if (numbers.length === 0) {
+    return `page ${last}`;
+  }
+  return `pages ${numbers.join(', ')}${numbers.length > 1 ? ',' : ''} and ${last}`;
+}
+
 function firstView(): View {
   // The address holds the material, so a reload finds it again.
   const id = Number(new URLSearchParams(window.location.search).get('material'));
@@ -52,8 +69,11 @@ function viewOf(answer: Answer<Material>): View {
   if (material.state === 'reading') {
     return { name: 'reading', id: material.id, wait: pollEvery, failures: 0 };
   }
-  if (material.state === 'too_long') {
-    return { name: 'too_long' };
+  if (material.state === 'too_long' || material.state === 'unreadable') {
+    return { name: material.state };
+  }
+  if (material.state === 'unreadable_pages') {
+    return { name: 'unreadable_pages', material };
   }
   return material.state === 'ready' ? { name: 'ready', material } : { name: 'failed' };
 }
@@ -94,6 +114,20 @@ export function App() {
   function clearFile() {
     if (fileInput.current !== null) {
       fileInput.current.value = '';
+    }
+  }
+
+  async function continueWithout(material: Material) {
+    setView({ name: 'sending' });
+    try {
+      const answer = await continueMaterial(material.id);
+      setView(
+        answer.ok
+          ? { name: 'reading', id: material.id, wait: 0, failures: 0 }
+          : { name: 'unreadable_pages', material, message: answer.message },
+      );
+    } catch {
+      setView({ name: 'unreachable' });
     }
   }
 
@@ -174,11 +208,44 @@ export function App() {
       {view.name === 'too_long' && (
         <p role="alert">This material is too long for Suro. Give a shorter part of it.</p>
       )}
+      {view.name === 'unreadable' && (
+        <p role="alert">
+          Suro could not read any page of this material, so it cannot teach it. Suro cannot read
+          scans yet. Give a clearer PDF with real text, or paste the text of the material.
+        </p>
+      )}
+      {view.name === 'unreadable_pages' && (
+        <section aria-labelledby="unreadable-pages">
+          <h2 id="unreadable-pages">Suro could not read some pages</h2>
+          <ul>
+            {view.material.unreadable_pages.map((page) => (
+              <li key={page.number}>
+                Page {page.number}: {reasons[page.reason]}.
+              </li>
+            ))}
+          </ul>
+          <p>
+            Suro cannot read scans yet. You can give a corrected file, or paste the text of the
+            whole material, in the form above. Or you can continue without these pages: Suro then
+            does not teach or check them.
+          </p>
+          <button type="button" onClick={() => void continueWithout(view.material)}>
+            Continue without these pages
+          </button>
+          {view.message !== undefined && <p role="alert">{view.message}</p>}
+        </section>
+      )}
       {view.name === 'refused' && <p role="alert">{view.message}</p>}
       {view.name === 'unreachable' && <p role="alert">Suro did not answer. Try again.</p>}
       {view.name === 'ready' && (
         <section aria-labelledby="session-name">
           <h2 id="session-name">{view.material.session_name}</h2>
+          {view.material.unreadable_pages.length > 0 && (
+            <p>
+              Suro could not read {pageNames(view.material.unreadable_pages)}. It does not teach or
+              check {view.material.unreadable_pages.length === 1 ? 'that page' : 'those pages'}.
+            </p>
+          )}
           <ol>
             {view.material.objectives.map((objective, index) => (
               <li key={index}>

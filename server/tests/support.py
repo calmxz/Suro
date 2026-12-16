@@ -1,4 +1,5 @@
 import asyncio
+import base64
 import io
 import json
 import os
@@ -12,7 +13,7 @@ from typing import Any
 import httpx
 from alembic import command
 from alembic.config import Config
-from pypdf import PdfWriter
+from pypdf import PdfReader, PdfWriter
 from sqlalchemy import make_url, select, text
 from sqlalchemy.ext.asyncio import create_async_engine
 
@@ -118,24 +119,60 @@ def split_request() -> AiRequest:
     )
 
 
-class ScriptedAi:
-    """Gives the scripted replies in order, then repeats the last one. It calls nothing.
+def reading_page(number: int, line: str = "A page of the material.", **items: list[str]) -> dict:
+    """The reading of one page. The items are names, terms, dates, and numbers."""
+    lists = {kind: items.get(kind, []) for kind in ("names", "terms", "dates", "numbers")}
+    return {"page": number, "line": line, **lists}
 
-    A reply that is an exception is raised.
+
+def reading_json(*pages: dict[str, Any]) -> str:
+    return json.dumps({"pages": list(pages)})
+
+
+class ScriptedAi:
+    """Answers each job with its scripted replies in order, then repeats the last one.
+
+    It calls nothing. A reply that is an exception is raised. `replies` holds the replies of
+    the split, and `scripts` the replies of the other jobs. A job with no script gets a reading
+    that agrees with the text of every page.
     """
 
-    def __init__(self, *replies: AiReply | Exception) -> None:
+    def __init__(self, *replies: AiReply | BaseException) -> None:
         self.replies = list(replies) or [ai_reply()]
+        self.scripts: dict[str, list[AiReply | BaseException]] = {}
         self.requests: list[AiRequest] = []
         self.uploads: list[tuple[str, bytes, str]] = []
+
+    def jobs(self) -> list[str]:
+        return [request.job for request in self.requests]
 
     async def send(self, request: AiRequest) -> AiReply:
         refuse_inside_a_transaction()
         self.requests.append(request)
-        reply = self.replies.pop(0) if len(self.replies) > 1 else self.replies[0]
-        if isinstance(reply, Exception):
+        script = self.replies if request.job == "split" else self.scripts.get(request.job, [])
+        if not script:
+            pages = range(1, self.page_count(request) + 1)
+            return ai_reply(reading_json(*(reading_page(n) for n in pages)))
+        reply = script.pop(0) if len(script) > 1 else script[0]
+        if isinstance(reply, BaseException):
             raise reply
         return reply
+
+    def document(self, request: AiRequest) -> tuple[bytes, str]:
+        """The bytes and the media type of the document that a request reads."""
+        source = request.messages[0]["content"][0]["source"]
+        if source["type"] == "file":
+            _, data, media_type = self.uploads[int(source["file_id"].rsplit("_", 1)[1]) - 1]
+            return data, media_type
+        if source["type"] == "base64":
+            return base64.b64decode(source["data"]), source["media_type"]
+        return source["data"].encode(), source["media_type"]
+
+    def page_count(self, request: AiRequest) -> int:
+        data, media_type = self.document(request)
+        if media_type == "application/pdf":
+            return len(PdfReader(io.BytesIO(data)).pages)
+        return data.count(b"[Page ")
 
     async def upload(self, name: str, data: bytes, media_type: str) -> str:
         refuse_inside_a_transaction()
@@ -143,18 +180,114 @@ class ScriptedAi:
         return f"file_scripted_{len(self.uploads)}"
 
 
-def make_pdf(pages: int = 3, *, algorithm: str | None = None, user_password: str = "") -> bytes:
-    writer = PdfWriter()
-    for _ in range(pages):
-        writer.add_blank_page(width=200, height=200)
-    if algorithm:
-        writer.encrypt(user_password=user_password, owner_password="owner", algorithm=algorithm)
+class HeldAi(ScriptedAi):
+    """Replies only when the test lets it. `asked` is set at the first request."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.asked = asyncio.Event()
+        self.release = asyncio.Event()
+
+    async def send(self, request: AiRequest) -> AiReply:
+        reply = await super().send(request)
+        self.asked.set()
+        await self.release.wait()
+        return reply
+
+
+def pdf_from(objects: list[bytes]) -> bytes:
+    """A PDF of these objects, numbered from 1. The first one is the catalog."""
+    pdf = b"%PDF-1.7\n"
+    offsets = []
+    for number, body in enumerate(objects, 1):
+        offsets.append(len(pdf))
+        pdf += b"%d 0 obj\n%s\nendobj\n" % (number, body)
+    xref = len(pdf)
+    pdf += b"xref\n0 %d\n0000000000 65535 f \n" % (len(objects) + 1)
+    pdf += b"".join(b"%010d 00000 n \n" % offset for offset in offsets)
+    return pdf + b"trailer\n<< /Size %d /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n" % (
+        len(objects) + 1,
+        xref,
+    )
+
+
+def pdf_stream(data: bytes, entries: bytes = b"") -> bytes:
+    return b"<< %s /Length %d >>\nstream\n%s\nendstream" % (entries, len(data), data)
+
+
+# The contents of pages that Suro cannot read, or that are empty.
+PICTURE = b"q 100 0 0 100 0 0 cm /Im1 Do Q"
+DRAWING = b"/Fm1 Do"  # A line, inside a form.
+BROKEN = b"BT /F2 12 Tf 20 100 Td (ABCDEFGHIJKLMNOPQRSTUVWXYZ) Tj ET"  # Private-use characters.
+EMPTY = b""
+# The text "Cells make energy." with a NUL and a lone surrogate after "Cells".
+NUL_AND_SURROGATE = (
+    b"BT /F1 12 Tf 20 100 Td (Cells) Tj /F3 12 Tf (AB) Tj /F1 12 Tf ( make energy.) Tj ET"
+)
+
+# Every page has the same resources, as in many real PDFs, and uses only some of them.
+_SHARED = [
+    b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+    # A map from A to Z to the private-use characters from U+E000.
+    pdf_stream(
+        b"/CIDInit /ProcSet findresource begin 12 dict begin begincmap /CMapName /Broken def "
+        b"1 begincodespacerange <00> <FF> endcodespacerange 1 beginbfrange <41> <5A> <E000> "
+        b"endbfrange endcmap CMapName currentdict /CMap defineresource pop end end"
+    ),
+    b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /ToUnicode 4 0 R >>",
+    pdf_stream(
+        b"PICTURE",
+        b"/Type /XObject /Subtype /Image /Width 7 /Height 1 /ColorSpace /DeviceGray "
+        b"/BitsPerComponent 8",
+    ),
+    pdf_stream(b"0 0 m 100 100 l S", b"/Type /XObject /Subtype /Form /BBox [0 0 200 200]"),
+    # A map from A to NUL, and from B to a lone surrogate.
+    pdf_stream(
+        b"1 begincodespacerange <00> <FF> endcodespacerange "
+        b"2 beginbfchar <41> <0000> <42> <D800> endbfchar"
+    ),
+    b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /ToUnicode 8 0 R >>",
+    b"<< /Font << /F1 3 0 R /F2 5 0 R /F3 9 0 R >> /XObject << /Im1 6 0 R /Fm1 7 0 R >> >>",
+]
+
+
+def text_page(text: str) -> bytes:
+    """The contents of a page that writes this ASCII text."""
+    escaped = text.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)")
+    return b"BT /F1 12 Tf 20 100 Td (%s) Tj ET" % escaped.encode("ascii")
+
+
+def make_pdf(
+    pages: int | list[str | bytes] = 3, *, algorithm: str | None = None, user_password: str = ""
+) -> bytes:
+    """A PDF of pages of 200 x 200 points. A page is a text, or the contents of a page."""
+    if isinstance(pages, int):
+        pages = [f"Page {n} says that cells make energy from food." for n in range(1, pages + 1)]
+    first_page = 3 + len(_SHARED)
+    kids = b" ".join(b"%d 0 R" % (first_page + 2 * n) for n in range(len(pages)))
+    objects = [
+        b"<< /Type /Catalog /Pages 2 0 R >>",
+        b"<< /Type /Pages /Kids [%s] /Count %d >>" % (kids, len(pages)),
+        *_SHARED,
+    ]
+    for page in pages:
+        contents = text_page(page) if isinstance(page, str) else page
+        objects.append(
+            b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Resources 10 0 R "
+            b"/Contents %d 0 R >>" % (len(objects) + 2)
+        )
+        objects.append(pdf_stream(contents))
+    pdf = pdf_from(objects)
+    if not algorithm:
+        return pdf
+    writer = PdfWriter(clone_from=PdfReader(io.BytesIO(pdf)))
+    writer.encrypt(user_password=user_password, owner_password="owner", algorithm=algorithm)
     output = io.BytesIO()
     writer.write(output)
     return output.getvalue()
 
 
-async def give_pdf(client: httpx.AsyncClient, pages: int = 3) -> int:
+async def give_pdf(client: httpx.AsyncClient, pages: int | list[str | bytes] = 3) -> int:
     response = await client.post(
         "/api/materials/pdf", files={"file": ("a.pdf", make_pdf(pages), "application/pdf")}
     )

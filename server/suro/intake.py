@@ -79,11 +79,22 @@ def text_pages(text: str) -> int:
     return math.ceil(words / WORDS_PER_PAGE)
 
 
-def with_page_markers(text: str) -> str:
-    """The text with a line [Page N] before each 500 words, so that the model can name pages."""
+def text_pages_of(text: str) -> list[str]:
+    """The pages of a pasted text: each starts at a word, and has 500 words."""
     starts = [m.start() for m in re.finditer(r"\S+", text)][::WORDS_PER_PAGE]
-    parts = []
-    for page, (start, end) in enumerate(zip(starts, [*starts[1:], len(text)], strict=True), 1):
-        before = "" if start == 0 or text[start - 1] == "\n" else "\n"
-        parts.append(f"{before}[Page {page}]\n{text[start:end]}")
-    return text[: starts[0]] + "".join(parts)
+    return [text[start:end] for start, end in zip(starts, [*starts[1:], len(text)], strict=True)]
+
+
+def marked_pages(pages: list[str], before_first: str = "") -> str:
+    """The pages with a line [Page N] before each, so that the model can name pages."""
+    marked = before_first
+    for number, page in enumerate(pages, 1):
+        before = "" if marked == "" or marked.endswith("\n") else "\n"
+        marked += f"{before}[Page {number}]\n{page}"
+    return marked
+
+
+def with_page_markers(text: str) -> str:
+    """The text with a line [Page N] before each 500 words."""
+    pages = text_pages_of(text)
+    return marked_pages(pages, text[: len(text) - sum(map(len, pages))])

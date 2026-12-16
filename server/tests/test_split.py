@@ -31,7 +31,7 @@ async def test_an_unusable_reply_saves_nothing_and_still_writes_a_ledger_line(
     assert (shown["state"], shown["session_name"], shown["objectives"]) == ("failed", None, [])
     async with empty_database.transaction() as db:
         assert await db.scalar(select(func.count()).select_from(Objective)) == 0
-        line = (await db.scalars(select(LedgerLine))).one()
+        line = (await db.scalars(select(LedgerLine).where(LedgerLine.job == "split"))).one()
     assert (line.material_id, line.job, line.stop_reason) == (
         material_id,
         "split",

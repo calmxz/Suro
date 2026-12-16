@@ -7,24 +7,11 @@ from sqlalchemy import select
 from suro.database import Database
 from suro.materials import STEP_EXPIRY
 from suro.models import Learner, Material
-from suro.outside import AiReply, AiRequest, LocalStorage, OutsideServices
-from tests.support import FixedClock, ScriptedAi, ai_reply, open_client
+from suro.outside import LocalStorage, OutsideServices
+from tests.support import FixedClock, HeldAi, ScriptedAi, ai_reply, open_client
 
 
-class HeldAi(ScriptedAi):
-    """Replies only when the test lets it."""
-
-    def __init__(self) -> None:
-        super().__init__()
-        self.release = asyncio.Event()
-
-    async def send(self, request: AiRequest) -> AiReply:
-        reply = await super().send(request)
-        await self.release.wait()
-        return reply
-
-
-async def test_two_requests_at_once_make_one_ai_call(
+async def test_two_requests_at_once_read_one_material(
     empty_database: Database, clock: FixedClock, storage: LocalStorage
 ) -> None:
     held = HeldAi()
@@ -44,7 +31,7 @@ async def test_two_requests_at_once_make_one_ai_call(
     assert sorted(reply.status_code for reply in replies) == [202, 409]
     assert refused.status_code == 409
     assert "still working on your other material" in refused.json()["detail"]
-    assert len(held.requests) == 1
+    assert held.jobs() == ["reading_check", "split"]
 
 
 async def test_a_failed_step_frees_the_owner(client: httpx.AsyncClient, ai: ScriptedAi) -> None:
@@ -67,7 +54,12 @@ async def test_a_step_that_a_server_stop_cut_off_expires_and_frees_the_owner(
         learner = (await db.scalars(select(Learner))).one()
         learner.step_started_at = started
         material = Material(
-            learner_id=learner.id, kind="text", page_count=1, status="reading", created_at=started
+            learner_id=learner.id,
+            kind="text",
+            page_count=1,
+            status="reading",
+            created_at=started,
+            step_started_at=started,
         )
         db.add(material)
     cut_off = f"/api/materials/{material.id}"

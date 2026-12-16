@@ -3,13 +3,14 @@ import type { components, paths } from './api.gen.ts';
 const serverUrl = import.meta.env.VITE_API_URL ?? 'http://localhost:8000';
 
 export type Material = components['schemas']['MaterialView'];
+export type UnreadablePage = components['schemas']['UnreadablePage'];
 type Started = components['schemas']['MaterialStarted'];
 
 /** The reply of the server, or its message about why it refused the request. */
 export type Answer<T> = { ok: true; value: T } | { ok: false; message: string };
 
 async function send<T>(
-  path: keyof paths | `/api/materials/${number}`,
+  path: keyof paths | `/api/materials/${number}` | `/api/materials/${number}/continue`,
   init?: RequestInit,
 ): Promise<Answer<T>> {
   const response = await fetch(`${serverUrl}${path}`, init);
@@ -36,6 +37,11 @@ export async function giveText(text: string): Promise<Answer<Started>> {
   const body = JSON.stringify({ text } satisfies components['schemas']['PastedText']);
   const headers = { 'Content-Type': 'application/json' };
   return send('/api/materials/text', { method: 'POST', body, headers });
+}
+
+/** Reads on without the pages that Suro could not read. */
+export async function continueMaterial(id: number): Promise<Answer<Started>> {
+  return send(`/api/materials/${id}/continue`, { method: 'POST' });
 }
 
 export async function getMaterial(id: number): Promise<Answer<Material>> {

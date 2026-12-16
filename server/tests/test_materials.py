@@ -42,10 +42,13 @@ async def test_a_pasted_text_is_saved_uploaded_once_and_split(
     assert [(name, media_type) for name, _, media_type in ai.uploads] == [
         (f"material-{material_id}.txt", "text/plain")
     ]
-    assert len(ai.requests) == 1
-    document = ai.requests[0].messages[0]["content"][0]
-    assert document["source"] == {"type": "file", "file_id": "file_scripted_1"}
-    assert "[Page N] marks the start of page N" in ai.requests[0].messages[0]["content"][1]["text"]
+    assert ai.jobs() == ["reading_check", "split"]
+    split = ai.requests[1]
+    assert split.messages[0]["content"][0]["source"] == {
+        "type": "file",
+        "file_id": "file_scripted_1",
+    }
+    assert "[Page N] marks the start of page N" in split.messages[0]["content"][1]["text"]
 
 
 async def test_a_pdf_is_saved_uploaded_once_and_split(
@@ -62,8 +65,8 @@ async def test_a_pdf_is_saved_uploaded_once_and_split(
     material = await saved_material(empty_database, material_id)
     assert (material.kind, material.page_count, material.status) == ("pdf", 3, "ready")
     assert ai.uploads == [(f"material-{material_id}.pdf", pdf, "application/pdf")]
-    assert len(ai.requests) == 1
-    request = ai.requests[0]
+    assert ai.jobs() == ["reading_check", "split"]
+    request = ai.requests[1]
     assert (request.job, request.model, request.effort) == ("split", "claude-sonnet-5-5", "high")
     assert "[Page N]" not in request.messages[0]["content"][1]["text"]
 
@@ -133,6 +136,7 @@ async def test_a_full_split_is_saved_and_returned_in_suros_order(
             {"title": "Objective O1", "concepts": [{"name": "Concept C1"}, {"name": "Concept C2"}]},
             {"title": "Objective O2", "concepts": [{"name": "Concept C3"}, {"name": "Concept C4"}]},
         ],
+        "unreadable_pages": [],
     }
     async with empty_database.transaction() as db:
         material = await db.get_one(Material, material_id)

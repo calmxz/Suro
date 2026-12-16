@@ -35,13 +35,35 @@ class Material(Base):
     learner_id: Mapped[int] = mapped_column(ForeignKey("learners.id"))
     kind: Mapped[str]  # "pdf" or "text"
     page_count: Mapped[int]
-    status: Mapped[str]  # "reading", "failed", "too_long", or "ready"
+    # "reading", "failed", "too_long", "unreadable", "unreadable_pages", or "ready"
+    status: Mapped[str]
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    # The start of the material's current step. A continue starts a new one.
+    step_started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     copy_path: Mapped[str | None]
     file_id: Mapped[str | None]
     session_name: Mapped[str | None]
     conflicts: Mapped[list[str]] = mapped_column(ARRAY(String), default=list)
     broken_rules: Mapped[list[str]] = mapped_column(ARRAY(String), default=list)
+
+
+class Page(Base):
+    """A page of a material: its text layer, and its line in the page layer of the index."""
+
+    __tablename__ = "pages"
+
+    material_id: Mapped[int] = mapped_column(ForeignKey("materials.id"), primary_key=True)
+    number: Mapped[int] = mapped_column(primary_key=True)
+    text: Mapped[str]
+    # "picture" or "broken_text" for a page that Suro cannot read.
+    unreadable_reason: Mapped[str | None]
+    line: Mapped[str | None]
+    names: Mapped[list[str]] = mapped_column(ARRAY(String), default=list)
+    terms: Mapped[list[str]] = mapped_column(ARRAY(String), default=list)
+    dates: Mapped[list[str]] = mapped_column(ARRAY(String), default=list)
+    numbers: Mapped[list[str]] = mapped_column(ARRAY(String), default=list)
+    # The items of the line that code did not find in the text, also after the second reading.
+    not_confirmed: Mapped[list[str]] = mapped_column(ARRAY(String), default=list)
 
 
 class Objective(Base):

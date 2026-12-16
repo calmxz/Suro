@@ -16,6 +16,7 @@ BOUNDARY_CALLS: dict[str, Callable[[Path], Awaitable[object]]] = {
     "real AI send": lambda _: AnthropicAi().send(split_request()),
     "real AI upload": lambda _: AnthropicAi().upload("a.txt", b"a", "text/plain"),
     "storage save": lambda folder: LocalStorage(folder).save("a.txt", b"a"),
+    "storage load": lambda folder: LocalStorage(folder).load(str(folder / "a.txt")),
 }
 
 

@@ -4,6 +4,26 @@
  */
 
 export interface paths {
+    "/api/materials/{material_id}/continue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Continue Material
+         * @description Reads on without the pages that Suro could not read.
+         */
+        post: operations["continueMaterial"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/materials/pdf": {
         parameters: {
             query?: never;
@@ -90,11 +110,13 @@ export interface components {
              * State
              * @enum {string}
              */
-            state: "reading" | "failed" | "too_long" | "ready";
+            state: "reading" | "failed" | "too_long" | "unreadable" | "unreadable_pages" | "ready";
             /** Session Name */
             session_name: string | null;
             /** Objectives */
             objectives: components["schemas"]["ObjectiveView"][];
+            /** Unreadable Pages */
+            unreadable_pages: components["schemas"]["UnreadablePage"][];
         };
         /** ObjectiveView */
         ObjectiveView: {
@@ -112,6 +134,16 @@ export interface components {
         Problem: {
             /** Detail */
             detail: string;
+        };
+        /** UnreadablePage */
+        UnreadablePage: {
+            /** Number */
+            number: number;
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "picture" | "broken_text";
         };
         /** ValidationError */
         ValidationError: {
@@ -135,6 +167,64 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    continueMaterial: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                material_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MaterialStarted"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     givePdf: {
         parameters: {
             query?: never;

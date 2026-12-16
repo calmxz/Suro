@@ -5,13 +5,14 @@ The prompt and the schema are form a of the test of 2026-12-03 (issue #32), word
 
 import logging
 from collections import Counter
-from typing import Annotated, Literal, get_args
+from typing import Literal, get_args
 
-from pydantic import AfterValidator, BaseModel, ValidationError
+from pydantic import BaseModel, ValidationError
 
 from suro.database import Database
 from suro.ledger import ask
-from suro.outside import TOO_LONG_STOP_REASONS, AiRequest, OutsideServices
+from suro.outside import AiRequest, OutsideServices
+from suro.replies import Text, UnusableReply, finished_text
 
 log = logging.getLogger(__name__)
 
@@ -139,10 +140,6 @@ SCHEMA = {
 }
 
 
-# Postgres text holds no NUL character, so one must not throw a paid split away.
-Text = Annotated[str, AfterValidator(lambda text: text.replace("\x00", ""))]
-
-
 class Question(BaseModel):
     type: QuestionType
     question: Text
@@ -171,14 +168,6 @@ class Split(BaseModel):
     session_name: Text
     objectives: list[Objective]
     conflicts: list[Text]
-
-
-class UnusableReply(Exception):
-    """A reply that code cannot save at all."""
-
-
-class MaterialTooLong(UnusableReply):
-    """The material is too long for the model."""
 
 
 async def split(
@@ -212,13 +201,8 @@ async def split(
         max_tokens=MAX_TOKENS,
     )
     reply = await ask(database, outside, request, learner_id=learner_id, material_id=material_id)
-    # Only a reply that ended normally is usable, even if a cut-off text is valid JSON.
-    if reply.stop_reason in TOO_LONG_STOP_REASONS:
-        raise MaterialTooLong(f"the split stopped with {reply.stop_reason}")
-    if reply.stop_reason != "end_turn":
-        raise UnusableReply(f"the split stopped with {reply.stop_reason}")
     try:
-        result = Split.model_validate_json(reply.text())
+        result = Split.model_validate_json(finished_text(reply, "split"))
     except ValidationError as error:
         raise UnusableReply(f"the split is not valid JSON of the schema: {error}") from None
     if not any(o.concepts for o in result.objectives):
