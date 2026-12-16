@@ -12,9 +12,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from suro import intake, split
 from suro.database import Database
-from suro.ledger import CALL_TIME_LIMIT, OWNER_BUDGET, next_reset, owner_spending
+from suro.ledger import OWNER_BUDGET, next_reset, owner_spending
 from suro.models import BuildsOn, Concept, Learner, Material, Objective, QuizQuestion
-from suro.outside import OutsideServices
+from suro.outside import CALL_TIME_LIMIT, OutsideServices
 
 log = logging.getLogger(__name__)
 
@@ -44,7 +44,7 @@ class ObjectiveView(BaseModel):
     concepts: list[ConceptView]
 
 
-State = Literal["reading", "failed", "ready"]
+State = Literal["reading", "failed", "too_long", "ready"]
 
 
 class MaterialView(BaseModel):
@@ -149,7 +149,7 @@ def add_material_routes(app: FastAPI, database: Database, outside: OutsideServic
 
     async def read(learner_id: int, material_id: int, started_at: datetime, data: bytes) -> None:
         """The step: own copy, upload, split, save. Each wait is outside a transaction."""
-        ready = False
+        status = "failed"
         try:
             async with database.transaction() as db:
                 material = await db.get_one(Material, material_id)
@@ -176,14 +176,17 @@ def add_material_routes(app: FastAPI, database: Database, outside: OutsideServic
             broken = split.broken_rules(result, material.page_count)
             async with database.transaction() as db:
                 await save_split(db, material_id, result, broken)
-            ready = True
+            status = "ready"
+        except split.MaterialTooLong:
+            log.warning("The material %d is too long for the model.", material_id)
+            status = "too_long"
         except Exception:
             log.exception("Suro could not read the material %d.", material_id)
         finally:
             async with database.transaction() as db:
-                if not ready:
+                if status != "ready":
                     await db.execute(
-                        update(Material).where(Material.id == material_id).values(status="failed")
+                        update(Material).where(Material.id == material_id).values(status=status)
                     )
                 await db.execute(
                     update(Learner)

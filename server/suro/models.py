@@ -1,7 +1,7 @@
 from datetime import datetime
 from decimal import Decimal
 
-from sqlalchemy import ARRAY, DateTime, ForeignKey, Integer, MetaData, Numeric, String
+from sqlalchemy import ARRAY, DateTime, ForeignKey, Integer, MetaData, Numeric, String, false
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 
@@ -35,7 +35,7 @@ class Material(Base):
     learner_id: Mapped[int] = mapped_column(ForeignKey("learners.id"))
     kind: Mapped[str]  # "pdf" or "text"
     page_count: Mapped[int]
-    status: Mapped[str]  # "reading", "failed", or "ready"
+    status: Mapped[str]  # "reading", "failed", "too_long", or "ready"
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     copy_path: Mapped[str | None]
     file_id: Mapped[str | None]
@@ -101,6 +101,8 @@ class LedgerLine(Base):
     effort: Mapped[str]
     input_tokens: Mapped[int]
     output_tokens: Mapped[int]
+    # True when the reply broke off, and the output tokens are Suro's estimate.
+    output_estimated: Mapped[bool] = mapped_column(server_default=false())
     cache_write_tokens: Mapped[int]
     cache_read_tokens: Mapped[int]
     cost: Mapped[Decimal] = mapped_column(Numeric(16, 8))

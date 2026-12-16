@@ -198,3 +198,17 @@ async def test_an_objective_with_no_concepts_is_shown_in_its_order(
         {"title": "Objective O1", "concepts": []},
         {"title": "Objective O2", "concepts": [{"name": "Concept C1"}, {"name": "Concept C2"}]},
     ]
+
+
+@pytest.mark.parametrize("stop_reason", ["suro:too_long", "model_context_window_exceeded"])
+async def test_a_material_too_long_for_the_model_shows_as_too_long(
+    client: httpx.AsyncClient, ai: ScriptedAi, stop_reason: str
+) -> None:
+    ai.replies = [ai_reply(stop_reason=stop_reason), ai_reply()]
+
+    material_id = await give_pdf(client)
+    shown = (await client.get(f"/api/materials/{material_id}")).json()
+    again = await give_pdf(client)
+
+    assert (shown["state"], shown["objectives"]) == ("too_long", [])
+    assert (await client.get(f"/api/materials/{again}")).json()["state"] == "ready"

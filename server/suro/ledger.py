@@ -1,8 +1,7 @@
 """Every AI call goes through ask(), so that each one writes its ledger line."""
 
-import asyncio
 import logging
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 from decimal import Decimal
 
 from sqlalchemy import func, select
@@ -25,9 +24,6 @@ HIGHEST_PRICES = tuple(max(column) for column in zip(*PRICES.values(), strict=Tr
 
 OWNER_BUDGET = Decimal(20)
 RESET_DAY = 11
-
-# A hard limit on one AI call. The expiry of a step must be longer: see STEP_EXPIRY.
-CALL_TIME_LIMIT = timedelta(minutes=20)
 
 # Our own stop reason for a call that raised. The API has no stop reason with a colon.
 NO_REPLY = "suro:no_reply"
@@ -57,8 +53,7 @@ async def ask(
 ) -> AiReply:
     reply = None
     try:
-        async with asyncio.timeout(CALL_TIME_LIMIT.total_seconds()):
-            reply = await outside.ai.send(request)
+        reply = await outside.ai.send(request)
         return reply
     finally:
         attempts = reply.attempts if reply else []
@@ -69,10 +64,11 @@ async def ask(
                     material_id=material_id,
                     job=request.job,
                     model_asked=request.model,
-                    model_served=reply.model if reply else None,
+                    model_served=(reply.model or None) if reply else None,
                     effort=request.effort,
                     input_tokens=sum(a.input_tokens for a in attempts),
                     output_tokens=sum(a.output_tokens for a in attempts),
+                    output_estimated=reply.output_estimated if reply else False,
                     cache_write_tokens=sum(a.cache_write_tokens for a in attempts),
                     cache_read_tokens=sum(a.cache_read_tokens for a in attempts),
                     cost=sum((cost(a) for a in attempts), Decimal(0)),

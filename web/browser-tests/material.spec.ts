@@ -117,6 +117,19 @@ test('a failed split says so in plain words, and the form stays usable', async (
   await expectTheObjectives(page);
 });
 
+test('a material too long for the model says so, and the form stays usable', async ({ page }) => {
+  await page.goto('/');
+  await page.getByLabel('Or paste the text').fill('Suro finds this too long.');
+  await page.getByRole('button', { name: 'Give Suro this material' }).click();
+
+  await expect(page.getByRole('alert')).toHaveText(
+    'This material is too long for Suro. Give a shorter part of it.',
+  );
+  await page.getByLabel('Or paste the text').fill('Cells make energy from food.');
+  await page.getByRole('button', { name: 'Give Suro this material' }).click();
+  await expectTheObjectives(page);
+});
+
 test('the learner app says so when the server does not answer', async ({ page }) => {
   await page.route('**/api/materials/**', (route) => route.abort());
   await page.goto('/');

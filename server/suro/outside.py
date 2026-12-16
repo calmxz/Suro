@@ -5,13 +5,14 @@ Add each new outside service here, so that a test can replace it.
 
 import asyncio
 import logging
+import math
 import os
-from dataclasses import dataclass
-from datetime import UTC, datetime
+from dataclasses import dataclass, replace
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any, Literal, Protocol, cast
 
-from anthropic import AsyncAnthropic
+from anthropic import APIStatusError, AsyncAnthropic
 from anthropic.types.beta import BetaMessage, BetaMessageParam, BetaOutputConfigParam
 
 from suro.database import refuse_inside_a_transaction
@@ -19,6 +20,18 @@ from suro.database import refuse_inside_a_transaction
 log = logging.getLogger(__name__)
 
 Effort = Literal["low", "medium", "high", "xhigh", "max"]
+
+# A hard limit on one AI call. The expiry of a step must be longer: see STEP_EXPIRY.
+CALL_TIME_LIMIT = timedelta(minutes=20)
+
+# Our own stop reasons. The API has no stop reason with a colon.
+BROKEN_OFF = "suro:broken_off"
+TOO_LONG = "suro:too_long"
+# The stop reasons of a material that is too long for the model.
+TOO_LONG_STOP_REASONS = {TOO_LONG, "model_context_window_exceeded"}
+
+# A cautious estimate of the output of a reply that broke off.
+CHARACTERS_PER_TOKEN = 3
 
 
 @dataclass(frozen=True)
@@ -52,6 +65,7 @@ class AiReply:
     model: str
     request_id: str | None
     attempts: list[Attempt]
+    output_estimated: bool = False
 
     def text(self) -> str:
         # After a fallback, the next model continues the text of the one before it.
@@ -105,8 +119,8 @@ class LocalStorage:
 class AnthropicAi:
     """The real AI. Each call costs money."""
 
-    def __init__(self) -> None:
-        self._client: AsyncAnthropic | None = None
+    def __init__(self, client: AsyncAnthropic | None = None) -> None:
+        self._client = client
 
     def client(self) -> AsyncAnthropic:
         # Made at the first use, so that a start with no key still works.
@@ -127,17 +141,57 @@ class AnthropicAi:
         output_config: BetaOutputConfigParam = {"effort": request.effort}
         if request.output_schema is not None:
             output_config["format"] = {"type": "json_schema", "schema": request.output_schema}
-        async with self.client().beta.messages.stream(
-            model=request.model,
-            max_tokens=request.max_tokens,
-            system=request.system,
-            messages=cast("list[BetaMessageParam]", request.messages),
-            output_config=output_config,
-            fallbacks="default",
-            betas=["server-side-fallback-2026-07-01"],
-        ) as stream:
-            message = await stream.get_final_message()
+        started = None
+        try:
+            async with (
+                asyncio.timeout(CALL_TIME_LIMIT.total_seconds()),
+                self.client().beta.messages.stream(
+                    model=request.model,
+                    max_tokens=request.max_tokens,
+                    system=request.system,
+                    messages=cast("list[BetaMessageParam]", request.messages),
+                    output_config=output_config,
+                    fallbacks="default",
+                    betas=["server-side-fallback-2026-07-01"],
+                ) as stream,
+            ):
+                async for event in stream:
+                    if event.type == "message_start":
+                        started = stream
+                message = await stream.get_final_message()
+        except Exception as error:
+            if isinstance(error, APIStatusError) and too_long(error):
+                log.warning("The material is too long for the model: %s", error.api_message)
+                return AiReply([], TOO_LONG, None, "", error.request_id, [])
+            # The time limit, or a broken connection. Before the reply started, nothing is paid.
+            if started is None:
+                raise
+            log.exception("The AI call broke off after its reply started.")
+            return broken_off(started.current_message_snapshot, request, started.request_id)
         return reply_from_message(message, model_asked=request.model, request_id=stream.request_id)
+
+
+def too_long(error: APIStatusError) -> bool:
+    """Whether Anthropic refused a request because the material is too long for the model."""
+    if error.error_code == "document_text_limit_exceeded":
+        return True
+    # The docs give only the message text for this one: see the context windows page.
+    message = (error.api_message or "").lower()
+    return error.type == "invalid_request_error" and "prompt is too long" in message
+
+
+def broken_off(snapshot: BetaMessage, request: AiRequest, request_id: str | None) -> AiReply:
+    reply = reply_from_message(snapshot, model_asked=request.model, request_id=request_id)
+    if snapshot.usage.iterations:
+        return replace(reply, stop_reason=BROKEN_OFF)
+    characters = sum(
+        len(getattr(block, "text", "") or "") + len(getattr(block, "thinking", "") or "")
+        for block in snapshot.content
+    )
+    estimate = math.ceil(characters / CHARACTERS_PER_TOKEN)
+    [attempt] = reply.attempts
+    attempt = replace(attempt, output_tokens=max(attempt.output_tokens, estimate))
+    return replace(reply, stop_reason=BROKEN_OFF, attempts=[attempt], output_estimated=True)
 
 
 def reply_from_message(

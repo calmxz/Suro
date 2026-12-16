@@ -11,7 +11,7 @@ from pydantic import BaseModel, ValidationError
 
 from suro.database import Database
 from suro.ledger import ask
-from suro.outside import AiRequest, OutsideServices
+from suro.outside import TOO_LONG_STOP_REASONS, AiRequest, OutsideServices
 
 log = logging.getLogger(__name__)
 
@@ -173,6 +173,10 @@ class UnusableReply(Exception):
     """A reply that code cannot save at all."""
 
 
+class MaterialTooLong(UnusableReply):
+    """The material is too long for the model."""
+
+
 async def split(
     database: Database,
     outside: OutsideServices,
@@ -205,6 +209,8 @@ async def split(
     )
     reply = await ask(database, outside, request, learner_id=learner_id, material_id=material_id)
     # Only a reply that ended normally is usable, even if a cut-off text is valid JSON.
+    if reply.stop_reason in TOO_LONG_STOP_REASONS:
+        raise MaterialTooLong(f"the split stopped with {reply.stop_reason}")
     if reply.stop_reason != "end_turn":
         raise UnusableReply(f"the split stopped with {reply.stop_reason}")
     try:

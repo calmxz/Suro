@@ -1,0 +1,194 @@
+"""The real AI adapter, on the real SDK stream, with Anthropic replaced by recorded bytes."""
+
+import asyncio
+import json
+from collections.abc import AsyncIterator
+from datetime import timedelta
+from decimal import Decimal
+from pathlib import Path
+
+import httpx2
+import pytest
+from anthropic import APIConnectionError, AsyncAnthropic, BadRequestError
+from sqlalchemy import select
+
+from suro import outside
+from suro.database import Database
+from suro.models import LedgerLine
+from suro.outside import AnthropicAi, Attempt, LocalStorage, OutsideServices
+from tests.support import FixedClock, open_client, split_json, split_request
+from tests.test_spending import spend
+
+START = {
+    "type": "message_start",
+    "message": {
+        "id": "msg_1",
+        "type": "message",
+        "role": "assistant",
+        "model": "claude-sonnet-5-5",
+        "content": [],
+        "stop_reason": None,
+        "stop_sequence": None,
+        "usage": {
+            "input_tokens": 1_000_000,
+            "output_tokens": 2,
+            "cache_creation_input_tokens": 300,
+            "cache_read_input_tokens": 200,
+        },
+    },
+}
+TEXT_START = {
+    "type": "content_block_start",
+    "index": 0,
+    "content_block": {"type": "text", "text": ""},
+}
+
+
+def text(chunk: str) -> dict:
+    delta = {"type": "text_delta", "text": chunk}
+    return {"type": "content_block_delta", "index": 0, "delta": delta}
+
+
+FULL = [
+    START,
+    TEXT_START,
+    text(split_json()),
+    {"type": "content_block_stop", "index": 0},
+    {
+        "type": "message_delta",
+        "delta": {"stop_reason": "end_turn", "stop_sequence": None},
+        "usage": {"output_tokens": 900},
+    },
+    {"type": "message_stop"},
+]
+
+
+def sse(events: list[dict]) -> bytes:
+    return b"".join(f"event: {e['type']}\ndata: {json.dumps(e)}\n\n".encode() for e in events)
+
+
+def anthropic(events: list[dict], then: str = "end", status: int = 200, error: dict | None = None):
+    """A client whose Messages API streams the events, then ends, drops, or hangs."""
+
+    async def body() -> AsyncIterator[bytes]:
+        yield sse(events)
+        if then == "drop":
+            raise httpx2.ReadError("The connection dropped.")
+        if then == "hang":
+            await asyncio.Event().wait()
+
+    async def handle(request: httpx2.Request) -> httpx2.Response:
+        if request.url.path == "/v1/files":
+            metadata = {
+                "id": "file_1",
+                "type": "file",
+                "filename": "material-1.txt",
+                "mime_type": "text/plain",
+                "size_bytes": 6,
+                "created_at": "2026-01-01T00:00:00Z",
+            }
+            return httpx2.Response(200, json=metadata)
+        if status != 200:
+            return httpx2.Response(status, json={"type": "error", "error": error})
+        headers = {"content-type": "text/event-stream", "request-id": "req_1"}
+        return httpx2.Response(200, headers=headers, content=body())
+
+    client = httpx2.AsyncClient(transport=httpx2.MockTransport(handle))
+    return AnthropicAi(AsyncAnthropic(api_key="test", http_client=client, max_retries=0))
+
+
+@pytest.fixture
+def short_limit(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(outside, "CALL_TIME_LIMIT", timedelta(seconds=0.2))
+
+
+async def test_a_whole_stream_gives_the_whole_reply() -> None:
+    reply = await anthropic(FULL).send(split_request())
+
+    assert (reply.stop_reason, reply.request_id, reply.output_estimated) == (
+        "end_turn",
+        "req_1",
+        False,
+    )
+    assert reply.text() == split_json()
+    assert reply.attempts == [Attempt("claude-sonnet-5-5", 1_000_000, 900, 300, 200)]
+
+
+@pytest.mark.parametrize("then", ["drop", "hang"])
+@pytest.mark.usefixtures("short_limit")
+async def test_a_reply_that_breaks_off_counts_its_input_and_an_estimate_of_its_output(
+    then: str,
+) -> None:
+    reply = await anthropic([START, TEXT_START, text("x" * 3001)], then).send(split_request())
+
+    assert (reply.stop_reason, reply.output_estimated) == ("suro:broken_off", True)
+    # 3,001 characters at one token for 3 characters, rounded up.
+    assert reply.attempts == [Attempt("claude-sonnet-5-5", 1_000_000, 1001, 300, 200)]
+
+
+async def test_an_estimate_is_never_less_than_the_output_that_the_stream_reported() -> None:
+    reply = await anthropic([START, TEXT_START, text("x")], "drop").send(split_request())
+
+    assert reply.attempts[0].output_tokens == 2
+
+
+@pytest.mark.parametrize("then", ["drop", "hang"])
+@pytest.mark.usefixtures("short_limit")
+async def test_a_call_that_breaks_before_the_reply_starts_raises(then: str) -> None:
+    with pytest.raises((APIConnectionError, TimeoutError)):
+        await anthropic([], then).send(split_request())
+
+
+@pytest.mark.parametrize(
+    "error",
+    [
+        {
+            "type": "invalid_request_error",
+            "message": "The PDFs hold too much text.",
+            "details": {"error_code": "document_text_limit_exceeded"},
+        },
+        {
+            "type": "invalid_request_error",
+            "message": "prompt is too long: 1200000 tokens > 1000000",
+        },
+    ],
+    ids=["document text limit", "prompt is too long"],
+)
+async def test_a_material_too_long_for_the_model_gives_our_own_stop_reason(error: dict) -> None:
+    reply = await anthropic([], status=400, error=error).send(split_request())
+
+    assert (reply.stop_reason, reply.attempts) == ("suro:too_long", [])
+
+
+async def test_a_400_for_another_cause_still_raises() -> None:
+    error = {"type": "invalid_request_error", "message": "max_tokens: too large for this model"}
+
+    with pytest.raises(BadRequestError):
+        await anthropic([], status=400, error=error).send(split_request())
+
+
+async def test_a_reply_that_broke_off_counts_toward_the_owners_budget(
+    empty_database: Database, tmp_path: Path
+) -> None:
+    clock = FixedClock()
+    await spend(empty_database, "18.50", clock.now())
+    ai = anthropic([START, TEXT_START, text("x" * 300)], "drop")
+    services = OutsideServices(ai=ai, clock=clock, storage=LocalStorage(tmp_path))
+
+    async with open_client(empty_database, services) as client:
+        started = await client.post("/api/materials/text", json={"text": "Cells."})
+        shown = await client.get(f"/api/materials/{started.json()['id']}")
+        again = await client.post("/api/materials/text", json={"text": "Cells."})
+
+    async with empty_database.transaction() as db:
+        line = await db.scalar(select(LedgerLine).where(LedgerLine.material_id.is_not(None)))
+    assert line is not None
+    assert (line.stop_reason, line.output_estimated, line.output_tokens) == (
+        "suro:broken_off",
+        True,
+        100,
+    )
+    # 1,000,000 x $2 + 300 x $2.50 + 200 x $0.10 + 100 x $10, for each million.
+    assert line.cost == Decimal("2.001770")
+    assert shown.json()["state"] == "failed"
+    assert again.status_code == 429

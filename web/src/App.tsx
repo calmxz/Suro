@@ -9,6 +9,7 @@ type View =
   | { name: 'reading'; id: number; wait: number }
   | { name: 'ready'; material: Material }
   | { name: 'failed' }
+  | { name: 'too_long' }
   | { name: 'refused'; message: string }
   | { name: 'unreachable' };
 
@@ -33,6 +34,9 @@ function viewOf(answer: Answer<Material>): View {
   const material = answer.value;
   if (material.state === 'reading') {
     return { name: 'reading', id: material.id, wait: pollEvery };
+  }
+  if (material.state === 'too_long') {
+    return { name: 'too_long' };
   }
   return material.state === 'ready' ? { name: 'ready', material } : { name: 'failed' };
 }
@@ -116,6 +120,9 @@ export function App() {
           Suro could not finish reading this material. The problem is on Suro&apos;s side. You can
           give the material again.
         </p>
+      )}
+      {view.name === 'too_long' && (
+        <p role="alert">This material is too long for Suro. Give a shorter part of it.</p>
       )}
       {view.name === 'refused' && <p role="alert">{view.message}</p>}
       {view.name === 'unreachable' && <p role="alert">Suro did not answer. Try again.</p>}

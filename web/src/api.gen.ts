@@ -90,7 +90,7 @@ export interface components {
              * State
              * @enum {string}
              */
-            state: "reading" | "failed" | "ready";
+            state: "reading" | "failed" | "too_long" | "ready";
             /** Session Name */
             session_name: string | null;
             /** Objectives */
