@@ -3,9 +3,17 @@ import pytest
 from sqlalchemy import func, select
 
 from suro.database import Database
-from suro.models import BuildsOn, Concept, LedgerLine, Material, Objective
+from suro.models import BuildsOn, Concept, Material, Objective
 from suro.outside import AiReply
-from tests.support import ScriptedAi, ai_reply, concept, give_pdf, objective, split_json
+from tests.support import (
+    ScriptedAi,
+    ai_reply,
+    concept,
+    give_pdf,
+    ledger_lines,
+    objective,
+    split_json,
+)
 
 
 @pytest.mark.parametrize(
@@ -31,7 +39,7 @@ async def test_an_unusable_reply_saves_nothing_and_still_writes_a_ledger_line(
     assert (shown["state"], shown["session_name"], shown["objectives"]) == ("failed", None, [])
     async with empty_database.transaction() as db:
         assert await db.scalar(select(func.count()).select_from(Objective)) == 0
-        line = (await db.scalars(select(LedgerLine))).one()
+    [line] = await ledger_lines(empty_database, job="split")
     assert (line.material_id, line.job, line.stop_reason) == (
         material_id,
         "split",

@@ -5,13 +5,15 @@ The prompt and the schema are form a of the test of 2026-12-03 (issue #32), word
 
 import logging
 from collections import Counter
-from typing import Annotated, Literal, get_args
+from typing import Literal, get_args
 
-from pydantic import AfterValidator, BaseModel, ValidationError
+from pydantic import BaseModel
 
 from suro.database import Database
+from suro.intake import TEXT_PAGES
 from suro.ledger import ask
-from suro.outside import TOO_LONG_STOP_REASONS, AiRequest, OutsideServices
+from suro.outside import AiRequest, OutsideServices
+from suro.replies import Text, UnusableReply, parsed
 
 log = logging.getLogger(__name__)
 
@@ -71,10 +73,6 @@ Conflicts
 Give ids as O1, O2, ... for objectives and C1, C2, ... for concepts, numbered across the whole material."""
 
 TASK = "Split this material."
-TEXT_PAGES = (
-    " The material is pasted text. A line [Page N] marks the start of page N:"
-    " use these page numbers."
-)
 
 _QUESTION = {
     "type": "object",
@@ -139,10 +137,6 @@ SCHEMA = {
 }
 
 
-# Postgres text holds no NUL character, so one must not throw a paid split away.
-Text = Annotated[str, AfterValidator(lambda text: text.replace("\x00", ""))]
-
-
 class Question(BaseModel):
     type: QuestionType
     question: Text
@@ -171,14 +165,6 @@ class Split(BaseModel):
     session_name: Text
     objectives: list[Objective]
     conflicts: list[Text]
-
-
-class UnusableReply(Exception):
-    """A reply that code cannot save at all."""
-
-
-class MaterialTooLong(UnusableReply):
-    """The material is too long for the model."""
 
 
 async def split(
@@ -212,21 +198,36 @@ async def split(
         max_tokens=MAX_TOKENS,
     )
     reply = await ask(database, outside, request, learner_id=learner_id, material_id=material_id)
-    # Only a reply that ended normally is usable, even if a cut-off text is valid JSON.
-    if reply.stop_reason in TOO_LONG_STOP_REASONS:
-        raise MaterialTooLong(f"the split stopped with {reply.stop_reason}")
-    if reply.stop_reason != "end_turn":
-        raise UnusableReply(f"the split stopped with {reply.stop_reason}")
-    try:
-        result = Split.model_validate_json(reply.text())
-    except ValidationError as error:
-        raise UnusableReply(f"the split is not valid JSON of the schema: {error}") from None
+    result = parsed(reply, "split", Split)
     if not any(o.concepts for o in result.objectives):
         raise UnusableReply("the split has no concepts")
     return result
 
 
-def broken_rules(result: Split, page_count: int) -> list[str]:
+def without_left_out(result: Split, page_count: int, left_out: set[int]) -> Split:
+    """The split with only the pages of each concept that Suro reads. It raises UnusableReply.
+
+    A page outside the material does not fit the column, and Suro does not teach a left-out
+    page: the broken rules name both. A concept on left-out pages only goes, and so does an
+    objective that loses all its concepts.
+    """
+    objectives = []
+    for o in result.objectives:
+        concepts = []
+        for c in o.concepts:
+            named = [p for p in c.pages if 1 <= p <= page_count]
+            pages = [p for p in named if p not in left_out]
+            # A concept that names no page of the material stays, with its broken rule.
+            if pages or not named:
+                concepts.append(c.model_copy(update={"pages": pages}))
+        if concepts or not o.concepts:
+            objectives.append(o.model_copy(update={"concepts": concepts}))
+    if not any(o.concepts for o in objectives):
+        raise UnusableReply("the split has no concepts on pages that Suro could read")
+    return result.model_copy(update={"objectives": objectives})
+
+
+def broken_rules(result: Split, page_count: int, left_out: set[int]) -> list[str]:
     """The rules of the split that this reply breaks. Suro saves the split anyway."""
     broken = []
     concepts = [c for o in result.objectives for c in o.concepts]
@@ -249,6 +250,10 @@ def broken_rules(result: Split, page_count: int) -> list[str]:
                 broken.append(f"{c.id} has a quote of {words} words, not 1 to 60.")
             if not c.pages or any(not 1 <= page <= page_count for page in c.pages):
                 broken.append(f"{c.id} names the pages {c.pages}, not pages 1 to {page_count}.")
+            if named := sorted(set(c.pages) & left_out):
+                broken.append(
+                    f"{c.id} names the pages {c.pages}, and Suro left out the pages {named}."
+                )
             types = [q.type for q in c.questions]
             if c.kind == "fact_or_definition":
                 if len(types) != 1:

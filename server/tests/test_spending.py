@@ -14,22 +14,18 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from suro import ledger
 from suro.database import Database
 from suro.ledger import ask, cost
-from suro.models import Learner, LedgerLine
+from suro.models import Learner
 from suro.outside import Attempt, LocalStorage, OutsideServices, reply_from_message
 from tests.support import (
     FixedClock,
     ScriptedAi,
     ai_reply,
     give_text,
+    ledger_lines,
     spend,
     split_json,
     split_request,
 )
-
-
-async def ledger_lines(database: Database) -> list[LedgerLine]:
-    async with database.transaction() as db:
-        return list((await db.scalars(select(LedgerLine).order_by(LedgerLine.id))).all())
 
 
 def fallback_message() -> BetaMessage:
@@ -92,7 +88,7 @@ async def test_a_fallback_reply_counts_the_tokens_of_every_attempt_at_its_own_pr
     material_id = await give_text(client)
 
     assert (await client.get(f"/api/materials/{material_id}")).json()["state"] == "ready"
-    [line] = await ledger_lines(empty_database)
+    [line] = await ledger_lines(empty_database, job="split")
     assert (line.model_asked, line.model_served, line.effort) == (
         "claude-sonnet-5-5",
         "claude-sonnet-5",
@@ -121,7 +117,7 @@ async def test_a_reply_that_a_fallback_served_keeps_the_refusal_category(
     await give_text(client)
 
     assert (reply.model, reply.refusal_category) == ("claude-sonnet-5", "cyber")
-    [line] = await ledger_lines(empty_database)
+    [line] = await ledger_lines(empty_database, job="split")
     assert (line.model_served, line.refusal_category) == ("claude-sonnet-5", "cyber")
 
 
@@ -158,7 +154,7 @@ async def test_a_model_with_no_price_counts_at_the_highest_price(
 
     await give_text(client)
 
-    [line] = await ledger_lines(empty_database)
+    [line] = await ledger_lines(empty_database, job="split")
     # The highest prices of the list: $10 for each million input tokens, and $50 for output.
     assert line.cost == Decimal(15)
     assert "No price for the model claude-new-9" in caplog.text
@@ -171,7 +167,7 @@ async def test_a_call_that_raises_writes_a_line_with_no_tokens(
 
     await give_text(client)
 
-    [line] = await ledger_lines(empty_database)
+    [line] = await ledger_lines(empty_database, job="split")
     assert (line.stop_reason, line.model_served, line.cost) == ("suro:no_reply", None, 0)
     assert (line.input_tokens, line.output_tokens) == (0, 0)
 
@@ -208,7 +204,7 @@ async def test_spending_before_the_11th_does_not_count_and_the_reset_frees_the_b
     assert used_up.status_code == 429
     assert "11 December 2026" in used_up.json()["detail"]
     assert after_reset.status_code == 202
-    assert len(ai.requests) == 1
+    assert ai.jobs() == ["reading_check", "split"]
 
 
 @pytest.mark.parametrize(

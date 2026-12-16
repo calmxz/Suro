@@ -1,8 +1,8 @@
 # Suro
 
-Suro is a tutor that teaches a learner from the learner's own material. In this version, the owner gives Suro one PDF or one pasted text. Suro keeps its own copy, sends the material to Anthropic's Files API, and splits it into objectives and concepts with one AI call. The screen then shows the objectives and their concepts.
+Suro is a tutor that teaches a learner from the learner's own material. In this version, the owner gives Suro one PDF or one pasted text. Suro keeps its own copy and reads the text of each page. When it cannot read some pages, it lists them, and the owner gives a corrected file or continues without them. Suro then sends the material to Anthropic's Files API. One AI call writes an index of the pages, which code checks against their text. If they disagree, a second call reads those pages again. The last call splits the material into objectives and concepts, and the screen shows them.
 
-The server uses the owner's budget of $20 a month, which starts again on the 11th. When the ledger of AI calls reaches it, Suro makes no AI call until the next reset.
+The server uses the owner's budget of $20 a month, which starts again on the 11th. When the ledger of AI calls reaches it, Suro starts no new reading until the next reset. A reading that already started can finish, and can pass the limit.
 
 | Folder | Content |
 |---|---|

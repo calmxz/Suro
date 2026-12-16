@@ -101,6 +101,10 @@ class Storage(Protocol):
         """Saves Suro's own copy of a material, and returns where it is."""
         ...
 
+    async def load(self, path: str) -> bytes:
+        """Reads Suro's own copy of a material."""
+        ...
+
 
 class Clock(Protocol):
     def now(self) -> datetime: ...
@@ -132,6 +136,10 @@ class LocalStorage:
         await asyncio.to_thread(self.folder.mkdir, parents=True, exist_ok=True)
         await asyncio.to_thread(_write_new_file, path, data)
         return str(path)
+
+    async def load(self, path: str) -> bytes:
+        refuse_inside_a_transaction()
+        return await asyncio.to_thread(Path(path).read_bytes)
 
 
 def _write_new_file(path: Path, data: bytes) -> None:

@@ -1,0 +1,38 @@
+"""What the jobs on a material share about a reply of the AI."""
+
+import json
+from typing import Annotated
+
+from pydantic import AfterValidator, BaseModel
+
+from suro.outside import TOO_LONG_STOP_REASONS, AiReply
+from suro.text_layer import clean
+
+# Postgres text holds neither a NUL nor a lone surrogate, so one must not throw a paid reply away.
+Text = Annotated[str, AfterValidator(clean)]
+
+
+class UnusableReply(Exception):
+    """A reply that code cannot save at all."""
+
+
+class MaterialTooLong(UnusableReply):
+    """The material is too long for the model."""
+
+
+def parsed[Schema: BaseModel](reply: AiReply, job: str, schema: type[Schema]) -> Schema:
+    """A reply that ended normally, read into its schema. It raises UnusableReply."""
+    # Only a reply that ended normally is usable, even if a cut-off text is valid JSON.
+    if reply.stop_reason in TOO_LONG_STOP_REASONS:
+        raise MaterialTooLong(f"the {job} stopped with {reply.stop_reason}")
+    if reply.stop_reason != "end_turn":
+        raise UnusableReply(f"the {job} stopped with {reply.stop_reason}")
+    try:
+        # Python's reader keeps a lone surrogate escape, which Text then replaces. Pydantic's own
+        # reader refuses the whole reply.
+        return schema.model_validate(json.loads(reply.text()))
+    except ValueError as error:
+        # Not the error itself: it quotes the reply, which quotes the material.
+        raise UnusableReply(
+            f"the {job} is not valid JSON of the schema: {type(error).__name__}"
+        ) from None
