@@ -15,7 +15,8 @@ def web_origin() -> str:
 
 def allowed_hosts() -> list[str]:
     """The names by which the server can be reached. A deployment adds its own."""
-    return os.environ.get("SURO_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",")
+    hosts = os.environ.get("SURO_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",")
+    return [host.strip() for host in hosts if host.strip()]
 
 
 def material_folder() -> Path:

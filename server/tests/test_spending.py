@@ -1,4 +1,6 @@
 import json
+from collections.abc import AsyncGenerator
+from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 from decimal import Decimal
 from pathlib import Path
@@ -7,6 +9,7 @@ import httpx
 import pytest
 from anthropic.types.beta import BetaMessage
 from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from suro import ledger
 from suro.database import Database
@@ -228,6 +231,8 @@ async def ask_with_a_failing_database(
     tmp_path: Path,
     ai: ScriptedAi,
     failures: int,
+    *,
+    after_commit: bool = False,
 ) -> object:
     async with database.transaction() as db:
         learner = (await db.scalars(select(Learner))).one()
@@ -235,11 +240,16 @@ async def ask_with_a_failing_database(
     real = database.transaction
     left = [failures]
 
-    def transaction():
-        if left[0]:
-            left[0] -= 1
+    @asynccontextmanager
+    async def transaction() -> AsyncGenerator[AsyncSession]:
+        failing = left[0] > 0
+        left[0] -= failing
+        if failing and not after_commit:
             raise OSError("The database is gone.")
-        return real()
+        async with real() as db:
+            yield db
+        if failing:
+            raise OSError("The connection dropped after the commit.")
 
     monkeypatch.setattr(database, "transaction", transaction)
     services = OutsideServices(ai=ai, clock=FixedClock(), storage=LocalStorage(tmp_path))
@@ -285,3 +295,13 @@ async def test_a_lost_ledger_line_lets_the_error_of_the_call_go_on(
 
     with pytest.raises(ConnectionError):
         await ask_with_a_failing_database(empty_database, monkeypatch, tmp_path, ai, 9)
+
+
+async def test_a_retry_after_a_commit_that_reported_a_failure_writes_one_line(
+    empty_database: Database, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    await ask_with_a_failing_database(
+        empty_database, monkeypatch, tmp_path, ScriptedAi(), 1, after_commit=True
+    )
+
+    assert len(await ledger_lines(empty_database)) == 1

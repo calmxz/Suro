@@ -71,7 +71,15 @@ export function App() {
     }
     const timer = setTimeout(() => {
       getMaterial(view.id).then(
-        (answer) => setView(viewOf(answer)),
+        (answer) => {
+          const next = viewOf(answer);
+          // The form keeps the material until Suro has read it, so a failure needs no new paste.
+          if (next.name === 'ready') {
+            setText('');
+            clearFile();
+          }
+          setView(next);
+        },
         () =>
           setView(
             view.failures + 1 < pollFailures
@@ -103,8 +111,6 @@ export function App() {
       const answer = file === null ? await giveText(text) : await givePdf(file);
       if (answer.ok) {
         window.history.replaceState(null, '', `?material=${answer.value.id}`);
-        setText('');
-        clearFile();
         setView({ name: 'reading', id: answer.value.id, wait: 0, failures: 0 });
       } else {
         setView({ name: 'refused', message: answer.message });
@@ -127,6 +133,7 @@ export function App() {
           <input
             ref={fileInput}
             type="file"
+            disabled={busy}
             name="pdf"
             accept="application/pdf,.pdf"
             onChange={() => setText('')}
@@ -139,6 +146,7 @@ export function App() {
             rows={8}
             aria-describedby="word-count"
             value={text}
+            disabled={busy}
             onChange={(event) => {
               // One material at a time: a text replaces the chosen file.
               setText(event.target.value);

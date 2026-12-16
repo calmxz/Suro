@@ -4,6 +4,7 @@ import httpx
 import pytest
 
 from suro.intake import SIZE_LIMIT
+from suro.settings import allowed_hosts
 from tests.support import ScriptedAi
 
 TEXT = "/api/materials/text"
@@ -96,3 +97,11 @@ async def test_a_valid_text_with_json_escapes_passes(client: httpx.AsyncClient) 
     response = await client.post(TEXT, json={"text": '"' * SIZE_LIMIT})
 
     assert response.status_code == 202
+
+
+def test_the_allowed_hosts_are_read_without_spaces_and_empty_parts(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("SURO_ALLOWED_HOSTS", "localhost, suro.example.com,,")
+
+    assert allowed_hosts() == ["localhost", "suro.example.com"]

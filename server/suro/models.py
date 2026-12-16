@@ -93,6 +93,9 @@ class LedgerLine(Base):
     __tablename__ = "ledger_lines"
 
     id: Mapped[int] = mapped_column(primary_key=True)
+    # One key for each call, so that a retry of the write cannot count a call twice.
+    # Lines from before the key have none.
+    call_key: Mapped[str | None] = mapped_column(unique=True)
     learner_id: Mapped[int] = mapped_column(ForeignKey("learners.id"))
     material_id: Mapped[int | None] = mapped_column(ForeignKey("materials.id"))
     job: Mapped[str]

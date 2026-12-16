@@ -115,6 +115,7 @@ test('a failed split says so in plain words, and the form stays usable', async (
   await expect(page.getByRole('alert')).toContainText(
     "Suro could not finish reading this material. The problem is on Suro's side.",
   );
+  await expect(page.getByLabel('Or paste the text')).toHaveValue('Suro fails this split.');
   await page.getByLabel('Or paste the text').fill('Cells make energy from food.');
   await page.getByRole('button', { name: 'Give Suro this material' }).click();
   await expectTheObjectives(page);
@@ -128,6 +129,7 @@ test('a material too long for the model says so, and the form stays usable', asy
   await expect(page.getByRole('alert')).toHaveText(
     'This material is too long for Suro. Give a shorter part of it.',
   );
+  await expect(page.getByLabel('Or paste the text')).toHaveValue('Suro finds this too long.');
   await page.getByLabel('Or paste the text').fill('Cells make energy from food.');
   await page.getByRole('button', { name: 'Give Suro this material' }).click();
   await expectTheObjectives(page);
@@ -218,7 +220,10 @@ test('Suro says that it did not answer only after several failed status requests
   await page.getByRole('button', { name: 'Give Suro this material' }).click();
 
   await expect(page.getByRole('button', { name: 'Give Suro this material' })).toBeDisabled();
+  await expect(page.getByLabel('Or paste the text')).toBeDisabled();
+  await expect(page.getByLabel('PDF file')).toBeDisabled();
   await expect(page.getByRole('alert')).toHaveText('Suro did not answer. Try again.');
+  await expect(page.getByLabel('Or paste the text')).toHaveValue('Cells make energy from food.');
   expect(failures).toBe(3);
   await expect(page.getByRole('button', { name: 'Give Suro this material' })).toBeEnabled();
 });

@@ -2,11 +2,13 @@
 
 import asyncio
 import logging
+import uuid
 from datetime import UTC, datetime
 from decimal import Decimal
 from typing import Any
 
 from sqlalchemy import func, select
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from suro.database import Database
@@ -103,10 +105,15 @@ async def ask(
 
 async def _write_line(database: Database, line: dict[str, Any]) -> None:
     """Writes a ledger line, and tries again when the database fails. It never raises."""
+    # A commit can succeed and still report a failure. The key keeps the retry from a second line.
+    line = {**line, "call_key": uuid.uuid4().hex}
+    insert_once = (
+        insert(LedgerLine).values(line).on_conflict_do_nothing(index_elements=["call_key"])
+    )
     for wait in [*LEDGER_RETRY_WAITS, None]:
         try:
             async with database.transaction() as db:
-                db.add(LedgerLine(**line))
+                await db.execute(insert_once)
             return
         except Exception:
             if wait is None:
