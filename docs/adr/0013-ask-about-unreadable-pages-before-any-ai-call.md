@@ -31,6 +31,10 @@ The owner decided points 1 to 3 on 2026-12-16, at the start of the work on [Chec
 - A material that waits for the learner holds no step, and it does not expire.
 - A nearly empty page with a painted background or a ruled line is listed as unreadable, because the background counts as a drawing.
 - A scan with poor hidden text from the scanner passes as readable until the OCR of [Read page photos and scans](https://github.com/calmxz/Suro/issues/71).
+- A page whose only content is a note, a stamp, or a filled field counts as a page with a picture.
+- A PDF font with no character map can give ordinary but wrong letters. Suro does not list such a page, because the model still reads it correctly. Code finds few of its items, so the page costs a second reading, and code cannot search its text.
+- The lines of all pages must fit in one reply. By a rough calculation from the real run, a material of more than about 200 pages does not fit. Suro then says that the material is too long, after it paid for that call. The page limit stops it earlier, when the owner confirms it in [Measure real sessions and confirm the three limits](https://github.com/calmxz/Suro/issues/61).
+- A started step makes its calls without a new check of the budget, so it can pass the limit. The spec accepts this.
 - Only code reports an unreadable page. The model does not report one yet.
 - Unused data of a left-out page can stay inside the uploaded file, such as a bookmark or the bytes of a shared picture. No page shows it.
 - A footnote number that the PDF joins to another number causes a second reading that was not needed.
