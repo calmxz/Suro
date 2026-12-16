@@ -13,6 +13,12 @@ type View =
   | { name: 'unreachable' };
 
 const pollEvery = 2000;
+const notAPdfName =
+  'The name of this file does not end in .pdf. Choose a PDF file, or paste the text.';
+
+function countWords(text: string): number {
+  return text.split(/\s+/).filter((word) => word !== '').length;
+}
 
 function firstView(): View {
   // The address holds the material, so a reload finds it again.
@@ -33,6 +39,7 @@ function viewOf(answer: Answer<Material>): View {
 
 export function App() {
   const [view, setView] = useState<View>(firstView);
+  const [words, setWords] = useState(0);
   const busy = view.name === 'sending' || view.name === 'reading';
 
   useEffect(() => {
@@ -51,13 +58,17 @@ export function App() {
   async function give(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    const file = form.get('pdf');
+    const entry = form.get('pdf');
+    const file = typeof entry !== 'string' && entry !== null && entry.size > 0 ? entry : null;
+    // The server checks the content. This check only answers fast.
+    if (file !== null && !file.name.toLowerCase().endsWith('.pdf')) {
+      setView({ name: 'refused', message: notAPdfName });
+      return;
+    }
     setView({ name: 'sending' });
     try {
       const answer =
-        typeof file !== 'string' && file !== null && file.size > 0
-          ? await givePdf(file)
-          : await giveText(String(form.get('text') ?? ''));
+        file === null ? await giveText(String(form.get('text') ?? '')) : await givePdf(file);
       if (answer.ok) {
         window.history.replaceState(null, '', `?material=${answer.value.id}`);
         setView({ name: 'reading', id: answer.value.id, wait: 0 });
@@ -81,8 +92,17 @@ export function App() {
           PDF file <input type="file" name="pdf" accept="application/pdf,.pdf" />
         </label>
         <label>
-          Or paste the text <textarea name="text" rows={8} />
+          Or paste the text{' '}
+          <textarea
+            name="text"
+            rows={8}
+            aria-describedby="word-count"
+            onChange={(event) => setWords(countWords(event.target.value))}
+          />
         </label>
+        <p id="word-count">
+          {words} {words === 1 ? 'word' : 'words'}
+        </p>
         <button type="submit" disabled={busy}>
           Give Suro this material
         </button>

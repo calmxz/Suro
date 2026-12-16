@@ -3,7 +3,7 @@ import pytest
 from sqlalchemy import func, select
 
 from suro.database import Database
-from suro.models import LedgerLine, Material, Objective
+from suro.models import BuildsOn, Concept, LedgerLine, Material, Objective
 from suro.outside import AiReply
 from tests.support import ScriptedAi, ai_reply, concept, make_pdf, objective, split_json
 
@@ -23,10 +23,9 @@ async def give_pdf(client: httpx.AsyncClient, pages: int = 3) -> int:
         ai_reply(stop_reason="max_tokens"),
         ai_reply("{not json"),
         ai_reply(split_json([])),
-        ai_reply(split_json([objective("O1", [concept("C1"), concept("C2")], builds_on=("C9",))])),
-        ai_reply(split_json([objective("O1", [concept("C1"), concept("C1")])])),
+        ai_reply(split_json([objective("O1", []), objective("O2", [])])),
     ],
-    ids=["refusal", "max_tokens", "invalid JSON", "no objectives", "unknown concept", "same id"],
+    ids=["refusal", "max_tokens", "invalid JSON", "no objectives", "no concepts"],
 )
 async def test_an_unusable_reply_saves_nothing_and_still_writes_a_ledger_line(
     client: httpx.AsyncClient, empty_database: Database, ai: ScriptedAi, reply: AiReply
@@ -130,3 +129,72 @@ async def test_a_broken_rule_is_saved_with_the_material(
     shown = (await client.get(f"/api/materials/{material_id}")).json()
     assert shown["state"] == "ready"
     assert "rule" not in str(shown)
+
+
+async def saved_split(database: Database) -> tuple[Material, list[Concept], list[BuildsOn]]:
+    async with database.transaction() as db:
+        material = (await db.scalars(select(Material))).one()
+        concepts = list((await db.scalars(select(Concept).order_by(Concept.id))).all())
+        builds_on = list((await db.scalars(select(BuildsOn))).all())
+    return material, concepts, builds_on
+
+
+async def test_a_reference_to_no_concept_is_left_out_and_saved_as_a_broken_rule(
+    client: httpx.AsyncClient, empty_database: Database, ai: ScriptedAi
+) -> None:
+    ai.replies = [
+        ai_reply(
+            split_json(
+                [
+                    objective("O1", [concept("C1"), concept("C2")]),
+                    objective("O2", [concept("C3"), concept("C4")], builds_on=("C1", "C9")),
+                ]
+            )
+        )
+    ]
+
+    await give_pdf(client)
+
+    material, concepts, builds_on = await saved_split(empty_database)
+    assert material.status == "ready"
+    assert material.broken_rules == ["O2 builds on C9, which no concept has."]
+    assert [b.concept_id for b in builds_on] == [concepts[0].id]
+
+
+async def test_two_concepts_with_one_id_are_both_saved_and_a_reference_goes_to_the_first(
+    client: httpx.AsyncClient, empty_database: Database, ai: ScriptedAi
+) -> None:
+    ai.replies = [
+        ai_reply(
+            split_json(
+                [
+                    objective("O1", [concept("C1"), concept("C1") | {"name": "The second C1"}]),
+                    objective("O2", [concept("C3"), concept("C4")], builds_on=("C1",)),
+                ]
+            )
+        )
+    ]
+
+    await give_pdf(client)
+
+    material, concepts, builds_on = await saved_split(empty_database)
+    assert material.status == "ready"
+    assert material.broken_rules == ["C1 is the id of 2 concepts."]
+    assert [c.name for c in concepts] == ["Concept C1", "The second C1", "Concept C3", "Concept C4"]
+    assert [b.concept_id for b in builds_on] == [concepts[0].id]
+
+
+async def test_an_objective_with_no_concepts_is_shown_in_its_order(
+    client: httpx.AsyncClient, ai: ScriptedAi
+) -> None:
+    ai.replies = [
+        ai_reply(split_json([objective("O1", []), objective("O2", [concept("C1"), concept("C2")])]))
+    ]
+
+    material_id = await give_pdf(client)
+
+    shown = (await client.get(f"/api/materials/{material_id}")).json()
+    assert shown["objectives"] == [
+        {"title": "Objective O1", "concepts": []},
+        {"title": "Objective O2", "concepts": [{"name": "Concept C1"}, {"name": "Concept C2"}]},
+    ]

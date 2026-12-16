@@ -109,7 +109,26 @@ async def test_a_fallback_reply_counts_the_tokens_of_every_attempt_at_its_own_pr
     # Sonnet 5.5: 10,000 x $2 + 4,000 x $0.10 + 1,000 x $10, for each million: $0.0304.
     # Sonnet 5: 12,000 x $2 + 4,000 x $0.20 + 20,000 x $10, for each million: $0.2248.
     assert line.cost == Decimal("0.2552")
-    assert (line.request_id, line.stop_reason, line.refusal_category) == ("req_1", "end_turn", None)
+    assert (line.request_id, line.stop_reason) == ("req_1", "end_turn")
+
+
+async def test_a_reply_that_a_fallback_served_keeps_the_refusal_category(
+    client: httpx.AsyncClient, empty_database: Database, ai: ScriptedAi
+) -> None:
+    # The served reply has no stop details: only its fallback blocks hold the category.
+    data = json.loads(fallback_message().to_json())
+    uncategorized = data["content"][1] | {"trigger": {"type": "refusal", "category": None}}
+    data["content"].insert(1, uncategorized)
+    message = BetaMessage.model_validate(data)
+    assert (message.stop_reason, message.stop_details) == ("end_turn", None)
+
+    reply = reply_from_message(message, model_asked="claude-sonnet-5-5", request_id=None)
+    ai.replies = [reply]
+    await client.post("/api/materials/text", json={"text": "Cells."})
+
+    assert (reply.model, reply.refusal_category) == ("claude-sonnet-5", "cyber")
+    [line] = await ledger(empty_database)
+    assert (line.model_served, line.refusal_category) == ("claude-sonnet-5", "cyber")
 
 
 def test_the_reply_of_a_fallback_joins_its_text_and_keeps_the_fallback_block() -> None:

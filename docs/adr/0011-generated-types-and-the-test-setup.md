@@ -26,4 +26,4 @@ The owner chose the three places on 2026-12-14, in [Spec: Suro v1](https://githu
 - `openapi-typesafe` was a release candidate on 2026-12-15, about six weeks old, with one maintainer on npm. It runs in development only, and its output is in git, where a review sees each change. It keeps the commands and the output of `openapi-typescript`, so a later move back is small.
 - The types describe what the server promises. The learner app does not check a reply again when it arrives.
 - The tests need Docker.
-- A normal start also uses the scripted AI, until the first ticket that calls a model.
+- A normal start also used the scripted AI, until the first ticket that calls a model. Since 2026-12-16, a normal start calls the real AI and costs money. The tests still use the scripted one.

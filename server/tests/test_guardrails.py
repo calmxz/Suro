@@ -28,7 +28,7 @@ async def test_each_outside_call_is_refused_inside_a_transaction(
             await call(tmp_path)
 
 
-async def test_the_real_ai_with_no_key_fails_before_it_calls_anything() -> None:
+async def test_the_real_ai_with_no_key_says_that_the_key_is_not_set() -> None:
     with pytest.raises(RuntimeError, match="ANTHROPIC_API_KEY is not set"):
         await AnthropicAi().send(split_request())
 

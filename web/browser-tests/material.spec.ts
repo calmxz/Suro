@@ -41,7 +41,7 @@ async function expectTheObjectives(page: Page) {
 test('the owner gives a PDF and sees its objectives, also after a reload', async ({ page }) => {
   await page.goto('/');
   await page.getByLabel('PDF file').setInputFiles({
-    name: 'notes.pdf',
+    name: 'Notes.PDF',
     mimeType: 'application/pdf',
     buffer: onePagePdf(),
   });
@@ -74,6 +74,34 @@ test('a file that is not a PDF gets the problem and the fix', async ({ page }) =
     'This file is not a PDF that Suro can open. Choose a PDF file, or paste the text.',
   );
   await expect(page.getByRole('button', { name: 'Give Suro this material' })).toBeEnabled();
+});
+
+test('the page counts the words of the pasted text as the owner types', async ({ page }) => {
+  await page.goto('/');
+  await page.getByLabel('Or paste the text').fill('Cells make energy from food.');
+
+  await expect(page.getByText('5 words')).toBeVisible();
+  await expect(page.getByRole('status')).not.toContainText('words');
+});
+
+test('a file whose name does not end in .pdf is refused before any request', async ({ page }) => {
+  let requests = 0;
+  await page.route('**/api/materials/**', (route) => {
+    requests += 1;
+    return route.continue();
+  });
+  await page.goto('/');
+  await page.getByLabel('PDF file').setInputFiles({
+    name: 'notes.docx',
+    mimeType: 'application/pdf',
+    buffer: onePagePdf(),
+  });
+  await page.getByRole('button', { name: 'Give Suro this material' }).click();
+
+  await expect(page.getByRole('alert')).toContainText(
+    'The name of this file does not end in .pdf. Choose a PDF file, or paste the text.',
+  );
+  expect(requests).toBe(0);
 });
 
 test('a failed split says so in plain words, and the form stays usable', async ({ page }) => {

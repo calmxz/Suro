@@ -4,7 +4,8 @@ import logging
 from datetime import datetime, timedelta
 from typing import Annotated, Any, Literal, cast
 
-from fastapi import BackgroundTasks, FastAPI, File, HTTPException, UploadFile
+from fastapi import BackgroundTasks, FastAPI, File, HTTPException, Request, UploadFile
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -87,7 +88,8 @@ async def save_split(
             )
             db.add(concept)
             await db.flush()
-            concept_ids[c.id] = concept.id
+            # A reference to an id that two concepts share goes to the first one.
+            concept_ids.setdefault(c.id, concept.id)
             db.add_all(
                 QuizQuestion(
                     concept_id=concept.id,
@@ -101,11 +103,16 @@ async def save_split(
             )
     for objective, o in zip(objectives, result.objectives, strict=True):
         db.add_all(
-            BuildsOn(objective_id=objective.id, concept_id=concept_ids[i]) for i in set(o.builds_on)
+            BuildsOn(objective_id=objective.id, concept_id=concept_ids[i])
+            for i in set(o.builds_on) & concept_ids.keys()
         )
 
 
 def add_material_routes(app: FastAPI, database: Database, outside: OutsideServices) -> None:
+    @app.exception_handler(intake.Refusal)
+    async def refuse(_: Request, refusal: intake.Refusal) -> JSONResponse:
+        return JSONResponse({"detail": refusal.message}, status_code=refusal.status)
+
     async def start(kind: str, data: bytes, page_count: int, tasks: BackgroundTasks) -> int:
         now = outside.clock.now()
         async with database.transaction() as db:
@@ -194,10 +201,7 @@ def add_material_routes(app: FastAPI, database: Database, outside: OutsideServic
         file: Annotated[UploadFile, File()], tasks: BackgroundTasks
     ) -> MaterialStarted:
         data = await file.read(intake.SIZE_LIMIT + 1)
-        try:
-            page_count = await intake.pdf_pages(data)
-        except intake.Refusal as refusal:
-            raise HTTPException(refusal.status, refusal.message) from None
+        page_count = await intake.pdf_pages(data)
         return MaterialStarted(id=await start("pdf", data, page_count, tasks))
 
     @app.post(
@@ -207,10 +211,7 @@ def add_material_routes(app: FastAPI, database: Database, outside: OutsideServic
         responses=REFUSALS,
     )
     async def give_text(pasted: PastedText, tasks: BackgroundTasks) -> MaterialStarted:
-        try:
-            page_count = intake.text_pages(pasted.text)
-        except intake.Refusal as refusal:
-            raise HTTPException(refusal.status, refusal.message) from None
+        page_count = intake.text_pages(pasted.text)
         return MaterialStarted(id=await start("text", pasted.text.encode(), page_count, tasks))
 
     @app.get(
@@ -231,7 +232,7 @@ def add_material_routes(app: FastAPI, database: Database, outside: OutsideServic
             rows = (
                 await db.execute(
                     select(Objective, Concept)
-                    .join(Concept, Concept.objective_id == Objective.id)
+                    .outerjoin(Concept, Concept.objective_id == Objective.id)
                     .where(Objective.material_id == material_id)
                     .order_by(Objective.position, Concept.position)
                 )
@@ -244,7 +245,8 @@ def add_material_routes(app: FastAPI, database: Database, outside: OutsideServic
             view = objectives.setdefault(
                 objective.id, ObjectiveView(title=objective.title, concepts=[])
             )
-            view.concepts.append(ConceptView(name=concept.name))
+            if concept is not None:
+                view.concepts.append(ConceptView(name=concept.name))
         return MaterialView(
             id=material.id,
             state=state,

@@ -166,10 +166,14 @@ def reply_from_message(
                 cache_read_tokens=usage.cache_read_input_tokens or 0,
             )
         ]
+    # After a fallback served the reply, only its fallback blocks name the category.
+    categories = [message.stop_details.category if message.stop_details else None] + [
+        block.trigger.category for block in message.content if block.type == "fallback"
+    ]
     return AiReply(
         content=[block.to_dict() for block in message.content],
         stop_reason=message.stop_reason or "",
-        refusal_category=message.stop_details.category if message.stop_details else None,
+        refusal_category=next((c for c in categories if c is not None), None),
         model=message.model,
         request_id=request_id,
         attempts=attempts,

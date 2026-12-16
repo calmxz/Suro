@@ -4,7 +4,8 @@ The prompt and the schema are form a of the test of 2026-12-03 (issue #32), word
 """
 
 import logging
-from typing import Literal
+from collections import Counter
+from typing import Literal, get_args
 
 from pydantic import BaseModel, ValidationError
 
@@ -19,8 +20,10 @@ EFFORT = "high"
 # Thinking counts toward the limit, so it leaves room for the thinking and the whole JSON.
 MAX_TOKENS = 64000
 
-KINDS = ["fact_or_definition", "idea", "procedure_or_calculation"]
-QUESTION_TYPES = ["explain", "apply", "work_a_problem", "compare", "choose_and_give_reason"]
+Kind = Literal["fact_or_definition", "idea", "procedure_or_calculation"]
+QuestionType = Literal["explain", "apply", "work_a_problem", "compare", "choose_and_give_reason"]
+KINDS = list(get_args(Kind))
+QUESTION_TYPES = list(get_args(QuestionType))
 
 SYSTEM = (
     "You work on a study material for a tutoring system for adult learners. "
@@ -137,7 +140,7 @@ SCHEMA = {
 
 
 class Question(BaseModel):
-    type: Literal["explain", "apply", "work_a_problem", "compare", "choose_and_give_reason"]
+    type: QuestionType
     question: str
     short_answer: str
     mastery_criterion: str
@@ -146,7 +149,7 @@ class Question(BaseModel):
 class Concept(BaseModel):
     id: str
     name: str
-    kind: Literal["fact_or_definition", "idea", "procedure_or_calculation"]
+    kind: Kind
     pages: list[int]
     quote: str
     questions: list[Question]
@@ -208,14 +211,8 @@ async def split(
         result = Split.model_validate_json(reply.text())
     except ValidationError as error:
         raise UnusableReply(f"the split is not valid JSON of the schema: {error}") from None
-    if not result.objectives:
-        raise UnusableReply("the split has no objectives")
-    ids = [c.id for o in result.objectives for c in o.concepts]
-    if len(set(ids)) != len(ids):
-        raise UnusableReply("the split gives two concepts the same id")
-    unknown = {i for o in result.objectives for i in o.builds_on} - set(ids)
-    if unknown:
-        raise UnusableReply(f"the split builds on concepts that it does not have: {unknown}")
+    if not any(o.concepts for o in result.objectives):
+        raise UnusableReply("the split has no concepts")
     return result
 
 
@@ -225,12 +222,16 @@ def broken_rules(result: Split, page_count: int) -> list[str]:
     concepts = [c for o in result.objectives for c in o.concepts]
     if len(concepts) > 30:
         broken.append(f"The material has {len(concepts)} concepts, more than 30.")
+    ids = Counter(c.id for c in concepts)
+    broken.extend(f"{i} is the id of {n} concepts." for i, n in ids.items() if n > 1)
     earlier: set[str] = set()
     for objective in result.objectives:
         if not 2 <= len(objective.concepts) <= 6:
             broken.append(f"{objective.id} has {len(objective.concepts)} concepts, not 2 to 6.")
         for concept_id in objective.builds_on:
-            if concept_id not in earlier:
+            if concept_id not in ids:
+                broken.append(f"{objective.id} builds on {concept_id}, which no concept has.")
+            elif concept_id not in earlier:
                 broken.append(f"{objective.id} builds on {concept_id}, which is not earlier.")
         for c in objective.concepts:
             words = len(c.quote.split())
