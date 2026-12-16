@@ -1,32 +1,34 @@
-import asyncio
+from pathlib import Path
+
+import httpx
 
 from suro.database import Database
-from suro.outside import OutsideServices
-from tests.support import FixedClock, open_client, prepare_test_database
+from suro.outside import AiReply, AiRequest, LocalStorage, OutsideServices
+from tests.support import FixedClock, ScriptedAi, open_client, prepare_test_database
 
 
-class MeetingAi:
-    """Replies only when two requests wait for it at the same moment."""
+class AskingAi(ScriptedAi):
+    """Sends another request to Suro's API while it replies."""
 
-    def __init__(self) -> None:
-        self._both_waiting = asyncio.Barrier(2)
+    client: httpx.AsyncClient
+    answer: httpx.Response
 
-    async def reply(self, prompt: str) -> str:
-        async with asyncio.timeout(3):
-            await self._both_waiting.wait()
-        return "Hello."
+    async def send(self, request: AiRequest) -> AiReply:
+        self.answer = await self.client.post("/api/materials/text", json={"text": "More."})
+        return await super().send(request)
 
 
-async def test_no_database_connection_is_held_during_an_ai_reply() -> None:
-    # With one connection, the second request gets to the AI only if the first one holds none.
+async def test_no_database_connection_is_held_during_an_ai_reply(tmp_path: Path) -> None:
+    # With one connection, the other request reaches the database only if the step holds none.
     database = Database(await prepare_test_database("suro_connections_test"), max_connections=1)
-    outside = OutsideServices(ai=MeetingAi(), clock=FixedClock())
+    ai = AskingAi()
+    outside = OutsideServices(ai=ai, clock=FixedClock(), storage=LocalStorage(tmp_path))
     try:
         async with open_client(database, outside) as client:
-            replies = await asyncio.gather(
-                client.post("/api/greetings"), client.post("/api/greetings")
-            )
+            ai.client = client
+            reply = await client.post("/api/materials/text", json={"text": "Cells."})
     finally:
         await database.close()
 
-    assert [reply.status_code for reply in replies] == [201, 201]
+    assert reply.status_code == 202
+    assert ai.answer.status_code == 409

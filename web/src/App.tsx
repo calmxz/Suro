@@ -1,43 +1,198 @@
-import { useState } from 'react';
-import { createGreeting } from './api.ts';
-import type { Greeting } from './api.ts';
+import { useEffect, useRef, useState } from 'react';
+import type { FormEvent } from 'react';
+import { getMaterial, givePdf, giveText } from './api.ts';
+import type { Answer, Material } from './api.ts';
 
 type View =
   | { name: 'start' }
-  | { name: 'waiting' }
-  | { name: 'answered'; greeting: Greeting }
-  | { name: 'failed' };
+  | { name: 'sending' }
+  | { name: 'reading'; id: number; wait: number; failures: number }
+  | { name: 'ready'; material: Material }
+  | { name: 'failed' }
+  | { name: 'too_long' }
+  | { name: 'refused'; message: string }
+  | { name: 'unreachable' };
+
+const pollEvery = 2000;
+// Polling stops after this many failed status requests in a row.
+const pollFailures = 3;
+// The server's limit and messages. The server is the real check: this one only answers fast.
+const sizeLimit = 25 * 1024 * 1024;
+const tooLargeFile = 'This file is larger than 25 MB. Choose a file of 25 MB or less.';
+const tooLongText = 'This text is larger than 25 MB. Paste a shorter text.';
+const notAPdfName =
+  'The name of this file does not end in .pdf. Choose a PDF file, or paste the text.';
+
+function countWords(text: string): number {
+  return text.split(/\s+/).filter((word) => word !== '').length;
+}
+
+/** The problem of a file or a text. The server checks the content: this only answers fast. */
+function problemOf(file: File | null, text: string): string | null {
+  if (file === null) {
+    return new TextEncoder().encode(text).length > sizeLimit ? tooLongText : null;
+  }
+  if (!file.name.toLowerCase().endsWith('.pdf')) {
+    return notAPdfName;
+  }
+  return file.size > sizeLimit ? tooLargeFile : null;
+}
+
+function firstView(): View {
+  // The address holds the material, so a reload finds it again.
+  const id = Number(new URLSearchParams(window.location.search).get('material'));
+  return id > 0 ? { name: 'reading', id, wait: 0, failures: 0 } : { name: 'start' };
+}
+
+function viewOf(answer: Answer<Material>): View {
+  if (!answer.ok) {
+    return { name: 'refused', message: answer.message };
+  }
+  const material = answer.value;
+  if (material.state === 'reading') {
+    return { name: 'reading', id: material.id, wait: pollEvery, failures: 0 };
+  }
+  if (material.state === 'too_long') {
+    return { name: 'too_long' };
+  }
+  return material.state === 'ready' ? { name: 'ready', material } : { name: 'failed' };
+}
 
 export function App() {
-  const [view, setView] = useState<View>({ name: 'start' });
+  const [view, setView] = useState<View>(firstView);
+  const [text, setText] = useState('');
+  const fileInput = useRef<HTMLInputElement>(null);
+  const words = countWords(text);
+  const busy = view.name === 'sending' || view.name === 'reading';
 
-  async function sayHello() {
-    setView({ name: 'waiting' });
+  useEffect(() => {
+    if (view.name !== 'reading') {
+      return undefined;
+    }
+    const timer = setTimeout(() => {
+      getMaterial(view.id).then(
+        (answer) => {
+          const next = viewOf(answer);
+          // The form keeps the material until Suro has read it, so a failure needs no new paste.
+          if (next.name === 'ready') {
+            setText('');
+            clearFile();
+          }
+          setView(next);
+        },
+        () =>
+          setView(
+            view.failures + 1 < pollFailures
+              ? { ...view, wait: pollEvery, failures: view.failures + 1 }
+              : { name: 'unreachable' },
+          ),
+      );
+    }, view.wait);
+    return () => clearTimeout(timer);
+  }, [view]);
+
+  function clearFile() {
+    if (fileInput.current !== null) {
+      fileInput.current.value = '';
+    }
+  }
+
+  async function give(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const entry = new FormData(event.currentTarget).get('pdf');
+    const file = typeof entry !== 'string' && entry !== null && entry.size > 0 ? entry : null;
+    const problem = problemOf(file, text);
+    if (problem !== null) {
+      setView({ name: 'refused', message: problem });
+      return;
+    }
+    setView({ name: 'sending' });
     try {
-      setView({ name: 'answered', greeting: await createGreeting() });
+      const answer = file === null ? await giveText(text) : await givePdf(file);
+      if (answer.ok) {
+        window.history.replaceState(null, '', `?material=${answer.value.id}`);
+        setView({ name: 'reading', id: answer.value.id, wait: 0, failures: 0 });
+      } else {
+        setView({ name: 'refused', message: answer.message });
+      }
     } catch {
-      setView({ name: 'failed' });
+      setView({ name: 'unreachable' });
     }
   }
 
   return (
     <main>
       <h1>Suro</h1>
-      <button type="button" disabled={view.name === 'waiting'} onClick={() => void sayHello()}>
-        Say hello
-      </button>
+      <form onSubmit={(event) => void give(event)}>
+        <p>
+          Give Suro one PDF, or paste the text of your material. A PDF or a text can be up to 25 MB.
+          Suro does not read handwriting.
+        </p>
+        <label>
+          PDF file{' '}
+          <input
+            ref={fileInput}
+            type="file"
+            disabled={busy}
+            name="pdf"
+            accept="application/pdf,.pdf"
+            onChange={() => setText('')}
+          />
+        </label>
+        <label>
+          Or paste the text{' '}
+          <textarea
+            name="text"
+            rows={8}
+            aria-describedby="word-count"
+            value={text}
+            disabled={busy}
+            onChange={(event) => {
+              // One material at a time: a text replaces the chosen file.
+              setText(event.target.value);
+              clearFile();
+            }}
+          />
+        </label>
+        <p id="word-count">
+          {words} {words === 1 ? 'word' : 'words'}
+        </p>
+        <button type="submit" disabled={busy}>
+          Give Suro this material
+        </button>
+      </form>
       <div role="status">
-        {view.name === 'waiting' && <p>Waiting for Suro...</p>}
-        {view.name === 'answered' && (
-          <p>
-            {view.greeting.text}{' '}
-            <time dateTime={view.greeting.created_at}>
-              {new Date(view.greeting.created_at).toLocaleString()}
-            </time>
-          </p>
-        )}
+        {busy && <p>Suro is reading your material. This can take a few minutes.</p>}
+        {view.name === 'ready' && <p>Suro has read your material.</p>}
       </div>
-      {view.name === 'failed' && <p role="alert">Suro did not answer. Try again.</p>}
+      {view.name === 'failed' && (
+        <p role="alert">
+          Suro could not finish reading this material. The problem is on Suro&apos;s side. You can
+          give the material again.
+        </p>
+      )}
+      {view.name === 'too_long' && (
+        <p role="alert">This material is too long for Suro. Give a shorter part of it.</p>
+      )}
+      {view.name === 'refused' && <p role="alert">{view.message}</p>}
+      {view.name === 'unreachable' && <p role="alert">Suro did not answer. Try again.</p>}
+      {view.name === 'ready' && (
+        <section aria-labelledby="session-name">
+          <h2 id="session-name">{view.material.session_name}</h2>
+          <ol>
+            {view.material.objectives.map((objective, index) => (
+              <li key={index}>
+                <h3>{objective.title}</h3>
+                <ol>
+                  {objective.concepts.map((concept, position) => (
+                    <li key={position}>{concept.name}</li>
+                  ))}
+                </ol>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
     </main>
   );
 }

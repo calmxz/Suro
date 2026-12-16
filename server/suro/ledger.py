@@ -1,0 +1,147 @@
+"""Every AI call goes through ask(), so that each one writes its ledger line."""
+
+import asyncio
+import logging
+import uuid
+from datetime import UTC, datetime
+from decimal import Decimal
+from typing import Any
+
+from sqlalchemy import func, select
+from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from suro.database import Database
+from suro.models import Learner, LedgerLine
+from suro.outside import (
+    NO_REPLY,
+    AiReply,
+    AiRequest,
+    Attempt,
+    CancelledWithReply,
+    OutsideServices,
+)
+
+log = logging.getLogger(__name__)
+
+# Dollars for a million tokens: input, cache write (5 minutes), cache read, output.
+# From Anthropic's price list of 2026-12-16.
+PRICES = {
+    "claude-sonnet-5-5": (Decimal(2), Decimal("2.50"), Decimal("0.10"), Decimal(10)),
+    "claude-sonnet-5": (Decimal(2), Decimal("2.50"), Decimal("0.20"), Decimal(10)),
+    "claude-opus-5-5": (Decimal(4), Decimal(5), Decimal("0.20"), Decimal(20)),
+    # Models that a default fallback can reach.
+    "claude-opus-5": (Decimal(5), Decimal("6.25"), Decimal("0.50"), Decimal(25)),
+    "claude-opus-4-8": (Decimal(5), Decimal("6.25"), Decimal("0.50"), Decimal(25)),
+    "claude-opus-4-7": (Decimal(5), Decimal("6.25"), Decimal("0.50"), Decimal(25)),
+    "claude-opus-4-6": (Decimal(5), Decimal("6.25"), Decimal("0.50"), Decimal(25)),
+    "claude-fable-5-2": (Decimal(8), Decimal(10), Decimal("0.20"), Decimal(40)),
+    "claude-fable-5-1": (Decimal(10), Decimal("12.50"), Decimal("0.25"), Decimal(50)),
+    "claude-fable-5": (Decimal(10), Decimal("12.50"), Decimal(1), Decimal(50)),
+    "claude-sonnet-4-6": (Decimal(3), Decimal("3.75"), Decimal("0.30"), Decimal(15)),
+}
+HIGHEST_PRICES = tuple(max(column) for column in zip(*PRICES.values(), strict=True))
+
+# Seconds between the tries to write a ledger line, when the database fails.
+LEDGER_RETRY_WAITS = (1, 2, 4)
+
+OWNER_BUDGET = Decimal(20)
+RESET_DAY = 11
+
+
+def cost(attempt: Attempt) -> Decimal:
+    prices = PRICES.get(attempt.model)
+    if prices is None:
+        log.warning("No price for the model %s, so the highest prices count.", attempt.model)
+        prices = HIGHEST_PRICES
+    tokens = (
+        attempt.input_tokens,
+        attempt.cache_write_tokens,
+        attempt.cache_read_tokens,
+        attempt.output_tokens,
+    )
+    return sum((n * price for n, price in zip(tokens, prices, strict=True)), Decimal(0)) / 1_000_000
+
+
+async def ask(
+    database: Database,
+    outside: OutsideServices,
+    request: AiRequest,
+    *,
+    learner_id: int,
+    material_id: int | None,
+) -> AiReply:
+    reply = AiReply([], NO_REPLY, None, None, None, [])
+    try:
+        reply = await outside.ai.send(request)
+        return reply
+    except CancelledWithReply as cancelled:
+        reply = cancelled.reply
+        raise
+    finally:
+        attempts = reply.attempts
+        await _write_line(
+            database,
+            {
+                "learner_id": learner_id,
+                "material_id": material_id,
+                "job": request.job,
+                "model_asked": request.model,
+                "model_served": reply.model,
+                "effort": request.effort,
+                "input_tokens": sum(a.input_tokens for a in attempts),
+                "output_tokens": sum(a.output_tokens for a in attempts),
+                "output_estimated": reply.output_estimated,
+                "cache_write_tokens": sum(a.cache_write_tokens for a in attempts),
+                "cache_read_tokens": sum(a.cache_read_tokens for a in attempts),
+                "cost": sum((cost(a) for a in attempts), Decimal(0)),
+                "stop_reason": reply.stop_reason,
+                "refusal_category": reply.refusal_category,
+                "request_id": reply.request_id,
+                "created_at": outside.clock.now(),
+            },
+        )
+
+
+async def _write_line(database: Database, line: dict[str, Any]) -> None:
+    """Writes a ledger line, and tries again when the database fails. It never raises."""
+    # A commit can succeed and still report a failure. The key keeps the retry from a second line.
+    line = {**line, "call_key": uuid.uuid4().hex}
+    insert_once = (
+        insert(LedgerLine).values(line).on_conflict_do_nothing(index_elements=["call_key"])
+    )
+    for wait in [*LEDGER_RETRY_WAITS, None]:
+        try:
+            async with database.transaction() as db:
+                await db.execute(insert_once)
+            return
+        except Exception:
+            if wait is None:
+                log.exception("The ledger lost the line of a paid call: %s", line)
+                return
+            log.warning("The ledger could not write a line. It tries again in %d s.", wait)
+            await asyncio.sleep(wait)
+
+
+def _reset(now: datetime, months_later: int) -> datetime:
+    now = now.astimezone(UTC)
+    months = now.year * 12 + now.month - 1 - (now.day < RESET_DAY) + months_later
+    return datetime(months // 12, months % 12 + 1, RESET_DAY, tzinfo=UTC)
+
+
+def last_reset(now: datetime) -> datetime:
+    return _reset(now, 0)
+
+
+def next_reset(now: datetime) -> datetime:
+    return _reset(now, 1)
+
+
+async def owner_spending(db: AsyncSession, now: datetime) -> Decimal:
+    """The spending of the owner's budget since the last reset."""
+    spent = await db.scalar(
+        select(func.sum(LedgerLine.cost))
+        .join(Learner, Learner.id == LedgerLine.learner_id)
+        .where(Learner.spends_owner_budget, LedgerLine.created_at >= last_reset(now))
+    )
+    return spent or Decimal(0)

@@ -1,6 +1,8 @@
 # Suro
 
-Suro is a tutor that teaches a learner from the learner's own material. This version is a walking skeleton: the learner app sends a request to the server, and the server saves a greeting in the database and sends it back. The AI reply is scripted, so nothing here makes a paid call.
+Suro is a tutor that teaches a learner from the learner's own material. In this version, the owner gives Suro one PDF or one pasted text. Suro keeps its own copy, sends the material to Anthropic's Files API, and splits it into objectives and concepts with one AI call. The screen then shows the objectives and their concepts.
+
+The server uses the owner's budget of $20 a month, which starts again on the 11th. When the ledger of AI calls reaches it, Suro makes no AI call until the next reset.
 
 | Folder | Content |
 |---|---|
@@ -19,14 +21,19 @@ You need [uv](https://docs.astral.sh/uv/), [Node.js](https://nodejs.org/) 26, an
 
 ## Start Suro
 
-1. Run `docker compose up --detach --wait` in the repo root.
-2. Run `uv run alembic upgrade head` in `server/`.
-3. Run `uv run uvicorn suro.main:app --reload` in `server/`.
-4. Open a second terminal.
-5. Run `npm run dev` in `web/`.
-6. Open `http://localhost:5173`.
+A normal start calls the real AI. Each material that you give Suro costs money from the Anthropic account of the key.
 
-Two settings change the server. `SURO_DATABASE_URL` is the address of the database, and `SURO_WEB_ORIGIN` is the address of the learner app. For the learner app, `VITE_API_URL` is the address of the server. Each one has a default that works on your own computer.
+1. Put your key in the file `.env` in the repo root, as `ANTHROPIC_API_KEY=...`. Git ignores this file.
+2. Run `docker compose up --detach --wait` in the repo root.
+3. Run `uv run alembic upgrade head` in `server/`.
+4. Run `uv run --env-file ../.env uvicorn suro.main:app --reload` in `server/`.
+5. Open a second terminal.
+6. Run `npm run dev` in `web/`.
+7. Open `http://localhost:5173`.
+
+The server reads the key from its environment only. Without a key, the server starts, but each material fails, and the server log says that the key is not set.
+
+Four settings change the server. `SURO_DATABASE_URL` is the address of the database, and `SURO_WEB_ORIGIN` is the address of the learner app. The server refuses a request from any other site. `SURO_ALLOWED_HOSTS` lists the names by which the server can be reached, separated by commas. Its default is `localhost,127.0.0.1`, and a deployment adds its own name. `SURO_MATERIAL_FOLDER` is the folder for Suro's own copy of each material. Its default is `server/materials/`, which git ignores. For the learner app, `VITE_API_URL` is the address of the server. Each one has a default that works on your own computer.
 
 ## Run the checks and the tests
 
@@ -35,7 +42,7 @@ Two settings change the server. `SURO_DATABASE_URL` is the address of the databa
 
 This command runs the formatters, the linters, the type checkers, the behavior tests, and the browser tests. The same command runs on each pull request.
 
-The tests delete and make their own databases, whose names end with `_test`. They do not touch the database of a normal start.
+The tests delete and make their own databases, whose names end with `_test`. They do not touch the database of a normal start. The tests replace the AI with a scripted one, and they get no API key, so they make no paid call.
 
 ## Change the server's API
 

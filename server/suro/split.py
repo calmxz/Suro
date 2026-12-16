@@ -1,0 +1,261 @@
+"""The split: one AI call that turns a material into objectives, concepts, and quiz questions.
+
+The prompt and the schema are form a of the test of 2026-12-03 (issue #32), word for word.
+"""
+
+import logging
+from collections import Counter
+from typing import Annotated, Literal, get_args
+
+from pydantic import AfterValidator, BaseModel, ValidationError
+
+from suro.database import Database
+from suro.ledger import ask
+from suro.outside import TOO_LONG_STOP_REASONS, AiRequest, OutsideServices
+
+log = logging.getLogger(__name__)
+
+MODEL = "claude-sonnet-5-5"
+EFFORT = "high"
+# Thinking counts toward the limit, so it leaves room for the thinking and the whole JSON.
+MAX_TOKENS = 64000
+
+Kind = Literal["fact_or_definition", "idea", "procedure_or_calculation"]
+QuestionType = Literal["explain", "apply", "work_a_problem", "compare", "choose_and_give_reason"]
+KINDS = list(get_args(Kind))
+QUESTION_TYPES = list(get_args(QuestionType))
+
+SYSTEM = (
+    "You work on a study material for a tutoring system for adult learners. "
+    "The instructions follow the material."
+)
+
+INSTRUCTIONS = """You prepare a study material for a tutor of adult learners. Read the attached material and split it into objectives and concepts. The tutor teaches one concept at a time. A quiz then asks the questions that you write, word for word, and a judge checks each learner answer against the mastery criterion of that one question.
+
+Use only the material. Ignore reference lists, navigation text, review questions, and exercises.
+
+Session name
+- In session_name, write a name of 2 to 6 words that tells the learner what this material is about.
+
+Objectives
+- An objective is a group of concepts that the tutor teaches together and checks with one quiz.
+- If the material states its own objectives (for example a "learning objectives" list at the start of a section), use them and keep their meaning. Set from_material to true for each. Copy every stated objective that you found into stated_objectives_found, word for word.
+- Write your own objectives only where the material states none.
+- Each objective has 2 to 6 concepts. If a stated objective gives only one concept, join it to a neighbor objective. If it gives more than 6, split it in two.
+- In builds_on, list the ids of concepts from earlier objectives that a learner needs before this objective. Leave it empty if there are none.
+
+Concepts
+- A concept is one idea that the tutor can teach and check on its own.
+- The whole material has at most 30 concepts. For a long material, make each concept a broader idea.
+
+For each concept, fill the fields in this order.
+
+1. kind: the kind of knowledge.
+   - fact_or_definition: a fact to know or a term to define.
+   - idea: an idea that the learner can use to explain or to predict something.
+   - procedure_or_calculation: steps to follow or a calculation to do.
+2. pages: the pages of the file where the material teaches the concept. Page 1 is the first page of the file, whatever number is printed on it.
+3. quote: the one passage that states the concept best. Copy one continuous run of text, word for word, of at most 60 words. Do not shorten it with "...". The passage must be on one of the pages.
+4. questions: the quiz questions that check the concept. The learner answers in their own words, without the material.
+   - A fact_or_definition gets one question.
+   - An idea or a procedure_or_calculation gets two questions of two different types.
+   - The types are explain, apply, work_a_problem, compare, and choose_and_give_reason.
+   - For work_a_problem, put every number that the learner needs in the question. Use only numbers that the material states. If a problem needs a number that the material does not give, choose another type.
+   For each question, fill these fields too.
+   - short_answer: a correct answer to this question in 2 or 3 sentences. Use only the material.
+   - mastery_criterion: from that short answer, take the one claim that an answer to this question must show to prove the core idea of the concept. Write it as one sentence. An answer either shows it or does not. Leave out examples, secondary points, and details. Do not use degree words such as "fully", "partly", "clearly", or "in detail". The judge treats every part of the criterion as a requirement, and it uses the criterion for this question only.
+
+Conflicts
+- In conflicts, list each statement on which parts of the material disagree with each other. Leave it empty if there are none.
+
+Give ids as O1, O2, ... for objectives and C1, C2, ... for concepts, numbered across the whole material."""
+
+TASK = "Split this material."
+TEXT_PAGES = (
+    " The material is pasted text. A line [Page N] marks the start of page N:"
+    " use these page numbers."
+)
+
+_QUESTION = {
+    "type": "object",
+    "properties": {
+        "type": {"type": "string", "enum": QUESTION_TYPES},
+        "question": {"type": "string"},
+        "short_answer": {"type": "string"},
+        "mastery_criterion": {"type": "string"},
+    },
+    "required": ["type", "question", "short_answer", "mastery_criterion"],
+    "additionalProperties": False,
+}
+
+SCHEMA = {
+    "type": "object",
+    "properties": {
+        "session_name": {"type": "string"},
+        "material_states_objectives": {"type": "boolean"},
+        "stated_objectives_found": {"type": "array", "items": {"type": "string"}},
+        "objectives": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "id": {"type": "string"},
+                    "title": {"type": "string"},
+                    "from_material": {"type": "boolean"},
+                    "builds_on": {"type": "array", "items": {"type": "string"}},
+                    "concepts": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "id": {"type": "string"},
+                                "name": {"type": "string"},
+                                "kind": {"type": "string", "enum": KINDS},
+                                "pages": {"type": "array", "items": {"type": "integer"}},
+                                "quote": {"type": "string"},
+                                "questions": {"type": "array", "items": _QUESTION},
+                            },
+                            "required": ["id", "name", "kind", "pages", "quote", "questions"],
+                            "additionalProperties": False,
+                        },
+                    },
+                },
+                "required": ["id", "title", "from_material", "builds_on", "concepts"],
+                "additionalProperties": False,
+            },
+        },
+        "conflicts": {"type": "array", "items": {"type": "string"}},
+        "notes": {"type": "string"},
+    },
+    "required": [
+        "session_name",
+        "material_states_objectives",
+        "stated_objectives_found",
+        "objectives",
+        "conflicts",
+        "notes",
+    ],
+    "additionalProperties": False,
+}
+
+
+# Postgres text holds no NUL character, so one must not throw a paid split away.
+Text = Annotated[str, AfterValidator(lambda text: text.replace("\x00", ""))]
+
+
+class Question(BaseModel):
+    type: QuestionType
+    question: Text
+    short_answer: Text
+    mastery_criterion: Text
+
+
+class Concept(BaseModel):
+    id: Text
+    name: Text
+    kind: Kind
+    pages: list[int]
+    quote: Text
+    questions: list[Question]
+
+
+class Objective(BaseModel):
+    id: Text
+    title: Text
+    from_material: bool
+    builds_on: list[Text]
+    concepts: list[Concept]
+
+
+class Split(BaseModel):
+    session_name: Text
+    objectives: list[Objective]
+    conflicts: list[Text]
+
+
+class UnusableReply(Exception):
+    """A reply that code cannot save at all."""
+
+
+class MaterialTooLong(UnusableReply):
+    """The material is too long for the model."""
+
+
+async def split(
+    database: Database,
+    outside: OutsideServices,
+    *,
+    learner_id: int,
+    material_id: int,
+    file_id: str,
+    pasted_text: bool,
+) -> Split:
+    """Runs the split on an uploaded material. It raises UnusableReply."""
+    request = AiRequest(
+        job="split",
+        model=MODEL,
+        effort=EFFORT,
+        system=SYSTEM,
+        messages=[
+            {
+                "role": "user",
+                "content": [
+                    {"type": "document", "source": {"type": "file", "file_id": file_id}},
+                    {
+                        "type": "text",
+                        "text": INSTRUCTIONS + "\n\n" + TASK + (TEXT_PAGES if pasted_text else ""),
+                    },
+                ],
+            }
+        ],
+        output_schema=SCHEMA,
+        max_tokens=MAX_TOKENS,
+    )
+    reply = await ask(database, outside, request, learner_id=learner_id, material_id=material_id)
+    # Only a reply that ended normally is usable, even if a cut-off text is valid JSON.
+    if reply.stop_reason in TOO_LONG_STOP_REASONS:
+        raise MaterialTooLong(f"the split stopped with {reply.stop_reason}")
+    if reply.stop_reason != "end_turn":
+        raise UnusableReply(f"the split stopped with {reply.stop_reason}")
+    try:
+        result = Split.model_validate_json(reply.text())
+    except ValidationError as error:
+        raise UnusableReply(f"the split is not valid JSON of the schema: {error}") from None
+    if not any(o.concepts for o in result.objectives):
+        raise UnusableReply("the split has no concepts")
+    return result
+
+
+def broken_rules(result: Split, page_count: int) -> list[str]:
+    """The rules of the split that this reply breaks. Suro saves the split anyway."""
+    broken = []
+    concepts = [c for o in result.objectives for c in o.concepts]
+    if len(concepts) > 30:
+        broken.append(f"The material has {len(concepts)} concepts, more than 30.")
+    ids = Counter(c.id for c in concepts)
+    broken.extend(f"{i} is the id of {n} concepts." for i, n in ids.items() if n > 1)
+    earlier: set[str] = set()
+    for objective in result.objectives:
+        if not 2 <= len(objective.concepts) <= 6:
+            broken.append(f"{objective.id} has {len(objective.concepts)} concepts, not 2 to 6.")
+        for concept_id in objective.builds_on:
+            if concept_id not in ids:
+                broken.append(f"{objective.id} builds on {concept_id}, which no concept has.")
+            elif concept_id not in earlier:
+                broken.append(f"{objective.id} builds on {concept_id}, which is not earlier.")
+        for c in objective.concepts:
+            words = len(c.quote.split())
+            if not 1 <= words <= 60:
+                broken.append(f"{c.id} has a quote of {words} words, not 1 to 60.")
+            if not c.pages or any(not 1 <= page <= page_count for page in c.pages):
+                broken.append(f"{c.id} names the pages {c.pages}, not pages 1 to {page_count}.")
+            types = [q.type for q in c.questions]
+            if c.kind == "fact_or_definition":
+                if len(types) != 1:
+                    broken.append(f"{c.id} is a fact with {len(types)} questions, not 1.")
+            elif len(types) != 2 or types[0] == types[1]:
+                broken.append(f"{c.id} is {c.kind} with the questions {types}, not 2 types.")
+        earlier.update(c.id for c in objective.concepts)
+    if broken:
+        log.warning("The split of material breaks %d rules: %s", len(broken), broken)
+    return broken

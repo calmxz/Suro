@@ -22,3 +22,6 @@ playwright-report/
 
 # The schema on its way to the generated types
 web/openapi.json
+
+# Suro's own copy of each material, on this computer
+server/materials/

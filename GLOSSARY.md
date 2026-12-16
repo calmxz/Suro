@@ -21,7 +21,7 @@ All of one learner's work on one material, from the upload onward. A session is 
 _Avoid_: Conversation, chat, course
 
 **Step**:
-The smallest part of a session that Suro does not cut: one concept's explanation with its practice question, or one question with its verdict.
+The smallest part of a session that Suro does not cut: one concept's explanation with its practice question, or one question with its verdict. Reading a new material also counts as a step.
 _Avoid_: Turn, stage
 
 **Practice question**:
