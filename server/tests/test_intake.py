@@ -42,6 +42,7 @@ def pdf_of_exactly(size: int) -> bytes:
     [
         (b"%PDF-1.7\n" + b"\0" * SIZE_LIMIT, 413, "larger than 25 MB"),
         (b"Plain words, not a PDF.", 400, "not a PDF"),
+        (b"x" * 1024 + make_pdf(1), 400, "not a PDF"),
         (b"%PDF-1.7\n1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\ntrailer", 400, "not a PDF"),
         (make_pdf(2, algorithm="RC4-128", user_password="secret"), 400, "password or encryption"),
         (make_pdf(2, algorithm="AES-256", user_password="secret"), 400, "password or encryption"),
@@ -52,6 +53,7 @@ def pdf_of_exactly(size: int) -> bytes:
     ids=[
         "over 25 MB",
         "not a PDF",
+        "header after 1,024 bytes",
         "broken PDF",
         "RC4",
         "AES-256",
@@ -133,3 +135,16 @@ async def test_a_pdf_of_exactly_600_pages_is_accepted(client: httpx.AsyncClient)
     )
 
     assert response.status_code == 202
+
+
+async def test_a_pdf_with_bytes_before_its_header_is_accepted_and_sent_unchanged(
+    client: httpx.AsyncClient, ai: ScriptedAi
+) -> None:
+    pdf = b"\n\xef\xbb\xbfA line of junk\n" + make_pdf(2)
+
+    response = await client.post(
+        "/api/materials/pdf", files={"file": ("notes.pdf", pdf, "application/pdf")}
+    )
+
+    assert response.status_code == 202
+    assert ai.uploads[0][1] == pdf

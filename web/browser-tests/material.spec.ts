@@ -48,6 +48,7 @@ test('the owner gives a PDF and sees its objectives, also after a reload', async
   await page.getByRole('button', { name: 'Give Suro this material' }).click();
 
   await expectTheObjectives(page);
+  await expect(page.getByLabel('PDF file')).toHaveValue('');
   await page.reload();
   await expectTheObjectives(page);
 });
@@ -59,6 +60,8 @@ test('the owner pastes a text and sees its objectives', async ({ page }) => {
 
   await expectTheObjectives(page);
   await expect(page.getByRole('status')).toContainText('Suro has read your material.');
+  await expect(page.getByLabel('Or paste the text')).toHaveValue('');
+  await expect(page.getByText('0 words')).toBeVisible();
 });
 
 test('a file that is not a PDF gets the problem and the fix', async ({ page }) => {
@@ -137,4 +140,85 @@ test('the learner app says so when the server does not answer', async ({ page })
   await page.getByRole('button', { name: 'Give Suro this material' }).click();
 
   await expect(page.getByRole('alert')).toContainText('Suro did not answer. Try again.');
+});
+
+test('typing a text clears the chosen file, and choosing a file clears the text', async ({
+  page,
+}) => {
+  const pdf = { name: 'notes.pdf', mimeType: 'application/pdf', buffer: onePagePdf() };
+  await page.goto('/');
+  await page.getByLabel('PDF file').setInputFiles(pdf);
+  await page.getByLabel('Or paste the text').fill('Cells make energy.');
+
+  await expect(page.getByLabel('PDF file')).toHaveValue('');
+
+  await page.getByLabel('PDF file').setInputFiles(pdf);
+
+  await expect(page.getByLabel('Or paste the text')).toHaveValue('');
+  await expect(page.getByText('0 words')).toBeVisible();
+});
+
+test('a file or a text over 25 MB is refused before any request', async ({ page }) => {
+  let requests = 0;
+  await page.route('**/api/materials/**', (route) => {
+    requests += 1;
+    return route.continue();
+  });
+  await page.goto('/');
+  await page.getByLabel('PDF file').setInputFiles({
+    name: 'notes.pdf',
+    mimeType: 'application/pdf',
+    buffer: Buffer.alloc(25 * 1024 * 1024 + 1),
+  });
+  await page.getByRole('button', { name: 'Give Suro this material' }).click();
+
+  await expect(page.getByRole('alert')).toHaveText(
+    'This file is larger than 25 MB. Choose a file of 25 MB or less.',
+  );
+
+  await page.getByLabel('Or paste the text').fill('\u00e9'.repeat(13 * 1024 * 1024));
+  await page.getByRole('button', { name: 'Give Suro this material' }).click();
+
+  await expect(page.getByRole('alert')).toHaveText(
+    'This text is larger than 25 MB. Paste a shorter text.',
+  );
+  expect(requests).toBe(0);
+});
+
+test('Suro keeps asking about a material after one status request fails', async ({ page }) => {
+  let failed = false;
+  await page.route('**/api/materials/*', (route) => {
+    if (route.request().method() === 'GET' && !failed) {
+      failed = true;
+      return route.abort();
+    }
+    return route.continue();
+  });
+  await page.goto('/');
+  await page.getByLabel('Or paste the text').fill('Cells make energy from food.');
+  await page.getByRole('button', { name: 'Give Suro this material' }).click();
+
+  await expectTheObjectives(page);
+  expect(failed).toBe(true);
+});
+
+test('Suro says that it did not answer only after several failed status requests', async ({
+  page,
+}) => {
+  let failures = 0;
+  await page.route('**/api/materials/*', (route) => {
+    if (route.request().method() === 'GET') {
+      failures += 1;
+      return route.abort();
+    }
+    return route.continue();
+  });
+  await page.goto('/');
+  await page.getByLabel('Or paste the text').fill('Cells make energy from food.');
+  await page.getByRole('button', { name: 'Give Suro this material' }).click();
+
+  await expect(page.getByRole('button', { name: 'Give Suro this material' })).toBeDisabled();
+  await expect(page.getByRole('alert')).toHaveText('Suro did not answer. Try again.');
+  expect(failures).toBe(3);
+  await expect(page.getByRole('button', { name: 'Give Suro this material' })).toBeEnabled();
 });

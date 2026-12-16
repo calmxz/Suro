@@ -5,9 +5,9 @@ The prompt and the schema are form a of the test of 2026-12-03 (issue #32), word
 
 import logging
 from collections import Counter
-from typing import Literal, get_args
+from typing import Annotated, Literal, get_args
 
-from pydantic import BaseModel, ValidationError
+from pydantic import AfterValidator, BaseModel, ValidationError
 
 from suro.database import Database
 from suro.ledger import ask
@@ -139,34 +139,38 @@ SCHEMA = {
 }
 
 
+# Postgres text holds no NUL character, so one must not throw a paid split away.
+Text = Annotated[str, AfterValidator(lambda text: text.replace("\x00", ""))]
+
+
 class Question(BaseModel):
     type: QuestionType
-    question: str
-    short_answer: str
-    mastery_criterion: str
+    question: Text
+    short_answer: Text
+    mastery_criterion: Text
 
 
 class Concept(BaseModel):
-    id: str
-    name: str
+    id: Text
+    name: Text
     kind: Kind
     pages: list[int]
-    quote: str
+    quote: Text
     questions: list[Question]
 
 
 class Objective(BaseModel):
-    id: str
-    title: str
+    id: Text
+    title: Text
     from_material: bool
-    builds_on: list[str]
+    builds_on: list[Text]
     concepts: list[Concept]
 
 
 class Split(BaseModel):
-    session_name: str
+    session_name: Text
     objectives: list[Objective]
-    conflicts: list[str]
+    conflicts: list[Text]
 
 
 class UnusableReply(Exception):

@@ -38,6 +38,7 @@ async def main() -> None:
             Database(await prepare_test_database("suro_browser_test")),
             outside,
             web_origin=os.environ["SURO_WEB_ORIGIN"],
+            allowed_hosts=["127.0.0.1"],
         )
         port = int(os.environ["PORT"])
         await uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port)).serve()

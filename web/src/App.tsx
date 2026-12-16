@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { getMaterial, givePdf, giveText } from './api.ts';
 import type { Answer, Material } from './api.ts';
@@ -6,7 +6,7 @@ import type { Answer, Material } from './api.ts';
 type View =
   | { name: 'start' }
   | { name: 'sending' }
-  | { name: 'reading'; id: number; wait: number }
+  | { name: 'reading'; id: number; wait: number; failures: number }
   | { name: 'ready'; material: Material }
   | { name: 'failed' }
   | { name: 'too_long' }
@@ -14,6 +14,12 @@ type View =
   | { name: 'unreachable' };
 
 const pollEvery = 2000;
+// Polling stops after this many failed status requests in a row.
+const pollFailures = 3;
+// The server's limit and messages. The server is the real check: this one only answers fast.
+const sizeLimit = 25 * 1024 * 1024;
+const tooLargeFile = 'This file is larger than 25 MB. Choose a file of 25 MB or less.';
+const tooLongText = 'This text is larger than 25 MB. Paste a shorter text.';
 const notAPdfName =
   'The name of this file does not end in .pdf. Choose a PDF file, or paste the text.';
 
@@ -24,7 +30,7 @@ function countWords(text: string): number {
 function firstView(): View {
   // The address holds the material, so a reload finds it again.
   const id = Number(new URLSearchParams(window.location.search).get('material'));
-  return id > 0 ? { name: 'reading', id, wait: 0 } : { name: 'start' };
+  return id > 0 ? { name: 'reading', id, wait: 0, failures: 0 } : { name: 'start' };
 }
 
 function viewOf(answer: Answer<Material>): View {
@@ -33,7 +39,7 @@ function viewOf(answer: Answer<Material>): View {
   }
   const material = answer.value;
   if (material.state === 'reading') {
-    return { name: 'reading', id: material.id, wait: pollEvery };
+    return { name: 'reading', id: material.id, wait: pollEvery, failures: 0 };
   }
   if (material.state === 'too_long') {
     return { name: 'too_long' };
@@ -43,7 +49,9 @@ function viewOf(answer: Answer<Material>): View {
 
 export function App() {
   const [view, setView] = useState<View>(firstView);
-  const [words, setWords] = useState(0);
+  const [text, setText] = useState('');
+  const fileInput = useRef<HTMLInputElement>(null);
+  const words = countWords(text);
   const busy = view.name === 'sending' || view.name === 'reading';
 
   useEffect(() => {
@@ -53,7 +61,12 @@ export function App() {
     const timer = setTimeout(() => {
       getMaterial(view.id).then(
         (answer) => setView(viewOf(answer)),
-        () => setView({ name: 'unreachable' }),
+        () =>
+          setView(
+            view.failures + 1 < pollFailures
+              ? { ...view, wait: pollEvery, failures: view.failures + 1 }
+              : { name: 'unreachable' },
+          ),
       );
     }, view.wait);
     return () => clearTimeout(timer);
@@ -61,21 +74,31 @@ export function App() {
 
   async function give(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    const entry = form.get('pdf');
+    const entry = new FormData(event.currentTarget).get('pdf');
     const file = typeof entry !== 'string' && entry !== null && entry.size > 0 ? entry : null;
-    // The server checks the content. This check only answers fast.
+    // The server checks the content. These checks only answer fast.
     if (file !== null && !file.name.toLowerCase().endsWith('.pdf')) {
       setView({ name: 'refused', message: notAPdfName });
       return;
     }
+    if (file !== null && file.size > sizeLimit) {
+      setView({ name: 'refused', message: tooLargeFile });
+      return;
+    }
+    if (file === null && new TextEncoder().encode(text).length > sizeLimit) {
+      setView({ name: 'refused', message: tooLongText });
+      return;
+    }
     setView({ name: 'sending' });
     try {
-      const answer =
-        file === null ? await giveText(String(form.get('text') ?? '')) : await givePdf(file);
+      const answer = file === null ? await giveText(text) : await givePdf(file);
       if (answer.ok) {
         window.history.replaceState(null, '', `?material=${answer.value.id}`);
-        setView({ name: 'reading', id: answer.value.id, wait: 0 });
+        setText('');
+        if (fileInput.current !== null) {
+          fileInput.current.value = '';
+        }
+        setView({ name: 'reading', id: answer.value.id, wait: 0, failures: 0 });
       } else {
         setView({ name: 'refused', message: answer.message });
       }
@@ -93,7 +116,14 @@ export function App() {
           Suro does not read handwriting.
         </p>
         <label>
-          PDF file <input type="file" name="pdf" accept="application/pdf,.pdf" />
+          PDF file{' '}
+          <input
+            ref={fileInput}
+            type="file"
+            name="pdf"
+            accept="application/pdf,.pdf"
+            onChange={() => setText('')}
+          />
         </label>
         <label>
           Or paste the text{' '}
@@ -101,7 +131,14 @@ export function App() {
             name="text"
             rows={8}
             aria-describedby="word-count"
-            onChange={(event) => setWords(countWords(event.target.value))}
+            value={text}
+            onChange={(event) => {
+              // One material at a time: a text replaces the chosen file.
+              setText(event.target.value);
+              if (fileInput.current !== null) {
+                fileInput.current.value = '';
+              }
+            }}
           />
         </label>
         <p id="word-count">

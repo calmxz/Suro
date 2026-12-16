@@ -36,7 +36,8 @@ BROKEN_TEXT = (400, "This text has characters that are not valid text. Paste it 
 
 
 def _pdf_pages(data: bytes) -> int:
-    if not data.startswith(b"%PDF-"):
+    # Anthropic reads a PDF with a few bytes before its header too, and so does pypdf.
+    if b"%PDF-" not in data[:1024]:
         raise Refusal(NOT_A_PDF)
     try:
         reader = PdfReader(io.BytesIO(data))

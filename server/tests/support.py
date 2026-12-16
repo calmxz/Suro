@@ -160,7 +160,7 @@ async def open_client(
 
     A request returns after its background step has ended.
     """
-    app = create_app(database, outside, web_origin="http://web.test")
+    app = create_app(database, outside, web_origin="http://web.test", allowed_hosts=["suro.test"])
     transport = httpx.ASGITransport(app=app)
     async with httpx.AsyncClient(transport=transport, base_url="http://suro.test") as client:
         yield client

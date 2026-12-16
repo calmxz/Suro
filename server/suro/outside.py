@@ -7,6 +7,7 @@ import asyncio
 import logging
 import math
 import os
+import secrets
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -78,6 +79,14 @@ class AiReply:
         return "".join(block["text"] for block in self.content if block["type"] == "text")
 
 
+class CancelledWithReply(asyncio.CancelledError):
+    """A stop from outside after the reply started. It carries the reply so far for the ledger."""
+
+    def __init__(self, reply: AiReply) -> None:
+        super().__init__()
+        self.reply = reply
+
+
 class Ai(Protocol):
     async def send(self, request: AiRequest) -> AiReply: ...
 
@@ -116,10 +125,18 @@ class LocalStorage:
 
     async def save(self, name: str, data: bytes) -> str:
         refuse_inside_a_transaction()
-        path = self.folder / name
+        # The random part keeps two databases that share the folder apart.
+        stem, suffix = os.path.splitext(name)
+        path = self.folder / f"{stem}-{secrets.token_hex(8)}{suffix}"
         await asyncio.to_thread(self.folder.mkdir, parents=True, exist_ok=True)
-        await asyncio.to_thread(path.write_bytes, data)
+        await asyncio.to_thread(_write_new_file, path, data)
         return str(path)
+
+
+def _write_new_file(path: Path, data: bytes) -> None:
+    # Mode "x" never overwrites a file.
+    with path.open("xb") as file:
+        file.write(data)
 
 
 class AnthropicAi:
@@ -148,6 +165,7 @@ class AnthropicAi:
         if request.output_schema is not None:
             output_config["format"] = {"type": "json_schema", "schema": request.output_schema}
         replying_stream = None
+        finished = False
         try:
             async with (
                 asyncio.timeout(CALL_TIME_LIMIT.total_seconds()),
@@ -164,7 +182,16 @@ class AnthropicAi:
                 async for event in stream:
                     if event.type == "message_start":
                         replying_stream = stream
+                    elif event.type == "message_stop":
+                        finished = True
                 message = await stream.get_final_message()
+        except asyncio.CancelledError as error:
+            # A stop from outside, such as a forced stop of the server. It goes on.
+            if replying_stream is None:
+                raise
+            snapshot = replying_stream.current_message_snapshot
+            reply = broken_off(snapshot, request, replying_stream.request_id)
+            raise CancelledWithReply(reply) from error
         except Exception as error:
             if isinstance(error, APIStatusError) and too_long(error):
                 log.warning("The material is too long for the model: %s", error.api_message)
@@ -176,6 +203,9 @@ class AnthropicAi:
             return broken_off(
                 replying_stream.current_message_snapshot, request, replying_stream.request_id
             )
+        if not finished or message.stop_reason is None:
+            log.error("The AI stream ended before its reply was finished.")
+            return broken_off(message, request, stream.request_id)
         return reply_from_message(message, model_asked=request.model, request_id=stream.request_id)
 
 

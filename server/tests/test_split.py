@@ -212,3 +212,20 @@ async def test_a_material_too_long_for_the_model_shows_as_too_long(
 
     assert (shown["state"], shown["objectives"]) == ("too_long", [])
     assert (await client.get(f"/api/materials/{again}")).json()["state"] == "ready"
+
+
+async def test_a_nul_character_and_a_page_outside_the_material_do_not_throw_the_split_away(
+    client: httpx.AsyncClient, empty_database: Database, ai: ScriptedAi
+) -> None:
+    big = 2**40
+    first = concept("C1", pages=[1, big], quote="Cells\u0000 make energy.")
+    ai.replies = [
+        ai_reply(split_json([objective("O1", [first, concept("C2")])], session_name="Cells\u0000"))
+    ]
+
+    await give_pdf(client, pages=3)
+
+    material, concepts, _ = await saved_split(empty_database)
+    assert (material.status, material.session_name) == ("ready", "Cells")
+    assert (concepts[0].quote, concepts[0].pages) == ("Cells make energy.", [1])
+    assert material.broken_rules == [f"C1 names the pages [1, {big}], not pages 1 to 3."]

@@ -1,19 +1,22 @@
 import json
 from datetime import UTC, datetime
 from decimal import Decimal
+from pathlib import Path
 
 import httpx
 import pytest
 from anthropic.types.beta import BetaMessage
 from sqlalchemy import select
 
+from suro import ledger
 from suro.database import Database
+from suro.ledger import ask, cost
 from suro.models import Learner, LedgerLine
-from suro.outside import Attempt, LocalStorage, reply_from_message
-from tests.support import FixedClock, ScriptedAi, ai_reply, split_json
+from suro.outside import Attempt, LocalStorage, OutsideServices, reply_from_message
+from tests.support import FixedClock, ScriptedAi, ai_reply, split_json, split_request
 
 
-async def ledger(database: Database) -> list[LedgerLine]:
+async def ledger_lines(database: Database) -> list[LedgerLine]:
     async with database.transaction() as db:
         return list((await db.scalars(select(LedgerLine).order_by(LedgerLine.id))).all())
 
@@ -98,7 +101,7 @@ async def test_a_fallback_reply_counts_the_tokens_of_every_attempt_at_its_own_pr
     material_id = (await client.post("/api/materials/text", json={"text": "Cells."})).json()["id"]
 
     assert (await client.get(f"/api/materials/{material_id}")).json()["state"] == "ready"
-    [line] = await ledger(empty_database)
+    [line] = await ledger_lines(empty_database)
     assert (line.model_asked, line.model_served, line.effort) == (
         "claude-sonnet-5-5",
         "claude-sonnet-5",
@@ -127,7 +130,7 @@ async def test_a_reply_that_a_fallback_served_keeps_the_refusal_category(
     await client.post("/api/materials/text", json={"text": "Cells."})
 
     assert (reply.model, reply.refusal_category) == ("claude-sonnet-5", "cyber")
-    [line] = await ledger(empty_database)
+    [line] = await ledger_lines(empty_database)
     assert (line.model_served, line.refusal_category) == ("claude-sonnet-5", "cyber")
 
 
@@ -164,8 +167,9 @@ async def test_a_model_with_no_price_counts_at_the_highest_price(
 
     await client.post("/api/materials/text", json={"text": "Cells."})
 
-    [line] = await ledger(empty_database)
-    assert line.cost == Decimal(6)
+    [line] = await ledger_lines(empty_database)
+    # The highest prices of the list: $10 for each million input tokens, and $50 for output.
+    assert line.cost == Decimal(15)
     assert "No price for the model claude-new-9" in caplog.text
 
 
@@ -176,7 +180,7 @@ async def test_a_call_that_raises_writes_a_line_with_no_tokens(
 
     await client.post("/api/materials/text", json={"text": "Cells."})
 
-    [line] = await ledger(empty_database)
+    [line] = await ledger_lines(empty_database)
     assert (line.stop_reason, line.model_served, line.cost) == ("suro:no_reply", None, 0)
     assert (line.input_tokens, line.output_tokens) == (0, 0)
 
@@ -214,3 +218,82 @@ async def test_spending_before_the_11th_does_not_count_and_the_reset_frees_the_b
     assert "11 December 2026" in used_up.json()["detail"]
     assert after_reset.status_code == 202
     assert len(ai.requests) == 1
+
+
+@pytest.mark.parametrize(
+    ("model", "dollars"),
+    [
+        ("claude-opus-4-8", "36.75"),
+        ("claude-fable-5-2", "58.20"),
+        ("claude-fable-5", "73.50"),
+        ("claude-sonnet-4-6", "22.05"),
+    ],
+)
+def test_a_model_that_a_fallback_can_reach_has_its_own_price(model: str, dollars: str) -> None:
+    # A million tokens of each kind: input, cache write, cache read, and output.
+    assert cost(Attempt(model, 1_000_000, 1_000_000, 1_000_000, 1_000_000)) == Decimal(dollars)
+
+
+async def ask_with_a_failing_database(
+    database: Database,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    ai: ScriptedAi,
+    failures: int,
+) -> object:
+    async with database.transaction() as db:
+        learner = (await db.scalars(select(Learner))).one()
+    monkeypatch.setattr(ledger, "LEDGER_RETRY_WAITS", (0, 0, 0))
+    real = database.transaction
+    left = [failures]
+
+    def transaction():
+        if left[0]:
+            left[0] -= 1
+            raise OSError("The database is gone.")
+        return real()
+
+    monkeypatch.setattr(database, "transaction", transaction)
+    services = OutsideServices(ai=ai, clock=FixedClock(), storage=LocalStorage(tmp_path))
+    try:
+        return await ask(
+            database, services, split_request(), learner_id=learner.id, material_id=None
+        )
+    finally:
+        monkeypatch.setattr(database, "transaction", real)
+
+
+async def test_the_ledger_tries_again_when_the_database_fails(
+    empty_database: Database, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    reply = await ask_with_a_failing_database(
+        empty_database, monkeypatch, tmp_path, ScriptedAi(), 3
+    )
+
+    assert reply == ai_reply()
+    assert len(await ledger_lines(empty_database)) == 1
+
+
+async def test_a_lost_ledger_line_is_logged_and_the_reply_still_returns(
+    empty_database: Database,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    reply = await ask_with_a_failing_database(
+        empty_database, monkeypatch, tmp_path, ScriptedAi(), 9
+    )
+
+    assert reply == ai_reply()
+    assert await ledger_lines(empty_database) == []
+    assert "'output_tokens': 1000" in caplog.text
+    assert "'cost': Decimal('0.012')" in caplog.text
+
+
+async def test_a_lost_ledger_line_lets_the_error_of_the_call_go_on(
+    empty_database: Database, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    ai = ScriptedAi(ConnectionError("The network is down."))
+
+    with pytest.raises(ConnectionError):
+        await ask_with_a_failing_database(empty_database, monkeypatch, tmp_path, ai, 9)

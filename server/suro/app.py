@@ -3,19 +3,27 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from suro.database import Database
+from suro.guard import RequestGuard
 from suro.materials import add_material_routes
 from suro.outside import OutsideServices
 
 
-def create_app(database: Database, outside: OutsideServices, *, web_origin: str) -> FastAPI:
+def create_app(
+    database: Database, outside: OutsideServices, *, web_origin: str, allowed_hosts: list[str]
+) -> FastAPI:
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncGenerator[None]:
         yield
         await database.close()
 
     app = FastAPI(title="Suro", lifespan=lifespan)
+    app.add_middleware(RequestGuard, web_origin=web_origin)
+    # Against DNS rebinding: a page of another site that reaches this server by its own name.
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=allowed_hosts)
+    # The last one is the outermost, so the learner app can read each refusal.
     app.add_middleware(
         CORSMiddleware, allow_origins=[web_origin], allow_methods=["*"], allow_headers=["*"]
     )

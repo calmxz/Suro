@@ -83,7 +83,8 @@ async def save_split(
                 position=concept_position,
                 name=c.name,
                 kind=c.kind,
-                pages=c.pages,
+                # A page outside the material does not fit the column. The broken rule names it.
+                pages=[page for page in c.pages if 1 <= page <= material.page_count],
                 quote=c.quote,
             )
             db.add(concept)
@@ -156,14 +157,16 @@ def add_material_routes(app: FastAPI, database: Database, outside: OutsideServic
             pasted_text = material.kind == "text"
             name = f"material-{material_id}.{'txt' if pasted_text else 'pdf'}"
             copy_path = await outside.storage.save(name, data)
+            async with database.transaction() as db:
+                await db.execute(
+                    update(Material).where(Material.id == material_id).values(copy_path=copy_path)
+                )
             upload = intake.with_page_markers(data.decode()).encode() if pasted_text else data
             media_type = "text/plain" if pasted_text else "application/pdf"
             file_id = await outside.ai.upload(name, upload, media_type)
             async with database.transaction() as db:
                 await db.execute(
-                    update(Material)
-                    .where(Material.id == material_id)
-                    .values(copy_path=copy_path, file_id=file_id)
+                    update(Material).where(Material.id == material_id).values(file_id=file_id)
                 )
             result = await split.split(
                 database,

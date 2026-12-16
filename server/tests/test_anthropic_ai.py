@@ -14,8 +14,8 @@ from sqlalchemy import select
 
 from suro import outside
 from suro.database import Database
-from suro.ledger import cost
-from suro.models import LedgerLine
+from suro.ledger import ask, cost
+from suro.models import Learner, LedgerLine
 from suro.outside import AnthropicAi, Attempt, LocalStorage, OutsideServices
 from tests.support import FixedClock, open_client, split_json, split_request
 from tests.test_spending import spend
@@ -252,3 +252,51 @@ async def test_a_break_after_a_decline_before_any_output_counts_the_declined_mod
     ]
     # $2.00077 for Sonnet 5.5, and $2.00279 for Sonnet 5.
     assert sum(cost(a) for a in reply.attempts) == Decimal("4.00356")
+
+
+@pytest.mark.parametrize(
+    "events",
+    [FULL[:-1], [*FULL[:-2], FULL[-1]]],
+    ids=["no message_stop", "no stop reason"],
+)
+async def test_a_stream_that_ends_before_its_reply_is_finished_is_broken_off(
+    events: list[dict],
+) -> None:
+    reply = await anthropic(events).send(split_request())
+
+    assert reply.stop_reason == "suro:broken_off"
+
+
+@pytest.mark.parametrize(
+    ("events", "line"),
+    [
+        ([START, TEXT_START, text("x" * 300)], ("suro:broken_off", 1_000_000, 100, True)),
+        ([], ("suro:no_reply", 0, 0, False)),
+    ],
+    ids=["after the reply started", "before the reply started"],
+)
+async def test_a_cancelled_call_writes_its_ledger_line_and_stays_cancelled(
+    empty_database: Database, tmp_path: Path, events: list[dict], line: tuple
+) -> None:
+    services = OutsideServices(
+        ai=anthropic(events, "hang"), clock=FixedClock(), storage=LocalStorage(tmp_path)
+    )
+    async with empty_database.transaction() as db:
+        learner = (await db.scalars(select(Learner))).one()
+
+    call = asyncio.create_task(
+        ask(empty_database, services, split_request(), learner_id=learner.id, material_id=None)
+    )
+    await asyncio.sleep(0.3)
+    call.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await call
+
+    async with empty_database.transaction() as db:
+        saved = (await db.scalars(select(LedgerLine))).one()
+    assert (
+        saved.stop_reason,
+        saved.input_tokens,
+        saved.output_tokens,
+        saved.output_estimated,
+    ) == line

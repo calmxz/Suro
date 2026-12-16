@@ -1,13 +1,24 @@
 import asyncio
+import secrets
 from pathlib import Path
 
 import httpx
+import pytest
 from sqlalchemy import select
 
 from suro.database import Database
 from suro.models import BuildsOn, Concept, Material, Objective, QuizQuestion
-from suro.outside import LocalStorage
-from tests.support import ScriptedAi, ai_reply, concept, make_pdf, objective, split_json
+from suro.outside import LocalStorage, OutsideServices
+from tests.support import (
+    FixedClock,
+    ScriptedAi,
+    ai_reply,
+    concept,
+    make_pdf,
+    objective,
+    open_client,
+    split_json,
+)
 
 
 async def saved_material(database: Database, material_id: int) -> Material:
@@ -158,3 +169,43 @@ async def test_no_reply_holds_a_file_id(client: httpx.AsyncClient, ai: ScriptedA
     assert ai.uploads
     assert "file_" not in started.text
     assert "file_" not in shown.text
+
+
+class FailingUploadAi(ScriptedAi):
+    async def upload(self, name: str, data: bytes, media_type: str) -> str:
+        raise ConnectionError("The network is down.")
+
+
+async def test_the_own_copy_is_named_in_the_database_when_the_upload_fails(
+    empty_database: Database, storage: LocalStorage
+) -> None:
+    services = OutsideServices(ai=FailingUploadAi(), clock=FixedClock(), storage=storage)
+    async with open_client(empty_database, services) as client:
+        material_id = (await client.post("/api/materials/text", json={"text": "Cells."})).json()[
+            "id"
+        ]
+
+    material = await saved_material(empty_database, material_id)
+    assert material.status == "failed"
+    assert material.copy_path is not None
+    assert await asyncio.to_thread(Path(material.copy_path).read_bytes) == b"Cells."
+
+
+async def test_two_copies_with_one_name_are_both_kept(storage: LocalStorage) -> None:
+    first = await storage.save("material-1.txt", b"first")
+    second = await storage.save("material-1.txt", b"second")
+
+    assert first != second
+    assert await asyncio.to_thread(Path(first).read_bytes) == b"first"
+    assert await asyncio.to_thread(Path(second).read_bytes) == b"second"
+
+
+async def test_a_copy_never_overwrites_a_file(
+    storage: LocalStorage, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(secrets, "token_hex", lambda _: "same")
+    first = await storage.save("material-1.txt", b"first")
+
+    with pytest.raises(FileExistsError):
+        await storage.save("material-1.txt", b"second")
+    assert await asyncio.to_thread(Path(first).read_bytes) == b"first"

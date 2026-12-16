@@ -13,6 +13,11 @@ def web_origin() -> str:
     return os.environ.get("SURO_WEB_ORIGIN", "http://localhost:5173")
 
 
+def allowed_hosts() -> list[str]:
+    """The names by which the server can be reached. A deployment adds its own."""
+    return os.environ.get("SURO_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",")
+
+
 def material_folder() -> Path:
     """Where Suro keeps its own copy of each material. Git ignores the default folder."""
     default = Path(__file__).parent.parent / "materials"
