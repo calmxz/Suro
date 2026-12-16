@@ -1,0 +1,160 @@
+import asyncio
+from pathlib import Path
+
+import httpx
+from sqlalchemy import select
+
+from suro.database import Database
+from suro.models import BuildsOn, Concept, Material, Objective, QuizQuestion
+from suro.outside import LocalStorage
+from tests.support import ScriptedAi, ai_reply, concept, make_pdf, objective, split_json
+
+
+async def saved_material(database: Database, material_id: int) -> Material:
+    async with database.transaction() as db:
+        return await db.get_one(Material, material_id)
+
+
+async def test_a_pasted_text_is_saved_uploaded_once_and_split(
+    client: httpx.AsyncClient, empty_database: Database, ai: ScriptedAi
+) -> None:
+    response = await client.post("/api/materials/text", json={"text": "Cells make energy."})
+
+    assert response.status_code == 202
+    material_id = response.json()["id"]
+    material = await saved_material(empty_database, material_id)
+    assert (material.kind, material.page_count, material.status) == ("text", 1, "ready")
+    assert material.copy_path is not None
+    assert material.file_id == "file_scripted_1"
+    assert [(name, media_type) for name, _, media_type in ai.uploads] == [
+        (f"material-{material_id}.txt", "text/plain")
+    ]
+    assert len(ai.requests) == 1
+    document = ai.requests[0].messages[0]["content"][0]
+    assert document["source"] == {"type": "file", "file_id": "file_scripted_1"}
+    assert "[Page N] marks the start of page N" in ai.requests[0].messages[0]["content"][1]["text"]
+
+
+async def test_a_pdf_is_saved_uploaded_once_and_split(
+    client: httpx.AsyncClient, empty_database: Database, ai: ScriptedAi
+) -> None:
+    pdf = make_pdf(pages=3)
+
+    response = await client.post(
+        "/api/materials/pdf", files={"file": ("notes.pdf", pdf, "application/pdf")}
+    )
+
+    assert response.status_code == 202
+    material_id = response.json()["id"]
+    material = await saved_material(empty_database, material_id)
+    assert (material.kind, material.page_count, material.status) == ("pdf", 3, "ready")
+    assert ai.uploads == [(f"material-{material_id}.pdf", pdf, "application/pdf")]
+    assert len(ai.requests) == 1
+    request = ai.requests[0]
+    assert (request.job, request.model, request.effort) == ("split", "claude-sonnet-5-5", "high")
+    assert "[Page N]" not in request.messages[0]["content"][1]["text"]
+
+
+async def test_suros_own_copy_is_the_material_as_given(
+    client: httpx.AsyncClient, empty_database: Database, storage: LocalStorage
+) -> None:
+    text = "  Cells\r\nmake\t\tenergy.\n\n"
+    pdf = make_pdf(pages=1)
+
+    text_id = (await client.post("/api/materials/text", json={"text": text})).json()["id"]
+    pdf_id = (
+        await client.post("/api/materials/pdf", files={"file": ("a.pdf", pdf, "application/pdf")})
+    ).json()["id"]
+
+    text_copy = (await saved_material(empty_database, text_id)).copy_path
+    pdf_copy = (await saved_material(empty_database, pdf_id)).copy_path
+    assert text_copy is not None and pdf_copy is not None
+    assert Path(text_copy).parent == storage.folder
+    assert await asyncio.to_thread(Path(text_copy).read_bytes) == text.encode()
+    assert await asyncio.to_thread(Path(pdf_copy).read_bytes) == pdf
+
+
+async def test_a_long_text_goes_to_the_ai_with_a_page_marker_before_each_500_words(
+    client: httpx.AsyncClient, empty_database: Database, ai: ScriptedAi
+) -> None:
+    words = [f"w{n}" for n in range(1, 1202)]
+    text = " ".join(words[:700]) + "\n" + " ".join(words[700:])
+
+    material_id = (await client.post("/api/materials/text", json={"text": text})).json()["id"]
+
+    assert (await saved_material(empty_database, material_id)).page_count == 3
+    sent = ai.uploads[0][1].decode()
+    assert sent.startswith("[Page 1]\nw1 w2 ")
+    assert "w500 \n[Page 2]\nw501 w502" in sent
+    assert "w1000 \n[Page 3]\nw1001 " in sent
+    assert sent.endswith("w1201")
+    assert sent.count("[Page") == 3
+
+
+async def test_a_full_split_is_saved_and_returned_in_suros_order(
+    client: httpx.AsyncClient, empty_database: Database, ai: ScriptedAi
+) -> None:
+    ai.replies = [
+        ai_reply(
+            split_json(
+                [
+                    objective("O1", [concept("C1", "fact_or_definition"), concept("C2")]),
+                    objective(
+                        "O2", [concept("C3", pages=[2, 3]), concept("C4")], builds_on=("C1",)
+                    ),
+                ],
+                session_name="How cells make energy",
+                conflicts=["Page 1 and page 3 give two dates."],
+            )
+        )
+    ]
+
+    material_id = (
+        await client.post(
+            "/api/materials/pdf", files={"file": ("a.pdf", make_pdf(3), "application/pdf")}
+        )
+    ).json()["id"]
+    response = await client.get(f"/api/materials/{material_id}")
+
+    assert response.json() == {
+        "id": material_id,
+        "state": "ready",
+        "session_name": "How cells make energy",
+        "objectives": [
+            {"title": "Objective O1", "concepts": [{"name": "Concept C1"}, {"name": "Concept C2"}]},
+            {"title": "Objective O2", "concepts": [{"name": "Concept C3"}, {"name": "Concept C4"}]},
+        ],
+    }
+    async with empty_database.transaction() as db:
+        material = await db.get_one(Material, material_id)
+        objectives = (await db.scalars(select(Objective).order_by(Objective.position))).all()
+        concepts = (await db.scalars(select(Concept).order_by(Concept.id))).all()
+        questions = (await db.scalars(select(QuizQuestion).order_by(QuizQuestion.id))).all()
+        builds_on = (await db.scalars(select(BuildsOn))).all()
+    assert material.conflicts == ["Page 1 and page 3 give two dates."]
+    assert material.broken_rules == []
+    assert [(o.position, o.title, o.from_material) for o in objectives] == [
+        (0, "Objective O1", False),
+        (1, "Objective O2", False),
+    ]
+    c1, c2, c3, _ = concepts
+    assert (c1.objective_id, c1.position, c1.kind) == (objectives[0].id, 0, "fact_or_definition")
+    assert (c3.objective_id, c3.position, c3.pages) == (objectives[1].id, 0, [2, 3])
+    assert c3.quote == "The material states C3 in these words."
+    assert [(q.concept_id, q.position, q.type) for q in questions[:3]] == [
+        (c1.id, 0, "explain"),
+        (c2.id, 0, "explain"),
+        (c2.id, 1, "apply"),
+    ]
+    assert questions[0].short_answer == "Answer 1 on C1."
+    assert questions[0].mastery_criterion == "Criterion 1 on C1."
+    assert [(b.objective_id, b.concept_id) for b in builds_on] == [(objectives[1].id, c1.id)]
+
+
+async def test_no_reply_holds_a_file_id(client: httpx.AsyncClient, ai: ScriptedAi) -> None:
+    started = await client.post("/api/materials/text", json={"text": "Cells make energy."})
+    shown = await client.get(f"/api/materials/{started.json()['id']}")
+
+    assert ai.uploads
+    assert "file_" not in started.text
+    assert "file_" not in shown.text

@@ -1,0 +1,99 @@
+import { expect, test } from '@playwright/test';
+import type { Page } from '@playwright/test';
+
+// The tests share one server and one owner, who can have one step at a time, so they run in order.
+test.describe.configure({ mode: 'serial' });
+
+/** A PDF with one blank page. */
+function onePagePdf(): Buffer {
+  const objects = [
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] >>',
+  ];
+  let pdf = '%PDF-1.7\n';
+  const offsets = objects.map((body, index) => {
+    const offset = pdf.length;
+    pdf += `${index + 1} 0 obj\n${body}\nendobj\n`;
+    return offset;
+  });
+  const xref = pdf.length;
+  pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
+  pdf += offsets.map((offset) => `${String(offset).padStart(10, '0')} 00000 n \n`).join('');
+  pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+  return Buffer.from(pdf);
+}
+
+async function expectTheObjectives(page: Page) {
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText('The test material');
+  await expect(page.getByRole('heading', { level: 3 })).toHaveText([
+    'Objective O1',
+    'Objective O2',
+  ]);
+  await expect(page.locator('section ol ol li')).toHaveText([
+    'Concept C1',
+    'Concept C2',
+    'Concept C3',
+    'Concept C4',
+  ]);
+}
+
+test('the owner gives a PDF and sees its objectives, also after a reload', async ({ page }) => {
+  await page.goto('/');
+  await page.getByLabel('PDF file').setInputFiles({
+    name: 'notes.pdf',
+    mimeType: 'application/pdf',
+    buffer: onePagePdf(),
+  });
+  await page.getByRole('button', { name: 'Give Suro this material' }).click();
+
+  await expectTheObjectives(page);
+  await page.reload();
+  await expectTheObjectives(page);
+});
+
+test('the owner pastes a text and sees its objectives', async ({ page }) => {
+  await page.goto('/');
+  await page.getByLabel('Or paste the text').fill('Cells make energy from food.');
+  await page.getByRole('button', { name: 'Give Suro this material' }).click();
+
+  await expectTheObjectives(page);
+  await expect(page.getByRole('status')).toContainText('Suro has read your material.');
+});
+
+test('a file that is not a PDF gets the problem and the fix', async ({ page }) => {
+  await page.goto('/');
+  await page.getByLabel('PDF file').setInputFiles({
+    name: 'notes.pdf',
+    mimeType: 'application/pdf',
+    buffer: Buffer.from('Plain words, not a PDF.'),
+  });
+  await page.getByRole('button', { name: 'Give Suro this material' }).click();
+
+  await expect(page.getByRole('alert')).toContainText(
+    'This file is not a PDF that Suro can open. Choose a PDF file, or paste the text.',
+  );
+  await expect(page.getByRole('button', { name: 'Give Suro this material' })).toBeEnabled();
+});
+
+test('a failed split says so in plain words, and the form stays usable', async ({ page }) => {
+  await page.goto('/');
+  await page.getByLabel('Or paste the text').fill('Suro fails this split.');
+  await page.getByRole('button', { name: 'Give Suro this material' }).click();
+
+  await expect(page.getByRole('alert')).toContainText(
+    "Suro could not finish reading this material. The problem is on Suro's side.",
+  );
+  await page.getByLabel('Or paste the text').fill('Cells make energy from food.');
+  await page.getByRole('button', { name: 'Give Suro this material' }).click();
+  await expectTheObjectives(page);
+});
+
+test('the learner app says so when the server does not answer', async ({ page }) => {
+  await page.route('**/api/materials/**', (route) => route.abort());
+  await page.goto('/');
+  await page.getByLabel('Or paste the text').fill('Cells make energy from food.');
+  await page.getByRole('button', { name: 'Give Suro this material' }).click();
+
+  await expect(page.getByRole('alert')).toContainText('Suro did not answer. Try again.');
+});

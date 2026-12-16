@@ -1,4 +1,5 @@
 import os
+from pathlib import Path
 
 # The database of compose.yaml. The password is not a secret: the port is open to this computer only.
 LOCAL_DATABASE_URL = "postgresql+asyncpg://suro:suro@127.0.0.1:54329/suro"
@@ -10,3 +11,9 @@ def database_url() -> str:
 
 def web_origin() -> str:
     return os.environ.get("SURO_WEB_ORIGIN", "http://localhost:5173")
+
+
+def material_folder() -> Path:
+    """Where Suro keeps its own copy of each material. Git ignores the default folder."""
+    default = Path(__file__).parent.parent / "materials"
+    return Path(os.environ.get("SURO_MATERIAL_FOLDER", default))

@@ -1,22 +1,36 @@
 import asyncio
 import os
+from collections.abc import Awaitable, Callable
+from pathlib import Path
 
 import pytest
 from alembic import command
 
 from suro.database import Database
-from suro.outside import ScriptedAi
-from tests.support import alembic_config, prepare_test_database
+from suro.outside import AnthropicAi, LocalStorage
+from tests.support import ScriptedAi, alembic_config, prepare_test_database, split_request
+
+BOUNDARY_CALLS: dict[str, Callable[[Path], Awaitable[object]]] = {
+    "scripted AI send": lambda _: ScriptedAi().send(split_request()),
+    "scripted AI upload": lambda _: ScriptedAi().upload("a.txt", b"a", "text/plain"),
+    "real AI send": lambda _: AnthropicAi().send(split_request()),
+    "real AI upload": lambda _: AnthropicAi().upload("a.txt", b"a", "text/plain"),
+    "storage save": lambda folder: LocalStorage(folder).save("a.txt", b"a"),
+}
 
 
-async def test_the_scripted_ai_refuses_a_call_inside_a_transaction(
-    empty_database: Database, ai: ScriptedAi
+@pytest.mark.parametrize("call", BOUNDARY_CALLS.values(), ids=BOUNDARY_CALLS.keys())
+async def test_each_outside_call_is_refused_inside_a_transaction(
+    empty_database: Database, tmp_path: Path, call: Callable[[Path], Awaitable[object]]
 ) -> None:
     async with empty_database.transaction():
         with pytest.raises(RuntimeError, match="ADR 0010"):
-            await ai.reply("Greet the learner.")
+            await call(tmp_path)
 
-    assert await ai.reply("Greet the learner.")
+
+async def test_the_real_ai_with_no_key_fails_before_it_calls_anything() -> None:
+    with pytest.raises(RuntimeError, match="ANTHROPIC_API_KEY is not set"):
+        await AnthropicAi().send(split_request())
 
 
 async def test_the_migrations_build_what_the_models_describe() -> None:

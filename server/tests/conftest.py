@@ -1,12 +1,13 @@
 from collections.abc import AsyncIterator
+from pathlib import Path
 
 import httpx
 import pytest
 
 from suro.database import Database
-from suro.models import Base
-from suro.outside import OutsideServices, ScriptedAi
-from tests.support import FixedClock, open_client, prepare_test_database
+from suro.models import Base, Learner
+from suro.outside import LocalStorage, OutsideServices
+from tests.support import FixedClock, ScriptedAi, open_client, prepare_test_database
 
 TEST_DATABASE = "suro_behavior_test"
 
@@ -28,6 +29,8 @@ async def empty_database(database: Database) -> Database:
     async with database.transaction() as db:
         for table in reversed(Base.metadata.sorted_tables):
             await db.execute(table.delete())
+        # The migration adds the owner's learner, so each test starts with it too.
+        db.add(Learner(spends_owner_budget=True))
     return database
 
 
@@ -42,8 +45,14 @@ def clock() -> FixedClock:
 
 
 @pytest.fixture
+def storage(tmp_path: Path) -> LocalStorage:
+    return LocalStorage(tmp_path / "materials")
+
+
+@pytest.fixture
 async def client(
-    empty_database: Database, ai: ScriptedAi, clock: FixedClock
+    empty_database: Database, ai: ScriptedAi, clock: FixedClock, storage: LocalStorage
 ) -> AsyncIterator[httpx.AsyncClient]:
-    async with open_client(empty_database, OutsideServices(ai=ai, clock=clock)) as client:
+    outside = OutsideServices(ai=ai, clock=clock, storage=storage)
+    async with open_client(empty_database, outside) as client:
         yield client

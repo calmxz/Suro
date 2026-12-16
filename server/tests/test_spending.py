@@ -1,0 +1,197 @@
+import json
+from datetime import UTC, datetime
+from decimal import Decimal
+
+import httpx
+import pytest
+from anthropic.types.beta import BetaMessage
+from sqlalchemy import select
+
+from suro.database import Database
+from suro.models import Learner, LedgerLine
+from suro.outside import Attempt, LocalStorage, reply_from_message
+from tests.support import FixedClock, ScriptedAi, ai_reply, split_json
+
+
+async def ledger(database: Database) -> list[LedgerLine]:
+    async with database.transaction() as db:
+        return list((await db.scalars(select(LedgerLine).order_by(LedgerLine.id))).all())
+
+
+async def spend(database: Database, dollars: str, at: datetime) -> None:
+    async with database.transaction() as db:
+        learner = (await db.scalars(select(Learner))).one()
+        db.add(
+            LedgerLine(
+                learner_id=learner.id,
+                job="split",
+                model_asked="claude-sonnet-5-5",
+                effort="high",
+                input_tokens=0,
+                output_tokens=0,
+                cache_write_tokens=0,
+                cache_read_tokens=0,
+                cost=Decimal(dollars),
+                stop_reason="end_turn",
+                created_at=at,
+            )
+        )
+
+
+def fallback_message() -> BetaMessage:
+    """Sonnet 5.5 declines in the middle of its output, and Sonnet 5 continues the text."""
+    text = split_json()
+    return BetaMessage.model_validate(
+        {
+            "id": "msg_1",
+            "type": "message",
+            "role": "assistant",
+            "model": "claude-sonnet-5",
+            "content": [
+                {"type": "text", "text": text[:40]},
+                {
+                    "type": "fallback",
+                    "from": {"model": "claude-sonnet-5-5"},
+                    "to": {"model": "claude-sonnet-5"},
+                    "trigger": {"type": "refusal", "category": "cyber"},
+                },
+                {"type": "text", "text": text[40:]},
+            ],
+            "stop_reason": "end_turn",
+            "stop_details": None,
+            # The top-level usage is only the last attempt.
+            "usage": {
+                "input_tokens": 12_000,
+                "output_tokens": 20_000,
+                "cache_creation_input_tokens": 0,
+                "cache_read_input_tokens": 4_000,
+                "iterations": [
+                    {
+                        "type": "message",
+                        "model": "claude-sonnet-5-5",
+                        "input_tokens": 10_000,
+                        "output_tokens": 1_000,
+                        "cache_creation_input_tokens": 0,
+                        "cache_read_input_tokens": 4_000,
+                    },
+                    {
+                        "type": "fallback_message",
+                        "model": "claude-sonnet-5",
+                        "input_tokens": 12_000,
+                        "output_tokens": 20_000,
+                        "cache_creation_input_tokens": 0,
+                        "cache_read_input_tokens": 4_000,
+                    },
+                ],
+            },
+        }
+    )
+
+
+async def test_a_fallback_reply_counts_the_tokens_of_every_attempt_at_its_own_price(
+    client: httpx.AsyncClient, empty_database: Database, ai: ScriptedAi
+) -> None:
+    ai.replies = [
+        reply_from_message(fallback_message(), model_asked="claude-sonnet-5-5", request_id="req_1")
+    ]
+
+    material_id = (await client.post("/api/materials/text", json={"text": "Cells."})).json()["id"]
+
+    assert (await client.get(f"/api/materials/{material_id}")).json()["state"] == "ready"
+    [line] = await ledger(empty_database)
+    assert (line.model_asked, line.model_served, line.effort) == (
+        "claude-sonnet-5-5",
+        "claude-sonnet-5",
+        "high",
+    )
+    assert (line.input_tokens, line.output_tokens) == (22_000, 21_000)
+    assert (line.cache_write_tokens, line.cache_read_tokens) == (0, 8_000)
+    # Sonnet 5.5: 10,000 x $2 + 4,000 x $0.10 + 1,000 x $10, for each million: $0.0304.
+    # Sonnet 5: 12,000 x $2 + 4,000 x $0.20 + 20,000 x $10, for each million: $0.2248.
+    assert line.cost == Decimal("0.2552")
+    assert (line.request_id, line.stop_reason, line.refusal_category) == ("req_1", "end_turn", None)
+
+
+def test_the_reply_of_a_fallback_joins_its_text_and_keeps_the_fallback_block() -> None:
+    reply = reply_from_message(fallback_message(), model_asked="claude-sonnet-5-5", request_id=None)
+
+    assert json.loads(reply.text()) == json.loads(split_json())
+    assert [block["type"] for block in reply.content] == ["text", "fallback", "text"]
+    assert reply.attempts == [
+        Attempt("claude-sonnet-5-5", 10_000, 1_000, 0, 4_000),
+        Attempt("claude-sonnet-5", 12_000, 20_000, 0, 4_000),
+    ]
+
+
+def test_a_reply_with_no_attempts_listed_counts_its_top_level_usage() -> None:
+    data = json.loads(fallback_message().to_json())
+    del data["usage"]["iterations"]
+    data |= {"stop_reason": "refusal", "stop_details": {"type": "refusal", "category": "bio"}}
+    message = BetaMessage.model_validate(data)
+
+    reply = reply_from_message(message, model_asked="claude-sonnet-5-5", request_id=None)
+
+    assert reply.attempts == [Attempt("claude-sonnet-5", 12_000, 20_000, 0, 4_000)]
+    assert (reply.stop_reason, reply.refusal_category) == ("refusal", "bio")
+
+
+async def test_a_model_with_no_price_counts_at_the_highest_price(
+    client: httpx.AsyncClient,
+    empty_database: Database,
+    ai: ScriptedAi,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    ai.replies = [ai_reply(attempts=[Attempt("claude-new-9", 1_000_000, 100_000, 0, 0)])]
+
+    await client.post("/api/materials/text", json={"text": "Cells."})
+
+    [line] = await ledger(empty_database)
+    assert line.cost == Decimal(6)
+    assert "No price for the model claude-new-9" in caplog.text
+
+
+async def test_a_call_that_raises_writes_a_line_with_no_tokens(
+    client: httpx.AsyncClient, empty_database: Database, ai: ScriptedAi
+) -> None:
+    ai.replies = [ConnectionError("The network is down.")]
+
+    await client.post("/api/materials/text", json={"text": "Cells."})
+
+    [line] = await ledger(empty_database)
+    assert (line.stop_reason, line.model_served, line.cost) == ("suro:no_reply", None, 0)
+    assert (line.input_tokens, line.output_tokens) == (0, 0)
+
+
+async def test_a_used_up_budget_makes_no_upload_and_no_ai_call(
+    client: httpx.AsyncClient,
+    empty_database: Database,
+    ai: ScriptedAi,
+    clock: FixedClock,
+    storage: LocalStorage,
+) -> None:
+    clock.time = datetime(2026, 3, 20, tzinfo=UTC)
+    await spend(empty_database, "19.99", datetime(2026, 3, 11, tzinfo=UTC))
+    await spend(empty_database, "0.01", datetime(2026, 3, 19, tzinfo=UTC))
+
+    response = await client.post("/api/materials/text", json={"text": "Cells."})
+
+    assert response.status_code == 429
+    assert "11 April 2026" in response.json()["detail"]
+    assert "$" not in response.json()["detail"]
+    assert (ai.uploads, ai.requests, storage.folder.exists()) == ([], [], False)
+
+
+async def test_spending_before_the_11th_does_not_count_and_the_reset_frees_the_budget(
+    client: httpx.AsyncClient, empty_database: Database, ai: ScriptedAi, clock: FixedClock
+) -> None:
+    await spend(empty_database, "20", datetime(2026, 12, 10, 23, 59, tzinfo=UTC))
+
+    clock.time = datetime(2026, 12, 10, 23, 59, 59, tzinfo=UTC)
+    used_up = await client.post("/api/materials/text", json={"text": "Cells."})
+    clock.time = datetime(2026, 12, 11, tzinfo=UTC)
+    after_reset = await client.post("/api/materials/text", json={"text": "Cells."})
+
+    assert used_up.status_code == 429
+    assert "11 December 2026" in used_up.json()["detail"]
+    assert after_reset.status_code == 202
+    assert len(ai.requests) == 1

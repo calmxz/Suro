@@ -1,19 +1,23 @@
 import asyncio
+import io
+import json
 import os
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
 
 import httpx
 from alembic import command
 from alembic.config import Config
+from pypdf import PdfWriter
 from sqlalchemy import make_url, text
 from sqlalchemy.ext.asyncio import create_async_engine
 
 from suro.app import create_app
-from suro.database import Database
-from suro.outside import OutsideServices
+from suro.database import Database, refuse_inside_a_transaction
+from suro.outside import AiReply, AiRequest, Attempt, OutsideServices
 from suro.settings import database_url
 
 SERVER_FOLDER = Path(__file__).parent.parent
@@ -31,11 +35,131 @@ class FixedClock:
         return self.time
 
 
+def concept(
+    concept_id: str, kind: str = "idea", *, pages: list[int] | None = None, quote: str = ""
+) -> dict[str, Any]:
+    types = ["explain"] if kind == "fact_or_definition" else ["explain", "apply"]
+    return {
+        "id": concept_id,
+        "name": f"Concept {concept_id}",
+        "kind": kind,
+        "pages": [1] if pages is None else pages,
+        "quote": quote or f"The material states {concept_id} in these words.",
+        "questions": [
+            {
+                "type": question_type,
+                "question": f"Question {n} on {concept_id}?",
+                "short_answer": f"Answer {n} on {concept_id}.",
+                "mastery_criterion": f"Criterion {n} on {concept_id}.",
+            }
+            for n, question_type in enumerate(types, 1)
+        ],
+    }
+
+
+def objective(
+    objective_id: str, concepts: list[dict[str, Any]], *, builds_on: tuple[str, ...] = ()
+) -> dict[str, Any]:
+    return {
+        "id": objective_id,
+        "title": f"Objective {objective_id}",
+        "from_material": False,
+        "builds_on": list(builds_on),
+        "concepts": concepts,
+    }
+
+
+def split_json(objectives: list[dict[str, Any]] | None = None, **fields: Any) -> str:
+    """A reply of the split that breaks no rule, unless the test changes it."""
+    if objectives is None:
+        objectives = [
+            objective("O1", [concept("C1", "fact_or_definition"), concept("C2")]),
+            objective("O2", [concept("C3"), concept("C4", "procedure_or_calculation")]),
+        ]
+    reply = {
+        "session_name": "The test material",
+        "material_states_objectives": False,
+        "stated_objectives_found": [],
+        "objectives": objectives,
+        "conflicts": [],
+        "notes": "",
+    }
+    return json.dumps(reply | fields)
+
+
+def ai_reply(
+    text: str | None = None,
+    *,
+    stop_reason: str = "end_turn",
+    refusal_category: str | None = None,
+    attempts: list[Attempt] | None = None,
+) -> AiReply:
+    return AiReply(
+        content=[{"type": "text", "text": split_json() if text is None else text}],
+        stop_reason=stop_reason,
+        refusal_category=refusal_category,
+        model="claude-sonnet-5-5",
+        request_id="req_scripted",
+        attempts=attempts or [Attempt("claude-sonnet-5-5", 1000, 1000, 0, 0)],
+    )
+
+
+def split_request() -> AiRequest:
+    return AiRequest(
+        job="split",
+        model="claude-sonnet-5-5",
+        effort="high",
+        system="",
+        messages=[],
+        output_schema=None,
+        max_tokens=1000,
+    )
+
+
+class ScriptedAi:
+    """Gives the scripted replies in order, then repeats the last one. It calls nothing.
+
+    A reply that is an exception is raised.
+    """
+
+    def __init__(self, *replies: AiReply | Exception) -> None:
+        self.replies = list(replies) or [ai_reply()]
+        self.requests: list[AiRequest] = []
+        self.uploads: list[tuple[str, bytes, str]] = []
+
+    async def send(self, request: AiRequest) -> AiReply:
+        refuse_inside_a_transaction()
+        self.requests.append(request)
+        reply = self.replies.pop(0) if len(self.replies) > 1 else self.replies[0]
+        if isinstance(reply, Exception):
+            raise reply
+        return reply
+
+    async def upload(self, name: str, data: bytes, media_type: str) -> str:
+        refuse_inside_a_transaction()
+        self.uploads.append((name, data, media_type))
+        return f"file_scripted_{len(self.uploads)}"
+
+
+def make_pdf(pages: int = 3, *, algorithm: str | None = None, user_password: str = "") -> bytes:
+    writer = PdfWriter()
+    for _ in range(pages):
+        writer.add_blank_page(width=200, height=200)
+    if algorithm:
+        writer.encrypt(user_password=user_password, owner_password="owner", algorithm=algorithm)
+    output = io.BytesIO()
+    writer.write(output)
+    return output.getvalue()
+
+
 @asynccontextmanager
 async def open_client(
     database: Database, outside: OutsideServices
 ) -> AsyncGenerator[httpx.AsyncClient]:
-    """Sends requests to Suro's API, with no server process and no network."""
+    """Sends requests to Suro's API, with no server process and no network.
+
+    A request returns after its background step has ended.
+    """
     app = create_app(database, outside, web_origin="http://web.test")
     transport = httpx.ASGITransport(app=app)
     async with httpx.AsyncClient(transport=transport, base_url="http://suro.test") as client:
