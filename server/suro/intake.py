@@ -85,20 +85,18 @@ def text_pages_of(text: str) -> list[str]:
     return [text[start:end] for start, end in zip(starts, [*starts[1:], len(text)], strict=True)]
 
 
-def marked_pages(pages: list[str], before_first: str = "") -> str:
+# What a prompt says about marked_pages.
+TEXT_PAGES = (
+    " The material is pasted text. A line [Page N] marks the start of page N:"
+    " use these page numbers."
+)
+
+
+def marked_pages(pages: list[str]) -> str:
     """The pages with a line [Page N] before each, so that the model can name pages."""
-    marked = before_first
+    parts: list[str] = []
     for number, page in enumerate(pages, 1):
-        before = "" if marked == "" or marked.endswith("\n") else "\n"
-        marked += f"{before}[Page {number}]\n{page}"
-    return marked
-
-
-def with_page_markers(text: str, left_out: set[int] | None = None) -> str:
-    """The text with a line [Page N] before each 500 words, and no text on a left-out page."""
-    pages = text_pages_of(text)
-    before_first = text[: len(text) - sum(map(len, pages))]
-    left_out = left_out or set()
-    return marked_pages(
-        ["" if n in left_out else page for n, page in enumerate(pages, 1)], before_first
-    )
+        if parts and not parts[-1].endswith("\n"):
+            parts.append("\n")
+        parts.append(f"[Page {number}]\n{page}")
+    return "".join(parts)

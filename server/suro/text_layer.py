@@ -4,6 +4,7 @@ import asyncio
 import io
 import logging
 import unicodedata
+from collections import Counter
 from dataclasses import dataclass
 from typing import Any, Literal
 
@@ -39,8 +40,12 @@ def clean(text: str) -> str:
     return text.encode("utf-16", "surrogatepass").decode("utf-16", "replace")
 
 
-def text_layer_of_text(text: str) -> list[PageText]:
+async def text_layer_of_text(text: str) -> list[PageText]:
     """A pasted text is its own text layer, cut into the pages that the model sees."""
+    return await asyncio.to_thread(_text_layer_of_text, text)
+
+
+def _text_layer_of_text(text: str) -> list[PageText]:
     return [
         PageText(clean(page), "broken_text" if _mostly_broken(page) else None)
         for page in intake.text_pages_of(text)
@@ -109,8 +114,9 @@ def _broken(character: str) -> bool:
 
 
 def _mostly_broken(text: str) -> bool:
-    characters = [c for c in text if not c.isspace()]
-    return 2 * sum(map(_broken, characters)) > len(characters)
+    counts = {c: n for c, n in Counter(text).items() if not c.isspace()}
+    broken = sum(n for c, n in counts.items() if _broken(c))
+    return 2 * broken > sum(counts.values())
 
 
 def _reason(text: str, page: PageObject, reader: PdfReader) -> Reason | None:

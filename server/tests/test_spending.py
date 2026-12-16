@@ -14,25 +14,18 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from suro import ledger
 from suro.database import Database
 from suro.ledger import ask, cost
-from suro.models import Learner, LedgerLine
+from suro.models import Learner
 from suro.outside import Attempt, LocalStorage, OutsideServices, reply_from_message
 from tests.support import (
     FixedClock,
     ScriptedAi,
     ai_reply,
     give_text,
+    ledger_lines,
     spend,
     split_json,
     split_request,
 )
-
-
-async def ledger_lines(database: Database, job: str | None = None) -> list[LedgerLine]:
-    query = select(LedgerLine).order_by(LedgerLine.id)
-    if job is not None:
-        query = query.where(LedgerLine.job == job)
-    async with database.transaction() as db:
-        return list((await db.scalars(query)).all())
 
 
 def fallback_message() -> BetaMessage:

@@ -47,12 +47,8 @@ function problemOf(file: File | null, text: string): string | null {
 
 /** "page 2", "pages 2 and 5", or "pages 2, 3, and 5". */
 function pageNames(pages: Array<UnreadablePage>): string {
-  const numbers = pages.map((page) => String(page.number));
-  const last = numbers.pop();
-  if (numbers.length === 0) {
-    return `page ${last}`;
-  }
-  return `pages ${numbers.join(', ')}${numbers.length > 1 ? ',' : ''} and ${last}`;
+  const numbers = new Intl.ListFormat('en').format(pages.map((page) => String(page.number)));
+  return `${pages.length === 1 ? 'page' : 'pages'} ${numbers}`;
 }
 
 function firstView(): View {

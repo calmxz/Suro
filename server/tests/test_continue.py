@@ -214,10 +214,7 @@ def two_page_pdf(first: bytes, objects: list[bytes], *, catalog: bytes = b"") ->
 
 
 async def uploaded_after_a_continue(client: httpx.AsyncClient, ai: ScriptedAi, pdf: bytes) -> list:
-    started = await client.post(
-        "/api/materials/pdf", files={"file": ("a.pdf", pdf, "application/pdf")}
-    )
-    material_id = started.json()["id"]
+    material_id = await give_pdf(client, pdf)
     assert (await client.get(f"/api/materials/{material_id}")).json()["state"] == (
         "unreadable_pages"
     )

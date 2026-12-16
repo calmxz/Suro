@@ -10,6 +10,7 @@ from typing import Literal, get_args
 from pydantic import BaseModel
 
 from suro.database import Database
+from suro.intake import TEXT_PAGES
 from suro.ledger import ask
 from suro.outside import AiRequest, OutsideServices
 from suro.replies import Text, UnusableReply, parsed
@@ -72,10 +73,6 @@ Conflicts
 Give ids as O1, O2, ... for objectives and C1, C2, ... for concepts, numbered across the whole material."""
 
 TASK = "Split this material."
-TEXT_PAGES = (
-    " The material is pasted text. A line [Page N] marks the start of page N:"
-    " use these page numbers."
-)
 
 _QUESTION = {
     "type": "object",
@@ -208,19 +205,21 @@ async def split(
 
 
 def without_left_out(result: Split, page_count: int, left_out: set[int]) -> Split:
-    """The split without each concept on left-out pages only. It raises UnusableReply.
+    """The split with only the pages of each concept that Suro reads. It raises UnusableReply.
 
-    An objective that loses all its concepts goes too.
+    A page outside the material does not fit the column, and Suro does not teach a left-out
+    page: the broken rules name both. A concept on left-out pages only goes, and so does an
+    objective that loses all its concepts.
     """
-
-    def kept(c: Concept) -> bool:
-        # A concept that names no page of the material stays, with its broken rule.
-        named = {p for p in c.pages if 1 <= p <= page_count}
-        return not named <= left_out or not named
-
     objectives = []
     for o in result.objectives:
-        concepts = [c for c in o.concepts if kept(c)]
+        concepts = []
+        for c in o.concepts:
+            named = [p for p in c.pages if 1 <= p <= page_count]
+            pages = [p for p in named if p not in left_out]
+            # A concept that names no page of the material stays, with its broken rule.
+            if pages or not named:
+                concepts.append(c.model_copy(update={"pages": pages}))
         if concepts or not o.concepts:
             objectives.append(o.model_copy(update={"concepts": concepts}))
     if not any(o.concepts for o in objectives):

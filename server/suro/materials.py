@@ -1,5 +1,6 @@
 """The owner gives a material, and Suro reads it into objectives in a background step."""
 
+import asyncio
 import logging
 from collections.abc import Awaitable, Callable
 from datetime import datetime, timedelta
@@ -66,13 +67,16 @@ class MaterialView(BaseModel):
 
 NO_MATERIAL = "Suro has no material with this number."
 
+# The suffix and the media type of a file of each kind of material.
+FILE_TYPES = {"pdf": ("pdf", "application/pdf"), "text": ("txt", "text/plain")}
+
 REFUSALS: dict[int | str, dict[str, Any]] = {
     status: {"model": Problem} for status in (400, 409, 413, 429)
 }
 
 
 async def save_split(
-    db: AsyncSession, material_id: int, result: split.Split, broken: list[str], left_out: set[int]
+    db: AsyncSession, material_id: int, result: split.Split, broken: list[str]
 ) -> None:
     material = await db.get_one(Material, material_id)
     material.session_name = result.session_name
@@ -95,13 +99,7 @@ async def save_split(
                 position=concept_position,
                 name=c.name,
                 kind=c.kind,
-                # A page outside the material does not fit the column, and Suro does not teach a
-                # left-out page. The broken rules name both.
-                pages=[
-                    page
-                    for page in c.pages
-                    if 1 <= page <= material.page_count and page not in left_out
-                ],
+                pages=c.pages,
                 quote=c.quote,
             )
             db.add(concept)
@@ -131,28 +129,17 @@ def add_material_routes(app: FastAPI, database: Database, outside: OutsideServic
     async def refuse(_: Request, refusal: intake.Refusal) -> JSONResponse:
         return JSONResponse({"detail": refusal.message}, status_code=refusal.status)
 
-    async def claim_step(
-        db: AsyncSession, now: datetime, paused_id: int | None = None
-    ) -> tuple[Learner, Material | None]:
-        """Checks the limits and records the start of a step, in the caller's transaction.
-
-        With paused_id, the step continues that material, which must wait for the learner.
-        """
+    async def lock_learner(db: AsyncSession) -> Learner:
         # The lock makes a second request wait here until the first one has its step.
         learner = await db.scalar(
             select(Learner).where(Learner.spends_owner_budget).with_for_update()
         )
         if learner is None:
             raise RuntimeError("The database has no owner's learner.")
-        paused = None
-        if paused_id is not None:
-            paused = await db.scalar(
-                select(Material).where(Material.id == paused_id, Material.learner_id == learner.id)
-            )
-            if paused is None:
-                raise HTTPException(404, NO_MATERIAL)
-            if paused.status != "unreadable_pages":
-                raise HTTPException(409, "Suro is not waiting for your decision on this material.")
+        return learner
+
+    async def claim_step(db: AsyncSession, learner: Learner, now: datetime) -> None:
+        """Checks the limits and records the start of a step, in the caller's transaction."""
         if await owner_spending(db, now) >= OWNER_BUDGET:
             raise HTTPException(
                 429,
@@ -166,15 +153,12 @@ def add_material_routes(app: FastAPI, database: Database, outside: OutsideServic
                 "Wait until it is done, then try again.",
             )
         learner.step_started_at = now
-        if paused is not None:
-            paused.status = "reading"
-            paused.step_started_at = now
-        return learner, paused
 
     async def start(kind: str, data: bytes, page_count: int, tasks: BackgroundTasks) -> int:
         now = outside.clock.now()
         async with database.transaction() as db:
-            learner, _ = await claim_step(db, now)
+            learner = await lock_learner(db)
+            await claim_step(db, learner, now)
             material = Material(
                 learner_id=learner.id,
                 kind=kind,
@@ -196,14 +180,14 @@ def add_material_routes(app: FastAPI, database: Database, outside: OutsideServic
         learner_id: int,
         material_id: int,
         started_at: datetime,
-        work: Callable[[int, Material], Awaitable[State]],
+        work: Callable[[Material], Awaitable[State]],
     ) -> None:
         """Runs the work of a step in the background, then saves the state and ends the step."""
         status: State = "failed"
         try:
             async with database.transaction() as db:
                 material = await db.get_one(Material, material_id)
-            status = await work(learner_id, material)
+            status = await work(material)
         except replies.MaterialTooLong:
             log.warning("The material %d is too long for the model.", material_id)
             status = "too_long"
@@ -220,13 +204,13 @@ def add_material_routes(app: FastAPI, database: Database, outside: OutsideServic
                     .values(step_started_at=None)
                 )
 
-    async def read(data: bytes, learner_id: int, material: Material) -> State:
+    async def read(data: bytes, material: Material) -> State:
         """Own copy and text layer, then the AI's part if Suro can read every page."""
-        suffix = "txt" if material.kind == "text" else "pdf"
+        suffix, _ = FILE_TYPES[material.kind]
         copy_path = await outside.storage.save(f"material-{material.id}.{suffix}", data)
         await update_material(material.id, copy_path=copy_path)
         if material.kind == "text":
-            pages = text_layer.text_layer_of_text(data.decode())
+            pages = await text_layer.text_layer_of_text(data.decode())
         else:
             pages = await text_layer.text_layer_of_pdf(data)
         async with database.transaction() as db:
@@ -244,9 +228,9 @@ def add_material_routes(app: FastAPI, database: Database, outside: OutsideServic
             return "unreadable"
         if any(page.unreadable_reason for page in pages):
             return "unreadable_pages"
-        return await read_on(learner_id, material, data, pages)
+        return await read_on(material, data, pages)
 
-    async def read_after_pause(learner_id: int, material: Material) -> State:
+    async def read_after_pause(material: Material) -> State:
         if material.copy_path is None:
             raise RuntimeError(f"The material {material.id} has no own copy.")
         data = await outside.storage.load(material.copy_path)
@@ -254,35 +238,28 @@ def add_material_routes(app: FastAPI, database: Database, outside: OutsideServic
             rows = await db.scalars(
                 select(Page).where(Page.material_id == material.id).order_by(Page.number)
             )
-            pages = [
-                text_layer.PageText(
-                    row.text, cast("text_layer.Reason | None", row.unreadable_reason)
-                )
-                for row in rows
-            ]
-        return await read_on(learner_id, material, data, pages)
+            pages = [text_layer.PageText(row.text, row.unreadable_reason) for row in rows]
+        return await read_on(material, data, pages)
 
-    async def read_on(
-        learner_id: int, material: Material, data: bytes, pages: list[text_layer.PageText]
-    ) -> State:
+    async def read_on(material: Material, data: bytes, pages: list[text_layer.PageText]) -> State:
         """The AI's part of the step: upload once, the reading check, the split."""
         pasted_text = material.kind == "text"
         unreadable = {n for n, page in enumerate(pages, 1) if page.unreadable_reason}
+        suffix, media_type = FILE_TYPES[material.kind]
+        # The model never sees a page that the learner left out, and the numbers stay.
         if pasted_text:
-            upload = intake.with_page_markers(data.decode(), unreadable).encode()
-            suffix, media_type = "txt", "text/plain"
+            texts = ["" if page.unreadable_reason else page.text for page in pages]
+            upload = (await asyncio.to_thread(intake.marked_pages, texts)).encode()
         elif unreadable:
-            # The model never sees a page that the learner left out, and the numbers stay.
             upload = await text_layer.blanked_pdf(data, unreadable)
-            suffix, media_type = "pdf", "application/pdf"
         else:
-            upload, suffix, media_type = data, "pdf", "application/pdf"
+            upload = data
         file_id = await outside.ai.upload(f"material-{material.id}.{suffix}", upload, media_type)
         await update_material(material.id, file_id=file_id)
         await reading.check_reading(
             database,
             outside,
-            learner_id=learner_id,
+            learner_id=material.learner_id,
             material_id=material.id,
             file_id=file_id,
             data=data,
@@ -292,7 +269,7 @@ def add_material_routes(app: FastAPI, database: Database, outside: OutsideServic
         result = await split.split(
             database,
             outside,
-            learner_id=learner_id,
+            learner_id=material.learner_id,
             material_id=material.id,
             file_id=file_id,
             pasted_text=pasted_text,
@@ -300,7 +277,7 @@ def add_material_routes(app: FastAPI, database: Database, outside: OutsideServic
         broken = split.broken_rules(result, material.page_count, unreadable)
         kept = split.without_left_out(result, material.page_count, unreadable)
         async with database.transaction() as db:
-            await save_split(db, material.id, kept, broken, unreadable)
+            await save_split(db, material.id, kept, broken)
         return "ready"
 
     @app.post(
@@ -313,7 +290,19 @@ def add_material_routes(app: FastAPI, database: Database, outside: OutsideServic
         """Reads on without the pages that Suro could not read."""
         now = outside.clock.now()
         async with database.transaction() as db:
-            learner, _ = await claim_step(db, now, material_id)
+            learner = await lock_learner(db)
+            material = await db.scalar(
+                select(Material).where(
+                    Material.id == material_id, Material.learner_id == learner.id
+                )
+            )
+            if material is None:
+                raise HTTPException(404, NO_MATERIAL)
+            if material.status != "unreadable_pages":
+                raise HTTPException(409, "Suro is not waiting for your decision on this material.")
+            await claim_step(db, learner, now)
+            material.status = "reading"
+            material.step_started_at = now
         tasks.add_task(run_step, learner.id, material_id, now, read_after_pause)
         return MaterialStarted(id=material_id)
 
@@ -364,8 +353,8 @@ def add_material_routes(app: FastAPI, database: Database, outside: OutsideServic
                 )
             ).all()
             unreadable = (
-                await db.scalars(
-                    select(Page)
+                await db.execute(
+                    select(Page.number, Page.unreadable_reason)
                     .where(Page.material_id == material_id, Page.unreadable_reason.is_not(None))
                     .order_by(Page.number)
                 )
@@ -386,9 +375,8 @@ def add_material_routes(app: FastAPI, database: Database, outside: OutsideServic
             session_name=material.session_name,
             objectives=list(objectives.values()),
             unreadable_pages=[
-                UnreadablePage(
-                    number=page.number, reason=cast("text_layer.Reason", page.unreadable_reason)
-                )
-                for page in unreadable
+                UnreadablePage(number=number, reason=reason)
+                for number, reason in unreadable
+                if reason is not None
             ],
         )

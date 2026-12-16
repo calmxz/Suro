@@ -4,6 +4,8 @@ from decimal import Decimal
 from sqlalchemy import ARRAY, DateTime, ForeignKey, Integer, MetaData, Numeric, String, false
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
+from suro.text_layer import Reason
+
 
 class Base(DeclarativeBase):
     # Fixed names, so that a later migration can refer to a constraint.
@@ -55,8 +57,8 @@ class Page(Base):
     material_id: Mapped[int] = mapped_column(ForeignKey("materials.id"), primary_key=True)
     number: Mapped[int] = mapped_column(primary_key=True)
     text: Mapped[str]
-    # "picture" or "broken_text" for a page that Suro cannot read.
-    unreadable_reason: Mapped[str | None]
+    # Set for a page that Suro cannot read.
+    unreadable_reason: Mapped[Reason | None] = mapped_column(String)
     line: Mapped[str | None]
     names: Mapped[list[str]] = mapped_column(ARRAY(String), default=list)
     terms: Mapped[list[str]] = mapped_column(ARRAY(String), default=list)

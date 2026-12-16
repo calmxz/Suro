@@ -9,7 +9,7 @@ from sqlalchemy import select
 
 from suro import reading
 from suro.database import Database
-from suro.models import LedgerLine, Material
+from suro.models import Material
 from suro.outside import BROKEN_OFF, AiReply, CancelledWithReply
 from tests.support import (
     PICTURE,
@@ -17,6 +17,7 @@ from tests.support import (
     ai_reply,
     give_pdf,
     give_text,
+    ledger_lines,
     reading_json,
     reading_page,
     saved_pages,
@@ -25,8 +26,7 @@ from tests.support import (
 
 
 async def ledger_jobs(database: Database) -> list[str]:
-    async with database.transaction() as db:
-        return list((await db.scalars(select(LedgerLine.job).order_by(LedgerLine.id))).all())
+    return [line.job for line in await ledger_lines(database)]
 
 
 async def test_the_reading_check_reads_the_whole_material_before_the_split_and_saves_each_line(
@@ -347,8 +347,7 @@ async def test_a_cancelled_second_reading_keeps_the_first_lines_and_its_cost_and
 
     [page] = await saved_pages(empty_database)
     assert (page.line, page.not_confirmed) == ("Wallace sails.", ["Wallace"])
-    async with empty_database.transaction() as db:
-        lines = (await db.scalars(select(LedgerLine).order_by(LedgerLine.id))).all()
+    lines = await ledger_lines(empty_database)
     assert [(line.job, line.output_tokens) for line in lines] == [
         ("reading_check", 1000),
         ("reading_check_again", 1000),
@@ -371,7 +370,7 @@ async def test_a_cancelled_first_reading_keeps_its_cost_frees_the_owner_and_stay
 
     async with empty_database.transaction() as db:
         cancelled = (await db.scalars(select(Material).order_by(Material.id))).first()
-        lines = (await db.scalars(select(LedgerLine).order_by(LedgerLine.id))).all()
+    lines = await ledger_lines(empty_database)
     assert cancelled is not None
     assert cancelled.status == "failed"
     first = lines[0]

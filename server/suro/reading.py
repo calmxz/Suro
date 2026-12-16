@@ -1,5 +1,6 @@
 """The reading check: one AI call writes the page layer of the index, and code checks it."""
 
+import asyncio
 import base64
 import json
 import logging
@@ -10,7 +11,7 @@ from dataclasses import dataclass, field
 from pydantic import BaseModel
 from sqlalchemy import update
 
-from suro import intake, split, text_layer
+from suro import intake, text_layer
 from suro.database import Database
 from suro.ledger import ask
 from suro.models import Page
@@ -130,7 +131,7 @@ async def check_reading(
                         {
                             "type": "text",
                             "text": INSTRUCTIONS
-                            + (split.TEXT_PAGES if pasted_text else "")
+                            + (intake.TEXT_PAGES if pasted_text else "")
                             + "\n\n"
                             + task,
                         },
@@ -159,7 +160,7 @@ async def check_reading(
         TASK,
         list(range(1, len(pages) + 1)),
     )
-    checked = {n: check(first.get(n), pages[n - 1]) for n in seen}
+    checked = await asyncio.to_thread(check_pages, first, pages, seen)
     await save(database, material_id, checked)
 
     again = [n for n in seen if disagrees(checked[n], pages[n - 1])]
@@ -197,10 +198,11 @@ async def check_reading(
             f"{AGAIN}\n{not_found}",
             again,
         )
+        rechecked = await asyncio.to_thread(check_pages, second, pages, again)
         for n in again:
             # A missing second line never replaces a first one.
-            if (c := check(second.get(n), pages[n - 1])).reading is not None:
-                checked[n] = c
+            if rechecked[n].reading is not None:
+                checked[n] = rechecked[n]
             log.warning(
                 "After the second reading, page %d of the material %d has %d items not confirmed.",
                 n,
@@ -213,28 +215,32 @@ async def check_reading(
         log.exception("The second reading of the material %d failed.", material_id)
 
 
+def check_pages(
+    readings: dict[int, PageReading], pages: list[PageText], numbers: list[int]
+) -> dict[int, Checked]:
+    """Checks the reading of each of these pages. It is slow work for the processor."""
+    return {n: check(readings.get(n), pages[n - 1]) for n in numbers}
+
+
 def disagrees(checked: Checked, page: PageText) -> bool:
     return bool(checked.not_found) or (checked.reading is None and page.readable)
 
 
 async def save(database: Database, material_id: int, checked: dict[int, Checked]) -> None:
-    async with database.transaction() as db:
-        for number, c in checked.items():
-            reading = c.reading
-            if reading is None:
-                continue
-            await db.execute(
-                update(Page)
-                .where(Page.material_id == material_id, Page.number == number)
-                .values(
-                    line=reading.line,
-                    names=reading.names,
-                    terms=reading.terms,
-                    dates=reading.dates,
-                    numbers=reading.numbers,
-                    not_confirmed=c.not_found,
-                )
-            )
+    rows = [
+        {
+            "material_id": material_id,
+            "number": number,
+            **c.reading.model_dump(exclude={"page"}),
+            "not_confirmed": c.not_found,
+        }
+        for number, c in checked.items()
+        if c.reading is not None
+    ]
+    if rows:
+        async with database.transaction() as db:
+            # An update by the primary key of each row.
+            await db.execute(update(Page), rows)
 
 
 # The code check. A false disagreement costs a paid call, so both sides are made alike.
@@ -267,50 +273,34 @@ def check(reading: PageReading | None, page: PageText) -> Checked:
         return Checked(None)
     text = _alike(page.text)
     # A hyphen at a line break can join the parts of one word, or two words.
-    texts = [_spaced(_BREAK_AFTER_HYPHEN.sub(joint, text)) for joint in ("", "-")]
-    words = [_word_edges(t) for t in texts]
+    texts = list(dict.fromkeys(_spaced(_BREAK_AFTER_HYPHEN.sub(j, text)) for j in ("", "-")))
     numbers = [*reading.dates, *reading.numbers, *_NUMBER.findall(_alike(reading.line))]
     not_found = [
         item
         for item in [*reading.names, *reading.terms]
-        if not any(_has_words(w, item, plural=item in reading.terms) for w in words)
+        if not any(_has_words(t, item, plural=item in reading.terms) for t in texts)
     ] + [item for item in numbers if not any(_has_number(t, item) for t in texts)]
     return Checked(reading, not_found, len(reading.names) + len(reading.terms) + len(numbers))
 
 
-def _word_edges(text: str) -> tuple[str, set[int]]:
-    """The text without spaces, and each place in it where a word can start or end.
+def _has_words(text: str, item: str, *, plural: bool) -> bool:
+    """Whether the text has the item as whole words. A term also matches its plural.
 
-    A PDF can put a stray space inside a word, so each space is such a place.
+    A PDF can put a stray space inside a word, so a space can come between any two characters.
     """
-    spaceless = text.replace(" ", "")
-    edges = {0, len(spaceless)}
-    position = 0
-    for part in text.split(" ")[:-1]:
-        position += len(part)
-        edges.add(position)
-    edges.update(
-        i
-        for i in range(1, len(spaceless))
-        if not (spaceless[i - 1].isalnum() and spaceless[i].isalnum())
-    )
-    return spaceless, edges
-
-
-def _has_words(words: tuple[str, set[int]], item: str, *, plural: bool) -> bool:
-    """Whether the text has the item as whole words. A term also matches its plural."""
-    spaceless, edges = words
     item = "".join(_alike(item).split())
     forms = [item]
     if plural:
         forms += [item + "s", item + "es", *([item[:-1] + "ies"] if item.endswith("y") else [])]
-    for form in forms:
-        start = spaceless.find(form)
-        while start != -1:
-            if start in edges and start + len(form) in edges:
-                return True
-            start = spaceless.find(form, start + 1)
-    return False
+    return any(
+        re.search(
+            (r"(?<![^\W_])" if form[:1].isalnum() else "")
+            + " ?".join(map(re.escape, form))
+            + (r"(?![^\W_])" if form[-1:].isalnum() else ""),
+            text,
+        )
+        for form in forms
+    )
 
 
 def _has_number(text: str, item: str) -> bool:

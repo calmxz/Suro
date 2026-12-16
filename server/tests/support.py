@@ -287,9 +287,11 @@ def make_pdf(
     return output.getvalue()
 
 
-async def give_pdf(client: httpx.AsyncClient, pages: int | list[str | bytes] = 3) -> int:
+async def give_pdf(client: httpx.AsyncClient, pages: int | list[str | bytes] | bytes = 3) -> int:
+    """Gives a PDF of these pages, or this PDF."""
+    pdf = pages if isinstance(pages, bytes) else make_pdf(pages)
     response = await client.post(
-        "/api/materials/pdf", files={"file": ("a.pdf", make_pdf(pages), "application/pdf")}
+        "/api/materials/pdf", files={"file": ("a.pdf", pdf, "application/pdf")}
     )
     assert response.status_code == 202
     return response.json()["id"]
@@ -302,6 +304,14 @@ async def give_text(client: httpx.AsyncClient, text: str = "Cells.") -> int:
 async def saved_pages(database: Database) -> list[Page]:
     async with database.transaction() as db:
         return list((await db.scalars(select(Page).order_by(Page.number))).all())
+
+
+async def ledger_lines(database: Database, job: str | None = None) -> list[LedgerLine]:
+    query = select(LedgerLine).order_by(LedgerLine.id)
+    if job is not None:
+        query = query.where(LedgerLine.job == job)
+    async with database.transaction() as db:
+        return list((await db.scalars(query)).all())
 
 
 async def spend(database: Database, dollars: str, at: datetime) -> None:
