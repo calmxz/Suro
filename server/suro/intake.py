@@ -94,7 +94,11 @@ def marked_pages(pages: list[str], before_first: str = "") -> str:
     return marked
 
 
-def with_page_markers(text: str) -> str:
-    """The text with a line [Page N] before each 500 words."""
+def with_page_markers(text: str, left_out: set[int] | None = None) -> str:
+    """The text with a line [Page N] before each 500 words, and no text on a left-out page."""
     pages = text_pages_of(text)
-    return marked_pages(pages, text[: len(text) - sum(map(len, pages))])
+    before_first = text[: len(text) - sum(map(len, pages))]
+    left_out = left_out or set()
+    return marked_pages(
+        ["" if n in left_out else page for n, page in enumerate(pages, 1)], before_first
+    )

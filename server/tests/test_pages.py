@@ -1,10 +1,8 @@
 import httpx
 import pytest
 from pypdf import PageObject
-from sqlalchemy import select
 
 from suro.database import Database
-from suro.models import Page
 from tests.support import (
     BROKEN,
     DRAWING,
@@ -14,13 +12,9 @@ from tests.support import (
     ScriptedAi,
     give_pdf,
     give_text,
+    saved_pages,
     text_page,
 )
-
-
-async def saved_pages(database: Database) -> list[Page]:
-    async with database.transaction() as db:
-        return list((await db.scalars(select(Page).order_by(Page.number))).all())
 
 
 async def test_a_pdf_with_nothing_readable_is_unreadable_with_no_upload_and_no_ai_call(
@@ -106,3 +100,43 @@ async def test_a_page_that_code_cannot_read_is_unreadable_and_the_others_are_rea
     shown = (await client.get(f"/api/materials/{material_id}")).json()
     assert shown["unreadable_pages"] == [{"number": 2, "reason": "broken_text"}]
     assert [p.text for p in await saved_pages(empty_database)] == ["Cells make energy.", ""]
+
+
+async def test_a_page_of_mostly_nul_characters_is_broken_text(
+    client: httpx.AsyncClient, empty_database: Database
+) -> None:
+    # The font F3 reads A as NUL.
+    nul_page = b"BT /F1 12 Tf 20 100 Td (Cells) Tj /F3 12 Tf (AAAAAAAAAA) Tj ET"
+
+    material_id = await give_pdf(client, ["Cells make energy.", nul_page])
+
+    shown = (await client.get(f"/api/materials/{material_id}")).json()
+    assert shown["unreadable_pages"] == [{"number": 2, "reason": "broken_text"}]
+    assert [p.text for p in await saved_pages(empty_database)] == ["Cells make energy.", "Cells"]
+
+
+BROKEN_WORDS = " ".join(["\ue000\ue001\ufffd"] * 500)
+
+
+async def test_a_pasted_text_of_broken_characters_is_unreadable_with_no_ai_call(
+    client: httpx.AsyncClient, ai: ScriptedAi
+) -> None:
+    material_id = await give_text(client, BROKEN_WORDS)
+
+    assert (await client.get(f"/api/materials/{material_id}")).json()["state"] == "unreadable"
+    assert (ai.uploads, ai.requests) == ([], [])
+
+
+async def test_a_pasted_page_of_broken_characters_is_listed_and_sent_empty_after_a_continue(
+    client: httpx.AsyncClient, ai: ScriptedAi
+) -> None:
+    good = " ".join(["Cells"] * 500)
+    material_id = await give_text(client, f"{good} {BROKEN_WORDS} Cells need food.")
+
+    shown = (await client.get(f"/api/materials/{material_id}")).json()
+    await client.post(f"/api/materials/{material_id}/continue")
+
+    assert shown["unreadable_pages"] == [{"number": 2, "reason": "broken_text"}]
+    assert (await client.get(f"/api/materials/{material_id}")).json()["state"] == "ready"
+    [(_, sent, _)] = ai.uploads
+    assert sent.decode() == f"[Page 1]\n{good} \n[Page 2]\n[Page 3]\nCells need food."

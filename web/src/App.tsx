@@ -211,7 +211,8 @@ export function App() {
       {view.name === 'unreadable' && (
         <p role="alert">
           Suro could not read any page of this material, so it cannot teach it. Suro cannot read
-          scans yet. Give a clearer PDF with real text, or paste the text of the material.
+          scans yet, or text with broken characters. Give a clearer PDF with real text, or paste the
+          text of the material.
         </p>
       )}
       {view.name === 'unreadable_pages' && (
@@ -225,9 +226,9 @@ export function App() {
             ))}
           </ul>
           <p>
-            Suro cannot read scans yet. You can give a corrected file, or paste the text of the
-            whole material, in the form above. Or you can continue without these pages: Suro then
-            does not teach or check them.
+            Suro cannot read scans yet, or text with broken characters. You can give a corrected
+            file, or paste a corrected text of the whole material, in the form above. Or you can
+            continue without these pages: Suro then does not teach or check them.
           </p>
           <button type="button" onClick={() => void continueWithout(view.material)}>
             Continue without these pages

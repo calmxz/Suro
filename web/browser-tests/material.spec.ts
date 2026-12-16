@@ -271,7 +271,9 @@ test('Suro lists the pages that it could not read, and the owner continues witho
   await givePdf(page, [textPage('Cells make energy from food.'), picturePage]);
 
   await expect(page.getByRole('listitem')).toHaveText([pictureReason]);
-  await expect(page.getByText('Suro cannot read scans yet.')).toBeVisible();
+  await expect(
+    page.getByText('You can give a corrected file, or paste a corrected text'),
+  ).toBeVisible();
   await expect(page.getByRole('button', { name: 'Give Suro this material' })).toBeEnabled();
   await page.reload();
   await expect(page.getByRole('listitem')).toHaveText([pictureReason]);
@@ -320,4 +322,15 @@ test('a material with no page that Suro can read asks for a clearer file', async
   await page.getByLabel('Or paste the text').fill('Cells make energy from food.');
   await page.getByRole('button', { name: 'Give Suro this material' }).click();
   await expectTheObjectives(page);
+});
+
+test('a pasted text with no page that Suro can read asks for a clearer text', async ({ page }) => {
+  await page.goto('/');
+  await page.getByLabel('Or paste the text').fill('\ue000\ue001 '.repeat(20));
+  await page.getByRole('button', { name: 'Give Suro this material' }).click();
+
+  await expect(page.getByRole('alert')).toContainText(
+    'Suro cannot read scans yet, or text with broken characters.',
+  );
+  await expect(page.getByRole('button', { name: 'Give Suro this material' })).toBeEnabled();
 });

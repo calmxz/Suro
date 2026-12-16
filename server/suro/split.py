@@ -7,12 +7,12 @@ import logging
 from collections import Counter
 from typing import Literal, get_args
 
-from pydantic import BaseModel, ValidationError
+from pydantic import BaseModel
 
 from suro.database import Database
 from suro.ledger import ask
 from suro.outside import AiRequest, OutsideServices
-from suro.replies import Text, UnusableReply, finished_text
+from suro.replies import Text, UnusableReply, parsed
 
 log = logging.getLogger(__name__)
 
@@ -201,16 +201,34 @@ async def split(
         max_tokens=MAX_TOKENS,
     )
     reply = await ask(database, outside, request, learner_id=learner_id, material_id=material_id)
-    try:
-        result = Split.model_validate_json(finished_text(reply, "split"))
-    except ValidationError as error:
-        raise UnusableReply(f"the split is not valid JSON of the schema: {error}") from None
+    result = parsed(reply, "split", Split)
     if not any(o.concepts for o in result.objectives):
         raise UnusableReply("the split has no concepts")
     return result
 
 
-def broken_rules(result: Split, page_count: int) -> list[str]:
+def without_left_out(result: Split, page_count: int, left_out: set[int]) -> Split:
+    """The split without each concept on left-out pages only. It raises UnusableReply.
+
+    An objective that loses all its concepts goes too.
+    """
+
+    def kept(c: Concept) -> bool:
+        # A concept that names no page of the material stays, with its broken rule.
+        named = {p for p in c.pages if 1 <= p <= page_count}
+        return not named <= left_out or not named
+
+    objectives = []
+    for o in result.objectives:
+        concepts = [c for c in o.concepts if kept(c)]
+        if concepts or not o.concepts:
+            objectives.append(o.model_copy(update={"concepts": concepts}))
+    if not any(o.concepts for o in objectives):
+        raise UnusableReply("the split has no concepts on pages that Suro could read")
+    return result.model_copy(update={"objectives": objectives})
+
+
+def broken_rules(result: Split, page_count: int, left_out: set[int]) -> list[str]:
     """The rules of the split that this reply breaks. Suro saves the split anyway."""
     broken = []
     concepts = [c for o in result.objectives for c in o.concepts]
@@ -233,6 +251,10 @@ def broken_rules(result: Split, page_count: int) -> list[str]:
                 broken.append(f"{c.id} has a quote of {words} words, not 1 to 60.")
             if not c.pages or any(not 1 <= page <= page_count for page in c.pages):
                 broken.append(f"{c.id} names the pages {c.pages}, not pages 1 to {page_count}.")
+            if named := sorted(set(c.pages) & left_out):
+                broken.append(
+                    f"{c.id} names the pages {c.pages}, and Suro left out the pages {named}."
+                )
             types = [q.type for q in c.questions]
             if c.kind == "fact_or_definition":
                 if len(types) != 1:

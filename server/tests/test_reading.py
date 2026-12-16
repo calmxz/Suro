@@ -1,13 +1,15 @@
 import asyncio
 import io
+from typing import Any
 
 import httpx
 import pytest
 from pypdf import PdfReader
 from sqlalchemy import select
 
+from suro import reading
 from suro.database import Database
-from suro.models import LedgerLine, Material, Page
+from suro.models import LedgerLine, Material
 from suro.outside import BROKEN_OFF, AiReply, CancelledWithReply
 from tests.support import (
     PICTURE,
@@ -17,12 +19,9 @@ from tests.support import (
     give_text,
     reading_json,
     reading_page,
+    saved_pages,
+    split_json,
 )
-
-
-async def saved_pages(database: Database) -> list[Page]:
-    async with database.transaction() as db:
-        return list((await db.scalars(select(Page).order_by(Page.number))).all())
 
 
 async def ledger_jobs(database: Database) -> list[str]:
@@ -154,6 +153,14 @@ MATCHES = [
     ("Plant cells make energy.", "terms", "cell", True),
     ("Two theories of cells.", "terms", "theory", True),
     ("Cells make energy.", "names", "Darwin", False),
+    ("World War II ended.", "names", "World War I", False),
+    ("Henry VIII ruled.", "names", "Henry VII", False),
+    ("It is unsafe.", "terms", "safe", False),
+    ("Tie the rope.", "terms", "hero", False),
+    ("Dar win sailed.", "names", "Darwin", True),
+    ("Darwin's idea.", "names", "Darwin", True),
+    ("Two classes met.", "terms", "class", True),
+    ("Cells (and) energy.", "terms", "cells", True),
 ]
 
 
@@ -374,3 +381,84 @@ async def test_a_cancelled_first_reading_keeps_its_cost_frees_the_owner_and_stay
         1000,
     )
     assert again.status_code == 202
+
+
+async def test_a_failed_save_of_the_second_reading_keeps_the_first_lines_and_the_split_goes_on(
+    client: httpx.AsyncClient,
+    empty_database: Database,
+    ai: ScriptedAi,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    save = reading.save
+    saves = 0
+
+    async def fail_the_second_save(*args: Any) -> None:
+        nonlocal saves
+        saves += 1
+        if saves == 2:
+            raise OSError("The database is gone.")
+        await save(*args)
+
+    monkeypatch.setattr(reading, "save", fail_the_second_save)
+    ai.scripts["reading_check"] = [
+        ai_reply(reading_json(reading_page(1, "Wallace sails.", names=["Wallace"])))
+    ]
+
+    material_id = await give_text(client, "Darwin sails.")
+
+    assert (await client.get(f"/api/materials/{material_id}")).json()["state"] == "ready"
+    [page] = await saved_pages(empty_database)
+    assert (page.line, page.not_confirmed) == ("Wallace sails.", ["Wallace"])
+    assert ai.jobs() == ["reading_check", "reading_check_again", "split"]
+
+
+@pytest.mark.parametrize("line", ["", " \n "])
+async def test_an_empty_line_for_a_page_with_text_is_read_again_and_never_replaces_a_first_line(
+    client: httpx.AsyncClient, empty_database: Database, ai: ScriptedAi, line: str
+) -> None:
+    ai.scripts["reading_check"] = [
+        ai_reply(
+            reading_json(reading_page(1, line), reading_page(2, "Wallace.", names=["Wallace"]))
+        )
+    ]
+    ai.scripts["reading_check_again"] = [
+        ai_reply(reading_json(reading_page(1, "Darwin."), reading_page(2, line)))
+    ]
+    words = [f"w{n}" for n in range(1, 1001)]
+
+    await give_text(client, " ".join(words))
+
+    assert ai.jobs() == ["reading_check", "reading_check_again", "split"]
+    task = ai.requests[1].messages[0]["content"][1]["text"]
+    assert "Page 1: no entry" in task
+    pages = await saved_pages(empty_database)
+    assert [(p.line, p.not_confirmed) for p in pages] == [
+        ("Darwin.", []),
+        ("Wallace.", ["Wallace"]),
+    ]
+
+
+async def test_a_lone_surrogate_in_a_reading_or_a_split_does_not_throw_the_reply_away(
+    client: httpx.AsyncClient, empty_database: Database, ai: ScriptedAi
+) -> None:
+    # json.dumps writes the lone surrogate as the escape \ud800, as a model can.
+    ai.scripts["reading_check"] = [ai_reply(reading_json(reading_page(1, "Cells\ud800.")))]
+    ai.replies = [ai_reply(split_json(session_name="Cells\ud800"))]
+
+    material_id = await give_text(client, "Cells make energy.")
+
+    shown = (await client.get(f"/api/materials/{material_id}")).json()
+    assert (shown["state"], shown["session_name"]) == ("ready", "Cells\ufffd")
+    assert [p.line for p in await saved_pages(empty_database)] == ["Cells\ufffd."]
+
+
+async def test_a_number_written_alike_in_the_line_and_on_the_page_agrees(
+    client: httpx.AsyncClient, ai: ScriptedAi
+) -> None:
+    ai.scripts["reading_check"] = [
+        ai_reply(reading_json(reading_page(1, "An area of 10\u00b2 m.")))
+    ]
+
+    await give_text(client, "The area is 10\u00b2 m.")
+
+    assert ai.jobs() == ["reading_check", "split"]

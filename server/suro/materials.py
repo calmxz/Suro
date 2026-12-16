@@ -72,7 +72,7 @@ REFUSALS: dict[int | str, dict[str, Any]] = {
 
 
 async def save_split(
-    db: AsyncSession, material_id: int, result: split.Split, broken: list[str]
+    db: AsyncSession, material_id: int, result: split.Split, broken: list[str], left_out: set[int]
 ) -> None:
     material = await db.get_one(Material, material_id)
     material.session_name = result.session_name
@@ -95,8 +95,13 @@ async def save_split(
                 position=concept_position,
                 name=c.name,
                 kind=c.kind,
-                # A page outside the material does not fit the column. The broken rule names it.
-                pages=[page for page in c.pages if 1 <= page <= material.page_count],
+                # A page outside the material does not fit the column, and Suro does not teach a
+                # left-out page. The broken rules name both.
+                pages=[
+                    page
+                    for page in c.pages
+                    if 1 <= page <= material.page_count and page not in left_out
+                ],
                 quote=c.quote,
             )
             db.add(concept)
@@ -264,7 +269,7 @@ def add_material_routes(app: FastAPI, database: Database, outside: OutsideServic
         pasted_text = material.kind == "text"
         unreadable = {n for n, page in enumerate(pages, 1) if page.unreadable_reason}
         if pasted_text:
-            upload = intake.with_page_markers(data.decode()).encode()
+            upload = intake.with_page_markers(data.decode(), unreadable).encode()
             suffix, media_type = "txt", "text/plain"
         elif unreadable:
             # The model never sees a page that the learner left out, and the numbers stay.
@@ -292,9 +297,10 @@ def add_material_routes(app: FastAPI, database: Database, outside: OutsideServic
             file_id=file_id,
             pasted_text=pasted_text,
         )
-        broken = split.broken_rules(result, material.page_count)
+        broken = split.broken_rules(result, material.page_count, unreadable)
+        kept = split.without_left_out(result, material.page_count, unreadable)
         async with database.transaction() as db:
-            await save_split(db, material.id, result, broken)
+            await save_split(db, material.id, kept, broken, unreadable)
         return "ready"
 
     @app.post(

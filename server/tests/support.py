@@ -19,7 +19,7 @@ from sqlalchemy.ext.asyncio import create_async_engine
 
 from suro.app import create_app
 from suro.database import Database, refuse_inside_a_transaction
-from suro.models import Learner, LedgerLine
+from suro.models import Learner, LedgerLine, Page
 from suro.outside import AiReply, AiRequest, Attempt, OutsideServices
 from suro.settings import database_url
 
@@ -297,6 +297,11 @@ async def give_pdf(client: httpx.AsyncClient, pages: int | list[str | bytes] = 3
 
 async def give_text(client: httpx.AsyncClient, text: str = "Cells.") -> int:
     return (await client.post("/api/materials/text", json={"text": text})).json()["id"]
+
+
+async def saved_pages(database: Database) -> list[Page]:
+    async with database.transaction() as db:
+        return list((await db.scalars(select(Page).order_by(Page.number))).all())
 
 
 async def spend(database: Database, dollars: str, at: datetime) -> None:

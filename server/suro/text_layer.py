@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from typing import Any, Literal
 
 from pypdf import PageObject, PdfReader, PdfWriter
-from pypdf.generic import ContentStream, DictionaryObject, NameObject
+from pypdf.generic import ArrayObject, ContentStream, DictionaryObject, NameObject
 
 from suro import intake
 
@@ -41,7 +41,10 @@ def clean(text: str) -> str:
 
 def text_layer_of_text(text: str) -> list[PageText]:
     """A pasted text is its own text layer, cut into the pages that the model sees."""
-    return [PageText(clean(page)) for page in intake.text_pages_of(text)]
+    return [
+        PageText(clean(page), "broken_text" if _mostly_broken(page) else None)
+        for page in intake.text_pages_of(text)
+    ]
 
 
 async def text_layer_of_pdf(data: bytes) -> list[PageText]:
@@ -54,8 +57,9 @@ def _text_layer_of_pdf(data: bytes) -> list[PageText]:
     pages = []
     for number, page in enumerate(reader.pages, 1):
         try:
-            text = clean(page.extract_text())
-            pages.append(PageText(text, _reason(text, page, reader)))
+            # The reason sees the text before it is cleaned for the database.
+            text = page.extract_text()
+            pages.append(PageText(clean(text), _reason(text, page, reader)))
         except Exception:
             # One broken page does not stop the others.
             log.warning("Code could not read page %d of a PDF.", number, exc_info=True)
@@ -64,73 +68,57 @@ def _text_layer_of_pdf(data: bytes) -> list[PageText]:
 
 
 async def blanked_pdf(data: bytes, unreadable: set[int]) -> bytes:
-    """The PDF with a blank page of the same size in place of each unreadable page."""
-    return await asyncio.to_thread(
-        _pdf_of, data, [(n, n not in unreadable) for n in _numbers(data)]
-    )
+    """The PDF with each unreadable page blank, at its size and in its place."""
+    return await asyncio.to_thread(_blanked_pdf, data, unreadable)
+
+
+def _blanked_pdf(data: bytes, unreadable: set[int]) -> bytes:
+    writer = PdfWriter(clone_from=PdfReader(io.BytesIO(data)))
+    for number in unreadable:
+        page = writer.pages[number - 1]
+        # New objects: the old ones can belong to a page that the learner keeps.
+        page[NameObject("/Contents")] = ArrayObject()
+        page[NameObject("/Resources")] = DictionaryObject()
+        for key in ("/Annots", "/AA", "/B", "/Thumb"):
+            page.pop(key, None)
+    return _written(writer)
 
 
 async def cut_pdf(data: bytes, numbers: list[int]) -> bytes:
     """A PDF of only these pages, in this order."""
-    return await asyncio.to_thread(_pdf_of, data, [(n, True) for n in numbers])
+    return await asyncio.to_thread(_cut_pdf, data, numbers)
 
 
-def _numbers(data: bytes) -> range:
-    return range(1, len(PdfReader(io.BytesIO(data)).pages) + 1)
-
-
-def _pdf_of(data: bytes, pages: list[tuple[int, bool]]) -> bytes:
-    # A new file, and not a copy with pages taken out: a copy keeps what it shares with them.
+def _cut_pdf(data: bytes, numbers: list[int]) -> bytes:
     reader = PdfReader(io.BytesIO(data))
     writer = PdfWriter()
-    for number, keep in pages:
-        page = reader.pages[number - 1]
-        if keep:
-            _drop_unused_xobjects(page, reader, set())
-            # A link or a thread can point to a left-out page, and would bring it along.
-            writer.add_page(page, excluded_keys=["/Annots", "/B"])
-        else:
-            writer.add_blank_page(width=page.mediabox.width, height=page.mediabox.height)
+    for number in numbers:
+        writer.add_page(reader.pages[number - 1])
+    return _written(writer)
+
+
+def _written(writer: PdfWriter) -> bytes:
+    writer.compress_identical_objects(remove_duplicates=False, remove_unreferenced=True)
     output = io.BytesIO()
     writer.write(output)
     return output.getvalue()
-
-
-def _drop_unused_xobjects(owner: Any, reader: PdfReader, seen: set[int]) -> None:
-    """Gives a page or a form its own resources, with only the images and forms that it shows.
-
-    Pages often share one set of resources, so a kept page would bring along the image of a
-    page that the learner left out.
-    """
-    resources = _resolved(owner.get("/Resources"))
-    if resources is None or "/XObject" not in resources:
-        return
-    contents = (
-        owner.get_contents() if isinstance(owner, PageObject) else ContentStream(owner, reader)
-    )
-    used = set() if contents is None else {o[0] for o, op in contents.operations if op == b"Do"}
-    xobjects = _resolved(resources["/XObject"])
-    kept = DictionaryObject({NameObject(n): xobjects.raw_get(n) for n in used if n in xobjects})
-    own = DictionaryObject(resources)
-    own[NameObject("/XObject")] = kept
-    owner[NameObject("/Resources")] = own
-    for name in kept:
-        form = _resolved(kept[name])
-        if form.get("/Subtype") == "/Form" and id(form) not in seen:
-            seen.add(id(form))
-            _drop_unused_xobjects(form, reader, seen)
 
 
 def _broken(character: str) -> bool:
     return character == "\ufffd" or unicodedata.category(character) in {"Co", "Cn", "Cc", "Cs"}
 
 
-def _reason(text: str, page: PageObject, reader: PdfReader) -> Reason | None:
+def _mostly_broken(text: str) -> bool:
     characters = [c for c in text if not c.isspace()]
-    if 2 * sum(map(_broken, characters)) > len(characters):
+    return 2 * sum(map(_broken, characters)) > len(characters)
+
+
+def _reason(text: str, page: PageObject, reader: PdfReader) -> Reason | None:
+    if _mostly_broken(text):
         return "broken_text"
     # Only a page with little text pays for the look at its pictures.
-    if sum(c.isalnum() for c in characters) < FEW_CHARACTERS and _paints(page, reader):
+    letters = sum(c.isalnum() for c in text)
+    if letters < FEW_CHARACTERS and _paints(page, reader):
         return "picture"
     return None
 

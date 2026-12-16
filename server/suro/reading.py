@@ -7,7 +7,7 @@ import re
 import unicodedata
 from dataclasses import dataclass, field
 
-from pydantic import BaseModel, ValidationError
+from pydantic import BaseModel
 from sqlalchemy import update
 
 from suro import intake, split, text_layer
@@ -15,7 +15,7 @@ from suro.database import Database
 from suro.ledger import ask
 from suro.models import Page
 from suro.outside import AiRequest, OutsideServices
-from suro.replies import Text, UnusableReply, finished_text
+from suro.replies import Text, parsed
 from suro.text_layer import PageText
 
 log = logging.getLogger(__name__)
@@ -39,7 +39,7 @@ For each page, fill these fields.
 - dates: the dates and years.
 - numbers: the other numbers.
 
-Take the names, terms, dates, and numbers only from the text of the page, and not from a picture. Copy each one exactly as the text of the page writes it.
+Take the names, terms, dates, and numbers only from the text of the page, and not from a picture. Copy each one exactly as the text of the page writes it. Every name, term, date, and number in the line must also be in its list when the text of the page has it.
 
 For an empty page, write an empty line and empty lists."""
 
@@ -130,9 +130,9 @@ async def check_reading(
                         {
                             "type": "text",
                             "text": INSTRUCTIONS
+                            + (split.TEXT_PAGES if pasted_text else "")
                             + "\n\n"
-                            + task
-                            + (split.TEXT_PAGES if pasted_text else ""),
+                            + task,
                         },
                     ],
                 }
@@ -143,13 +143,7 @@ async def check_reading(
         reply = await ask(
             database, outside, request, learner_id=learner_id, material_id=material_id
         )
-        try:
-            result = Reading.model_validate_json(finished_text(reply, job))
-        except ValidationError as error:
-            # The errors quote the reply, which quotes the material, so the log gets only a count.
-            raise UnusableReply(
-                f"the {job} is not valid JSON of the schema: {error.error_count()} errors"
-            ) from None
+        result = parsed(reply, job, Reading)
         readings: dict[int, PageReading] = {}
         for page in result.pages:
             # From the numbers of the file that the model read to the numbers of the material.
@@ -203,19 +197,20 @@ async def check_reading(
             f"{AGAIN}\n{not_found}",
             again,
         )
+        for n in again:
+            # A missing second line never replaces a first one.
+            if (c := check(second.get(n), pages[n - 1])).reading is not None:
+                checked[n] = c
+            log.warning(
+                "After the second reading, page %d of the material %d has %d items not confirmed.",
+                n,
+                material_id,
+                len(checked[n].not_found),
+            )
+        await save(database, material_id, {n: checked[n] for n in again})
     except Exception:
+        # The first lines are saved, so the material goes on to the split.
         log.exception("The second reading of the material %d failed.", material_id)
-        return
-    for n in again:
-        if n in second:
-            checked[n] = check(second[n], pages[n - 1])
-        log.warning(
-            "After the second reading, page %d of the material %d has %d items not confirmed.",
-            n,
-            material_id,
-            len(checked[n].not_found),
-        )
-    await save(database, material_id, {n: checked[n] for n in again})
 
 
 def disagrees(checked: Checked, page: PageText) -> bool:
@@ -264,27 +259,58 @@ def _spaced(text: str) -> str:
 
 
 def check(reading: PageReading | None, page: PageText) -> Checked:
-    """The reading, with each of its items that the text of the page does not have."""
-    if reading is None:
+    """The reading, with each of its items that the text of the page does not have.
+
+    An empty line for a page with text counts as no reading.
+    """
+    if reading is None or (reading.line.strip() == "" and page.readable):
         return Checked(None)
     text = _alike(page.text)
     # A hyphen at a line break can join the parts of one word, or two words.
     texts = [_spaced(_BREAK_AFTER_HYPHEN.sub(joint, text)) for joint in ("", "-")]
-    numbers = [*reading.dates, *reading.numbers, *_NUMBER.findall(reading.line)]
+    words = [_word_edges(t) for t in texts]
+    numbers = [*reading.dates, *reading.numbers, *_NUMBER.findall(_alike(reading.line))]
     not_found = [
         item
         for item in [*reading.names, *reading.terms]
-        if not any(_has_words(t, item, plural=item in reading.terms) for t in texts)
+        if not any(_has_words(w, item, plural=item in reading.terms) for w in words)
     ] + [item for item in numbers if not any(_has_number(t, item) for t in texts)]
     return Checked(reading, not_found, len(reading.names) + len(reading.terms) + len(numbers))
 
 
-def _has_words(text: str, item: str, *, plural: bool) -> bool:
+def _word_edges(text: str) -> tuple[str, set[int]]:
+    """The text without spaces, and each place in it where a word can start or end.
+
+    A PDF can put a stray space inside a word, so each space is such a place.
+    """
     spaceless = text.replace(" ", "")
+    edges = {0, len(spaceless)}
+    position = 0
+    for part in text.split(" ")[:-1]:
+        position += len(part)
+        edges.add(position)
+    edges.update(
+        i
+        for i in range(1, len(spaceless))
+        if not (spaceless[i - 1].isalnum() and spaceless[i].isalnum())
+    )
+    return spaceless, edges
+
+
+def _has_words(words: tuple[str, set[int]], item: str, *, plural: bool) -> bool:
+    """Whether the text has the item as whole words. A term also matches its plural."""
+    spaceless, edges = words
     item = "".join(_alike(item).split())
-    # A term in the singular also matches its plural, which only adds letters, but for -y.
-    forms = [item, item[:-1] + "ie"] if plural and item.endswith("y") else [item]
-    return any(form in spaceless for form in forms)
+    forms = [item]
+    if plural:
+        forms += [item + "s", item + "es", *([item[:-1] + "ies"] if item.endswith("y") else [])]
+    for form in forms:
+        start = spaceless.find(form)
+        while start != -1:
+            if start in edges and start + len(form) in edges:
+                return True
+            start = spaceless.find(form, start + 1)
+    return False
 
 
 def _has_number(text: str, item: str) -> bool:
