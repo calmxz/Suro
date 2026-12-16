@@ -1,0 +1,27 @@
+---
+status: accepted
+---
+
+# Read a material in a background step, and open PDFs with pypdf
+
+When the owner gives a material, the server checks it, records the step, and answers at once. The copy, the upload, and the split then run in the background, and the learner app asks for the state of the material until it is ready. We chose this because a split of 46 pages writes about 27,000 tokens, which takes minutes, and a browser can stop waiting before the reply.
+
+The owner decided points 2 to 4 on 2026-12-16, at the start of the work on [Give Suro a PDF or a text and see its objectives](https://github.com/calmxz/Suro/issues/56). Point 1 is the agent's part.
+
+## The decision
+
+1. **One step at a time.** One short transaction locks the learner, checks the owner's budget, and records the start of the step. A step that a server stop cut off expires after 1 hour.
+2. **A split that breaks a rule is saved.** Code checks each split against the numbers of the session flow, and saves the broken rules with the material. Code refuses only a reply that it cannot use. The numbers are trials, so the list shows how often each one breaks.
+3. **pypdf opens the PDF.** It counts the pages and finds a password.
+4. **A local folder holds Suro's own copy,** behind `server/suro/outside.py`, until the deployment moves it to Google Cloud.
+
+## Considered options
+
+- **PyMuPDF.** The owner asked for it first. We rejected it because its license is AGPL 3.0 or a paid one from Artifex. AGPL asks for the source of a service that people use over a network, and Suro can become a product with closed source. pypdf has the BSD license.
+- **Refuse a split that breaks a rule.** We rejected it because the owner then pays for a second split over a number that is still a trial.
+
+## Consequences
+
+- The server must keep running after it answered the request. On Cloud Run, the processor can be slowed between requests. Nothing was tested there, so the deployment must check it.
+- Suro refuses every encrypted PDF, also one that opens with no password, because Anthropic's API accepts none.
+- On 2026-12-16, a 6-page PDF cost $0.15 and a text of 1,600 words cost $0.09. Neither split broke a rule.
