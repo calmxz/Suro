@@ -15,3 +15,5 @@ When code checks a limit and then waits for an outside service, it records its c
 ## Paid calls
 
 After a paid call, every way it can fail keeps the usable part of the reply, and records the cost exactly once. Check a cancelled call, a broken-off stream, a value that the database refuses, and a failed or repeated write.
+
+When a retry of the same input would fail the same way after a paid call, the message tells the learner what to change. It invites a retry only when a retry can work.

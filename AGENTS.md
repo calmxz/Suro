@@ -16,6 +16,16 @@ These locations override any global rule.
 - After a change to the server's API, run `npm run types` in `web/`, and commit `src/api.gen.ts`.
 - Outside services and the clock live behind `server/suro/outside.py`. End the database transaction before you wait for one: see ADR 0010.
 
+## Finish a ticket
+
+1. Fix each weak point in the builder's report, accept it with a reason, or ask the owner.
+2. Run `mattpocock-skills:code-review`, and fix the findings.
+3. Suggest the next reviews to the owner, with the reason, and wait. The owner runs them.
+   - Small change: `/code-review low` or `medium`. Add `/security-review` if it touches user input, learner data, or access.
+   - Big or important change: `/code-review high` and `/security-review`. Suggest `ultra` only when a mistake is costly or hard to undo.
+4. Give each list of fixes to a fresh helper agent, and check its work with `uv run check.py`.
+5. If the ticket adds or changes a paid call, ask the owner for one paid run, after the last code change.
+
 ## Pull requests
 
 - Merge a feature branch into `main` with **Squash and merge**. This is the default.
