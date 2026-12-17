@@ -1,14 +1,16 @@
 import asyncio
+import time
 from datetime import timedelta
 
 import httpx
 from sqlalchemy import select
 
+from suro import intake
 from suro.database import Database
 from suro.materials import STEP_EXPIRY
 from suro.models import Learner, Material
 from suro.outside import LocalStorage, OutsideServices
-from tests.support import FixedClock, HeldAi, ScriptedAi, ai_reply, open_client
+from tests.support import FixedClock, HeldAi, ScriptedAi, ai_reply, give_text, open_client
 
 
 async def test_two_requests_at_once_read_one_material(
@@ -73,3 +75,24 @@ async def test_a_step_that_a_server_stop_cut_off_expires_and_frees_the_owner(
     assert (still_held.status_code, still_reading) == (409, "reading")
     assert freed.status_code == 202
     assert (await client.get(cut_off)).json()["state"] == "failed"
+
+
+async def test_the_server_answers_while_it_reads_a_text_of_the_largest_size(
+    client: httpx.AsyncClient,
+) -> None:
+    longest = 0.0
+
+    async def measure_the_longest_wait() -> None:
+        nonlocal longest
+        while True:
+            start = time.perf_counter()
+            await asyncio.sleep(0.01)
+            longest = max(longest, time.perf_counter() - start)
+
+    words = "cell " * (intake.SIZE_LIMIT // 5)
+    measure = asyncio.create_task(measure_the_longest_wait())
+    material_id = await give_text(client, words)
+    measure.cancel()
+
+    assert (await client.get(f"/api/materials/{material_id}")).json()["state"] == "ready"
+    assert longest < 2
