@@ -6,7 +6,7 @@ These locations override any global rule.
 
 - **Decisions:** `docs/adr/`, one numbered file per decision.
 - **Pending work:** GitHub Issues.
-- **Technical reference:** `docs/local/reference.md`.
+- **Technical reference:** the file that it is about, such as `README.md`, `AGENTS.md`, or a file in `docs/agents/`.
 - **Handoff context:** `HANDOFF.md`, overwritten each session.
 
 ## Checks and tests
@@ -15,6 +15,11 @@ These locations override any global rule.
 - Add a Python package with `uv add` in `server/`, and an npm package with `npm install` in `web/`. Never edit a dependency in `pyproject.toml`, `package.json`, or a lockfile by hand.
 - After a change to the server's API, run `npm run types` in `web/`, and commit `src/api.gen.ts`.
 - Outside services and the clock live behind `server/suro/outside.py`. End the database transaction before you wait for one: see ADR 0010.
+
+## Helper agents
+
+- The ticket wins over the brief. The helper reports each rule of the ticket as built, or as not built and why.
+- A brief gives the result that a user sees, and what must survive the change. It points to `CODING_STANDARDS.md` and does not repeat it.
 
 ## Finish a ticket
 
