@@ -3,6 +3,7 @@
 import asyncio
 import os
 import tempfile
+from collections.abc import Callable
 from pathlib import Path
 
 import uvicorn
@@ -67,7 +68,9 @@ class BrowserAi(ScriptedAi):
             return tutor_reply(request)
         return await super().next_reply(request)
 
-    async def send(self, request: AiRequest) -> AiReply:
+    async def send(
+        self, request: AiRequest, on_text: Callable[[str], None] | None = None
+    ) -> AiReply:
         data, _ = self.document(request)
         if request.job == "split" and b"Suro fails this split" in data:
             return ai_reply(stop_reason="refusal", refusal_category="cyber")
@@ -76,7 +79,7 @@ class BrowserAi(ScriptedAi):
         if request.job == "split" and FOUR_CONCEPTS in data:
             first = objective("O1", [concept(f"C{n}") for n in range(1, 5)])
             return ai_reply(split_json([first, objective("O2", [concept("C5"), concept("C6")])]))
-        return await super().send(request)
+        return await super().send(request, on_text)
 
 
 async def main() -> None:

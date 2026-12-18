@@ -13,10 +13,10 @@ from tests.support import ScriptedAi, alembic_config, prepare_test_database, spl
 
 BOUNDARY_CALLS: dict[str, Callable[[Path], Awaitable[object]]] = {
     "scripted AI send": lambda _: ScriptedAi().send(split_request()),
-    "scripted AI stream": lambda _: ScriptedAi().stream(split_request(), print),
+    "scripted AI streamed send": lambda _: ScriptedAi().send(split_request(), print),
     "scripted AI upload": lambda _: ScriptedAi().upload("a.txt", b"a", "text/plain"),
     "real AI send": lambda _: AnthropicAi().send(split_request()),
-    "real AI stream": lambda _: AnthropicAi().stream(split_request(), print),
+    "real AI streamed send": lambda _: AnthropicAi().send(split_request(), print),
     "real AI upload": lambda _: AnthropicAi().upload("a.txt", b"a", "text/plain"),
     "storage save": lambda folder: LocalStorage(folder).save("a.txt", b"a"),
     "storage load": lambda folder: LocalStorage(folder).load(str(folder / "a.txt")),

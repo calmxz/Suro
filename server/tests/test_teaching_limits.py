@@ -207,8 +207,8 @@ async def test_a_failed_start_can_start_again_and_reads_the_same_upload(
     ai.scripts["tutor"] = [ConnectionError("The network is down."), said()]
     material_id = await ready_material(client, ai)
 
-    failed = await events(await client.post(START.format(material_id)))
-    again = await events(await client.post(START.format(material_id)))
+    failed = events(await client.post(START.format(material_id)))
+    again = events(await client.post(START.format(material_id)))
 
     assert failed[-1] == {"type": "failed", "detail": "Suro's reply broke off. Start again."}
     assert again[-1]["type"] == "replied"

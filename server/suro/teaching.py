@@ -18,14 +18,9 @@ from suro.materials import NO_MATERIAL, Problem, claim_step, lock_learner
 from suro.models import Concept, Learner, Material, Objective, TutorConversation, TutorTurn
 from suro.outside import OutsideServices
 from suro.replies import Text
-from suro.tutor_reply import (
-    Claim,
-    Events,
-    TeachingState,
-    TutorEvent,
-    TutorReplies,
-    conversation_of,
-)
+from suro.tutor_events import Events, TeachingState, TutorEvent
+from suro.tutor_queries import conversation_of
+from suro.tutor_reply import Claim, TutorReplies
 
 MESSAGE_LIMIT = 5000
 TOO_LONG_MESSAGE = (
@@ -150,30 +145,26 @@ def add_teaching_routes(
             turns = []
             if conversation is not None:
                 turns = (
-                    await db.scalars(
-                        select(TutorTurn)
+                    await db.execute(
+                        select(TutorTurn.role, TutorTurn.shown)
                         .where(TutorTurn.conversation_id == conversation.id)
                         .order_by(TutorTurn.position)
                     )
                 ).all()
             rows = (
                 await db.execute(
-                    select(Objective, Concept)
+                    select(Objective.id, Objective.title, Concept.name)
                     .outerjoin(Concept, Concept.objective_id == Objective.id)
                     .where(Objective.material_id == material_id)
                     .order_by(Objective.position, Concept.position)
                 )
             ).all()
-        objectives: dict[int, PanelObjective] = {}
-        for objective, concept in rows:
-            panel = objectives.setdefault(
-                objective.id,
-                PanelObjective(title=objective.title, explained=0, concept_count=0, concepts=[]),
-            )
-            if concept is not None:
+        objectives: dict[tuple[int, str], list[PanelConcept]] = {}
+        for objective_id, title, name in rows:
+            concepts = objectives.setdefault((objective_id, title), [])
+            if name is not None:
                 # No concept has a verdict before the quiz (#59).
-                panel.concepts.append(PanelConcept(name=concept.name, state="not_asked"))
-                panel.concept_count += 1
+                concepts.append(PanelConcept(name=name, state="not_asked"))
         state: TeachingState = "not_started"
         if conversation is not None and turns:
             state = cast("TeachingState", conversation.state)
@@ -184,7 +175,12 @@ def add_teaching_routes(
                 for turn in turns
                 if turn.shown is not None
             ],
-            objectives=list(objectives.values()),
+            objectives=[
+                PanelObjective(
+                    title=title, explained=0, concept_count=len(concepts), concepts=concepts
+                )
+                for (_, title), concepts in objectives.items()
+            ],
             writing=writing,
         )
 

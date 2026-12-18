@@ -56,10 +56,9 @@ class AnthropicAi:
         refuse_inside_a_transaction()
         return (await self.client().files.upload(file=(name, data, media_type))).id
 
-    async def send(self, request: AiRequest) -> AiReply:
-        return await self.stream(request, lambda _: None)
-
-    async def stream(self, request: AiRequest, on_text: Callable[[str], None]) -> AiReply:
+    async def send(
+        self, request: AiRequest, on_text: Callable[[str], None] | None = None
+    ) -> AiReply:
         refuse_inside_a_transaction()
         output_config: BetaOutputConfigParam = {"effort": request.effort}
         if request.output_schema is not None:
@@ -88,7 +87,8 @@ class AnthropicAi:
                     if event.type == "message_start":
                         replying_stream = stream
                     elif event.type == "content_block_delta" and event.delta.type == "text_delta":
-                        on_text(event.delta.text)
+                        if on_text is not None:
+                            on_text(event.delta.text)
                     elif event.type == "message_stop":
                         finished = True
                 message = await stream.get_final_message()
@@ -147,18 +147,16 @@ def broken_off(stream: BetaAsyncMessageStream[Any], request: AiRequest) -> AiRep
     # Each model that ran read the input, and wrote the blocks up to its own fallback block.
     [counted] = reply.attempts
     fallbacks = (block for block in snapshot.content if isinstance(block, BetaFallbackBlock))
-    written = [(next((b.from_.model for b in fallbacks), counted.model), 0)]
+    written: list[tuple[str, list[Any]]] = [
+        (next((b.from_.model for b in fallbacks), counted.model), [])
+    ]
     for block in snapshot.content:
         if isinstance(block, BetaFallbackBlock):
-            written.append((block.to.model, 0))
+            written.append((block.to.model, []))
         else:
-            model, characters = written[-1]
-            characters += len(getattr(block, "text", "") or "")
-            characters += len(getattr(block, "thinking", "") or "")
-            written[-1] = (model, characters)
+            written[-1][1].append(block)
     attempts = [
-        replace(counted, model=model, output_tokens=math.ceil(n / CHARACTERS_PER_TOKEN))
-        for model, n in written
+        replace(counted, model=model, output_tokens=_tokens(blocks)) for model, blocks in written
     ]
     # The output count that the stream reported belongs to its last attempt only.
     last = attempts[-1]

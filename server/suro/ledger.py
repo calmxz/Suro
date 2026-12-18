@@ -76,10 +76,7 @@ async def ask(
     """Calls the AI. With on_text, the reply streams: each piece of its text goes to on_text."""
     reply = AiReply([], NO_REPLY, None, None, None, [])
     try:
-        if on_text is None:
-            reply = await outside.ai.send(request)
-        else:
-            reply = await outside.ai.stream(request, on_text)
+        reply = await outside.ai.send(request, on_text)
         return reply
     except CancelledWithReply as cancelled:
         reply = cancelled.reply

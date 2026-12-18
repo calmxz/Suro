@@ -328,7 +328,7 @@ async def test_a_streamed_call_gives_each_piece_of_text_as_it_arrives_and_the_wh
     events = [START, TEXT_START, text('{"mess'), text('age": "Hi'), *FULL[3:]]
     pieces: list[str] = []
 
-    reply = await anthropic(events).stream(split_request(), pieces.append)
+    reply = await anthropic(events).send(split_request(), pieces.append)
 
     assert pieces == ['{"mess', 'age": "Hi']
     assert (reply.stop_reason, reply.text()) == ("end_turn", '{"message": "Hi')

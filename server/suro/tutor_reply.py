@@ -11,19 +11,29 @@ import logging
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from datetime import datetime
-from functools import partial
-from typing import Annotated, Any, Literal, cast
+from typing import Any, cast
 
-from pydantic import BaseModel, Field
 from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from suro import intake, text_layer, tutor
 from suro.database import Database
 from suro.ledger import ask
 from suro.materials import FILE_TYPES, end_step
-from suro.models import BuildsOn, Concept, Material, Objective, Page, TutorConversation, TutorTurn
-from suro.outside import TOO_LONG_STOP_REASONS, AiReply, OutsideServices
+from suro.models import Concept, Material, Page, TutorConversation, TutorTurn
+from suro.outside import AiReply, OutsideServices
+from suro.replies import MaterialTooLong, UnusableReply, parsed
+from suro.tutor_events import (
+    Emit,
+    Events,
+    Failed,
+    Replied,
+    TeachingState,
+    TextPiece,
+    TurnFailed,
+    TutorEvent,
+    failure_detail,
+)
+from suro.tutor_queries import conversation_of, index_of, objectives_of
 
 log = logging.getLogger(__name__)
 
@@ -31,65 +41,8 @@ log = logging.getLogger(__name__)
 # objective. A trial rule: see the owner's decisions on #58.
 STRONG_IN_ROW = 2
 
-TeachingState = Literal["not_started", "teaching", "offer_open", "ended"]
-Failure = Literal["broken", "cut_off", "refused", "too_long"]
-
-START_AGAIN = "Start again."
 # Seconds between the tries to save a reply, when the database fails.
 SAVE_RETRY_WAITS = (1, 2, 4)
-SEND_AGAIN = "Send your message again."
-
-
-class TextPiece(BaseModel):
-    """The next piece of the tutor's message."""
-
-    type: Literal["text"] = "text"
-    text: str
-
-
-class Replied(BaseModel):
-    """The reply is saved. The message is the whole message, cleaned."""
-
-    type: Literal["replied"] = "replied"
-    message: str
-    state: TeachingState
-
-
-class Failed(BaseModel):
-    """The reply failed. The learner app removes the text of the reply so far."""
-
-    type: Literal["failed"] = "failed"
-    detail: str
-
-
-TutorEvent = Annotated[TextPiece | Replied | Failed, Field(discriminator="type")]
-type Emit = Callable[[TutorEvent], None]
-type Events = asyncio.Queue[TutorEvent | None]
-
-
-class TurnFailed(Exception):
-    def __init__(self, failure: Failure) -> None:
-        super().__init__(failure)
-        self.failure = failure
-
-
-def failure_detail(failure: Failure, *, first: bool) -> str:
-    """Words that blame neither the learner nor the material, and name no refusal category.
-
-    First is true for the first reply, and false for a reply to a learner's message.
-    """
-    again = START_AGAIN if first else SEND_AGAIN
-    if failure == "refused":
-        if first:
-            return "Suro could not start the teaching of this objective."
-        return "Suro cannot reply to this message. Write it in other words."
-    if failure == "cut_off":
-        return f"Suro's reply grew too long and stopped. {again}"
-    if failure == "too_long":
-        if first:
-            return "The pages of this objective are more than Suro can read at once."
-        return "This conversation is too long for Suro to go on."
-    return f"Suro's reply broke off. {again}"
 
 
 @dataclass(frozen=True)
@@ -123,32 +76,6 @@ def record(conversation: TutorConversation, rating: tutor.Rating, asks: bool, co
 
 def assistant(reply: AiReply) -> dict[str, Any]:
     return {"role": "assistant", "content": reply.content}
-
-
-async def conversation_of(
-    db: AsyncSession, material_id: int, *, lock: bool = False
-) -> TutorConversation | None:
-    query = (
-        select(TutorConversation)
-        .where(TutorConversation.material_id == material_id)
-        .order_by(TutorConversation.id.desc())
-        .limit(1)
-    )
-    return await db.scalar(query.with_for_update() if lock else query)
-
-
-async def first_objective(db: AsyncSession, material_id: int) -> tuple[Objective, list[Concept]]:
-    """The first objective that has concepts, with its concepts in order."""
-    rows = (
-        await db.execute(
-            select(Objective, Concept)
-            .join(Concept, Concept.objective_id == Objective.id)
-            .where(Objective.material_id == material_id)
-            .order_by(Objective.position, Concept.position)
-        )
-    ).all()
-    objective = rows[0][0]
-    return objective, [concept for o, concept in rows if o.id == objective.id]
 
 
 class TutorReplies:
@@ -233,14 +160,12 @@ class TutorReplies:
             raise TurnFailed("refused")
         if reply.stop_reason == "max_tokens":
             raise TurnFailed("cut_off")
-        if reply.stop_reason in TOO_LONG_STOP_REASONS:
-            raise TurnFailed("too_long")
-        # A pause of the advisor is not a finished reply either.
-        if reply.stop_reason != "end_turn":
-            raise TurnFailed("broken")
         try:
-            fields = tutor.reply_of(reply)
-        except ValueError:
+            # A pause of the advisor is not a finished reply either.
+            fields = parsed(reply, job, tutor.TutorReply)
+        except MaterialTooLong:
+            raise TurnFailed("too_long") from None
+        except UnusableReply:
             log.warning("A tutor reply on the material %d is not valid.", claim.material_id)
             raise TurnFailed("broken") from None
         # A reply for the learner with no words would leave the learner with nothing to read.
@@ -272,67 +197,65 @@ class TutorReplies:
             )
             raise TurnFailed("broken") from None
         contents = [json.dumps(message["content"]) for message, _ in turns]
-        write = partial(
-            self._write, conversation_id, start, turns, contents, fields, rating, concept_count
-        )
-        for wait in SAVE_RETRY_WAITS:
+
+        async def write() -> Replied:
+            now = self.outside.clock.now()
+            async with self.database.transaction() as db:
+                conversation = await db.get_one(
+                    TutorConversation, conversation_id, with_for_update=True
+                )
+                saved = await db.get(TutorTurn, (conversation_id, start))
+                # A commit can succeed and still report a failure. Then the turns and the rules
+                # are saved already, and only once.
+                if saved is None or saved.content != contents[0]:
+                    db.add_all(
+                        TutorTurn(
+                            conversation_id=conversation_id,
+                            position=position,
+                            role=message["role"],
+                            content=content,
+                            shown=shown or None,
+                            created_at=now,
+                        )
+                        for position, ((message, shown), content) in enumerate(
+                            zip(turns, contents, strict=True), start
+                        )
+                    )
+                    record(conversation, rating, fields.asks_practice_question, concept_count)
+                state = cast("TeachingState", conversation.state)
+            return Replied(message=fields.message, state=state)
+
+        waits = iter(SAVE_RETRY_WAITS)
+        while True:
             try:
-                return Replied(message=fields.message, state=await write())
+                return await write()
             except Exception:
+                if (wait := next(waits, None)) is None:
+                    log.exception(
+                        "Suro lost a tutor reply on the conversation %d.", conversation_id
+                    )
+                    raise TurnFailed("broken") from None
                 log.warning(
                     "Suro could not save a tutor reply. It tries again in %d s.",
                     wait,
                     exc_info=True,
                 )
                 await asyncio.sleep(wait)
-        try:
-            return Replied(message=fields.message, state=await write())
-        except Exception:
-            log.exception("Suro lost a tutor reply on the conversation %d.", conversation_id)
-            raise TurnFailed("broken") from None
 
-    async def _write(
-        self,
-        conversation_id: int,
-        start: int,
-        turns: list[tuple[dict[str, Any], str | None]],
-        contents: list[str],
-        fields: tutor.TutorReply,
-        rating: tutor.Rating,
-        concept_count: int,
-    ) -> TeachingState:
-        now = self.outside.clock.now()
-        async with self.database.transaction() as db:
-            conversation = await db.get_one(
-                TutorConversation, conversation_id, with_for_update=True
-            )
-            saved = await db.get(TutorTurn, (conversation_id, start))
-            # A commit can succeed and still report a failure. Then the turns and the rules are
-            # saved already, and only once.
-            if saved is not None and saved.content == contents[0]:
-                return cast("TeachingState", conversation.state)
-            db.add_all(
-                TutorTurn(
-                    conversation_id=conversation_id,
-                    position=position,
-                    role=message["role"],
-                    content=content,
-                    shown=shown or None,
-                    created_at=now,
-                )
-                for position, ((message, shown), content) in enumerate(
-                    zip(turns, contents, strict=True), start
-                )
-            )
-            record(conversation, rating, fields.asks_practice_question, concept_count)
-            return cast("TeachingState", conversation.state)
-
-    async def _upload(self, material: Material, numbers: list[int], texts: dict[int, str]) -> str:
+    async def _upload(self, material: Material, numbers: list[int]) -> str:
         """Uploads the real pages that a conversation reads, cut from Suro's own copy."""
         suffix, media_type = FILE_TYPES[material.kind]
         if material.kind == "text":
-            pages = [texts[n] for n in numbers]
-            data = (await asyncio.to_thread(intake.marked_pages, pages)).encode()
+            # Only the text of the pages that the file holds, and the transaction ends first.
+            async with self.database.transaction() as db:
+                pages = (
+                    await db.scalars(
+                        select(Page.text)
+                        .where(Page.material_id == material.id, Page.number.in_(numbers))
+                        .order_by(Page.number)
+                    )
+                ).all()
+            data = (await asyncio.to_thread(intake.marked_pages, list(pages))).encode()
         else:
             if material.copy_path is None:
                 raise RuntimeError(f"The material {material.id} has no own copy.")
@@ -345,24 +268,30 @@ class TutorReplies:
         async with self.database.transaction() as db:
             material = await db.get_one(Material, claim.material_id)
             conversation = await conversation_of(db, material.id)
-            objective, concepts = await first_objective(db, material.id)
-            earlier = (
-                await db.scalars(
-                    select(Concept)
-                    .join(BuildsOn, BuildsOn.concept_id == Concept.id)
-                    .where(BuildsOn.objective_id == objective.id)
-                )
-            ).all()
+            objectives = await objectives_of(db, material.id)
             pages = (
-                await db.scalars(
-                    select(Page).where(Page.material_id == material.id).order_by(Page.number)
+                await db.execute(
+                    select(
+                        Page.number,
+                        Page.unreadable_reason,
+                        Page.line,
+                        Page.names,
+                        Page.terms,
+                        Page.dates,
+                        Page.numbers,
+                    )
+                    .where(Page.material_id == material.id)
+                    .order_by(Page.number)
                 )
             ).all()
-            index = await index_of(db, material.id, list(pages))
-        readable = {page.number: page.text for page in pages if page.unreadable_reason is None}
-        numbers = sorted({n for c in [*concepts, *earlier] for n in c.pages} & readable.keys())
+        # The first objective that has concepts.
+        taught = next(entry for entry in objectives if entry.concepts)
+        objective, concepts = taught.objective, taught.concepts
+        index = index_of(objectives, pages)
+        readable = {page.number for page in pages if page.unreadable_reason is None}
+        numbers = sorted({n for c in [*concepts, *taught.builds_on] for n in c.pages} & readable)
         if conversation is None:
-            file_id = await self._upload(material, numbers, readable)
+            file_id = await self._upload(material, numbers)
             async with self.database.transaction() as db:
                 conversation = TutorConversation(
                     material_id=material.id,
@@ -398,13 +327,16 @@ class TutorReplies:
             conversation = await conversation_of(db, claim.material_id)
             if conversation is None:
                 raise RuntimeError(f"The material {claim.material_id} has no conversation.")
-            rows = (
-                await db.scalars(
-                    select(TutorTurn)
-                    .where(TutorTurn.conversation_id == conversation.id)
-                    .order_by(TutorTurn.position)
-                )
-            ).all()
+            history = [
+                {"role": role, "content": json.loads(content)}
+                for role, content in (
+                    await db.execute(
+                        select(TutorTurn.role, TutorTurn.content)
+                        .where(TutorTurn.conversation_id == conversation.id)
+                        .order_by(TutorTurn.position)
+                    )
+                ).all()
+            ]
             names = (
                 await db.scalars(
                     select(Concept.name)
@@ -412,7 +344,6 @@ class TutorReplies:
                     .order_by(Concept.position)
                 )
             ).all()
-        history = [{"role": row.role, "content": json.loads(row.content)} for row in rows]
         position = conversation.concept_position
         current = names[position]
         following = names[position + 1] if position + 1 < len(names) else None
@@ -439,52 +370,4 @@ class TutorReplies:
             rating = fields.rating
             turns = [(asked, text)]
         turns.append((assistant(reply), fields.message))
-        return await self._save(conversation.id, len(rows), turns, fields, rating, len(names))
-
-
-async def index_of(db: AsyncSession, material_id: int, pages: list[Page]) -> str:
-    """The index of the material, from the reading check and the split."""
-    objectives = (
-        await db.scalars(
-            select(Objective)
-            .where(Objective.material_id == material_id)
-            .order_by(Objective.position)
-        )
-    ).all()
-    concepts = (
-        await db.scalars(
-            select(Concept)
-            .join(Objective, Objective.id == Concept.objective_id)
-            .where(Objective.material_id == material_id)
-            .order_by(Concept.position)
-        )
-    ).all()
-    links = (
-        await db.execute(
-            select(BuildsOn.objective_id, Concept.name)
-            .join(Concept, Concept.id == BuildsOn.concept_id)
-            .join(Objective, Objective.id == BuildsOn.objective_id)
-            .where(Objective.material_id == material_id)
-        )
-    ).all()
-    return tutor.index_text(
-        [
-            tutor.IndexPage(
-                page.number, page.line, page.names, page.terms, page.dates, page.numbers
-            )
-            for page in pages
-            if page.unreadable_reason is None and page.line
-        ],
-        [
-            tutor.IndexObjective(
-                objective.title,
-                [
-                    tutor.IndexConcept(concept.name, concept.pages, concept.quote)
-                    for concept in concepts
-                    if concept.objective_id == objective.id
-                ],
-                sorted(name for objective_id, name in links if objective_id == objective.id),
-            )
-            for objective in objectives
-        ],
-    )
+        return await self._save(conversation.id, len(history), turns, fields, rating, len(names))

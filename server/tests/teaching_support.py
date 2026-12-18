@@ -52,11 +52,11 @@ def tutor_json(
     return json.dumps(reply)
 
 
-def said(message: str = "Cells make energy. What do cells make?", rating: str = "none", **kw: Any):
-    return ai_reply(tutor_json(message, rating, **kw))
+def said(*args: Any, **kw: Any):
+    return ai_reply(tutor_json(*args, **kw))
 
 
-async def events(response: httpx.Response) -> list[dict[str, Any]]:
+def events(response: httpx.Response) -> list[dict[str, Any]]:
     return [json.loads(line) for line in response.text.splitlines()]
 
 
@@ -69,12 +69,12 @@ async def started(client: httpx.AsyncClient, ai: ScriptedAi) -> int:
     material_id = await ready_material(client, ai)
     ai.scripts.setdefault("tutor", [said()])
     response = await client.post(START.format(material_id))
-    assert (await events(response))[-1]["type"] == "replied"
+    assert events(response)[-1]["type"] == "replied"
     return material_id
 
 
 async def send(client: httpx.AsyncClient, material_id: int, text: str) -> list[dict[str, Any]]:
-    return await events(await client.post(MESSAGES.format(material_id), json={"text": text}))
+    return events(await client.post(MESSAGES.format(material_id), json={"text": text}))
 
 
 def tutor_requests(ai: ScriptedAi) -> list[AiRequest]:

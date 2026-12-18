@@ -75,10 +75,10 @@ class CancelledWithReply(asyncio.CancelledError):
 
 
 class Ai(Protocol):
-    async def send(self, request: AiRequest) -> AiReply: ...
-
-    async def stream(self, request: AiRequest, on_text: Callable[[str], None]) -> AiReply:
-        """Like send, and gives each piece of the reply's text to on_text as it arrives."""
+    async def send(
+        self, request: AiRequest, on_text: Callable[[str], None] | None = None
+    ) -> AiReply:
+        """Calls the AI. With on_text, each piece of the reply's text goes to on_text on arrival."""
         ...
 
     async def upload(self, name: str, data: bytes, media_type: str) -> str:

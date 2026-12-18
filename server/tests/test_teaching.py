@@ -162,7 +162,7 @@ async def test_the_reply_streams_in_pieces_and_only_the_message_reaches_the_lear
     ai.scripts["tutor"] = [Streamed(pieces, ai_reply(text))]
     material_id = await ready_material(client, ai)
 
-    sent = await events(await client.post(START.format(material_id)))
+    sent = events(await client.post(START.format(material_id)))
 
     texts = [event["text"] for event in sent if event["type"] == "text"]
     assert len(texts) > 3

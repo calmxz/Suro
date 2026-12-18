@@ -1,3 +1,4 @@
+from collections.abc import Callable
 from pathlib import Path
 
 import httpx
@@ -14,9 +15,11 @@ class AskingAi(ScriptedAi):
     client: httpx.AsyncClient
     answer: httpx.Response
 
-    async def send(self, request: AiRequest) -> AiReply:
+    async def send(
+        self, request: AiRequest, on_text: Callable[[str], None] | None = None
+    ) -> AiReply:
         self.answer = await self.client.post("/api/materials/text", json={"text": "More."})
-        return await super().send(request)
+        return await super().send(request, on_text)
 
 
 async def test_no_database_connection_is_held_during_an_ai_reply(tmp_path: Path) -> None:

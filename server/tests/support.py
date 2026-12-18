@@ -177,21 +177,16 @@ class ScriptedAi:
             return ai_reply(reading_json(*(reading_page(n) for n in pages)))
         return script.pop(0) if len(script) > 1 else script[0]
 
-    async def send(self, request: AiRequest) -> AiReply:
-        reply = await self.next_reply(request)
-        if isinstance(reply, Streamed):
-            reply = reply.then
-        if isinstance(reply, BaseException):
-            raise reply
-        return reply
-
-    async def stream(self, request: AiRequest, on_text: Callable[[str], None]) -> AiReply:
+    async def send(
+        self, request: AiRequest, on_text: Callable[[str], None] | None = None
+    ) -> AiReply:
         reply = await self.next_reply(request)
         if not isinstance(reply, Streamed):
             reply = Streamed(in_pieces(reply.text()) if isinstance(reply, AiReply) else [], reply)
-        for piece in reply.pieces:
-            on_text(piece)
-            await asyncio.sleep(reply.pause)
+        if on_text is not None:
+            for piece in reply.pieces:
+                on_text(piece)
+                await asyncio.sleep(reply.pause)
         if isinstance(reply.then, BaseException):
             raise reply.then
         return reply.then

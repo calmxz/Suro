@@ -113,9 +113,9 @@ async def test_a_failed_first_reply_says_why_writes_one_ledger_line_and_starts_n
     ai.scripts["tutor"] = [reply, said()]
     material_id = await ready_material(client, ai)
 
-    failed = await events(await client.post(START.format(material_id)))
+    failed = events(await client.post(START.format(material_id)))
     shown = (await client.get(TEACHING.format(material_id))).json()
-    again = await events(await client.post(START.format(material_id)))
+    again = events(await client.post(START.format(material_id)))
 
     assert failed[-1] == {"type": "failed", "detail": detail}
     assert (shown["state"], shown["turns"]) == ("not_started", [])
@@ -267,8 +267,12 @@ class LeftAi(ScriptedAi):
         super().__init__()
         self.left = asyncio.Event()
 
-    async def stream(self, request: AiRequest, on_text: Callable[[str], None]) -> AiReply:
-        reply = await self.send(request)
+    async def send(
+        self, request: AiRequest, on_text: Callable[[str], None] | None = None
+    ) -> AiReply:
+        reply = await super().send(request)
+        if on_text is None:
+            return reply
         if request.messages[-1]["role"] == "user" and len(request.messages) > 1:
             on_text(reply.text()[:15])
             await self.left.wait()

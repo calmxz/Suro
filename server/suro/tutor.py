@@ -11,7 +11,7 @@ from typing import Annotated, Any, Literal, get_args
 
 from pydantic import BaseModel, BeforeValidator
 
-from suro.outside import ADVISOR_TOOL_TYPE, AiReply, AiRequest, Effort
+from suro.outside import ADVISOR_TOOL_TYPE, AiRequest, Effort
 from suro.replies import Text
 from suro.text_layer import clean
 
@@ -275,11 +275,6 @@ class TutorReply(BaseModel):
     # The API does not promise the case of an enum value.
     rating: Annotated[Rating, BeforeValidator(lambda v: v.lower() if isinstance(v, str) else v)]
     asks_practice_question: bool
-
-
-def reply_of(reply: AiReply) -> TutorReply:
-    """The fields of a reply that ended normally. It raises ValueError."""
-    return TutorReply.model_validate(json.loads(reply.text()))
 
 
 _MESSAGE_START = re.compile(r'\s*\{\s*"message"\s*:\s*"')
