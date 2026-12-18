@@ -105,18 +105,55 @@ async def test_a_used_up_budget_refuses_a_message_with_the_reset_date(
     assert len(ai.requests) == asked
 
 
-async def test_a_start_is_refused_twice_and_before_the_material_is_ready(
+async def test_a_second_start_is_refused(client: httpx.AsyncClient, ai: ScriptedAi) -> None:
+    material_id = await started(client, ai)
+
+    again = await client.post(START.format(material_id))
+
+    assert (again.status_code, again.json()["detail"]) == (409, teaching.STARTED)
+    assert len(tutor_requests(ai)) == 1
+
+
+async def test_a_start_before_the_material_is_ready_is_refused(
     client: httpx.AsyncClient, ai: ScriptedAi
 ) -> None:
-    material_id = await started(client, ai)
     ai.replies = [RuntimeError("The split failed.")]
     failed_id = await give_pdf(client, 5)
 
-    again = await client.post(START.format(material_id))
     not_ready = await client.post(START.format(failed_id))
 
-    assert (again.status_code, again.json()["detail"]) == (409, teaching.STARTED)
     assert (not_ready.status_code, not_ready.json()["detail"]) == (409, teaching.NOT_READY)
+    assert tutor_requests(ai) == []
+
+
+async def test_two_starts_at_once_make_one_upload_and_one_call(
+    empty_database: Database, clock: FixedClock, storage: LocalStorage
+) -> None:
+    held = HeldAi()
+    held.release.set()
+    held.replies = [ai_reply(SPLIT)]
+    held.scripts["tutor"] = [said()]
+    outside = OutsideServices(ai=held, clock=clock, storage=storage)
+    async with open_client(empty_database, outside) as client:
+        material_id = await ready_material(client, held)
+        held.release.clear()
+        held.asked.clear()
+
+        async def start() -> httpx.Response:
+            return await client.post(START.format(material_id))
+
+        first, second = asyncio.create_task(start()), asyncio.create_task(start())
+        async with asyncio.timeout(5):
+            done, _ = await asyncio.wait([first, second], return_when=asyncio.FIRST_COMPLETED)
+        refused = done.pop().result()
+        held.release.set()
+        replies = await asyncio.gather(first, second)
+
+    assert sorted(reply.status_code for reply in replies) == [200, 409]
+    assert refused.json()["detail"] == teaching.BUSY
+    # The upload of the material, and one upload of the pages of the objective.
+    assert len(held.uploads) == 2
+    assert len(tutor_requests(held)) == 1
 
 
 async def test_a_failed_start_can_start_again_and_reads_the_same_upload(
@@ -133,15 +170,26 @@ async def test_a_failed_start_can_start_again_and_reads_the_same_upload(
     assert len(ai.uploads) == 2
 
 
-async def test_a_message_before_the_start_and_for_an_unknown_material_is_refused(
+async def test_a_message_before_the_start_is_refused(
     client: httpx.AsyncClient, ai: ScriptedAi
 ) -> None:
     material_id = await ready_material(client, ai)
 
     early = await client.post(MESSAGES.format(material_id), json={"text": "Hi."})
-    unknown = await client.post(MESSAGES.format(material_id + 1), json={"text": "Hi."})
-    unknown_view = await client.get(TEACHING.format(material_id + 1))
 
     assert (early.status_code, early.json()["detail"]) == (409, teaching.NOT_STARTED)
-    assert (unknown.status_code, unknown_view.status_code) == (404, 404)
+    assert tutor_requests(ai) == []
+
+
+async def test_an_unknown_material_has_no_teaching(
+    client: httpx.AsyncClient, ai: ScriptedAi
+) -> None:
+    material_id = await ready_material(client, ai)
+    unknown = material_id + 1
+
+    message = await client.post(MESSAGES.format(unknown), json={"text": "Hi."})
+    start = await client.post(START.format(unknown))
+    view = await client.get(TEACHING.format(unknown))
+
+    assert (message.status_code, start.status_code, view.status_code) == (404, 404, 404)
     assert tutor_requests(ai) == []

@@ -72,6 +72,22 @@ async def test_two_strong_answers_in_a_row_open_the_offer_of_the_quiz_once(
     assert three[-1]["state"] == "teaching"
 
 
+async def test_a_weak_answer_between_two_strong_answers_brings_no_offer(
+    client: httpx.AsyncClient, ai: ScriptedAi
+) -> None:
+    ai.scripts["tutor"] = [
+        said(),
+        said(rating="strong"),
+        said(rating="weak"),
+        said(rating="strong"),
+    ]
+    material_id = await started(client, ai)
+
+    states = [(await send(client, material_id, "An answer."))[-1]["state"] for _ in range(3)]
+
+    assert states == ["teaching", "teaching", "teaching"]
+
+
 async def test_accepting_the_offer_ends_the_teaching_and_refuses_a_later_message(
     client: httpx.AsyncClient, ai: ScriptedAi
 ) -> None:
@@ -98,8 +114,9 @@ async def test_the_teaching_ends_when_every_concept_is_taught(
     material_id = await started(client, ai)
     await send(client, material_id, "Weak.")
     states = [(await send(client, material_id, "Strong."))[-1]["state"] for _ in range(4)]
-    await client.post(OFFER.format(material_id), json={"accept": False})
+    offer = await client.post(OFFER.format(material_id), json={"accept": False})
 
     assert states == ["teaching", "offer_open", "offer_open", "ended"]
+    assert (offer.status_code, offer.json()["detail"]) == (409, teaching.NO_OFFER)
     assert "every concept of this objective is taught" in note_of(tutor_requests(ai)[-1])
     assert (await client.get(TEACHING.format(material_id))).json()["state"] == "ended"

@@ -22,6 +22,7 @@ from tests.teaching_support import (
     note_of,
     ready_material,
     said,
+    saved_turns,
     send,
     started,
     tutor_requests,
@@ -54,6 +55,37 @@ async def test_the_two_call_form_rates_first_and_writes_the_words_for_codes_move
         "tutor_rating",
         "tutor_move",
     ]
+
+
+async def test_a_failed_move_call_adds_nothing_and_counts_each_paid_call_once(
+    empty_database: Database, ai: ScriptedAi, clock: FixedClock, storage: LocalStorage
+) -> None:
+    ai.scripts["tutor"] = [said()]
+    ai.scripts["tutor_rating"] = [said("", rating="weak", asks=False)]
+    ai.scripts["tutor_move"] = [ConnectionError("The network is down."), said("Again.")]
+    outside = OutsideServices(ai=ai, clock=clock, storage=storage)
+    async with open_client(empty_database, outside, TutorForm(two_calls=True)) as client:
+        material_id = await started(client, ai)
+        failed = await send(client, material_id, "A weak answer.")
+        kept = len(await saved_turns(empty_database))
+        again = await send(client, material_id, "A weak answer, again.")
+
+    assert failed[-1] == {
+        "type": "failed",
+        "detail": "Suro's reply broke off. Send your message again.",
+    }
+    assert kept == 2
+    assert again[-1]["message"] == "Again."
+    assert [line.job for line in await ledger_lines(empty_database)][-5:] == [
+        "tutor",
+        "tutor_rating",
+        "tutor_move",
+        "tutor_rating",
+        "tutor_move",
+    ]
+    # The next rating starts from the conversation before the failed reply.
+    assert len(tutor_requests(ai)[3].messages) == 3
+    assert len(await saved_turns(empty_database)) == 6
 
 
 async def test_the_advisor_setting_puts_the_tool_in_every_request_of_its_conversation(
