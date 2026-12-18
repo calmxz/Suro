@@ -42,6 +42,9 @@ The finding is in a comment of 2026-12-16 on [Teach one objective in the convers
 - The ledger does not name the form of point 8 on the first reply, or on a message that is not a practice answer. To compare the forms, join the ledger lines to the conversation by the material.
 - If the database fails four times in about 7 seconds while Suro saves a reply, that paid reply is lost. Its ledger line stays.
 - If the row of a new conversation cannot be saved after the upload, the uploaded file stays at Anthropic with no record of it.
+- After a first reply that fails because the pages are too many for the model, the screen still offers the start. A new try then fails in the same way. The page limit of a material makes this case unlikely.
+- Code checks a reply against the fields of the current code, and not against the reply format that the conversation saved. The first ticket that adds a field must check a reply of an old conversation against its own format.
+- A material has one tutor conversation, and nothing starts it again. So each form of points 7 and 8 needs its own material in a paid run.
 - A fair comparison of points 7 and 8 needs one paid session for each form. The owner sets the number of runs and a spending ceiling first.
 - A scripted reply cannot show that the tutor replies in the learner's language, or that a second explanation is different. The paid run shows both.
 - A tutor reply holds the learner's step while it runs. If the server stops during a reply, the learner waits until the step expires: see ADR 0013.
