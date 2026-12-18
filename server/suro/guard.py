@@ -5,7 +5,7 @@ from starlette.datastructures import Headers
 from starlette.responses import JSONResponse
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-from suro import intake
+from suro import intake, teaching
 
 SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
 
@@ -14,7 +14,18 @@ SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
 BODY_LIMITS = {
     "/api/materials/text": (6 * intake.SIZE_LIMIT + 1024, intake.TOO_LONG_TEXT),
 }
+# The paths that hold a material's number, by their end.
+BODY_LIMITS_BY_END = {
+    "/teaching/messages": (6 * teaching.MESSAGE_LIMIT + 1024, teaching.TOO_LONG_MESSAGE),
+}
 DEFAULT_BODY_LIMIT = (intake.SIZE_LIMIT + 1024 * 1024, intake.TOO_LARGE_FILE)
+
+
+def body_limit(path: str) -> tuple[int, tuple[int, str]]:
+    if path in BODY_LIMITS:
+        return BODY_LIMITS[path]
+    ends = (limit for end, limit in BODY_LIMITS_BY_END.items() if path.endswith(end))
+    return next(ends, DEFAULT_BODY_LIMIT)
 
 
 class RequestGuard:
@@ -33,7 +44,7 @@ class RequestGuard:
             response = JSONResponse({"detail": "Requests from other sites are refused."}, 403)
             await response(scope, receive, send)
             return
-        limit, (status, message) = BODY_LIMITS.get(scope["path"], DEFAULT_BODY_LIMIT)
+        limit, (status, message) = body_limit(scope["path"])
         length = headers.get("content-length", "")
         if length.isdigit() and int(length) > limit:
             await JSONResponse({"detail": message}, status)(scope, receive, send)

@@ -3,14 +3,21 @@ import time
 from datetime import timedelta
 
 import httpx
+import pytest
 from sqlalchemy import select
+from sqlalchemy.exc import DBAPIError
 
-from suro import intake
+from suro import intake, materials
 from suro.database import Database
 from suro.materials import STEP_EXPIRY
 from suro.models import Learner, Material
-from suro.outside import LocalStorage, OutsideServices
+from suro.outside import OutsideServices
+from suro.outside.storage import LocalStorage
 from tests.support import FixedClock, HeldAi, ScriptedAi, ai_reply, give_text, open_client
+
+
+def refuse(*_: object) -> None:
+    raise DBAPIError("UPDATE", {}, ValueError("The database refuses the value."))
 
 
 async def test_two_requests_at_once_read_one_material(
@@ -45,6 +52,27 @@ async def test_a_failed_step_frees_the_owner(client: httpx.AsyncClient, ai: Scri
     assert (await client.get(f"/api/materials/{failed.json()['id']}")).json()["state"] == "failed"
     assert again.status_code == 202
     assert (await client.get(f"/api/materials/{again.json()['id']}")).json()["state"] == "ready"
+
+
+async def test_an_end_of_the_step_that_fails_once_still_saves_the_state_and_frees_the_owner(
+    client: httpx.AsyncClient, empty_database: Database, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(materials, "END_RETRY_WAITS", (0, 0, 0))
+    real = materials.end_step
+    failures = [refuse]
+    monkeypatch.setattr(
+        materials, "end_step", lambda *args: (failures.pop() if failures else real)(*args)
+    )
+
+    material_id = await give_text(client)
+    async with empty_database.transaction() as db:
+        status = (await db.get_one(Material, material_id)).status
+        step_started_at = (await db.scalars(select(Learner))).one().step_started_at
+    again = await client.post("/api/materials/text", json={"text": "Cells."})
+
+    assert status == "ready"
+    assert step_started_at is None
+    assert again.status_code == 202
 
 
 async def test_a_step_that_a_server_stop_cut_off_expires_and_frees_the_owner(

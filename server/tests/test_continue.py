@@ -13,7 +13,8 @@ from sqlalchemy import select
 from suro.database import Database
 from suro.materials import STEP_EXPIRY
 from suro.models import BuildsOn, Concept, Material, Objective, QuizQuestion
-from suro.outside import LocalStorage, OutsideServices
+from suro.outside import OutsideServices
+from suro.outside.storage import LocalStorage
 from tests.support import (
     PICTURE,
     FixedClock,

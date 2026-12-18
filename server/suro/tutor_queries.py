@@ -1,0 +1,84 @@
+"""What the tutor reads of a material: its conversation, its objectives, and its index."""
+
+from collections.abc import Sequence
+from dataclasses import dataclass, field
+from typing import Any
+
+from sqlalchemy import Row, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from suro import tutor
+from suro.models import BuildsOn, Concept, Objective, TutorConversation
+
+
+@dataclass
+class ObjectiveConcepts:
+    """An objective, its concepts in order, and the earlier concepts that it builds on."""
+
+    objective: Objective
+    concepts: list[Concept] = field(default_factory=list)
+    builds_on: list[Concept] = field(default_factory=list)
+
+
+async def conversation_of(
+    db: AsyncSession, material_id: int, *, lock: bool = False
+) -> TutorConversation | None:
+    query = (
+        select(TutorConversation)
+        .where(TutorConversation.material_id == material_id)
+        .order_by(TutorConversation.id.desc())
+        .limit(1)
+    )
+    return await db.scalar(query.with_for_update() if lock else query)
+
+
+async def objectives_of(db: AsyncSession, material_id: int) -> list[ObjectiveConcepts]:
+    """The objectives of the material in order, also those with no concepts."""
+    rows = (
+        await db.execute(
+            select(Objective, Concept)
+            .outerjoin(Concept, Concept.objective_id == Objective.id)
+            .where(Objective.material_id == material_id)
+            .order_by(Objective.position, Concept.position)
+        )
+    ).all()
+    objectives: dict[int, ObjectiveConcepts] = {}
+    for objective, concept in rows:
+        entry = objectives.setdefault(objective.id, ObjectiveConcepts(objective))
+        if concept is not None:
+            entry.concepts.append(concept)
+    links = (
+        await db.execute(
+            select(BuildsOn.objective_id, Concept)
+            .join(Concept, Concept.id == BuildsOn.concept_id)
+            .join(Objective, Objective.id == BuildsOn.objective_id)
+            .where(Objective.material_id == material_id)
+        )
+    ).all()
+    for objective_id, concept in links:
+        objectives[objective_id].builds_on.append(concept)
+    return list(objectives.values())
+
+
+def index_of(objectives: list[ObjectiveConcepts], pages: Sequence[Row[*tuple[Any, ...]]]) -> str:
+    """The index of the material, from the reading check and the split."""
+    return tutor.index_text(
+        [
+            tutor.IndexPage(
+                page.number, page.line, page.names, page.terms, page.dates, page.numbers
+            )
+            for page in pages
+            if page.unreadable_reason is None and page.line
+        ],
+        [
+            tutor.IndexObjective(
+                entry.objective.title,
+                [
+                    tutor.IndexConcept(concept.name, concept.pages, concept.quote)
+                    for concept in entry.concepts
+                ],
+                sorted(concept.name for concept in entry.builds_on),
+            )
+            for entry in objectives
+        ],
+    )

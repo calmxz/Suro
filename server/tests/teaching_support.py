@@ -1,0 +1,96 @@
+"""What the tests of the teaching share."""
+
+import json
+from typing import Any
+
+import httpx
+from sqlalchemy import select
+
+from suro.database import Database
+from suro.models import TutorTurn
+from suro.outside import AiRequest
+from tests.support import (
+    ScriptedAi,
+    ai_reply,
+    concept,
+    give_pdf,
+    objective,
+    split_json,
+)
+
+START = "/api/materials/{}/teaching/start"
+MESSAGES = "/api/materials/{}/teaching/messages"
+OFFER = "/api/materials/{}/teaching/offer"
+TEACHING = "/api/materials/{}/teaching"
+
+# The first objective teaches 4 concepts on pages 2 and 3, and builds on C5 of page 5. No
+# concept of the first objective is on page 1 or 4.
+SPLIT = split_json(
+    [
+        objective(
+            "O1",
+            [
+                concept("C1", pages=[2]),
+                concept("C2", pages=[3, 2]),
+                concept("C3", pages=[3]),
+                concept("C4", pages=[2]),
+            ],
+            builds_on=("C5",),
+        ),
+        objective("O2", [concept("C5", pages=[5]), concept("C6", pages=[4])]),
+    ]
+)
+
+
+def tutor_json(
+    message: str = "Cells make energy. What do cells make?",
+    rating: str = "none",
+    *,
+    asks: bool = True,
+) -> str:
+    reply = {"message": message, "rating": rating, "asks_practice_question": asks}
+    return json.dumps(reply)
+
+
+def said(*args: Any, **kw: Any):
+    return ai_reply(tutor_json(*args, **kw))
+
+
+def events(response: httpx.Response) -> list[dict[str, Any]]:
+    return [json.loads(line) for line in response.text.splitlines()]
+
+
+async def ready_material(client: httpx.AsyncClient, ai: ScriptedAi) -> int:
+    ai.replies = [ai_reply(SPLIT)]
+    return await give_pdf(client, 5)
+
+
+async def started(client: httpx.AsyncClient, ai: ScriptedAi) -> int:
+    material_id = await ready_material(client, ai)
+    ai.scripts.setdefault("tutor", [said()])
+    response = await client.post(START.format(material_id))
+    assert events(response)[-1]["type"] == "replied"
+    return material_id
+
+
+async def send(client: httpx.AsyncClient, material_id: int, text: str) -> list[dict[str, Any]]:
+    return events(await client.post(MESSAGES.format(material_id), json={"text": text}))
+
+
+def tutor_requests(ai: ScriptedAi) -> list[AiRequest]:
+    return [r for r in ai.requests if r.job.startswith("tutor")]
+
+
+def learner_words(request: AiRequest) -> str:
+    """The learner's message in the last user turn of a request."""
+    return json.loads(request.messages[-1]["content"][0]["text"])["learner_message"]
+
+
+def note_of(request: AiRequest) -> str:
+    """Code's note in the last user turn of a request."""
+    return request.messages[-1]["content"][-1]["text"]
+
+
+async def saved_turns(database: Database) -> list[TutorTurn]:
+    async with database.transaction() as db:
+        return list((await db.scalars(select(TutorTurn).order_by(TutorTurn.position))).all())

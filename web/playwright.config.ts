@@ -10,6 +10,8 @@ const buildFolder = 'node_modules/.browser-test';
 export default defineConfig({
   testDir: 'browser-tests',
   forbidOnly: process.env['CI'] !== undefined,
+  // Every test file shares one server and one owner, who has one step at a time.
+  workers: 1,
   reporter: 'list',
   use: { baseURL: webUrl, trace: 'retain-on-failure' },
   projects: [{ name: 'chromium', use: devices['Desktop Chrome'] }],

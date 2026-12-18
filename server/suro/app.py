@@ -9,10 +9,17 @@ from suro.database import Database
 from suro.guard import RequestGuard
 from suro.materials import add_material_routes
 from suro.outside import OutsideServices
+from suro.teaching import add_teaching_routes
+from suro.tutor import TutorForm
 
 
 def create_app(
-    database: Database, outside: OutsideServices, *, web_origin: str, allowed_hosts: list[str]
+    database: Database,
+    outside: OutsideServices,
+    *,
+    web_origin: str,
+    allowed_hosts: list[str],
+    tutor_form: TutorForm | None = None,
 ) -> FastAPI:
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncGenerator[None]:
@@ -28,4 +35,5 @@ def create_app(
         CORSMiddleware, allow_origins=[web_origin], allow_methods=["*"], allow_headers=["*"]
     )
     add_material_routes(app, database, outside)
+    add_teaching_routes(app, database, outside, tutor_form or TutorForm())
     return app

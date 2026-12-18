@@ -25,6 +25,8 @@ log = logging.getLogger(__name__)
 STEP_EXPIRY = timedelta(hours=2)
 # A step makes up to three AI calls: the reading check, the second reading, and the split.
 assert STEP_EXPIRY > 3 * CALL_TIME_LIMIT
+# Seconds between the tries to end a step, when the database fails.
+END_RETRY_WAITS = (1, 2, 4)
 
 
 class Problem(BaseModel):
@@ -124,35 +126,55 @@ async def save_split(
         )
 
 
+async def lock_learner(db: AsyncSession) -> Learner:
+    # The lock makes a second request wait here until the first one has its step.
+    learner = await db.scalar(select(Learner).where(Learner.spends_owner_budget).with_for_update())
+    if learner is None:
+        raise RuntimeError("The database has no owner's learner.")
+    return learner
+
+
+BUSY_READING = (
+    "Suro is still working on your other material. Wait until it is done, then try again."
+)
+
+
+def step_held(learner: Learner, now: datetime) -> bool:
+    """The learner has a step that started and has not expired yet."""
+    return learner.step_started_at is not None and now - learner.step_started_at < STEP_EXPIRY
+
+
+async def claim_step(
+    db: AsyncSession,
+    learner: Learner,
+    now: datetime,
+    *,
+    used_up: str = "It can read a new material again on",
+    busy: str = BUSY_READING,
+) -> None:
+    """Checks the limits and records the start of a step, in the caller's transaction."""
+    if await owner_spending(db, now) >= OWNER_BUDGET:
+        raise HTTPException(
+            429, f"Suro has used its budget for this month. {used_up} {next_reset(now):%d %B %Y}."
+        )
+    if step_held(learner, now):
+        raise HTTPException(409, busy)
+    learner.step_started_at = now
+
+
+async def end_step(db: AsyncSession, learner_id: int, started_at: datetime) -> None:
+    """Ends the learner's step, if it is still the one that started at this time."""
+    await db.execute(
+        update(Learner)
+        .where(Learner.id == learner_id, Learner.step_started_at == started_at)
+        .values(step_started_at=None)
+    )
+
+
 def add_material_routes(app: FastAPI, database: Database, outside: OutsideServices) -> None:
     @app.exception_handler(intake.Refusal)
     async def refuse(_: Request, refusal: intake.Refusal) -> JSONResponse:
         return JSONResponse({"detail": refusal.message}, status_code=refusal.status)
-
-    async def lock_learner(db: AsyncSession) -> Learner:
-        # The lock makes a second request wait here until the first one has its step.
-        learner = await db.scalar(
-            select(Learner).where(Learner.spends_owner_budget).with_for_update()
-        )
-        if learner is None:
-            raise RuntimeError("The database has no owner's learner.")
-        return learner
-
-    async def claim_step(db: AsyncSession, learner: Learner, now: datetime) -> None:
-        """Checks the limits and records the start of a step, in the caller's transaction."""
-        if await owner_spending(db, now) >= OWNER_BUDGET:
-            raise HTTPException(
-                429,
-                "Suro has used its budget for this month. "
-                f"It can read a new material again on {next_reset(now):%d %B %Y}.",
-            )
-        if learner.step_started_at and now - learner.step_started_at < STEP_EXPIRY:
-            raise HTTPException(
-                409,
-                "Suro is still working on your other material. "
-                "Wait until it is done, then try again.",
-            )
-        learner.step_started_at = now
 
     async def start(kind: str, data: bytes, page_count: int, tasks: BackgroundTasks) -> int:
         now = outside.clock.now()
@@ -194,15 +216,29 @@ def add_material_routes(app: FastAPI, database: Database, outside: OutsideServic
         except Exception:
             log.exception("Suro could not read the material %d.", material_id)
         finally:
-            async with database.transaction() as db:
-                await db.execute(
-                    update(Material).where(Material.id == material_id).values(status=status)
-                )
-                await db.execute(
-                    update(Learner)
-                    .where(Learner.id == learner_id, Learner.step_started_at == started_at)
-                    .values(step_started_at=None)
-                )
+            waits = iter(END_RETRY_WAITS)
+            while True:
+                try:
+                    async with database.transaction() as db:
+                        await db.execute(
+                            update(Material).where(Material.id == material_id).values(status=status)
+                        )
+                        await end_step(db, learner_id, started_at)
+                    break
+                except Exception:
+                    if (wait := next(waits, None)) is None:
+                        log.exception(
+                            "The step of the material %d did not end. It expires by itself.",
+                            material_id,
+                        )
+                        break
+                    log.warning(
+                        "Suro could not end the step of the material %d. It tries again in %d s.",
+                        material_id,
+                        wait,
+                        exc_info=True,
+                    )
+                    await asyncio.sleep(wait)
 
     async def read(data: bytes, material: Material) -> State:
         """Own copy and text layer, then the AI's part if Suro can read every page."""

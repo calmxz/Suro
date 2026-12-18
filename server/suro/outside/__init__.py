@@ -1,0 +1,112 @@
+"""The one boundary between Suro and every outside service, and the clock.
+
+Add each new outside service here, so that a test can replace it.
+"""
+
+import asyncio
+from collections.abc import Callable
+from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
+from typing import Any, Literal, Protocol
+
+Effort = Literal["low", "medium", "high", "xhigh", "max"]
+
+# A hard limit on one AI call. The expiry of a step must be longer: see STEP_EXPIRY.
+CALL_TIME_LIMIT = timedelta(minutes=20)
+
+# Our own stop reasons. The API has no stop reason with a colon.
+NO_REPLY = "suro:no_reply"  # The call raised.
+BROKEN_OFF = "suro:broken_off"
+TOO_LONG = "suro:too_long"
+# The stop reasons of a material that is too long for the model.
+TOO_LONG_STOP_REASONS = {TOO_LONG, "model_context_window_exceeded"}
+
+ADVISOR_TOOL_TYPE = "advisor_20260301"
+
+
+@dataclass(frozen=True)
+class AiRequest:
+    job: str
+    model: str
+    effort: Effort
+    system: str
+    # Messages in the shape of the Messages API.
+    messages: list[dict[str, Any]]
+    output_schema: dict[str, Any] | None
+    max_tokens: int
+    # Tool definitions in the shape of the Messages API. A conversation keeps the same ones.
+    tools: tuple[dict[str, Any], ...] = ()
+    # The API's own cache breakpoint at the end of the request, which moves as a conversation grows.
+    cache_to_the_end: bool = False
+
+
+@dataclass(frozen=True)
+class Attempt:
+    """The token counts of one model that ran for a request."""
+
+    model: str
+    input_tokens: int
+    output_tokens: int
+    cache_write_tokens: int
+    cache_read_tokens: int
+
+
+@dataclass(frozen=True)
+class AiReply:
+    content: list[dict[str, Any]]
+    stop_reason: str
+    refusal_category: str | None
+    model: str | None  # The model that served the reply, if one did.
+    request_id: str | None
+    attempts: list[Attempt]
+    output_estimated: bool = False
+
+    def text(self) -> str:
+        # After a fallback, the next model continues the text of the one before it.
+        return "".join(block["text"] for block in self.content if block["type"] == "text")
+
+
+class CancelledWithReply(asyncio.CancelledError):
+    """A stop from outside after the reply started. It carries the reply so far for the ledger."""
+
+    def __init__(self, reply: AiReply) -> None:
+        super().__init__()
+        self.reply = reply
+
+
+class Ai(Protocol):
+    async def send(
+        self, request: AiRequest, on_text: Callable[[str], None] | None = None
+    ) -> AiReply:
+        """Calls the AI. With on_text, each piece of the reply's text goes to on_text on arrival."""
+        ...
+
+    async def upload(self, name: str, data: bytes, media_type: str) -> str:
+        """Uploads a file once, with no expiry, and returns its file_id."""
+        ...
+
+
+class Storage(Protocol):
+    async def save(self, name: str, data: bytes) -> str:
+        """Saves Suro's own copy of a material, and returns where it is."""
+        ...
+
+    async def load(self, path: str) -> bytes:
+        """Reads Suro's own copy of a material."""
+        ...
+
+
+class Clock(Protocol):
+    def now(self) -> datetime: ...
+
+
+@dataclass(frozen=True)
+class OutsideServices:
+    ai: Ai
+    clock: Clock
+    storage: Storage
+
+
+class SystemClock:
+    def now(self) -> datetime:
+        return datetime.now(UTC)

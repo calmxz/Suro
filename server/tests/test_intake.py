@@ -9,7 +9,7 @@ from sqlalchemy import func, select
 from suro.database import Database
 from suro.intake import SIZE_LIMIT
 from suro.models import Material
-from suro.outside import LocalStorage
+from suro.outside.storage import LocalStorage
 from tests.support import ScriptedAi, make_pdf
 
 

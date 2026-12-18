@@ -35,6 +35,8 @@ The server reads the key from its environment only. Without a key, the server st
 
 Four settings change the server. `SURO_DATABASE_URL` is the address of the database, and `SURO_WEB_ORIGIN` is the address of the learner app. The server refuses a request from any other site. `SURO_ALLOWED_HOSTS` lists the names by which the server can be reached, separated by commas. Its default is `localhost,127.0.0.1`, and a deployment adds its own name. `SURO_MATERIAL_FOLDER` is the folder for Suro's own copy of each material. Its default is `server/materials/`, which git ignores. For the learner app, `VITE_API_URL` is the address of the server. Each one has a default that works on your own computer.
 
+Two more settings choose how a new tutor conversation runs, for the trial of ADR 0014. Both are off by default. To give the tutor the advisor tool, set `SURO_TUTOR_ADVISOR` to `on`. To answer a practice answer with two calls, set `SURO_TUTOR_TWO_CALLS` to `on`. The server reads both when it starts, and a conversation keeps the settings that it started with.
+
 ## Run the checks and the tests
 
 1. Start Docker.

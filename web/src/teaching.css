@@ -1,0 +1,273 @@
+/* The screen of the teaching. Every color pair passes WCAG AA for normal text. */
+.teaching {
+  --ink: #1d2433;
+  --muted: #545d6e;
+  --line: #d4d8e0;
+  --page: #f5f6f8;
+  --accent: #1f5fbf;
+  --problem: #a12626;
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--page);
+  color: var(--ink);
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+}
+
+.teaching *,
+.teaching *::before,
+.teaching *::after {
+  box-sizing: border-box;
+}
+
+.teaching :focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.teaching button {
+  min-height: 44px;
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--accent);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.teaching button:disabled {
+  border-color: var(--line);
+  color: var(--muted);
+  cursor: default;
+}
+
+.teaching button[type='submit'] {
+  background: var(--accent);
+  color: #fff;
+}
+
+.teaching button[type='submit']:disabled {
+  background: var(--line);
+  color: var(--ink);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.teaching-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.5rem 1rem;
+  border-bottom: 1px solid var(--line);
+  background: #fff;
+}
+
+.teaching-top h1 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.teaching-body {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.conversation {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.log {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.75rem;
+  overflow-y: auto;
+  padding: 1rem;
+}
+
+.turn {
+  max-width: min(85%, 40rem);
+  padding: 0.6rem 0.9rem;
+  border-radius: 14px;
+  /* The tutor's text is plain text: its line breaks stay. */
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.turn p {
+  margin: 0;
+}
+
+.turn.tutor {
+  align-self: flex-start;
+  border: 1px solid var(--line);
+  border-bottom-left-radius: 4px;
+  background: #fff;
+}
+
+.turn.learner {
+  align-self: flex-end;
+  border-bottom-right-radius: 4px;
+  background: var(--accent);
+  color: #fff;
+}
+
+.writing {
+  margin: 0;
+  color: var(--muted);
+}
+
+.next {
+  margin: 0 1rem 0.75rem;
+}
+
+.offer,
+.notice {
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--accent);
+  border-radius: 10px;
+  background: #fff;
+}
+
+.offer h2 {
+  margin: 0 0 0.25rem;
+  font-size: 1rem;
+}
+
+.offer p {
+  margin: 0 0 0.75rem;
+}
+
+.offer button {
+  margin: 0 0.5rem 0.25rem 0;
+}
+
+.problem {
+  color: var(--problem);
+}
+
+.composer {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  border-top: 1px solid var(--line);
+  background: #fff;
+}
+
+.composer textarea {
+  flex: 1;
+  min-width: 0;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid #8a93a3;
+  border-radius: 8px;
+  color: var(--ink);
+  font: inherit;
+  resize: vertical;
+}
+
+.panel {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: min(20rem, 90%);
+  overflow-y: auto;
+  padding: 1rem;
+  border-left: 1px solid var(--line);
+  background: #fff;
+  box-shadow: -4px 0 16px rgb(0 0 0 / 15%);
+  transform: translateX(100%);
+  /* Hidden also from the keyboard and from a screen reader, after the slide. */
+  visibility: hidden;
+  transition:
+    transform 0.2s ease,
+    visibility 0s linear 0.2s;
+}
+
+.panel.open {
+  transform: none;
+  visibility: visible;
+  transition: transform 0.2s ease;
+}
+
+@media (min-width: 48rem) {
+  .panel {
+    position: static;
+    flex: none;
+    width: 20rem;
+    box-shadow: none;
+    transform: none;
+    transition: none;
+  }
+
+  .panel:not(.open) {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel,
+  .panel.open {
+    transition: none;
+  }
+}
+
+.panel h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1.1rem;
+}
+
+.objectives,
+.concepts {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.objectives h3 {
+  margin: 1rem 0 0;
+  font-size: 1rem;
+}
+
+.count {
+  margin: 0 0 0.25rem;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.concepts li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 0.75rem;
+  padding: 0.4rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.state {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.state.explained {
+  color: #1c6b5a;
+}
+
+.state.not_yet {
+  color: #8a4b00;
+}

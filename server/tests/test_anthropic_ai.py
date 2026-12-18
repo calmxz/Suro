@@ -3,20 +3,25 @@
 import asyncio
 import json
 from collections.abc import AsyncIterator
+from dataclasses import replace
 from datetime import timedelta
 from decimal import Decimal
 from pathlib import Path
+from typing import Any
 
 import httpx2
 import pytest
 from anthropic import APIConnectionError, AsyncAnthropic, BadRequestError
+from anthropic.types.beta import BetaMessage
 from sqlalchemy import select
 
-from suro import outside
 from suro.database import Database
 from suro.ledger import ask, cost
 from suro.models import Learner, LedgerLine
-from suro.outside import AnthropicAi, Attempt, LocalStorage, OutsideServices
+from suro.outside import AiRequest, Attempt, OutsideServices
+from suro.outside import anthropic as outside
+from suro.outside.anthropic import AnthropicAi, reply_from_message
+from suro.outside.storage import LocalStorage
 from tests.support import FixedClock, give_text, open_client, spend, split_json, split_request
 
 START = {
@@ -67,8 +72,17 @@ def sse(events: list[dict]) -> bytes:
     return b"".join(f"event: {e['type']}\ndata: {json.dumps(e)}\n\n".encode() for e in events)
 
 
-def anthropic(events: list[dict], then: str = "end", status: int = 200, error: dict | None = None):
-    """A client whose Messages API streams the events, then ends, drops, or hangs."""
+def anthropic(
+    events: list[dict],
+    then: str = "end",
+    status: int = 200,
+    error: dict | None = None,
+    sent: list[httpx2.Request] | None = None,
+):
+    """A client whose Messages API streams the events, then ends, drops, or hangs.
+
+    Each request goes into `sent`.
+    """
 
     async def body() -> AsyncIterator[bytes]:
         yield sse(events)
@@ -78,6 +92,9 @@ def anthropic(events: list[dict], then: str = "end", status: int = 200, error: d
             await asyncio.Event().wait()
 
     async def handle(request: httpx2.Request) -> httpx2.Response:
+        await request.aread()
+        if sent is not None:
+            sent.append(request)
         if request.url.path == "/v1/files":
             metadata = {
                 "id": "file_1",
@@ -298,3 +315,186 @@ async def test_a_cancelled_call_writes_its_ledger_line_and_stays_cancelled(
         saved.output_tokens,
         saved.output_estimated,
     ) == line
+
+
+def tutor_request(**fields: Any) -> AiRequest:
+    return replace(split_request(), job="tutor", **fields)
+
+
+ADVISOR = {"type": "advisor_20260301", "name": "advisor", "model": "claude-opus-5-5"}
+
+
+async def test_a_streamed_call_gives_each_piece_of_text_as_it_arrives_and_the_whole_reply() -> None:
+    events = [START, TEXT_START, text('{"mess'), text('age": "Hi'), *FULL[3:]]
+    pieces: list[str] = []
+
+    reply = await anthropic(events).send(split_request(), pieces.append)
+
+    assert pieces == ['{"mess', 'age": "Hi']
+    assert (reply.stop_reason, reply.text()) == ("end_turn", '{"message": "Hi')
+
+
+async def test_a_request_with_the_advisor_sends_the_tool_its_beta_and_the_cache_to_the_end() -> (
+    None
+):
+    sent: list[httpx2.Request] = []
+
+    await anthropic(FULL, sent=sent).send(tutor_request(tools=(ADVISOR,), cache_to_the_end=True))
+
+    body = json.loads(sent[0].content)
+    assert body["tools"] == [ADVISOR]
+    assert body["cache_control"] == {"type": "ephemeral"}
+    assert "advisor-tool-2026-03-01" in sent[0].headers["anthropic-beta"]
+
+
+async def test_a_request_with_no_tools_sends_no_tools_and_no_cache_to_the_end() -> None:
+    sent: list[httpx2.Request] = []
+
+    await anthropic(FULL, sent=sent).send(split_request())
+
+    body = json.loads(sent[0].content)
+    assert ("tools" in body, "cache_control" in body) == (False, False)
+    assert "advisor" not in sent[0].headers["anthropic-beta"]
+
+
+# The blocks of a reply as the wire gives them, each with its events.
+WIRE_BLOCKS = [
+    {"type": "thinking", "thinking": "Plan the answer.", "signature": "c2lnbmF0dXJl"},
+    {"type": "server_tool_use", "id": "srvtoolu_1", "name": "advisor", "input": {}},
+    {
+        "type": "advisor_tool_result",
+        "tool_use_id": "srvtoolu_1",
+        "content": {"type": "advisor_redacted_result", "encrypted_content": "ZW5j"},
+    },
+    {
+        "type": "fallback",
+        "from": {"model": "claude-sonnet-5-5"},
+        "to": {"model": "claude-sonnet-5"},
+        "trigger": {"type": "refusal", "category": None},
+    },
+    {"type": "text", "text": '{"message": "Hi"}'},
+]
+
+
+def wire_events(blocks: list[dict]) -> list[dict]:
+    events: list[dict] = [START]
+    for index, block in enumerate(blocks):
+        start = dict(block)
+        deltas = []
+        if block["type"] == "thinking":
+            start |= {"thinking": "", "signature": ""}
+            deltas = [
+                {"type": "thinking_delta", "thinking": block["thinking"]},
+                {"type": "signature_delta", "signature": block["signature"]},
+            ]
+        elif block["type"] == "text":
+            start |= {"text": ""}
+            deltas = [{"type": "text_delta", "text": block["text"]}]
+        events.append({"type": "content_block_start", "index": index, "content_block": start})
+        events += [{"type": "content_block_delta", "index": index, "delta": d} for d in deltas]
+        events.append({"type": "content_block_stop", "index": index})
+    return [*events, *FULL[-2:]]
+
+
+async def test_the_blocks_of_a_reply_go_back_to_the_api_as_the_wire_gave_them() -> None:
+    sent: list[httpx2.Request] = []
+    ai = anthropic(wire_events(WIRE_BLOCKS), sent=sent)
+    reply = await ai.send(split_request())
+
+    again = [
+        {"role": "user", "content": "Teach me."},
+        {"role": "assistant", "content": reply.content},
+        {"role": "user", "content": "Go on."},
+    ]
+    await ai.send(replace(split_request(), messages=again))
+
+    assert json.loads(sent[1].content)["messages"][1]["content"] == WIRE_BLOCKS
+
+
+def advisor_message() -> BetaMessage:
+    return BetaMessage.model_validate(
+        {
+            "id": "msg_1",
+            "type": "message",
+            "role": "assistant",
+            "model": "claude-sonnet-5-5",
+            "content": WIRE_BLOCKS[1:3] + WIRE_BLOCKS[4:],
+            "stop_reason": "end_turn",
+            "stop_details": None,
+            "usage": {
+                "input_tokens": 3_000,
+                "output_tokens": 300,
+                "cache_creation_input_tokens": 0,
+                "cache_read_input_tokens": 0,
+                "iterations": [
+                    {
+                        "type": "message",
+                        "input_tokens": 1_000,
+                        "output_tokens": 100,
+                        "cache_creation_input_tokens": 0,
+                        "cache_read_input_tokens": 0,
+                    },
+                    {
+                        "type": "advisor_message",
+                        "model": "claude-opus-5-5",
+                        "input_tokens": 1_500,
+                        "output_tokens": 1_600,
+                        "cache_creation_input_tokens": 0,
+                        "cache_read_input_tokens": 0,
+                    },
+                    {
+                        "type": "message",
+                        "input_tokens": 2_000,
+                        "output_tokens": 200,
+                        "cache_creation_input_tokens": 0,
+                        "cache_read_input_tokens": 0,
+                    },
+                ],
+            },
+        }
+    )
+
+
+def test_the_tokens_of_an_advisor_call_count_at_the_advisors_price() -> None:
+    reply = reply_from_message(advisor_message(), model_asked="claude-sonnet-5-5", request_id=None)
+
+    assert reply.attempts == [
+        Attempt("claude-sonnet-5-5", 1_000, 100, 0, 0),
+        Attempt("claude-opus-5-5", 1_500, 1_600, 0, 0),
+        Attempt("claude-sonnet-5-5", 2_000, 200, 0, 0),
+    ]
+    # Sonnet 5.5: 3,000 x $2 + 300 x $10. Opus 5.5: 1,500 x $4 + 1,600 x $20. For each million.
+    assert sum(cost(a) for a in reply.attempts) == Decimal("0.047")
+
+
+async def test_a_break_after_an_advisor_result_estimates_the_output_after_it() -> None:
+    advised = json.loads(advisor_message().to_json())["usage"]["iterations"][:2]
+    advised[0] |= {"cache_creation_input_tokens": 50, "cache_read_input_tokens": 400}
+    events = wire_events(WIRE_BLOCKS[1:3])
+    events.append(
+        {
+            "type": "message_delta",
+            "delta": {"stop_reason": None, "stop_sequence": None},
+            "usage": {"output_tokens": 100, "iterations": advised},
+        }
+    )
+    events += text_block(2, "x" * 600)
+
+    reply = await anthropic(events, "drop").send(tutor_request(tools=(ADVISOR,)))
+
+    assert reply.output_estimated
+    assert reply.attempts[1:] == [
+        Attempt("claude-opus-5-5", 1_500, 1_600, 0, 0),
+        # The second pass read the first pass again, and the advice: 1,450 + 100 + 1,600 tokens.
+        Attempt("claude-sonnet-5-5", 3_150, 200, 0, 0),
+    ]
+
+
+async def test_a_break_during_an_advisor_call_counts_the_advisor_at_its_cap() -> None:
+    capped = ADVISOR | {"max_tokens": 2048}
+    events = wire_events(WIRE_BLOCKS[1:2])[:-2]
+
+    reply = await anthropic(events, "drop").send(tutor_request(tools=(capped,)))
+
+    # It read about the whole input: 1,000,000 + 300 + 200 tokens.
+    assert reply.attempts[-1] == Attempt("claude-opus-5-5", 1_000_500, 2048, 0, 0)

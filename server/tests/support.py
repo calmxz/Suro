@@ -1,10 +1,12 @@
 import asyncio
 import base64
+import copy
 import io
 import json
 import os
-from collections.abc import AsyncGenerator
+from collections.abc import AsyncGenerator, Callable
 from contextlib import asynccontextmanager
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from decimal import Decimal
 from pathlib import Path
@@ -22,6 +24,7 @@ from suro.database import Database, refuse_inside_a_transaction
 from suro.models import Learner, LedgerLine, Page
 from suro.outside import AiReply, AiRequest, Attempt, OutsideServices
 from suro.settings import database_url
+from suro.tutor import TutorForm
 
 SERVER_FOLDER = Path(__file__).parent.parent
 
@@ -129,34 +132,64 @@ def reading_json(*pages: dict[str, Any]) -> str:
     return json.dumps({"pages": list(pages)})
 
 
+@dataclass(frozen=True)
+class Streamed:
+    """A streamed reply: its text in these pieces, then the reply, or an exception."""
+
+    pieces: list[str]
+    then: AiReply | BaseException
+    # Seconds between two pieces.
+    pause: float = 0
+
+
+type Scripted = AiReply | BaseException | Streamed
+
+
+def in_pieces(text: str, count: int = 3) -> list[str]:
+    size = max(1, -(-len(text) // count))
+    return [text[start : start + size] for start in range(0, len(text), size)]
+
+
 class ScriptedAi:
     """Answers each job with its scripted replies in order, then repeats the last one.
 
     It calls nothing. A reply that is an exception is raised. `replies` holds the replies of
     the split, and `scripts` the replies of the other jobs. A job with no script gets a reading
-    that agrees with the text of every page.
+    that agrees with the text of every page. A streamed reply gives its text in pieces.
     """
 
-    def __init__(self, *replies: AiReply | BaseException) -> None:
+    def __init__(self, *replies: Scripted) -> None:
         self.replies = list(replies) or [ai_reply()]
-        self.scripts: dict[str, list[AiReply | BaseException]] = {}
+        self.scripts: dict[str, list[Scripted]] = {}
         self.requests: list[AiRequest] = []
         self.uploads: list[tuple[str, bytes, str]] = []
 
     def jobs(self) -> list[str]:
         return [request.job for request in self.requests]
 
-    async def send(self, request: AiRequest) -> AiReply:
+    async def next_reply(self, request: AiRequest) -> Scripted:
         refuse_inside_a_transaction()
-        self.requests.append(request)
+        # A copy, so that a later change to a list of the caller cannot change what was sent.
+        self.requests.append(copy.deepcopy(request))
         script = self.replies if request.job == "split" else self.scripts.get(request.job, [])
         if not script:
             pages = range(1, self.page_count(request) + 1)
             return ai_reply(reading_json(*(reading_page(n) for n in pages)))
-        reply = script.pop(0) if len(script) > 1 else script[0]
-        if isinstance(reply, BaseException):
-            raise reply
-        return reply
+        return script.pop(0) if len(script) > 1 else script[0]
+
+    async def send(
+        self, request: AiRequest, on_text: Callable[[str], None] | None = None
+    ) -> AiReply:
+        reply = await self.next_reply(request)
+        if not isinstance(reply, Streamed):
+            reply = Streamed(in_pieces(reply.text()) if isinstance(reply, AiReply) else [], reply)
+        if on_text is not None:
+            for piece in reply.pieces:
+                on_text(piece)
+                await asyncio.sleep(reply.pause)
+        if isinstance(reply.then, BaseException):
+            raise reply.then
+        return reply.then
 
     def document(self, request: AiRequest) -> tuple[bytes, str]:
         """The bytes and the media type of the document that a request reads."""
@@ -188,8 +221,8 @@ class HeldAi(ScriptedAi):
         self.asked = asyncio.Event()
         self.release = asyncio.Event()
 
-    async def send(self, request: AiRequest) -> AiReply:
-        reply = await super().send(request)
+    async def next_reply(self, request: AiRequest) -> Scripted:
+        reply = await super().next_reply(request)
         self.asked.set()
         await self.release.wait()
         return reply
@@ -336,13 +369,19 @@ async def spend(database: Database, dollars: str, at: datetime) -> None:
 
 @asynccontextmanager
 async def open_client(
-    database: Database, outside: OutsideServices
+    database: Database, outside: OutsideServices, tutor_form: TutorForm | None = None
 ) -> AsyncGenerator[httpx.AsyncClient]:
     """Sends requests to Suro's API, with no server process and no network.
 
     A request returns after its background step has ended.
     """
-    app = create_app(database, outside, web_origin="http://web.test", allowed_hosts=["suro.test"])
+    app = create_app(
+        database,
+        outside,
+        web_origin="http://web.test",
+        allowed_hosts=["suro.test"],
+        tutor_form=tutor_form,
+    )
     transport = httpx.ASGITransport(app=app)
     async with httpx.AsyncClient(transport=transport, base_url="http://suro.test") as client:
         yield client

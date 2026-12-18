@@ -6,7 +6,8 @@ import pytest
 
 from suro.database import Database
 from suro.models import Base, Learner
-from suro.outside import LocalStorage, OutsideServices
+from suro.outside import OutsideServices
+from suro.outside.storage import LocalStorage
 from tests.support import FixedClock, ScriptedAi, open_client, prepare_test_database
 
 TEST_DATABASE = "suro_behavior_test"
