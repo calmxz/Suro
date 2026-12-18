@@ -3,9 +3,11 @@ from datetime import UTC, datetime
 
 import httpx
 import pytest
+from sqlalchemy import select
 
 from suro import teaching
 from suro.database import Database
+from suro.models import Learner
 from suro.outside import OutsideServices
 from suro.outside.storage import LocalStorage
 from tests.support import (
@@ -90,7 +92,7 @@ async def test_two_messages_at_once_make_one_call(
     assert len(tutor_requests(held)) == 2
 
 
-async def test_the_screen_says_that_suro_is_writing_while_a_reply_runs(
+async def test_the_screen_says_that_suro_is_writing_while_a_reply_on_its_material_runs(
     empty_database: Database, clock: FixedClock, storage: LocalStorage
 ) -> None:
     held = HeldAi()
@@ -99,6 +101,7 @@ async def test_the_screen_says_that_suro_is_writing_while_a_reply_runs(
     held.scripts["tutor"] = [said()]
     outside = OutsideServices(ai=held, clock=clock, storage=storage)
     async with open_client(empty_database, outside) as client:
+        other_id = await ready_material(client, held)
         material_id = await started(client, held)
         before = (await client.get(TEACHING.format(material_id))).json()
         held.release.clear()
@@ -109,33 +112,27 @@ async def test_the_screen_says_that_suro_is_writing_while_a_reply_runs(
         async with asyncio.timeout(5):
             await held.asked.wait()
         during = (await client.get(TEACHING.format(material_id))).json()
+        other = (await client.get(TEACHING.format(other_id))).json()
         held.release.set()
         await message
         after = (await client.get(TEACHING.format(material_id))).json()
 
     assert [before["writing"], during["writing"], after["writing"]] == [False, True, False]
+    assert other["writing"] is False
     assert (len(during["turns"]), len(after["turns"])) == (1, 3)
 
 
-async def test_the_screen_does_not_say_that_suro_is_writing_while_it_reads_a_material(
-    empty_database: Database, clock: FixedClock, storage: LocalStorage
+async def test_a_held_step_with_no_reply_running_is_not_writing(
+    client: httpx.AsyncClient, empty_database: Database, ai: ScriptedAi, clock: FixedClock
 ) -> None:
-    held = HeldAi()
-    held.release.set()
-    held.replies = [ai_reply(SPLIT)]
-    outside = OutsideServices(ai=held, clock=clock, storage=storage)
-    async with open_client(empty_database, outside) as client:
-        material_id = await ready_material(client, held)
-        held.release.clear()
-        held.asked.clear()
-        reading = asyncio.create_task(give_pdf(client, 5))
-        async with asyncio.timeout(5):
-            await held.asked.wait()
-        during = (await client.get(TEACHING.format(material_id))).json()
-        held.release.set()
-        await reading
+    material_id = await started(client, ai)
+    # A server that stopped during a reply leaves the step held until it expires.
+    async with empty_database.transaction() as db:
+        (await db.scalars(select(Learner))).one().step_started_at = clock.now()
 
-    assert during["writing"] is False
+    shown = (await client.get(TEACHING.format(material_id))).json()
+
+    assert shown["writing"] is False
 
 
 async def test_a_used_up_budget_refuses_a_message_with_the_reset_date(

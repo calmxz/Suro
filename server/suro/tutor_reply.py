@@ -156,8 +156,9 @@ class TutorReplies:
         self.database = database
         self.outside = outside
         self.form = form
-        # The replies in progress. A task with no reference can be collected before it ends.
-        self.running: set[asyncio.Task[None]] = set()
+        # The replies in progress, with their material. A task with no reference can be
+        # collected before it ends.
+        self.running: dict[asyncio.Task[None], int] = {}
 
     def run(
         self, claim: Claim, work: Callable[[Emit], Awaitable[TutorEvent]], *, first: bool
@@ -184,8 +185,8 @@ class TutorReplies:
                 events.put_nowait(None)
 
         task = asyncio.create_task(reply())
-        self.running.add(task)
-        task.add_done_callback(self.running.discard)
+        self.running[task] = claim.material_id
+        task.add_done_callback(self.running.pop)
         return events
 
     def start(self, claim: Claim) -> Events:
