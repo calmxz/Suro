@@ -18,6 +18,7 @@ from suro.database import Database
 from suro.models import Learner, TutorConversation
 from suro.outside import (
     BROKEN_OFF,
+    TOO_LONG,
     AiReply,
     AiRequest,
     Attempt,
@@ -35,6 +36,10 @@ from tests.support import (
 )
 from tests.teaching_support import (
     MESSAGES,
+    START,
+    TEACHING,
+    events,
+    ready_material,
     said,
     saved_turns,
     send,
@@ -87,6 +92,53 @@ async def test_a_failed_reply_writes_one_ledger_line_and_adds_nothing_to_the_con
     assert retried.messages[2]["content"][0]["text"] == "Energy, again."
     assert len(await saved_turns(empty_database)) == 4
     assert again[-1]["type"] == "replied"
+
+
+FIRST_FAILURES = {
+    "refusal": (
+        ai_reply("", stop_reason="refusal", refusal_category="bio"),
+        "Suro could not start the teaching of this objective.",
+    ),
+    "too long": (
+        ai_reply("", stop_reason=TOO_LONG),
+        "The pages of this objective are more than Suro can read at once.",
+    ),
+}
+
+
+@pytest.mark.parametrize(("reply", "detail"), FIRST_FAILURES.values(), ids=FIRST_FAILURES.keys())
+async def test_a_failed_first_reply_says_why_writes_one_ledger_line_and_starts_nothing(
+    client: httpx.AsyncClient, empty_database: Database, ai: ScriptedAi, reply: Any, detail: str
+) -> None:
+    ai.scripts["tutor"] = [reply, said()]
+    material_id = await ready_material(client, ai)
+
+    failed = await events(await client.post(START.format(material_id)))
+    shown = (await client.get(TEACHING.format(material_id))).json()
+    again = await events(await client.post(START.format(material_id)))
+
+    assert failed[-1] == {"type": "failed", "detail": detail}
+    assert (shown["state"], shown["turns"]) == ("not_started", [])
+    assert again[-1]["type"] == "replied"
+    assert len(await ledger_lines(empty_database, "tutor")) == 2
+
+
+async def test_a_reply_too_long_for_the_conversation_says_so_and_adds_nothing(
+    client: httpx.AsyncClient, empty_database: Database, ai: ScriptedAi
+) -> None:
+    too_long = ai_reply("", stop_reason="model_context_window_exceeded")
+    ai.scripts["tutor"] = [said("First."), too_long, said("Second.")]
+    material_id = await started(client, ai)
+
+    failed = await send(client, material_id, "Energy.")
+    shown = (await client.get(TEACHING.format(material_id))).json()
+
+    assert failed[-1] == {
+        "type": "failed",
+        "detail": "This conversation is too long for Suro to go on.",
+    }
+    assert len(await ledger_lines(empty_database, "tutor")) == 2
+    assert (shown["state"], shown["turns"]) == ("teaching", [{"role": "tutor", "text": "First."}])
 
 
 async def test_a_cancelled_reply_writes_one_ledger_line_and_frees_the_step(

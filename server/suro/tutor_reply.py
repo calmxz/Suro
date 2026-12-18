@@ -73,15 +73,21 @@ class TurnFailed(Exception):
         self.failure = failure
 
 
-def failure_detail(failure: Failure, again: str) -> str:
-    """Words that blame neither the learner nor the material, and name no refusal category."""
+def failure_detail(failure: Failure, *, first: bool) -> str:
+    """Words that blame neither the learner nor the material, and name no refusal category.
+
+    First is true for the first reply, and false for a reply to a learner's message.
+    """
+    again = START_AGAIN if first else SEND_AGAIN
     if failure == "refused":
-        if again == START_AGAIN:
+        if first:
             return "Suro could not start the teaching of this objective."
         return "Suro cannot reply to this message. Write it in other words."
     if failure == "cut_off":
         return f"Suro's reply grew too long and stopped. {again}"
     if failure == "too_long":
+        if first:
+            return "The pages of this objective are more than Suro can read at once."
         return "This conversation is too long for Suro to go on."
     return f"Suro's reply broke off. {again}"
 
@@ -154,17 +160,17 @@ class TutorReplies:
         self.running: set[asyncio.Task[None]] = set()
 
     def run(
-        self, claim: Claim, work: Callable[[Emit], Awaitable[TutorEvent]], again: str
+        self, claim: Claim, work: Callable[[Emit], Awaitable[TutorEvent]], *, first: bool
     ) -> Events:
         """Starts a tutor reply in its own task, and returns the queue of its events."""
         events: Events = asyncio.Queue()
 
         async def reply() -> None:
-            event: TutorEvent = Failed(detail=failure_detail("broken", again))
+            event: TutorEvent = Failed(detail=failure_detail("broken", first=first))
             try:
                 event = await work(events.put_nowait)
             except TurnFailed as failed:
-                event = Failed(detail=failure_detail(failed.failure, again))
+                event = Failed(detail=failure_detail(failed.failure, first=first))
             except Exception:
                 log.exception("A tutor reply on the material %d failed.", claim.material_id)
             finally:
@@ -183,10 +189,10 @@ class TutorReplies:
         return events
 
     def start(self, claim: Claim) -> Events:
-        return self.run(claim, lambda emit: self._start(claim, emit), START_AGAIN)
+        return self.run(claim, lambda emit: self._start(claim, emit), first=True)
 
     def answer(self, claim: Claim, text: str) -> Events:
-        return self.run(claim, lambda emit: self._answer(claim, text, emit), SEND_AGAIN)
+        return self.run(claim, lambda emit: self._answer(claim, text, emit), first=False)
 
     async def _call(
         self,
