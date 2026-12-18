@@ -86,6 +86,8 @@ class TutorReplies:
         # The replies in progress, with their material. A task with no reference can be
         # collected before it ends.
         self.running: dict[asyncio.Task[None], int] = {}
+        # The words of the last reply on each material, if it failed.
+        self.failed: dict[int, str] = {}
 
     def run(
         self, claim: Claim, work: Callable[[Emit], Awaitable[TutorEvent]], *, first: bool
@@ -102,15 +104,31 @@ class TutorReplies:
             except Exception:
                 log.exception("A tutor reply on the material %d failed.", claim.material_id)
             finally:
-                try:
-                    async with self.database.transaction() as db:
-                        await end_step(db, claim.learner_id, claim.started_at)
-                except Exception:
-                    log.exception("The step of a tutor reply did not end. It expires by itself.")
+                waits = iter(SAVE_RETRY_WAITS)
+                while True:
+                    try:
+                        async with self.database.transaction() as db:
+                            await end_step(db, claim.learner_id, claim.started_at)
+                        break
+                    except Exception:
+                        if (wait := next(waits, None)) is None:
+                            log.exception(
+                                "The step of a tutor reply did not end. It expires by itself."
+                            )
+                            break
+                        log.warning(
+                            "Suro could not end the step of a tutor reply. It tries again in %d s.",
+                            wait,
+                            exc_info=True,
+                        )
+                        await asyncio.sleep(wait)
+                if isinstance(event, Failed):
+                    self.failed[claim.material_id] = event.detail
                 # The last event comes after the save and the end of the step.
                 events.put_nowait(event)
                 events.put_nowait(None)
 
+        self.failed.pop(claim.material_id, None)
         task = asyncio.create_task(reply())
         self.running[task] = claim.material_id
         task.add_done_callback(self.running.pop)
@@ -290,6 +308,8 @@ class TutorReplies:
         index = index_of(objectives, pages)
         readable = {page.number for page in pages if page.unreadable_reason is None}
         numbers = sorted({n for c in [*concepts, *taught.builds_on] for n in c.pages} & readable)
+        if not numbers:
+            raise TurnFailed("no_pages")
         if conversation is None:
             file_id = await self._upload(material, numbers)
             async with self.database.transaction() as db:

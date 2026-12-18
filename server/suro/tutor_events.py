@@ -7,7 +7,7 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, Field
 
 TeachingState = Literal["not_started", "teaching", "offer_open", "ended"]
-Failure = Literal["broken", "cut_off", "refused", "too_long"]
+Failure = Literal["broken", "cut_off", "no_pages", "refused", "too_long"]
 
 START_AGAIN = "Start again."
 SEND_AGAIN = "Send your message again."
@@ -52,6 +52,8 @@ def failure_detail(failure: Failure, *, first: bool) -> str:
     First is true for the first reply, and false for a reply to a learner's message.
     """
     again = START_AGAIN if first else SEND_AGAIN
+    if failure == "no_pages":
+        return "Suro found no page of this material that it can teach this objective from."
     if failure == "refused":
         if first:
             return "Suro could not start the teaching of this objective."

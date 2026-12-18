@@ -137,6 +137,11 @@ BUSY_READING = (
 )
 
 
+def step_held(learner: Learner, now: datetime) -> bool:
+    """The learner has a step that started and has not expired yet."""
+    return learner.step_started_at is not None and now - learner.step_started_at < STEP_EXPIRY
+
+
 async def claim_step(
     db: AsyncSession,
     learner: Learner,
@@ -150,7 +155,7 @@ async def claim_step(
         raise HTTPException(
             429, f"Suro has used its budget for this month. {used_up} {next_reset(now):%d %B %Y}."
         )
-    if learner.step_started_at and now - learner.step_started_at < STEP_EXPIRY:
+    if step_held(learner, now):
         raise HTTPException(409, busy)
     learner.step_started_at = now
 

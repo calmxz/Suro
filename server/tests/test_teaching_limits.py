@@ -21,12 +21,14 @@ from tests.support import (
 )
 from tests.teaching_support import (
     MESSAGES,
+    OFFER,
     SPLIT,
     START,
     TEACHING,
     events,
     ready_material,
     said,
+    send,
     started,
     tutor_requests,
 )
@@ -120,6 +122,35 @@ async def test_the_screen_says_that_suro_is_writing_while_a_reply_on_its_materia
     assert [before["writing"], during["writing"], after["writing"]] == [False, True, False]
     assert other["writing"] is False
     assert (len(during["turns"]), len(after["turns"])) == (1, 3)
+
+
+async def test_an_answer_to_the_offer_while_a_reply_runs_is_refused(
+    empty_database: Database, clock: FixedClock, storage: LocalStorage
+) -> None:
+    held = HeldAi()
+    held.release.set()
+    held.replies = [ai_reply(SPLIT)]
+    held.scripts["tutor"] = [said(), said(rating="strong")]
+    outside = OutsideServices(ai=held, clock=clock, storage=storage)
+    async with open_client(empty_database, outside) as client:
+        material_id = await started(client, held)
+        await send(client, material_id, "Strong.")
+        offered = await send(client, material_id, "Strong.")
+        held.release.clear()
+        held.asked.clear()
+        message = asyncio.create_task(
+            client.post(MESSAGES.format(material_id), json={"text": "Strong."})
+        )
+        async with asyncio.timeout(5):
+            await held.asked.wait()
+        accepted = await client.post(OFFER.format(material_id), json={"accept": True})
+        held.release.set()
+        await message
+        after = (await client.get(TEACHING.format(material_id))).json()
+
+    assert offered[-1]["state"] == "offer_open"
+    assert (accepted.status_code, accepted.json()["detail"]) == (409, teaching.BUSY)
+    assert after["state"] == "offer_open"
 
 
 async def test_a_held_step_with_no_reply_running_is_not_writing(

@@ -7,7 +7,7 @@ from typing import Any
 
 import httpx
 import pytest
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.requests import ClientDisconnect
@@ -15,7 +15,7 @@ from starlette.requests import ClientDisconnect
 from suro import tutor_reply
 from suro.app import create_app
 from suro.database import Database
-from suro.models import Learner, TutorConversation
+from suro.models import Concept, Learner, TutorConversation
 from suro.outside import (
     BROKEN_OFF,
     TOO_LONG,
@@ -121,6 +121,46 @@ async def test_a_failed_first_reply_says_why_writes_one_ledger_line_and_starts_n
     assert (shown["state"], shown["turns"]) == ("not_started", [])
     assert again[-1]["type"] == "replied"
     assert len(await ledger_lines(empty_database, "tutor")) == 2
+
+
+async def test_a_first_objective_with_no_readable_page_fails_before_any_upload_or_call(
+    client: httpx.AsyncClient, empty_database: Database, ai: ScriptedAi
+) -> None:
+    material_id = await ready_material(client, ai)
+    async with empty_database.transaction() as db:
+        await db.execute(update(Concept).values(pages=[]))
+    uploads = len(ai.uploads)
+
+    failed = events(await client.post(START.format(material_id)))
+
+    assert failed == [
+        {
+            "type": "failed",
+            "detail": "Suro found no page of this material that it can teach this objective from.",
+        }
+    ]
+    assert len(ai.uploads) == uploads
+    assert tutor_requests(ai) == []
+    async with empty_database.transaction() as db:
+        assert (await db.scalars(select(TutorConversation))).all() == []
+
+
+async def test_the_screen_keeps_the_words_of_a_failed_reply_until_the_next_reply_starts(
+    client: httpx.AsyncClient, ai: ScriptedAi
+) -> None:
+    refusal = FAILURES["refusal"][0]
+    ai.scripts["tutor"] = [said("First."), refusal, said("Second.")]
+    material_id = await started(client, ai)
+
+    before = (await client.get(TEACHING.format(material_id))).json()
+    failed = await send(client, material_id, "Energy.")
+    after_failure = (await client.get(TEACHING.format(material_id))).json()
+    await send(client, material_id, "Energy, again.")
+    after_reply = (await client.get(TEACHING.format(material_id))).json()
+
+    assert before["failure"] is None
+    assert after_failure["failure"] == failed[-1]["detail"]
+    assert after_reply["failure"] is None
 
 
 async def test_a_reply_too_long_for_the_conversation_says_so_and_adds_nothing(
@@ -258,6 +298,30 @@ async def test_a_save_that_fails_every_time_ends_the_step_and_keeps_the_conversa
     assert again[-1]["type"] == "replied"
     assert len(tutor_requests(ai)[-1].messages) == 3
     assert len(await saved_turns(empty_database)) == 4
+
+
+@pytest.mark.usefixtures("fast_retries")
+async def test_an_end_of_the_step_that_fails_once_still_frees_the_step(
+    client: httpx.AsyncClient,
+    empty_database: Database,
+    ai: ScriptedAi,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    material_id = await started(client, ai)
+    real = tutor_reply.end_step
+    failures = [refuse]
+    monkeypatch.setattr(
+        tutor_reply, "end_step", lambda *args: (failures.pop() if failures else real)(*args)
+    )
+
+    replied = await send(client, material_id, "Energy.")
+    async with empty_database.transaction() as db:
+        step_started_at = (await db.scalars(select(Learner))).one().step_started_at
+    again = await send(client, material_id, "Energy, again.")
+
+    assert replied[-1]["type"] == "replied"
+    assert step_started_at is None
+    assert again[-1]["type"] == "replied"
 
 
 class LeftAi(ScriptedAi):

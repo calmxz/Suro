@@ -290,6 +290,8 @@ export interface components {
             objectives: components["schemas"]["PanelObjective"][];
             /** Writing */
             writing: boolean;
+            /** Failure */
+            failure: string | null;
         };
         /**
          * TextPiece

@@ -14,7 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from suro import tutor
 from suro.database import Database
-from suro.materials import NO_MATERIAL, Problem, claim_step, lock_learner
+from suro.materials import NO_MATERIAL, Problem, claim_step, lock_learner, step_held
 from suro.models import Concept, Learner, Material, Objective, TutorConversation, TutorTurn
 from suro.outside import OutsideServices
 from suro.replies import Text
@@ -73,6 +73,8 @@ class TeachingView(BaseModel):
     objectives: list[PanelObjective]
     # Suro is still writing a reply on this material, also after the connection broke.
     writing: bool
+    # The words of the last reply on this material if it failed, until the next reply starts.
+    failure: str | None
 
 
 async def owned_material(db: AsyncSession, learner: Learner, material_id: int) -> Material:
@@ -138,6 +140,7 @@ def add_teaching_routes(
         # Before the turns. A reply ends after it saved its turns and ended its step. The
         # service runs as one copy, so this process holds every reply: see ADR 0002.
         writing = material_id in replies.running.values()
+        failure = replies.failed.get(material_id)
         async with database.transaction() as db:
             learner = (await db.scalars(select(Learner).where(Learner.spends_owner_budget))).one()
             await owned_material(db, learner, material_id)
@@ -182,6 +185,7 @@ def add_teaching_routes(
                 for (_, title), concepts in objectives.items()
             ],
             writing=writing,
+            failure=failure,
         )
 
     @app.get(
@@ -227,6 +231,9 @@ def add_teaching_routes(
         async with database.transaction() as db:
             learner = await lock_learner(db)
             material = await owned_material(db, learner, material_id)
+            # A reply that runs could land on an ended teaching.
+            if step_held(learner, outside.clock.now()):
+                raise HTTPException(409, BUSY)
             conversation = await conversation_of(db, material.id, lock=True)
             if conversation is None or conversation.state != "offer_open":
                 raise HTTPException(409, NO_OFFER)
