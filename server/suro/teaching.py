@@ -9,12 +9,12 @@ from typing import Annotated, Literal, cast
 
 from fastapi import Depends, FastAPI, HTTPException
 from pydantic import BaseModel
-from sqlalchemy import func, select
+from sqlalchemy import exists, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from suro import tutor
 from suro.database import Database
-from suro.materials import NO_MATERIAL, Problem, claim_step, lock_learner
+from suro.materials import NO_MATERIAL, Problem, claim_step, lock_learner, step_held
 from suro.models import Concept, Learner, Material, Objective, TutorConversation, TutorTurn
 from suro.outside import OutsideServices
 from suro.replies import Text
@@ -76,6 +76,8 @@ class TeachingView(BaseModel):
     # As the learner saw them: no note of code, no thinking, no advisor.
     turns: list[TurnView]
     objectives: list[PanelObjective]
+    # Suro is still writing a reply for this learner, also after the connection broke.
+    writing: bool
 
 
 async def owned_material(db: AsyncSession, learner: Learner, material_id: int) -> Material:
@@ -138,9 +140,22 @@ def add_teaching_routes(
         return replies.answer(Claim(learner.id, material_id, now), message.text)
 
     async def view(material_id: int) -> TeachingView:
+        now = outside.clock.now()
         async with database.transaction() as db:
+            # The step before the turns: a reply saves its turns, and then ends the step.
             learner = (await db.scalars(select(Learner).where(Learner.spends_owner_budget))).one()
             await owned_material(db, learner, material_id)
+            # A material that Suro reads holds the step too.
+            reading = await db.scalar(
+                select(
+                    exists().where(
+                        Material.learner_id == learner.id,
+                        Material.status == "reading",
+                        Material.step_started_at == learner.step_started_at,
+                    )
+                )
+            )
+            writing = step_held(learner, now) and not reading
             conversation = await conversation_of(db, material_id)
             turns = []
             if conversation is not None:
@@ -180,6 +195,7 @@ def add_teaching_routes(
                 if turn.shown is not None
             ],
             objectives=list(objectives.values()),
+            writing=writing,
         )
 
     @app.get(

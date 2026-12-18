@@ -288,6 +288,8 @@ export interface components {
             turns: components["schemas"]["TurnView"][];
             /** Objectives */
             objectives: components["schemas"]["PanelObjective"][];
+            /** Writing */
+            writing: boolean;
         };
         /**
          * TextPiece

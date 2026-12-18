@@ -90,6 +90,54 @@ async def test_two_messages_at_once_make_one_call(
     assert len(tutor_requests(held)) == 2
 
 
+async def test_the_screen_says_that_suro_is_writing_while_a_reply_runs(
+    empty_database: Database, clock: FixedClock, storage: LocalStorage
+) -> None:
+    held = HeldAi()
+    held.release.set()
+    held.replies = [ai_reply(SPLIT)]
+    held.scripts["tutor"] = [said()]
+    outside = OutsideServices(ai=held, clock=clock, storage=storage)
+    async with open_client(empty_database, outside) as client:
+        material_id = await started(client, held)
+        before = (await client.get(TEACHING.format(material_id))).json()
+        held.release.clear()
+        held.asked.clear()
+        message = asyncio.create_task(
+            client.post(MESSAGES.format(material_id), json={"text": "Energy."})
+        )
+        async with asyncio.timeout(5):
+            await held.asked.wait()
+        during = (await client.get(TEACHING.format(material_id))).json()
+        held.release.set()
+        await message
+        after = (await client.get(TEACHING.format(material_id))).json()
+
+    assert [before["writing"], during["writing"], after["writing"]] == [False, True, False]
+    assert (len(during["turns"]), len(after["turns"])) == (1, 3)
+
+
+async def test_the_screen_does_not_say_that_suro_is_writing_while_it_reads_a_material(
+    empty_database: Database, clock: FixedClock, storage: LocalStorage
+) -> None:
+    held = HeldAi()
+    held.release.set()
+    held.replies = [ai_reply(SPLIT)]
+    outside = OutsideServices(ai=held, clock=clock, storage=storage)
+    async with open_client(empty_database, outside) as client:
+        material_id = await ready_material(client, held)
+        held.release.clear()
+        held.asked.clear()
+        reading = asyncio.create_task(give_pdf(client, 5))
+        async with asyncio.timeout(5):
+            await held.asked.wait()
+        during = (await client.get(TEACHING.format(material_id))).json()
+        held.release.set()
+        await reading
+
+    assert during["writing"] is False
+
+
 async def test_a_used_up_budget_refuses_a_message_with_the_reset_date(
     client: httpx.AsyncClient, empty_database: Database, ai: ScriptedAi, clock: FixedClock
 ) -> None:
