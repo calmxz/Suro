@@ -11,6 +11,7 @@ import logging
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from datetime import datetime
+from functools import partial
 from typing import Annotated, Any, Literal, cast
 
 from pydantic import BaseModel, Field
@@ -34,6 +35,8 @@ TeachingState = Literal["not_started", "teaching", "offer_open", "ended"]
 Failure = Literal["broken", "cut_off", "refused", "too_long"]
 
 START_AGAIN = "Start again."
+# Seconds between the tries to save a reply, when the database fails.
+SAVE_RETRY_WAITS = (1, 2, 4)
 SEND_AGAIN = "Send your message again."
 
 
@@ -241,26 +244,75 @@ class TutorReplies:
         rating: tutor.Rating,
         concept_count: int,
     ) -> Replied:
-        """Adds the turns at the end of the conversation, and applies code's rules."""
+        """Adds the turns at the end of the conversation, and applies code's rules.
+
+        It tries again when the database fails, so that a paid reply that the learner has read
+        stays. It raises TurnFailed.
+        """
+        try:
+            # The SDK sends a request as UTF-8, which cannot hold a lone surrogate.
+            for message, _ in turns:
+                json.dumps(message["content"], ensure_ascii=False).encode()
+        except UnicodeEncodeError:
+            log.warning(
+                "A tutor reply on the conversation %d has a lone surrogate.", conversation_id
+            )
+            raise TurnFailed("broken") from None
+        contents = [json.dumps(message["content"]) for message, _ in turns]
+        write = partial(
+            self._write, conversation_id, start, turns, contents, fields, rating, concept_count
+        )
+        for wait in SAVE_RETRY_WAITS:
+            try:
+                return Replied(message=fields.message, state=await write())
+            except Exception:
+                log.warning(
+                    "Suro could not save a tutor reply. It tries again in %d s.",
+                    wait,
+                    exc_info=True,
+                )
+                await asyncio.sleep(wait)
+        try:
+            return Replied(message=fields.message, state=await write())
+        except Exception:
+            log.exception("Suro lost a tutor reply on the conversation %d.", conversation_id)
+            raise TurnFailed("broken") from None
+
+    async def _write(
+        self,
+        conversation_id: int,
+        start: int,
+        turns: list[tuple[dict[str, Any], str | None]],
+        contents: list[str],
+        fields: tutor.TutorReply,
+        rating: tutor.Rating,
+        concept_count: int,
+    ) -> TeachingState:
         now = self.outside.clock.now()
         async with self.database.transaction() as db:
             conversation = await db.get_one(
                 TutorConversation, conversation_id, with_for_update=True
             )
+            saved = await db.get(TutorTurn, (conversation_id, start))
+            # A commit can succeed and still report a failure. Then the turns and the rules are
+            # saved already, and only once.
+            if saved is not None and saved.content == contents[0]:
+                return cast("TeachingState", conversation.state)
             db.add_all(
                 TutorTurn(
                     conversation_id=conversation_id,
                     position=position,
                     role=message["role"],
-                    content=json.dumps(message["content"]),
+                    content=content,
                     shown=shown or None,
                     created_at=now,
                 )
-                for position, (message, shown) in enumerate(turns, start)
+                for position, ((message, shown), content) in enumerate(
+                    zip(turns, contents, strict=True), start
+                )
             )
             record(conversation, rating, fields.asks_practice_question, concept_count)
-            state = cast("TeachingState", conversation.state)
-        return Replied(message=fields.message, state=state)
+            return cast("TeachingState", conversation.state)
 
     async def _upload(self, material: Material, numbers: list[int], texts: dict[int, str]) -> str:
         """Uploads the real pages that a conversation reads, cut from Suro's own copy."""

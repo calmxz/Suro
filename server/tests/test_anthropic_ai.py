@@ -411,17 +411,6 @@ async def test_the_blocks_of_a_reply_go_back_to_the_api_as_the_wire_gave_them() 
     assert json.loads(sent[1].content)["messages"][1]["content"] == WIRE_BLOCKS
 
 
-async def test_a_nul_and_a_lone_surrogate_go_to_the_api_unchanged() -> None:
-    sent: list[httpx2.Request] = []
-    odd = "Cells\x00 and \ud800 energy"
-    messages = [{"role": "user", "content": [{"type": "text", "text": odd}]}]
-
-    await anthropic(FULL, sent=sent).send(replace(split_request(), messages=messages))
-
-    assert sent[0].content.isascii()
-    assert json.loads(sent[0].content)["messages"] == messages
-
-
 def advisor_message() -> BetaMessage:
     return BetaMessage.model_validate(
         {

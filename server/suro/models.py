@@ -181,7 +181,7 @@ class TutorTurn(Base):
     position: Mapped[int] = mapped_column(primary_key=True)
     role: Mapped[str]  # "user" or "assistant"
     # The JSON of the content blocks, with every character outside ASCII as an escape. Postgres
-    # refuses a NUL, and a lone surrogate, in text.
+    # refuses a NUL in text, and the escape keeps it.
     content: Mapped[str]
     # What the learner sees: their own message, or the tutor's message. None for code's notes.
     shown: Mapped[str | None]

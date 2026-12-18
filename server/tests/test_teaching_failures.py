@@ -1,18 +1,21 @@
 import asyncio
 import json
-from collections.abc import Callable
+from collections.abc import AsyncGenerator, Callable
+from contextlib import asynccontextmanager
+from dataclasses import replace
 from typing import Any
 
 import httpx
 import pytest
 from sqlalchemy import select
 from sqlalchemy.exc import DBAPIError
+from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.requests import ClientDisconnect
 
 from suro import tutor_reply
 from suro.app import create_app
 from suro.database import Database
-from suro.models import Learner
+from suro.models import Learner, TutorConversation
 from suro.outside import (
     BROKEN_OFF,
     AiReply,
@@ -48,6 +51,17 @@ FAILURES = {
     "no words": (said(" "), "again"),
     "advisor pause": (ai_reply(tutor_json(), stop_reason="pause_turn"), "again"),
     "no reply": (ConnectionError("The network is down."), "again"),
+    # A lone surrogate cannot go back to the API as UTF-8.
+    "lone surrogate": (
+        replace(
+            said(),
+            content=[
+                {"type": "thinking", "thinking": "Plan \ud800.", "signature": "c2ln"},
+                {"type": "text", "text": tutor_json()},
+            ],
+        ),
+        "again",
+    ),
 }
 
 
@@ -97,7 +111,81 @@ async def test_a_cancelled_reply_writes_one_ledger_line_and_frees_the_step(
     assert len(await saved_turns(empty_database)) == 4
 
 
-async def test_a_reply_that_the_database_refuses_writes_one_ledger_line_and_frees_the_step(
+def refuse(*_: object) -> None:
+    raise DBAPIError("INSERT", {}, ValueError("The database refuses the value."))
+
+
+@pytest.fixture
+def fast_retries(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(tutor_reply, "SAVE_RETRY_WAITS", (0, 0, 0))
+
+
+@pytest.mark.usefixtures("fast_retries")
+async def test_a_save_that_fails_once_keeps_the_reply_and_its_turns_once(
+    client: httpx.AsyncClient,
+    empty_database: Database,
+    ai: ScriptedAi,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    ai.scripts["tutor"] = [said(), said("Kept.")]
+    material_id = await started(client, ai)
+    real = tutor_reply.record
+    failures = [refuse]
+    monkeypatch.setattr(
+        tutor_reply, "record", lambda *args: (failures.pop() if failures else real)(*args)
+    )
+
+    replied = await send(client, material_id, "Energy.")
+
+    assert replied[-1] == {"type": "replied", "message": "Kept.", "state": "teaching"}
+    assert [turn.position for turn in await saved_turns(empty_database)] == [0, 1, 2, 3]
+    assert len(await ledger_lines(empty_database, "tutor")) == 2
+
+
+@pytest.mark.usefixtures("fast_retries")
+async def test_a_save_that_reported_a_failure_after_its_commit_counts_once(
+    client: httpx.AsyncClient,
+    empty_database: Database,
+    ai: ScriptedAi,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    ai.scripts["tutor"] = [said(), said("Next.", rating="strong")]
+    material_id = await started(client, ai)
+    real_record, real_transaction = tutor_reply.record, empty_database.transaction
+    recorded = []
+
+    def record(*args: Any) -> None:
+        recorded.append(args)
+        real_record(*args)
+
+    @asynccontextmanager
+    async def transaction() -> AsyncGenerator[AsyncSession]:
+        async with real_transaction() as db:
+            yield db
+        if len(recorded) == 1 and len(await saved_turns_now(real_transaction)) == 4:
+            recorded.append("reported")
+            raise OSError("The connection dropped after the commit.")
+
+    monkeypatch.setattr(tutor_reply, "record", record)
+    monkeypatch.setattr(empty_database, "transaction", transaction)
+    replied = await send(client, material_id, "A strong answer.")
+    monkeypatch.undo()
+
+    assert replied[-1]["type"] == "replied"
+    assert "reported" in recorded
+    assert [turn.position for turn in await saved_turns(empty_database)] == [0, 1, 2, 3]
+    async with empty_database.transaction() as db:
+        conversation = (await db.scalars(select(TutorConversation))).one()
+    assert (conversation.strong_in_row, conversation.concept_position) == (1, 1)
+
+
+async def saved_turns_now(transaction: Callable[[], Any]) -> list[Any]:
+    async with transaction() as db:
+        return list((await db.scalars(select(tutor_reply.TutorTurn))).all())
+
+
+@pytest.mark.usefixtures("fast_retries")
+async def test_a_save_that_fails_every_time_ends_the_step_and_keeps_the_conversation_valid(
     client: httpx.AsyncClient,
     empty_database: Database,
     ai: ScriptedAi,
@@ -105,17 +193,18 @@ async def test_a_reply_that_the_database_refuses_writes_one_ledger_line_and_free
 ) -> None:
     material_id = await started(client, ai)
 
-    def refuse(*_: object) -> None:
-        raise DBAPIError("INSERT", {}, ValueError("The database refuses the value."))
-
     with monkeypatch.context() as patch:
         patch.setattr(tutor_reply, "record", refuse)
         failed = await send(client, material_id, "Energy.")
-    again = await send(client, material_id, "Energy.")
+    again = await send(client, material_id, "Energy, again.")
 
-    assert failed[-1]["type"] == "failed"
+    assert failed[-1] == {
+        "type": "failed",
+        "detail": "Suro's reply broke off. Send your message again.",
+    }
     assert len(await ledger_lines(empty_database, "tutor")) == 3
     assert again[-1]["type"] == "replied"
+    assert len(tutor_requests(ai)[-1].messages) == 3
     assert len(await saved_turns(empty_database)) == 4
 
 

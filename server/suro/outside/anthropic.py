@@ -9,7 +9,6 @@ from dataclasses import replace
 from typing import Any, cast
 
 from anthropic import APIStatusError, AsyncAnthropic, omit
-from anthropic._utils import _json as sdk_json
 from anthropic.lib.streaming import BetaAsyncMessageStream
 from anthropic.types.beta import (
     BetaFallbackBlock,
@@ -36,12 +35,6 @@ log = logging.getLogger(__name__)
 CHARACTERS_PER_TOKEN = 3
 
 ADVISOR_TOOL = "advisor_20260301"
-
-# A reply can hold a lone surrogate, and it goes back to the API unchanged. The SDK writes a
-# request as UTF-8, which cannot hold one, so it writes each character outside ASCII as an escape.
-sdk_json.encoder = sdk_json._CustomEncoder(
-    ensure_ascii=True, separators=(",", ":"), allow_nan=False
-)
 
 
 class AnthropicAi:

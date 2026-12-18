@@ -191,10 +191,10 @@ async def test_the_screen_of_a_material_that_has_not_started_says_so(
     assert (shown["state"], shown["turns"], len(shown["objectives"])) == ("not_started", [], 2)
 
 
-async def test_a_nul_and_a_lone_surrogate_in_a_reply_survive_the_save_and_the_next_request(
+async def test_a_nul_in_a_reply_survives_the_save_and_the_next_request(
     client: httpx.AsyncClient, ai: ScriptedAi
 ) -> None:
-    odd = "Cells\x00 \ud800"
+    odd = "Cells\x00 energy"
     reply = replace(
         said(odd),
         content=[
@@ -209,4 +209,4 @@ async def test_a_nul_and_a_lone_surrogate_in_a_reply_survive_the_save_and_the_ne
 
     assert tutor_requests(ai)[1].messages[1]["content"] == reply.content
     shown = (await client.get(TEACHING.format(material_id))).json()
-    assert shown["turns"][0]["text"] == "Cells \ufffd"
+    assert shown["turns"][0]["text"] == "Cells energy"
