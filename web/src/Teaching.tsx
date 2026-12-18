@@ -12,10 +12,14 @@ const emptyMessage = 'The message is empty. Write a message first.';
 const tooLongMessage = 'This message is longer than 5,000 characters. Write a shorter message.';
 const noAnswer = 'Suro did not answer. Try again.';
 const stillWriting = 'Suro is still writing its reply. Reload the page later to see it.';
+// Not "Try again": a reply can still run on the server, and a second message would pay twice.
+const unreachable = 'Suro did not answer. Reload the page later.';
 // While Suro writes a reply that the screen did not get, the screen asks the server every
 // askEvery milliseconds. It stops asking after askFor milliseconds.
 const askEvery = 2000;
 const askFor = 10 * 60 * 1000;
+// Asking stops after this many failed requests in a row.
+const askFailures = 3;
 // From this width on, the panel is a column beside the conversation, and it starts open.
 // Below it, the panel starts closed, and it slides over the conversation. 48rem is 768 px.
 // The panel opens or closes when the width crosses this line.
@@ -24,8 +28,14 @@ const wide = '(min-width: 48rem)';
 type Turn = TeachingView['turns'][number];
 /** A reply that streams: the learner's message that it answers, and the tutor's text so far. */
 type Pending = { said: string | null; text: string };
-/** What Suro saved after a reply that the screen did not get the end of. */
-type LostReply = 'saved' | 'none' | 'writing';
+/**
+ * What Suro saved after a reply that the screen did not get the end of, and the words of the
+ * last failed reply, when the server gave them.
+ */
+type LostReply = {
+  status: 'saved' | 'none' | 'writing' | 'unreachable';
+  failure: string | null;
+};
 // One empty list, so that the panel keeps the same props while the teaching loads.
 const noObjectives: TeachingView['objectives'] = [];
 
@@ -87,8 +97,11 @@ export function Teaching({ materialId, start }: { materialId: number; start: boo
           // The screen loaded while Suro writes a reply.
           const turnCount = answer.value.turns.length;
           void writing(null, async () => {
-            if ((await findLostReply(turnCount)) === 'writing') {
+            const lost = await findLostReply(turnCount);
+            if (lost?.status === 'writing') {
               setAlert(stillWriting);
+            } else if (lost?.status === 'unreachable') {
+              setAlert(unreachable);
             }
           });
         } else if (start && answer.value.state === 'not_started' && !started.current) {
@@ -117,12 +130,14 @@ export function Teaching({ materialId, start }: { materialId: number; start: boo
     setAlert(null);
     const findLost = async () => {
       const lost = await findLostReply(turnCount);
-      if (lost === 'saved') {
+      if (lost?.status === 'saved') {
         setText('');
-      } else if (lost === 'none') {
-        setAlert(noAnswer);
-      } else if (lost === 'writing') {
+      } else if (lost?.status === 'none') {
+        setAlert(lost.failure ?? noAnswer);
+      } else if (lost?.status === 'writing') {
         setAlert(stillWriting);
+      } else if (lost?.status === 'unreachable') {
+        setAlert(unreachable);
       }
     };
     await writing(said, async () => {
@@ -180,22 +195,33 @@ export function Teaching({ materialId, start }: { materialId: number; start: boo
   /**
    * The screen did not get the end of a reply. Suro finishes a reply on its own, so the screen
    * waits until Suro is done, and then shows what Suro saved. It tells whether Suro saved a reply,
-   * saved none, or still writes after the wait. It tells nothing when the screen closed.
+   * saved none, still writes after the wait, or could not be reached. It tells nothing when the
+   * screen closed.
    */
   async function findLostReply(turnCount: number): Promise<LostReply | undefined> {
     setPending((now) => now && { ...now, text: '' });
     const end = Date.now() + askFor;
+    let failures = 0;
     for (;;) {
       const now = await refresh();
       if (closed.current) {
         return undefined;
       }
       // A failed request says nothing about the reply.
-      if (now !== null && !now.writing) {
-        return now.turns.length > turnCount ? 'saved' : 'none';
+      if (now === null) {
+        failures += 1;
+        if (failures >= askFailures) {
+          return { status: 'unreachable', failure: null };
+        }
+      } else {
+        failures = 0;
+        if (!now.writing) {
+          const status = now.turns.length > turnCount ? 'saved' : 'none';
+          return { status, failure: now.failure };
+        }
       }
       if (Date.now() >= end) {
-        return 'writing';
+        return { status: 'writing', failure: null };
       }
       await new Promise((resolve) => {
         setTimeout(resolve, askEvery);

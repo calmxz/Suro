@@ -159,6 +159,40 @@ test('a reply whose answer is lost on the way shows once Suro has saved it', asy
   await expect(page.getByRole('alert')).toHaveCount(0);
 });
 
+test("a failed reply whose answer is lost shows the server's message, and keeps the learner's text in the box", async ({
+  page,
+}) => {
+  await startTeaching(page);
+  await page.route('**/teaching/messages', async (route) => {
+    await route.fetch();
+    return route.abort();
+  });
+
+  await send(page, 'Suro breaks this reply.');
+
+  await expect(page.getByRole('alert')).toHaveText(
+    "Suro's reply broke off. Send your message again.",
+  );
+  await expect(learner(page)).toHaveCount(0);
+  await expect(messageBox(page)).toHaveValue('Suro breaks this reply.');
+});
+
+test('a server that cannot be reached during a reply shows that Suro did not answer', async ({
+  page,
+}) => {
+  await startTeaching(page);
+  await page.route('**/teaching/messages', (route) => route.abort());
+  await page.route('**/teaching', (route) => route.abort());
+
+  await messageBox(page).fill('Cells make energy.');
+  await page.getByRole('button', { name: 'Send' }).click();
+
+  await expect(page.getByRole('alert')).toHaveText('Suro did not answer. Reload the page later.', {
+    timeout: 10_000,
+  });
+  await expect(page.getByText('Suro is writing.')).toHaveCount(0);
+});
+
 test('a connection that breaks while Suro writes shows the reply when Suro is done', async ({
   page,
 }) => {
