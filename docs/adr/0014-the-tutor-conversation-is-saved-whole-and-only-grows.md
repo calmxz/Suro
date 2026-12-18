@@ -10,7 +10,7 @@ The finding is in a comment of 2026-12-16 on [Teach one objective in the convers
 
 ## The decision
 
-1. **One conversation for one objective.** A row holds its system text, its tool definitions, and its two settings from the start. A table of turns holds each message, by its position.
+1. **One conversation for one objective.** A row holds its model, its effort level, its reply format, its system text, its tool definitions, and its two settings from the start. A table of turns holds each message, by its position.
 2. **The first message holds the pages, then the index, then the instruction for the job.** This follows point 6 of ADR 0004 and ADR 0008. A fixed cache marker ends it, so later calls read the stored copy.
 3. **The pages are a cut of Suro's own copy, uploaded once for each conversation.** The first message refers to the upload by its `file_id`. A new cut of a PDF is not sure to have the same bytes, and the first message must stay the same. The cut holds the pages of the objective and the pages of the earlier concepts that it builds on. It never holds a page that Suro left out as unreadable.
 4. **Code's instruction for each learner message is a note in the same user turn.** The note starts with "Suro:". Suro saves it, and never shows it to the learner.
@@ -19,7 +19,9 @@ The finding is in a comment of 2026-12-16 on [Teach one objective in the convers
 7. **The build tries the tutor with the advisor tool and without it.** A setting chooses one when a conversation starts, and the conversation keeps it, because a change of the tools makes the earlier thinking blocks invalid. The advisor is Opus 5.5, with a cap of 2,048 output tokens and one call for each reply. The rule "No job uses the advisor tool in v1" stays until the owner compares the two. This answers the open point of ADR 0004, point 7, for now.
 8. **The build tries two forms of the move after a practice answer.** In the first form, one call rates the answer in a field and writes the next words, by a note that covers a weak answer and a strong one. In the second form, a first call only rates the answer, code chooses the move, and a second call writes the words. A setting chooses the form when a conversation starts. The ledger names the jobs `tutor`, `tutor_rating`, and `tutor_move`, and adds `+advisor` when the advisor is on.
 9. **Plain code keeps the record of the teaching.** Code holds the current concept, counts the strong practice answers in a row, and opens the offer of the quiz. Two strong answers in a row bring one offer for each objective, as a trial. When the learner accepts the offer, or after a strong answer on the last concept, code saves that the teaching of the objective ended. The quiz is [Quiz one objective and record the verdicts](https://github.com/calmxz/Suro/issues/59).
-10. **A reply runs in its own task.** A learner who leaves the page does not stop a paid reply. Suro finishes it, saves it, and ends the step.
+10. **A reply runs in its own task.** A learner who leaves the page does not stop a paid reply. Suro finishes it, saves it, and ends the step. The learner app asks the server again until the reply is saved, before it invites a new try.
+
+"Conversation" and "turn" are names for the build, as the ticket uses them. They are not glossary terms. In the glossary, a session is all of a learner's work on one material, and a step is the part that Suro does not cut.
 
 ## Considered options
 
@@ -35,6 +37,11 @@ The finding is in a comment of 2026-12-16 on [Teach one objective in the convers
 - A learner who never gives a strong answer never reaches the end of the teaching. The spec gives no limit for weak answers.
 - With the advisor on, the first call of the second form can consult the advisor too. The ledger shows that cost under `tutor_rating+advisor`.
 - Anthropic's pages do not say whether the advisor tool works with the reply format and with the API's fallback. Only a paid run shows it.
+- The advisor can pause a reply. Suro then counts the reply as broken off, and the learner sends the message again. Suro does not continue a paused reply. If the paid run shows such pauses, the build adds that.
+- In the second form of point 8, a failed second call loses the paid rating of the first call, and a new try pays for it again.
+- The ledger does not name the form of point 8 on the first reply, or on a message that is not a practice answer. To compare the forms, join the ledger lines to the conversation by the material.
+- If the database fails four times in about 7 seconds while Suro saves a reply, that paid reply is lost. Its ledger line stays.
+- If the row of a new conversation cannot be saved after the upload, the uploaded file stays at Anthropic with no record of it.
 - A fair comparison of points 7 and 8 needs one paid session for each form. The owner sets the number of runs and a spending ceiling first.
 - A scripted reply cannot show that the tutor replies in the learner's language, or that a second explanation is different. The paid run shows both.
 - A tutor reply holds the learner's step while it runs. If the server stops during a reply, the learner waits until the step expires: see ADR 0013.
