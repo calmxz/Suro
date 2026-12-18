@@ -9,9 +9,47 @@ import uvicorn
 
 from suro.app import create_app
 from suro.database import Database
-from suro.outside import TOO_LONG, AiReply, AiRequest, OutsideServices
+from suro.outside import BROKEN_OFF, TOO_LONG, AiReply, AiRequest, OutsideServices
 from suro.outside.storage import LocalStorage
-from tests.support import FixedClock, ScriptedAi, ai_reply, prepare_test_database
+from tests.support import (
+    FixedClock,
+    Scripted,
+    ScriptedAi,
+    Streamed,
+    ai_reply,
+    concept,
+    in_pieces,
+    objective,
+    prepare_test_database,
+    split_json,
+)
+from tests.teaching_support import tutor_json
+
+# The first objective of a material with these words has four concepts, so that two strong
+# answers bring the offer of the quiz before every concept is taught.
+FOUR_CONCEPTS = b"Suro splits this in four"
+FIRST_MESSAGE = "Cells make energy from food.\nWhat do cells make?"
+PARTIAL = "Suro starts a reply that breaks"
+
+
+def tutor_reply(request: AiRequest) -> Scripted:
+    """The tutor's reply, from the words of the learner's message.
+
+    "Suro rates this strong" and "Suro rates this weak" rate a practice answer, and "Suro
+    breaks this reply" breaks the reply off after its first words.
+    """
+    if len(request.messages) == 1:
+        return Streamed(in_pieces(tutor_json(FIRST_MESSAGE)), ai_reply(tutor_json(FIRST_MESSAGE)))
+    words = request.messages[-1]["content"][0]["text"]
+    if "Suro breaks this reply" in words:
+        return Streamed(['{"message": "' + PARTIAL], ai_reply("", stop_reason=BROKEN_OFF))
+    rating = "none"
+    if "Suro rates this strong" in words:
+        rating = "strong"
+    elif "Suro rates this weak" in words:
+        rating = "weak"
+    reply = tutor_json(f"You wrote: {words}\nWhat do cells make from food?", rating)
+    return Streamed(in_pieces(reply, 4), ai_reply(reply))
 
 
 class BrowserAi(ScriptedAi):
@@ -20,12 +58,20 @@ class BrowserAi(ScriptedAi):
     The words "Suro finds this too long" make the material too long for the model.
     """
 
+    async def next_reply(self, request: AiRequest) -> Scripted:
+        if request.job.startswith("tutor"):
+            return tutor_reply(request)
+        return await super().next_reply(request)
+
     async def send(self, request: AiRequest) -> AiReply:
         data, _ = self.document(request)
         if request.job == "split" and b"Suro fails this split" in data:
             return ai_reply(stop_reason="refusal", refusal_category="cyber")
         if b"Suro finds this too long" in data:
             return ai_reply(stop_reason=TOO_LONG, attempts=[])
+        if request.job == "split" and FOUR_CONCEPTS in data:
+            first = objective("O1", [concept(f"C{n}") for n in range(1, 5)])
+            return ai_reply(split_json([first, objective("O2", [concept("C5"), concept("C6")])]))
         return await super().send(request)
 
 
