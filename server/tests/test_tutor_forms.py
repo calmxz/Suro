@@ -19,6 +19,7 @@ from tests.support import (
 from tests.teaching_support import (
     START,
     TEACHING,
+    learner_words,
     note_of,
     ready_material,
     said,
@@ -43,6 +44,7 @@ async def test_the_two_call_form_rates_first_and_writes_the_words_for_codes_move
 
     rating, move = tutor_requests(ai)[1:]
     assert (rating.job, move.job) == ("tutor_rating", "tutor_move")
+    assert learner_words(rating) == "A weak answer."
     assert "Rate the message above" in note_of(rating)
     assert move.messages[:-2] == rating.messages
     assert 'weak. Explain "Concept C1" again in a different way' in note_of(move)

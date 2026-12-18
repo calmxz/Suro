@@ -24,7 +24,7 @@ from tests.support import (
     prepare_test_database,
     split_json,
 )
-from tests.teaching_support import tutor_json
+from tests.teaching_support import learner_words, tutor_json
 
 # The first objective of a material with these words has four concepts, so that two strong
 # answers bring the offer of the quiz before every concept is taught.
@@ -42,7 +42,8 @@ def tutor_reply(request: AiRequest) -> Scripted:
     """
     if len(request.messages) == 1:
         return Streamed(in_pieces(tutor_json(FIRST_MESSAGE)), ai_reply(tutor_json(FIRST_MESSAGE)))
-    words = request.messages[-1]["content"][0]["text"]
+    # The browser tests use the one-call form, so the last turn holds the learner's message.
+    words = learner_words(request)
     slowly = "Suro writes this slowly" in words
     if "Suro breaks this reply" in words:
         broken = ai_reply("", stop_reason=BROKEN_OFF)

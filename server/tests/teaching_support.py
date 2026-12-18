@@ -81,6 +81,11 @@ def tutor_requests(ai: ScriptedAi) -> list[AiRequest]:
     return [r for r in ai.requests if r.job.startswith("tutor")]
 
 
+def learner_words(request: AiRequest) -> str:
+    """The learner's message in the last user turn of a request."""
+    return json.loads(request.messages[-1]["content"][0]["text"])["learner_message"]
+
+
 def note_of(request: AiRequest) -> str:
     """Code's note in the last user turn of a request."""
     return request.messages[-1]["content"][-1]["text"]

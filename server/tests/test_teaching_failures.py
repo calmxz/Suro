@@ -39,6 +39,7 @@ from tests.teaching_support import (
     START,
     TEACHING,
     events,
+    learner_words,
     ready_material,
     said,
     saved_turns,
@@ -89,7 +90,7 @@ async def test_a_failed_reply_writes_one_ledger_line_and_adds_nothing_to_the_con
     first, _, retried = tutor_requests(ai)
     assert retried.messages[0] == first.messages[0]
     assert [m["role"] for m in retried.messages] == ["user", "assistant", "user"]
-    assert retried.messages[2]["content"][0]["text"] == "Energy, again."
+    assert learner_words(retried) == "Energy, again."
     assert len(await saved_turns(empty_database)) == 4
     assert again[-1]["type"] == "replied"
 

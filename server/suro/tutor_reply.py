@@ -367,7 +367,7 @@ class TutorReplies:
         position = conversation.concept_position
         current = names[position]
         following = names[position + 1] if position + 1 < len(names) else None
-        said = {"type": "text", "text": text}
+        said = tutor.learner_said(text)
         # Each turn with what the learner sees of it.
         turns: list[tuple[dict[str, Any], str | None]]
         if conversation.two_calls and conversation.practice_open:
