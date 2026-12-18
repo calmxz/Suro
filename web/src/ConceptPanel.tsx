@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import type { PanelConcept, Teaching } from './api.ts';
 
 const stateWords: Record<PanelConcept['state'], string> = {
@@ -9,7 +10,7 @@ const stateWords: Record<PanelConcept['state'], string> = {
 };
 
 /** Each objective with its count, and each concept with its state. */
-export function ConceptPanel({
+export const ConceptPanel = memo(function ConceptPanel({
   id,
   open,
   objectives,
@@ -41,4 +42,4 @@ export function ConceptPanel({
       </ol>
     </aside>
   );
-}
+});

@@ -6,8 +6,9 @@ export type Material = components['schemas']['MaterialView'];
 export type UnreadablePage = components['schemas']['UnreadablePage'];
 export type Teaching = components['schemas']['TeachingView'];
 export type PanelConcept = components['schemas']['PanelConcept'];
-export type TutorEvent =
-  operations['sendMessage']['responses'][200]['itemContent']['application/jsonl'];
+type TutorEvent = operations['sendMessage']['responses'][200]['itemContent']['application/jsonl'];
+/** How a streamed reply ends: Suro saved it, or Suro saved nothing. */
+export type ReplyEnd = Exclude<TutorEvent, { type: 'text' }>;
 type Started = components['schemas']['MaterialStarted'];
 
 /** The reply of the server, or its message about why it refused the request. */
@@ -42,14 +43,15 @@ async function send<T>(path: Path, init?: RequestInit): Promise<Answer<T>> {
 }
 
 /**
- * Sends a request whose reply is newline-delimited JSON, and passes on each event as it arrives.
- * It resolves when the reply ends, and throws when the connection breaks.
+ * Sends a request whose reply is newline-delimited JSON, and passes on each piece of text as it
+ * arrives. It resolves with the last event that is not text, or null when there is none, and
+ * throws when the connection breaks.
  */
 async function stream(
   path: Path,
   init: RequestInit,
-  onEvent: (event: TutorEvent) => void,
-): Promise<Answer<null>> {
+  onText: (text: string) => void,
+): Promise<Answer<ReplyEnd | null>> {
   const response = await fetch(`${serverUrl}${path}`, init);
   if (!response.ok) {
     return refusal(response);
@@ -60,10 +62,17 @@ async function stream(
   const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
   // A line can arrive in two chunks, and a chunk can hold several lines.
   let rest = '';
+  let end: ReplyEnd | null = null;
   const pass = (line: string) => {
-    if (line.trim() !== '') {
-      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- The type comes from the server's own schema.
-      onEvent(JSON.parse(line) as TutorEvent);
+    if (line.trim() === '') {
+      return;
+    }
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- The type comes from the server's own schema.
+    const event = JSON.parse(line) as TutorEvent;
+    if (event.type === 'text') {
+      onText(event.text);
+    } else {
+      end = event;
     }
   };
   for (;;) {
@@ -76,7 +85,7 @@ async function stream(
     lines.forEach(pass);
   }
   pass(rest);
-  return { ok: true, value: null };
+  return { ok: true, value: end };
 }
 
 export async function givePdf(file: File): Promise<Answer<Started>> {
@@ -107,23 +116,23 @@ export async function getTeaching(id: number): Promise<Answer<Teaching>> {
 /** Streams the tutor's first reply. */
 export async function startTeaching(
   id: number,
-  onEvent: (event: TutorEvent) => void,
-): Promise<Answer<null>> {
-  return stream(`/api/materials/${id}/teaching/start`, { method: 'POST' }, onEvent);
+  onText: (text: string) => void,
+): Promise<Answer<ReplyEnd | null>> {
+  return stream(`/api/materials/${id}/teaching/start`, { method: 'POST' }, onText);
 }
 
 /** Streams the tutor's reply to the learner's message. */
 export async function sendMessage(
   id: number,
   text: string,
-  onEvent: (event: TutorEvent) => void,
-): Promise<Answer<null>> {
+  onText: (text: string) => void,
+): Promise<Answer<ReplyEnd | null>> {
   const body = JSON.stringify({ text } satisfies components['schemas']['LearnerMessage']);
   const headers = { 'Content-Type': 'application/json' };
   return stream(
     `/api/materials/${id}/teaching/messages`,
     { method: 'POST', body, headers },
-    onEvent,
+    onText,
   );
 }
 

@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { answerQuizOffer, getTeaching, sendMessage, startTeaching } from './api.ts';
-import type { Teaching as TeachingView, TutorEvent } from './api.ts';
+import type { Teaching as TeachingView } from './api.ts';
 import { ConceptPanel } from './ConceptPanel.tsx';
 import './teaching.css';
 
@@ -24,14 +24,19 @@ const wide = '(min-width: 48rem)';
 type Turn = TeachingView['turns'][number];
 /** A reply that streams: the learner's message that it answers, and the tutor's text so far. */
 type Pending = { said: string | null; text: string };
+/** What Suro saved after a reply that the screen did not get the end of. */
+type LostReply = 'saved' | 'none' | 'writing';
+// One empty list, so that the panel keeps the same props while the teaching loads.
+const noObjectives: TeachingView['objectives'] = [];
 
-function Message({ turn }: { turn: Turn }) {
+// Memo: each piece of streamed text renders the conversation again, but not the earlier turns.
+const Message = memo(function Message({ turn }: { turn: Turn }) {
   return (
     <article className={`turn ${turn.role}`} aria-label={turn.role === 'tutor' ? 'Suro' : 'You'}>
       <p>{turn.text}</p>
     </article>
   );
-}
+});
 
 /** The conversation with the tutor on the first objective, with the concept panel. */
 export function Teaching({ materialId, start }: { materialId: number; start: boolean }) {
@@ -79,7 +84,13 @@ export function Teaching({ materialId, start }: { materialId: number; start: boo
         }
         setTeaching(answer.value);
         if (answer.value.writing) {
-          void waitForReply(answer.value.turns.length);
+          // The screen loaded while Suro writes a reply.
+          const turnCount = answer.value.turns.length;
+          void writing(null, async () => {
+            if ((await findLostReply(turnCount)) === 'writing') {
+              setAlert(stillWriting);
+            }
+          });
         } else if (start && answer.value.state === 'not_started' && !started.current) {
           started.current = true;
           void reply(null, 0);
@@ -97,43 +108,59 @@ export function Teaching({ materialId, start }: { materialId: number; start: boo
     log.current?.scrollTo({ top: log.current.scrollHeight });
   }, [turns.length, pending]);
 
+  function appendText(piece: string) {
+    setPending((now) => now && { ...now, text: now.text + piece });
+  }
+
   /** Streams the tutor's reply to the learner's message, or the first reply when there is none. */
   async function reply(said: string | null, turnCount: number) {
-    setBusy(true);
     setAlert(null);
-    setPending({ said, text: '' });
-    const last: { event: TutorEvent | null } = { event: null };
-    const onEvent = (event: TutorEvent) => {
-      if (event.type === 'text') {
-        setPending((now) => now && { ...now, text: now.text + event.text });
-      } else {
-        last.event = event;
+    const findLost = async () => {
+      const lost = await findLostReply(turnCount);
+      if (lost === 'saved') {
+        setText('');
+      } else if (lost === 'none') {
+        setAlert(noAnswer);
+      } else if (lost === 'writing') {
+        setAlert(stillWriting);
       }
     };
-    try {
-      const answer =
-        said === null
-          ? await startTeaching(materialId, onEvent)
-          : await sendMessage(materialId, said, onEvent);
-      const event = last.event;
-      if (!answer.ok) {
-        setAlert(answer.message);
-        await refresh();
-      } else if (event?.type === 'replied') {
-        const learner: Array<Turn> = said === null ? [] : [{ role: 'learner', text: said }];
-        const tutor: Turn = { role: 'tutor', text: event.message };
-        setTeaching(
-          (now) => now && { ...now, state: event.state, turns: [...now.turns, ...learner, tutor] },
-        );
-        setText('');
-      } else if (event?.type === 'failed') {
-        // Suro saved neither the message nor the reply. The message stays in the box.
-        setAlert(event.detail);
-      } else {
-        await findLostReply(turnCount);
+    await writing(said, async () => {
+      try {
+        const answer =
+          said === null
+            ? await startTeaching(materialId, appendText)
+            : await sendMessage(materialId, said, appendText);
+        const event = answer.ok ? answer.value : null;
+        if (!answer.ok) {
+          setAlert(answer.message);
+          await refresh();
+        } else if (event?.type === 'replied') {
+          const learner: Array<Turn> = said === null ? [] : [{ role: 'learner', text: said }];
+          const tutor: Turn = { role: 'tutor', text: event.message };
+          setTeaching(
+            (now) =>
+              now && { ...now, state: event.state, turns: [...now.turns, ...learner, tutor] },
+          );
+          setText('');
+        } else if (event?.type === 'failed') {
+          // Suro saved neither the message nor the reply. The message stays in the box.
+          setAlert(event.detail);
+        } else {
+          await findLost();
+        }
+      } catch {
+        await findLost();
       }
-    } catch {
-      await findLostReply(turnCount);
+    });
+  }
+
+  /** Shows the pending reply, and keeps the screen busy, while the work runs. */
+  async function writing(said: string | null, work: () => Promise<void>) {
+    setBusy(true);
+    setPending({ said, text: '' });
+    try {
+      await work();
     } finally {
       setPending(null);
       setBusy(false);
@@ -150,43 +177,25 @@ export function Teaching({ materialId, start }: { materialId: number; start: boo
     return now.value;
   }
 
-  /** The screen loaded while Suro writes a reply. */
-  async function waitForReply(turnCount: number) {
-    setBusy(true);
-    setPending({ said: null, text: '' });
-    try {
-      await findLostReply(turnCount, false);
-    } finally {
-      setPending(null);
-      setBusy(false);
-    }
-  }
-
   /**
    * The screen did not get the end of a reply. Suro finishes a reply on its own, so the screen
-   * waits until Suro is done, and then shows what Suro saved. Sent is true when the learner sent
-   * the request from this screen: only then does a missing reply invite a new try.
+   * waits until Suro is done, and then shows what Suro saved. It tells whether Suro saved a reply,
+   * saved none, or still writes after the wait. It tells nothing when the screen closed.
    */
-  async function findLostReply(turnCount: number, sent = true) {
+  async function findLostReply(turnCount: number): Promise<LostReply | undefined> {
     setPending((now) => now && { ...now, text: '' });
     const end = Date.now() + askFor;
     for (;;) {
       const now = await refresh();
       if (closed.current) {
-        return;
+        return undefined;
       }
       // A failed request says nothing about the reply.
       if (now !== null && !now.writing) {
-        if (now.turns.length > turnCount) {
-          setText('');
-        } else if (sent) {
-          setAlert(noAnswer);
-        }
-        return;
+        return now.turns.length > turnCount ? 'saved' : 'none';
       }
       if (Date.now() >= end) {
-        setAlert(stillWriting);
-        return;
+        return 'writing';
       }
       await new Promise((resolve) => {
         setTimeout(resolve, askEvery);
@@ -301,7 +310,11 @@ export function Teaching({ materialId, start }: { materialId: number; start: boo
             </form>
           )}
         </main>
-        <ConceptPanel id="concept-panel" open={panelOpen} objectives={teaching?.objectives ?? []} />
+        <ConceptPanel
+          id="concept-panel"
+          open={panelOpen}
+          objectives={teaching?.objectives ?? noObjectives}
+        />
       </div>
     </div>
   );
