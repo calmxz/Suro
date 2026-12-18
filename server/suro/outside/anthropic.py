@@ -20,6 +20,7 @@ from anthropic.types.beta import (
 
 from suro.database import refuse_inside_a_transaction
 from suro.outside import (
+    ADVISOR_TOOL_TYPE,
     BROKEN_OFF,
     CALL_TIME_LIMIT,
     TOO_LONG,
@@ -33,8 +34,6 @@ log = logging.getLogger(__name__)
 
 # A cautious estimate of the output of a reply that broke off.
 CHARACTERS_PER_TOKEN = 3
-
-ADVISOR_TOOL = "advisor_20260301"
 
 
 class AnthropicAi:
@@ -66,7 +65,7 @@ class AnthropicAi:
         if request.output_schema is not None:
             output_config["format"] = {"type": "json_schema", "schema": request.output_schema}
         betas = ["server-side-fallback-2026-07-01"]
-        if any(tool.get("type") == ADVISOR_TOOL for tool in request.tools):
+        if any(tool.get("type") == ADVISOR_TOOL_TYPE for tool in request.tools):
             betas.append("advisor-tool-2026-03-01")
         replying_stream = None
         finished = False
@@ -166,7 +165,7 @@ def broken_off(stream: BetaAsyncMessageStream[Any], request: AiRequest) -> AiRep
     attempts[-1] = replace(last, output_tokens=max(last.output_tokens, counted.output_tokens))
     # No count came for an advisor call yet. It read about the whole input, and its output can
     # reach its cap.
-    advisor = next((tool for tool in request.tools if tool.get("type") == ADVISOR_TOOL), None)
+    advisor = next((tool for tool in request.tools if tool.get("type") == ADVISOR_TOOL_TYPE), None)
     if advisor is not None:
         read = counted.input_tokens + counted.cache_write_tokens + counted.cache_read_tokens
         attempts += [

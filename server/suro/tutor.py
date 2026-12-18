@@ -7,11 +7,11 @@ conversation only grows at its end. A thinking block is tied to everything befor
 import json
 import re
 from dataclasses import dataclass
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any, Literal, get_args
 
 from pydantic import BaseModel, BeforeValidator
 
-from suro.outside import AiReply, AiRequest
+from suro.outside import ADVISOR_TOOL_TYPE, AiReply, AiRequest
 from suro.replies import Text
 from suro.text_layer import clean
 
@@ -23,7 +23,7 @@ MAX_TOKENS = 16000
 ADVISOR_MODEL = "claude-opus-5-5"
 # The cap and the uses that the owner chose for the trial of the advisor.
 ADVISOR_TOOL = {
-    "type": "advisor_20260301",
+    "type": ADVISOR_TOOL_TYPE,
     "name": "advisor",
     "model": ADVISOR_MODEL,
     "max_tokens": 2048,
@@ -42,7 +42,7 @@ SCHEMA = {
     # The message comes first, so that its text can stream to the learner.
     "properties": {
         "message": {"type": "string"},
-        "rating": {"type": "string", "enum": ["none", "weak", "strong"]},
+        "rating": {"type": "string", "enum": list(get_args(Rating))},
         "asks_practice_question": {"type": "boolean"},
     },
     "required": ["message", "rating", "asks_practice_question"],

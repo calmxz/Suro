@@ -139,13 +139,8 @@ def add_teaching_routes(
 
     async def view(material_id: int) -> TeachingView:
         async with database.transaction() as db:
-            material = await db.scalar(
-                select(Material)
-                .join(Learner, Learner.id == Material.learner_id)
-                .where(Material.id == material_id, Learner.spends_owner_budget)
-            )
-            if material is None:
-                raise HTTPException(404, NO_MATERIAL)
+            learner = (await db.scalars(select(Learner).where(Learner.spends_owner_budget))).one()
+            await owned_material(db, learner, material_id)
             conversation = await conversation_of(db, material_id)
             turns = []
             if conversation is not None:
@@ -230,13 +225,7 @@ def add_teaching_routes(
         async with database.transaction() as db:
             learner = await lock_learner(db)
             material = await owned_material(db, learner, material_id)
-            conversation = await db.scalar(
-                select(TutorConversation)
-                .where(TutorConversation.material_id == material.id)
-                .order_by(TutorConversation.id.desc())
-                .limit(1)
-                .with_for_update()
-            )
+            conversation = await conversation_of(db, material.id, lock=True)
             if conversation is None or conversation.state != "offer_open":
                 raise HTTPException(409, NO_OFFER)
             if answer.accept:

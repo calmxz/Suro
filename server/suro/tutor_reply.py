@@ -119,13 +119,16 @@ def assistant(reply: AiReply) -> dict[str, Any]:
     return {"role": "assistant", "content": reply.content}
 
 
-async def conversation_of(db: AsyncSession, material_id: int) -> TutorConversation | None:
-    return await db.scalar(
+async def conversation_of(
+    db: AsyncSession, material_id: int, *, lock: bool = False
+) -> TutorConversation | None:
+    query = (
         select(TutorConversation)
         .where(TutorConversation.material_id == material_id)
         .order_by(TutorConversation.id.desc())
         .limit(1)
     )
+    return await db.scalar(query.with_for_update() if lock else query)
 
 
 async def first_objective(db: AsyncSession, material_id: int) -> tuple[Objective, list[Concept]]:

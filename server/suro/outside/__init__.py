@@ -21,6 +21,8 @@ TOO_LONG = "suro:too_long"
 # The stop reasons of a material that is too long for the model.
 TOO_LONG_STOP_REASONS = {TOO_LONG, "model_context_window_exceeded"}
 
+ADVISOR_TOOL_TYPE = "advisor_20260301"
+
 
 @dataclass(frozen=True)
 class AiRequest:
