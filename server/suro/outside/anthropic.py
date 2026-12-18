@@ -132,15 +132,20 @@ def broken_off(stream: BetaAsyncMessageStream[Any], request: AiRequest) -> AiRep
         # The counts came after an advisor call, so the output after its result is not in them.
         results = [i for i, b in enumerate(snapshot.content) if b.type == "advisor_tool_result"]
         after = snapshot.content[results[-1] + 1 :] if results else []
-        writer = next(
-            (
-                getattr(i, "model", None)
-                for i in reversed(iterations)
-                if i.type != "advisor_message"
-            ),
-            None,
-        )
-        rest = Attempt(writer or request.model, 0, _tokens(after), 0, 0)
+        # The writer's second pass read again all that came before it. The input that it gets here
+        # is priced as if none of it came from the cache, so it errs on the high side.
+        passes = [n for n, i in enumerate(iterations) if i.type != "advisor_message"]
+        writer, read = None, 0
+        if passes:
+            last = iterations[passes[-1]]
+            writer = getattr(last, "model", None)
+            read = (
+                last.input_tokens
+                + last.cache_creation_input_tokens
+                + last.cache_read_input_tokens
+                + sum(i.output_tokens for i in iterations[passes[-1] :])
+            )
+        rest = Attempt(writer or request.model, read, _tokens(after), 0, 0)
         return replace(
             reply, stop_reason=BROKEN_OFF, attempts=[*reply.attempts, rest], output_estimated=True
         )

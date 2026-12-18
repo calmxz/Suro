@@ -469,6 +469,7 @@ def test_the_tokens_of_an_advisor_call_count_at_the_advisors_price() -> None:
 
 async def test_a_break_after_an_advisor_result_estimates_the_output_after_it() -> None:
     advised = json.loads(advisor_message().to_json())["usage"]["iterations"][:2]
+    advised[0] |= {"cache_creation_input_tokens": 50, "cache_read_input_tokens": 400}
     events = wire_events(WIRE_BLOCKS[1:3])
     events.append(
         {
@@ -484,7 +485,8 @@ async def test_a_break_after_an_advisor_result_estimates_the_output_after_it() -
     assert reply.output_estimated
     assert reply.attempts[1:] == [
         Attempt("claude-opus-5-5", 1_500, 1_600, 0, 0),
-        Attempt("claude-sonnet-5-5", 0, 200, 0, 0),
+        # The second pass read the first pass again, and the advice: 1,450 + 100 + 1,600 tokens.
+        Attempt("claude-sonnet-5-5", 3_150, 200, 0, 0),
     ]
 
 
