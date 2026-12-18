@@ -99,6 +99,7 @@ export function Teaching({ materialId, start }: { materialId: number; start: boo
       const event = last.event;
       if (!answer.ok) {
         setAlert(answer.message);
+        await refresh();
       } else if (event?.type === 'replied') {
         const learner: Array<Turn> = said === null ? [] : [{ role: 'learner', text: said }];
         const tutor: Turn = { role: 'tutor', text: event.message };
@@ -120,11 +121,20 @@ export function Teaching({ materialId, start }: { materialId: number; start: boo
     }
   }
 
+  /** Shows what Suro saved. A refused request can mean that the screen is behind the server. */
+  async function refresh(): Promise<TeachingView | null> {
+    const now = await getTeaching(materialId).catch(() => null);
+    if (now?.ok !== true) {
+      return null;
+    }
+    setTeaching(now.value);
+    return now.value;
+  }
+
   /** The connection broke. Suro finishes a reply on its own, so it can have saved it. */
   async function findLostReply(turnCount: number) {
-    const now = await getTeaching(materialId).catch(() => null);
-    if (now?.ok === true && now.value.turns.length > turnCount) {
-      setTeaching(now.value);
+    const now = await refresh();
+    if (now !== null && now.turns.length > turnCount) {
       setText('');
     } else {
       setAlert(noAnswer);
@@ -154,6 +164,7 @@ export function Teaching({ materialId, start }: { materialId: number; start: boo
         setTeaching(answer.value);
       } else {
         setAlert(answer.message);
+        await refresh();
       }
     } catch {
       setAlert(noAnswer);
