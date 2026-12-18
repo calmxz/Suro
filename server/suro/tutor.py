@@ -1,0 +1,310 @@
+"""The tutor's model call: its text, its reply format, and what each request holds.
+
+Every call of one conversation has the same system text, tools, and first message, and the
+conversation only grows at its end. A thinking block is tied to everything before it.
+"""
+
+import json
+import re
+from dataclasses import dataclass
+from typing import Annotated, Any, Literal
+
+from pydantic import BaseModel, BeforeValidator
+
+from suro.outside import AiReply, AiRequest
+from suro.replies import Text
+from suro.text_layer import clean
+
+MODEL = "claude-sonnet-5-5"
+EFFORT = "medium"
+# Thinking counts toward the limit. A message to a learner is short.
+MAX_TOKENS = 16000
+
+ADVISOR_MODEL = "claude-opus-5-5"
+# The cap and the uses that the owner chose for the trial of the advisor.
+ADVISOR_TOOL = {
+    "type": "advisor_20260301",
+    "name": "advisor",
+    "model": ADVISOR_MODEL,
+    "max_tokens": 2048,
+    "max_uses": 1,
+}
+
+SYSTEM = (
+    "You are the tutor of Suro, a tutoring system for adult learners. You teach from a study "
+    "material. The pages, an index, and your instructions are in the first message."
+)
+
+Rating = Literal["none", "weak", "strong"]
+
+SCHEMA = {
+    "type": "object",
+    # The message comes first, so that its text can stream to the learner.
+    "properties": {
+        "message": {"type": "string"},
+        "rating": {"type": "string", "enum": ["none", "weak", "strong"]},
+        "asks_practice_question": {"type": "boolean"},
+    },
+    "required": ["message", "rating", "asks_practice_question"],
+    "additionalProperties": False,
+}
+
+INSTRUCTIONS = """You teach the objective "{objective}" of this material to an adult learner, one concept at a time. The attached file holds the pages of this objective, and the pages of earlier concepts that it builds on. The index lists every page and every concept of the material. Teach only from the pages that you have.
+
+The concepts of this objective, in order:
+{concepts}
+
+How you teach
+- Explain one concept at a time, from its pages, in a few short paragraphs. Then ask one practice question on that concept.
+- A practice question helps you adapt your teaching. Respond to the answer as a tutor does, but give it no grade and no score.
+- Reply in the language that the learner writes in: English, Filipino, or both mixed as the learner mixes them. Before the learner writes, use the language of the material.
+- After each learner message, Suro adds a note that starts with "Suro:". The learner does not see the note. Follow it, and do not mention it.
+
+The fields of your reply
+- message: your words to the learner.
+- rating: how the learner's latest message answers your latest practice question. "none" if it is not an answer to a practice question, "weak" if it shows that the learner does not understand the concept yet, and "strong" if it shows that the learner understands it.
+- asks_practice_question: true if your message asks a practice question.
+
+Start now: explain the first concept, "{first}", and ask a practice question on it."""
+
+PAGES_OF_THE_FILE = "The attached file holds pages of the material. {mapping}."
+TEXT_FILE = " The file is pasted text. A line [Page N] marks the start of page N of the file."
+
+
+@dataclass(frozen=True)
+class TutorForm:
+    """The settings that a conversation keeps from its start: see the owner's decisions on #58."""
+
+    advisor: bool = False
+    # Two calls for a practice answer: one rates it, and one writes the words for code's move.
+    two_calls: bool = False
+
+
+@dataclass(frozen=True)
+class IndexPage:
+    number: int
+    line: str
+    names: list[str]
+    terms: list[str]
+    dates: list[str]
+    numbers: list[str]
+
+
+@dataclass(frozen=True)
+class IndexConcept:
+    name: str
+    pages: list[int]
+    quote: str
+
+
+@dataclass(frozen=True)
+class IndexObjective:
+    title: str
+    concepts: list[IndexConcept]
+    builds_on: list[str]
+
+
+def index_text(pages: list[IndexPage], objectives: list[IndexObjective]) -> str:
+    """The index of the material: the page layer, then the concept layer."""
+    lines = [
+        "The index of the material. It only helps you find pages.",
+        "",
+        "Pages:",
+    ]
+    for page in pages:
+        items = [
+            f"{kind}: {'; '.join(values)}"
+            for kind, values in (
+                ("names", page.names),
+                ("terms", page.terms),
+                ("dates", page.dates),
+                ("numbers", page.numbers),
+            )
+            if values
+        ]
+        lines.append(" | ".join([f"Page {page.number}: {page.line}", *items]))
+    lines += ["", "Objectives and concepts:"]
+    for number, objective in enumerate(objectives, 1):
+        builds_on = f" (builds on: {'; '.join(objective.builds_on)})" if objective.builds_on else ""
+        lines.append(f"Objective {number}: {objective.title}{builds_on}")
+        for concept in objective.concepts:
+            where = ", ".join(map(str, concept.pages))
+            lines.append(f"- {concept.name} (pages {where}): {json.dumps(concept.quote)}")
+    return "\n".join(lines)
+
+
+def first_message(
+    file_id: str,
+    numbers: list[int],
+    *,
+    pasted_text: bool,
+    index: str,
+    objective: str,
+    concepts: list[str],
+) -> list[dict[str, Any]]:
+    """The pages, the index, then the instruction for the job. It never changes after the start.
+
+    The page numbers are those of the material, in the order of the pages in the file.
+    """
+    mapping = ", ".join(
+        f"page {position} of the file is page {number} of the material"
+        for position, number in enumerate(numbers, 1)
+    )
+    mapping = mapping[0].upper() + mapping[1:]
+    instructions = INSTRUCTIONS.format(
+        objective=objective,
+        concepts="\n".join(f"{n}. {name}" for n, name in enumerate(concepts, 1)),
+        first=concepts[0],
+    )
+    return [
+        {"type": "document", "source": {"type": "file", "file_id": file_id}},
+        {
+            "type": "text",
+            "text": PAGES_OF_THE_FILE.format(mapping=mapping)
+            + (TEXT_FILE if pasted_text else "")
+            + "\n\n"
+            + index,
+        },
+        # Later calls read the stored copy up to here.
+        {"type": "text", "text": instructions, "cache_control": {"type": "ephemeral"}},
+    ]
+
+
+def note(text: str) -> dict[str, Any]:
+    return {"type": "text", "text": f"Suro: {text}"}
+
+
+def one_call_note(current: str, following: str | None, practice_open: bool) -> str:
+    """Code's note after a learner message, when one call answers it."""
+    if not practice_open:
+        return (
+            f'Respond to the message above, and stay on the concept "{current}". When the '
+            "learner is ready, ask a practice question on it."
+        )
+    return (
+        f'If the message above answers your practice question on "{current}" and the answer is '
+        f'weak, explain "{current}" again in a different way, and ask a new practice question. '
+        f"If the answer is strong, {_go_on(following)} "
+        f'If the message is not an answer, respond to it, and stay on "{current}".'
+    )
+
+
+def rating_note(current: str) -> str:
+    return (
+        f'Rate the message above as an answer to your practice question on "{current}". '
+        "Leave the message empty, and set asks_practice_question to false."
+    )
+
+
+def move_note(rating: Rating, current: str, following: str | None) -> str:
+    """Code's note for the second call, with the move that code chose."""
+    if rating == "weak":
+        return (
+            f'The answer was weak. Explain "{current}" again in a different way, and ask a new '
+            'practice question. Set rating to "none".'
+        )
+    if rating == "strong":
+        return f'The answer was strong. {_go_on(following)} Set rating to "none".'
+    return (
+        f'Respond to the learner\'s message above, and stay on "{current}". Set rating to "none".'
+    )
+
+
+def _go_on(following: str | None) -> str:
+    if following is None:
+        return (
+            "every concept of this objective is taught: tell the learner, and say that the quiz "
+            "is the next step. Ask no new question."
+        )
+    return f'go on: explain the next concept, "{following}", and ask a practice question on it.'
+
+
+def request(
+    *, job: str, system: str, tools: list[dict[str, Any]], messages: list[dict[str, Any]]
+) -> AiRequest:
+    """A request of a tutor conversation, from its saved messages."""
+    return AiRequest(
+        job=job,
+        model=MODEL,
+        effort=EFFORT,
+        system=system,
+        messages=[
+            message
+            if message["role"] == "user"
+            else {**message, "content": echoed(message["content"])}
+            for message in messages
+        ],
+        output_schema=SCHEMA,
+        max_tokens=MAX_TOKENS,
+        tools=tuple(tools),
+        cache_to_the_end=True,
+    )
+
+
+# The blocks before the last fallback block that a reply does not send back: see "Continuing
+# the conversation" in Anthropic's page on refusals and fallback.
+DROPPED_BEFORE_FALLBACK = {"thinking", "redacted_thinking", "connector_text", "tool_use"}
+
+
+def echoed(content: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The blocks of a saved reply as the next request sends them back."""
+    fallbacks = [i for i, block in enumerate(content) if block["type"] == "fallback"]
+    if not fallbacks:
+        return content
+    answered = {block.get("tool_use_id") for block in content}
+    return [
+        block
+        for i, block in enumerate(content)
+        if i > fallbacks[-1]
+        or not (
+            block["type"] in DROPPED_BEFORE_FALLBACK
+            or (block["type"] == "server_tool_use" and block["id"] not in answered)
+        )
+    ]
+
+
+class TutorReply(BaseModel):
+    message: Text
+    # The API does not promise the case of an enum value.
+    rating: Annotated[Rating, BeforeValidator(lambda v: v.lower() if isinstance(v, str) else v)]
+    asks_practice_question: bool
+
+
+def reply_of(reply: AiReply) -> TutorReply:
+    """The fields of a reply that ended normally. It raises ValueError."""
+    return TutorReply.model_validate(json.loads(reply.text()))
+
+
+_MESSAGE_START = re.compile(r'\s*\{\s*"message"\s*:\s*"')
+# A whole piece of a JSON string: plain characters, or one escape.
+_STRING_PIECE = re.compile(r'[^"\\]+|\\u[0-9a-fA-F]{4}|\\["\\/bfnrt]')
+_HIGH_SURROGATE = re.compile(r"\\u[dD][89abAB][0-9a-fA-F]{2}")
+
+
+class MessageText:
+    """The text of the message field, from the partial JSON of a reply as it grows."""
+
+    def __init__(self) -> None:
+        self.raw = ""
+        self.decoded = 0
+
+    def feed(self, piece: str) -> str:
+        """The new text of the message, cleaned for the learner. Empty when none is complete."""
+        self.raw += piece
+        start = _MESSAGE_START.match(self.raw)
+        if start is None:
+            return ""
+        end = start.end()
+        last = None
+        while (match := _STRING_PIECE.match(self.raw, end)) is not None:
+            end, last = match.end(), match
+        # Half of a surrogate pair waits for its other half, until the string ends.
+        if (
+            last is not None
+            and self.raw[end : end + 1] != '"'
+            and _HIGH_SURROGATE.fullmatch(last.group())
+        ):
+            end = last.start()
+        text = json.loads(f'"{self.raw[start.end() : end]}"', strict=False)
+        new, self.decoded = text[self.decoded :], len(text)
+        return clean(new)

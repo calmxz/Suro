@@ -137,3 +137,52 @@ class LedgerLine(Base):
     refusal_category: Mapped[str | None]
     request_id: Mapped[str | None]
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class TutorConversation(Base):
+    """The tutor's model conversation on one objective, and code's record of the teaching.
+
+    Its settings, system text, and tools never change, because a thinking block is tied to them.
+    """
+
+    __tablename__ = "tutor_conversations"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    material_id: Mapped[int] = mapped_column(ForeignKey("materials.id"))
+    objective_id: Mapped[int] = mapped_column(ForeignKey("objectives.id"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    # The upload of the pages that the conversation reads.
+    file_id: Mapped[str]
+    advisor: Mapped[bool]
+    two_calls: Mapped[bool]
+    system: Mapped[str]
+    # The JSON of the tool definitions.
+    tools: Mapped[str]
+    # Code's record: the concept that the tutor teaches, by its position in the objective.
+    concept_position: Mapped[int] = mapped_column(default=0)
+    strong_in_row: Mapped[int] = mapped_column(default=0)
+    # The tutor's latest message asked a practice question that has no answer yet.
+    practice_open: Mapped[bool] = mapped_column(default=False)
+    offered_quiz: Mapped[bool] = mapped_column(default=False)
+    # "teaching", "offer_open", or "ended"
+    state: Mapped[str] = mapped_column(default="teaching")
+    # "offer_accepted" or "all_taught"
+    ended_because: Mapped[str | None]
+
+
+class TutorTurn(Base):
+    """One message of a tutor conversation, exactly as it was sent or received."""
+
+    __tablename__ = "tutor_turns"
+
+    conversation_id: Mapped[int] = mapped_column(
+        ForeignKey("tutor_conversations.id"), primary_key=True
+    )
+    position: Mapped[int] = mapped_column(primary_key=True)
+    role: Mapped[str]  # "user" or "assistant"
+    # The JSON of the content blocks, with every character outside ASCII as an escape. Postgres
+    # refuses a NUL, and a lone surrogate, in text.
+    content: Mapped[str]
+    # What the learner sees: their own message, or the tutor's message. None for code's notes.
+    shown: Mapped[str | None]
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))

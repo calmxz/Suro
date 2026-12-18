@@ -1,0 +1,212 @@
+import io
+import json
+from dataclasses import replace
+
+import httpx
+from pypdf import PdfReader
+
+from suro.database import Database
+from tests.support import (
+    ScriptedAi,
+    Streamed,
+    ai_reply,
+    give_text,
+)
+from tests.teaching_support import (
+    SPLIT,
+    START,
+    TEACHING,
+    events,
+    ready_material,
+    said,
+    saved_turns,
+    send,
+    started,
+    tutor_json,
+    tutor_requests,
+)
+
+
+async def test_the_first_request_holds_the_pages_of_the_objective_and_what_it_builds_on(
+    client: httpx.AsyncClient, ai: ScriptedAi
+) -> None:
+    material_id = await started(client, ai)
+
+    [request] = tutor_requests(ai)
+    [first] = request.messages
+    document, index, instruction = first["content"]
+    # An upload of its own, and not the file of the whole material.
+    assert document["source"] == {"type": "file", "file_id": "file_scripted_2"}
+    name, data, media_type = ai.uploads[1]
+    assert (name, media_type) == (f"material-{material_id}-pages.pdf", "application/pdf")
+    texts = [page.extract_text() for page in PdfReader(io.BytesIO(data)).pages]
+    assert [text.split()[1] for text in texts] == ["2", "3", "5"]
+    assert index["text"].startswith(
+        "The attached file holds pages of the material. Page 1 of the file is page 2 of the "
+        "material, page 2 of the file is page 3 of the material, page 3 of the file is page 5"
+    )
+    # The index: a line for every page, and every objective and concept.
+    assert "Page 4: A page of the material." in index["text"]
+    assert "Objective 2: Objective O2" in index["text"]
+    assert "- Concept C6 (pages 4)" in index["text"]
+    assert "Concept C1" in instruction["text"]
+    assert instruction["cache_control"] == {"type": "ephemeral"}
+    assert (request.model, request.effort, request.tools) == ("claude-sonnet-5-5", "medium", ())
+    assert request.cache_to_the_end
+    assert request.output_schema is not None
+    assert list(request.output_schema["properties"]) == [
+        "message",
+        "rating",
+        "asks_practice_question",
+    ]
+
+
+async def test_a_pasted_text_sends_only_the_pages_of_the_objective(
+    client: httpx.AsyncClient, ai: ScriptedAi
+) -> None:
+    ai.replies = [ai_reply(SPLIT)]
+    words = " ".join(f"word{n}" for n in range(500 * 5))
+    material_id = await give_text(client, words)
+    ai.scripts["tutor"] = [said()]
+
+    await client.post(START.format(material_id))
+
+    _, data, media_type = ai.uploads[1]
+    assert media_type == "text/plain"
+    assert data.decode().startswith("[Page 1]\nword500 ")
+    assert "word2000" in data.decode()
+    assert "word0 " not in data.decode()
+    assert "pasted text" in tutor_requests(ai)[0].messages[0]["content"][1]["text"]
+
+
+async def test_the_second_request_starts_with_exactly_the_first_request_and_its_reply(
+    client: httpx.AsyncClient, ai: ScriptedAi
+) -> None:
+    reply = said()
+    reply = replace(
+        reply,
+        content=[{"type": "thinking", "thinking": "Plan.", "signature": "c2ln"}, *reply.content],
+    )
+    ai.scripts["tutor"] = [reply, said("Good.")]
+    material_id = await started(client, ai)
+
+    await send(client, material_id, "Energy.")
+
+    first, second = tutor_requests(ai)
+    assert second.messages[:2] == [*first.messages, {"role": "assistant", "content": reply.content}]
+    assert (second.system, second.tools, second.output_schema) == (
+        first.system,
+        first.tools,
+        first.output_schema,
+    )
+    assert second.messages[2]["content"][0] == {"type": "text", "text": "Energy."}
+
+
+async def test_a_turn_that_a_fallback_served_goes_back_with_its_fallback_and_no_earlier_thinking(
+    client: httpx.AsyncClient, empty_database: Database, ai: ScriptedAi
+) -> None:
+    thinking = {"type": "thinking", "thinking": "Plan.", "signature": "c2ln"}
+    fallback = {
+        "type": "fallback",
+        "from": {"model": "claude-sonnet-5-5"},
+        "to": {"model": "claude-sonnet-5"},
+        "trigger": {"type": "refusal", "category": None},
+    }
+    text = tutor_json()
+    served = replace(
+        said(),
+        content=[
+            thinking,
+            {"type": "text", "text": text[:10]},
+            fallback,
+            {"type": "text", "text": text[10:]},
+        ],
+    )
+    ai.scripts["tutor"] = [served, said("Good.")]
+    material_id = await started(client, ai)
+
+    await send(client, material_id, "Energy.")
+
+    assert tutor_requests(ai)[1].messages[1]["content"] == served.content[1:]
+    assert json.loads((await saved_turns(empty_database))[1].content) == served.content
+
+
+async def test_the_reply_streams_in_pieces_and_only_the_message_reaches_the_learner(
+    client: httpx.AsyncClient, ai: ScriptedAi
+) -> None:
+    text = tutor_json("Cells make energy.")
+    pieces = [text[n : n + 4] for n in range(0, len(text), 4)]
+    ai.scripts["tutor"] = [Streamed(pieces, ai_reply(text))]
+    material_id = await ready_material(client, ai)
+
+    sent = await events(await client.post(START.format(material_id)))
+
+    texts = [event["text"] for event in sent if event["type"] == "text"]
+    assert len(texts) > 3
+    assert "".join(texts) == "Cells make energy."
+    assert sent[-1] == {"type": "replied", "message": "Cells make energy.", "state": "teaching"}
+
+
+async def test_every_turn_is_saved_and_the_screen_after_a_reload_shows_them_as_the_learner_saw(
+    client: httpx.AsyncClient, empty_database: Database, ai: ScriptedAi
+) -> None:
+    ai.scripts["tutor"] = [said("First."), said("Second.")]
+    material_id = await started(client, ai)
+    await send(client, material_id, "My answer.")
+
+    shown = (await client.get(TEACHING.format(material_id))).json()
+
+    assert shown["state"] == "teaching"
+    assert shown["turns"] == [
+        {"role": "tutor", "text": "First."},
+        {"role": "learner", "text": "My answer."},
+        {"role": "tutor", "text": "Second."},
+    ]
+    assert len(await saved_turns(empty_database)) == 4
+
+
+async def test_the_panel_shows_each_objective_with_its_count_and_each_concept_not_asked_yet(
+    client: httpx.AsyncClient, ai: ScriptedAi
+) -> None:
+    # Strong practice answers get no verdict and change no concept's state.
+    ai.scripts["tutor"] = [said(), said(rating="strong")]
+    material_id = await started(client, ai)
+    await send(client, material_id, "A strong answer.")
+
+    shown = (await client.get(TEACHING.format(material_id))).json()
+
+    first, second = shown["objectives"]
+    assert (first["title"], first["explained"], first["concept_count"]) == ("Objective O1", 0, 4)
+    assert first["concepts"][0] == {"name": "Concept C1", "state": "not_asked"}
+    assert {c["state"] for c in first["concepts"] + second["concepts"]} == {"not_asked"}
+
+
+async def test_the_screen_of_a_material_that_has_not_started_says_so(
+    client: httpx.AsyncClient, ai: ScriptedAi
+) -> None:
+    material_id = await ready_material(client, ai)
+
+    shown = (await client.get(TEACHING.format(material_id))).json()
+
+    assert (shown["state"], shown["turns"], len(shown["objectives"])) == ("not_started", [], 2)
+
+
+async def test_a_nul_and_a_lone_surrogate_in_a_reply_survive_the_save_and_the_next_request(
+    client: httpx.AsyncClient, ai: ScriptedAi
+) -> None:
+    odd = "Cells\x00 \ud800"
+    reply = replace(
+        said(odd),
+        content=[
+            {"type": "thinking", "thinking": odd, "signature": "c2ln"},
+            {"type": "text", "text": tutor_json(odd)},
+        ],
+    )
+    ai.scripts["tutor"] = [reply, said()]
+    material_id = await started(client, ai)
+
+    await send(client, material_id, "Energy.")
+
+    assert tutor_requests(ai)[1].messages[1]["content"] == reply.content
+    shown = (await client.get(TEACHING.format(material_id))).json()
+    assert shown["turns"][0]["text"] == "Cells \ufffd"

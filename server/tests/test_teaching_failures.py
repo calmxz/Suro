@@ -1,0 +1,202 @@
+import asyncio
+import json
+from collections.abc import Callable
+from typing import Any
+
+import httpx
+import pytest
+from sqlalchemy import select
+from sqlalchemy.exc import DBAPIError
+from starlette.requests import ClientDisconnect
+
+from suro import tutor_reply
+from suro.app import create_app
+from suro.database import Database
+from suro.models import Learner
+from suro.outside import (
+    BROKEN_OFF,
+    AiReply,
+    AiRequest,
+    Attempt,
+    CancelledWithReply,
+    OutsideServices,
+)
+from suro.outside.storage import LocalStorage
+from tests.support import (
+    FixedClock,
+    ScriptedAi,
+    Streamed,
+    ai_reply,
+    ledger_lines,
+    open_client,
+)
+from tests.teaching_support import (
+    MESSAGES,
+    said,
+    saved_turns,
+    send,
+    started,
+    tutor_json,
+    tutor_requests,
+)
+
+FAILURES = {
+    "refusal": (ai_reply("", stop_reason="refusal", refusal_category="bio"), "other words"),
+    "broken off": (Streamed(['{"message": "Cel'], ai_reply("", stop_reason=BROKEN_OFF)), "again"),
+    "max_tokens": (ai_reply(tutor_json()[:20], stop_reason="max_tokens"), "too long"),
+    "invalid JSON": (ai_reply('{"message": "Cells"}'), "again"),
+    "no words": (said(" "), "again"),
+    "advisor pause": (ai_reply(tutor_json(), stop_reason="pause_turn"), "again"),
+    "no reply": (ConnectionError("The network is down."), "again"),
+}
+
+
+@pytest.mark.parametrize(("reply", "words"), FAILURES.values(), ids=FAILURES.keys())
+async def test_a_failed_reply_writes_one_ledger_line_and_adds_nothing_to_the_conversation(
+    client: httpx.AsyncClient, empty_database: Database, ai: ScriptedAi, reply: Any, words: str
+) -> None:
+    ai.scripts["tutor"] = [said("First."), reply, said("Second.")]
+    material_id = await started(client, ai)
+    lines = len(await ledger_lines(empty_database))
+
+    failed = await send(client, material_id, "Energy.")
+    again = await send(client, material_id, "Energy, again.")
+
+    assert failed[-1]["type"] == "failed"
+    assert words in failed[-1]["detail"]
+    assert "bio" not in failed[-1]["detail"]
+    assert len(await ledger_lines(empty_database)) == lines + 2
+    # The next request starts from the conversation before the failed reply.
+    first, _, retried = tutor_requests(ai)
+    assert retried.messages[0] == first.messages[0]
+    assert [m["role"] for m in retried.messages] == ["user", "assistant", "user"]
+    assert retried.messages[2]["content"][0]["text"] == "Energy, again."
+    assert len(await saved_turns(empty_database)) == 4
+    assert again[-1]["type"] == "replied"
+
+
+async def test_a_cancelled_reply_writes_one_ledger_line_and_frees_the_step(
+    client: httpx.AsyncClient, empty_database: Database, ai: ScriptedAi
+) -> None:
+    broken = ai_reply(
+        "", stop_reason=BROKEN_OFF, attempts=[Attempt("claude-sonnet-5-5", 9, 9, 0, 0)]
+    )
+    ai.scripts["tutor"] = [said(), CancelledWithReply(broken), said("Again.")]
+    material_id = await started(client, ai)
+
+    cancelled = await send(client, material_id, "Energy.")
+    again = await send(client, material_id, "Energy.")
+
+    assert cancelled[-1]["type"] == "failed"
+    assert [line.stop_reason for line in await ledger_lines(empty_database, "tutor")] == [
+        "end_turn",
+        BROKEN_OFF,
+        "end_turn",
+    ]
+    assert again[-1]["type"] == "replied"
+    assert len(await saved_turns(empty_database)) == 4
+
+
+async def test_a_reply_that_the_database_refuses_writes_one_ledger_line_and_frees_the_step(
+    client: httpx.AsyncClient,
+    empty_database: Database,
+    ai: ScriptedAi,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    material_id = await started(client, ai)
+
+    def refuse(*_: object) -> None:
+        raise DBAPIError("INSERT", {}, ValueError("The database refuses the value."))
+
+    with monkeypatch.context() as patch:
+        patch.setattr(tutor_reply, "record", refuse)
+        failed = await send(client, material_id, "Energy.")
+    again = await send(client, material_id, "Energy.")
+
+    assert failed[-1]["type"] == "failed"
+    assert len(await ledger_lines(empty_database, "tutor")) == 3
+    assert again[-1]["type"] == "replied"
+    assert len(await saved_turns(empty_database)) == 4
+
+
+class LeftAi(ScriptedAi):
+    """Gives the first piece of a reply, and the rest only after the learner left."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.left = asyncio.Event()
+
+    async def stream(self, request: AiRequest, on_text: Callable[[str], None]) -> AiReply:
+        reply = await self.send(request)
+        if request.messages[-1]["role"] == "user" and len(request.messages) > 1:
+            on_text(reply.text()[:15])
+            await self.left.wait()
+            on_text(reply.text()[15:])
+        return reply
+
+
+# Before ASGI 2.4, the server reads a disconnect message. From 2.4, a send to the browser fails.
+@pytest.mark.parametrize("spec_version", ["2.0", "2.4"])
+async def test_a_learner_who_leaves_the_page_mid_reply_still_gets_the_reply_saved(
+    empty_database: Database, clock: FixedClock, storage: LocalStorage, spec_version: str
+) -> None:
+    ai = LeftAi()
+    outside = OutsideServices(ai=ai, clock=clock, storage=storage)
+    async with open_client(empty_database, outside) as client:
+        material_id = await started(client, ai)
+    ai.scripts["tutor"] = [said("Cells make energy.")]
+    app = create_app(empty_database, outside, web_origin="http://web.test", allowed_hosts=["x"])
+    body = json.dumps({"text": "Energy."}).encode()
+    shown = asyncio.Event()
+    sent: list[bytes] = []
+    asked = False
+
+    async def receive() -> dict[str, Any]:
+        nonlocal asked
+        if not asked:
+            asked = True
+            return {"type": "http.request", "body": body, "more_body": False}
+        await shown.wait()
+        return {"type": "http.disconnect"}
+
+    async def send_out(message: dict[str, Any]) -> None:
+        if message["type"] == "http.response.body" and message.get("body"):
+            if shown.is_set() and spec_version == "2.4":
+                raise OSError("The browser is gone.")
+            sent.append(message["body"])
+            shown.set()
+
+    path = MESSAGES.format(material_id)
+    scope = {
+        "type": "http",
+        "asgi": {"version": "3.0", "spec_version": spec_version},
+        "http_version": "1.1",
+        "method": "POST",
+        "scheme": "http",
+        "path": path,
+        "raw_path": path.encode(),
+        "query_string": b"",
+        "headers": [(b"host", b"x"), (b"content-type", b"application/json")],
+        "client": ("127.0.0.1", 1),
+        "server": ("x", 80),
+    }
+    async with asyncio.timeout(5):
+        if spec_version == "2.4":
+            # The first piece goes out. The next send fails once the AI goes on.
+            call = asyncio.create_task(app(scope, receive, send_out))  # ty: ignore[invalid-argument-type]
+            await shown.wait()
+            ai.left.set()
+            with pytest.raises(ClientDisconnect):
+                await call
+        else:
+            await app(scope, receive, send_out)  # ty: ignore[invalid-argument-type]
+    ai.left.set()
+
+    # The reply goes on in a task of the server, which the test cannot await.
+    async with asyncio.timeout(5):
+        while len(await saved_turns(empty_database)) < 4:  # noqa: ASYNC110
+            await asyncio.sleep(0.01)
+    assert b"replied" not in b"".join(sent)
+    assert len(await ledger_lines(empty_database, "tutor")) == 2
+    async with empty_database.transaction() as db:
+        assert (await db.scalars(select(Learner))).one().step_started_at is None

@@ -24,6 +24,7 @@ from suro.database import Database, refuse_inside_a_transaction
 from suro.models import Learner, LedgerLine, Page
 from suro.outside import AiReply, AiRequest, Attempt, OutsideServices
 from suro.settings import database_url
+from suro.tutor import TutorForm
 
 SERVER_FOLDER = Path(__file__).parent.parent
 
@@ -371,13 +372,19 @@ async def spend(database: Database, dollars: str, at: datetime) -> None:
 
 @asynccontextmanager
 async def open_client(
-    database: Database, outside: OutsideServices
+    database: Database, outside: OutsideServices, tutor_form: TutorForm | None = None
 ) -> AsyncGenerator[httpx.AsyncClient]:
     """Sends requests to Suro's API, with no server process and no network.
 
     A request returns after its background step has ended.
     """
-    app = create_app(database, outside, web_origin="http://web.test", allowed_hosts=["suro.test"])
+    app = create_app(
+        database,
+        outside,
+        web_origin="http://web.test",
+        allowed_hosts=["suro.test"],
+        tutor_form=tutor_form,
+    )
     transport = httpx.ASGITransport(app=app)
     async with httpx.AsyncClient(transport=transport, base_url="http://suro.test") as client:
         yield client
