@@ -35,8 +35,9 @@ PARTIAL = "Suro starts a reply that breaks"
 def tutor_reply(request: AiRequest) -> Scripted:
     """The tutor's reply, from the words of the learner's message.
 
-    "Suro rates this strong" and "Suro rates this weak" rate a practice answer, and "Suro
-    breaks this reply" breaks the reply off after its first words.
+    "Suro rates this strong" and "Suro rates this weak" rate a practice answer. "Suro breaks
+    this reply" breaks the reply off after its first words, and "Suro writes this slowly" waits a
+    second between the pieces of the reply.
     """
     if len(request.messages) == 1:
         return Streamed(in_pieces(tutor_json(FIRST_MESSAGE)), ai_reply(tutor_json(FIRST_MESSAGE)))
@@ -49,7 +50,8 @@ def tutor_reply(request: AiRequest) -> Scripted:
     elif "Suro rates this weak" in words:
         rating = "weak"
     reply = tutor_json(f"You wrote: {words}\nWhat do cells make from food?", rating)
-    return Streamed(in_pieces(reply, 4), ai_reply(reply))
+    pause = 1 if "Suro writes this slowly" in words else 0
+    return Streamed(in_pieces(reply, 4), ai_reply(reply), pause)
 
 
 class BrowserAi(ScriptedAi):

@@ -138,6 +138,8 @@ class Streamed:
 
     pieces: list[str]
     then: AiReply | BaseException
+    # Seconds between two pieces.
+    pause: float = 0
 
 
 type Scripted = AiReply | BaseException | Streamed
@@ -189,7 +191,7 @@ class ScriptedAi:
             reply = Streamed(in_pieces(reply.text()) if isinstance(reply, AiReply) else [], reply)
         for piece in reply.pieces:
             on_text(piece)
-            await asyncio.sleep(0)
+            await asyncio.sleep(reply.pause)
         if isinstance(reply.then, BaseException):
             raise reply.then
         return reply.then

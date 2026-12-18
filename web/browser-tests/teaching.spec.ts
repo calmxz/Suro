@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import type { Page, Route } from '@playwright/test';
+import type { Page } from '@playwright/test';
 
 // The tests share one server and one owner, who can have one step at a time, so they run in order.
 test.describe.configure({ mode: 'serial' });
@@ -111,23 +111,52 @@ test("a failed reply removes its text, shows the message, and keeps the learner'
   await expect(page.getByRole('alert')).toHaveCount(0);
 });
 
-test('the learner cannot send a second message while a reply streams', async ({ page }) => {
+test('the reply appears as it streams, and the learner cannot send a second message meanwhile', async ({
+  page,
+}) => {
   await startTeaching(page);
-  // The message waits until the test lets it go on.
-  let held: Route | undefined;
-  await page.route('**/teaching/messages', (route) => {
-    held = route;
-  });
 
-  await messageBox(page).fill('Cells make energy.');
+  await messageBox(page).fill('Suro writes this slowly.');
   await page.getByRole('button', { name: 'Send' }).click();
 
+  await expect(tutor(page).nth(1)).toContainText('You wrote');
+  await expect(tutor(page).nth(1)).not.toContainText('What do cells make from food?');
   await expect(page.getByRole('button', { name: 'Send' })).toBeDisabled();
   await expect(messageBox(page)).not.toBeEditable();
-  await expect.poll(() => held).toBeDefined();
-  await held?.continue();
-  await expect(tutor(page)).toHaveCount(2);
+  await expect(tutor(page).nth(1)).toHaveText(
+    'You wrote: Suro writes this slowly. What do cells make from food?',
+  );
   await expect(page.getByRole('button', { name: 'Send' })).toBeEnabled();
+});
+
+test("a refused message shows the server's message, and keeps the learner's text in the box", async ({
+  page,
+}) => {
+  await startTeaching(page);
+  await page.route('**/teaching/messages', (route) =>
+    route.fulfill({ status: 409, json: { detail: 'Suro is still working on a reply.' } }),
+  );
+
+  await send(page, 'Cells make energy.');
+
+  await expect(page.getByRole('alert')).toHaveText('Suro is still working on a reply.');
+  await expect(messageBox(page)).toHaveValue('Cells make energy.');
+  await expect(learner(page)).toHaveCount(0);
+});
+
+test('a reply whose answer is lost on the way shows once Suro has saved it', async ({ page }) => {
+  await startTeaching(page);
+  await page.route('**/teaching/messages', async (route) => {
+    await route.fetch();
+    return route.abort();
+  });
+
+  await send(page, 'Cells make energy.');
+
+  await expect(tutor(page)).toHaveCount(2);
+  await expect(learner(page)).toHaveText(['Cells make energy.']);
+  await expect(messageBox(page)).toHaveValue('');
+  await expect(page.getByRole('alert')).toHaveCount(0);
 });
 
 test('two strong answers bring the offer of the quiz, and going on learning removes it', async ({
