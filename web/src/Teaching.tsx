@@ -1,0 +1,244 @@
+import { useEffect, useRef, useState } from 'react';
+import type { FormEvent } from 'react';
+import { answerQuizOffer, getTeaching, sendMessage, startTeaching } from './api.ts';
+import type { Teaching as TeachingView, TutorEvent } from './api.ts';
+import { ConceptPanel } from './ConceptPanel.tsx';
+import './teaching.css';
+
+// The server's limit and messages. The server is the real check: this one only answers fast.
+// The limit counts code points, as the server does.
+const messageLimit = 5000;
+const emptyMessage = 'The message is empty. Write a message first.';
+const tooLongMessage = 'This message is longer than 5,000 characters. Write a shorter message.';
+const noAnswer = 'Suro did not answer. Try again.';
+// From this width on, the panel is a column beside the conversation, and it starts open.
+// Below it, the panel starts closed, and it slides over the conversation. 48rem is 768 px.
+const wide = '(min-width: 48rem)';
+
+type Turn = TeachingView['turns'][number];
+/** A reply that streams: the learner's message that it answers, and the tutor's text so far. */
+type Pending = { said: string | null; text: string };
+
+function Message({ turn }: { turn: Turn }) {
+  return (
+    <article className={`turn ${turn.role}`} aria-label={turn.role === 'tutor' ? 'Suro' : 'You'}>
+      <p>{turn.text}</p>
+    </article>
+  );
+}
+
+/** The conversation with the tutor on the first objective, with the concept panel. */
+export function Teaching({ materialId, start }: { materialId: number; start: boolean }) {
+  const [teaching, setTeaching] = useState<TeachingView | null>(null);
+  const [pending, setPending] = useState<Pending | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [alert, setAlert] = useState<string | null>(null);
+  const [text, setText] = useState('');
+  const [isWide, setWide] = useState(() => window.matchMedia(wide).matches);
+  const [panelOpen, setPanelOpen] = useState(isWide);
+  // The start runs once, also when React runs an effect twice in development.
+  const started = useRef(false);
+  const log = useRef<HTMLDivElement>(null);
+  const turns = teaching?.turns ?? [];
+  const state = teaching?.state;
+
+  useEffect(() => {
+    const media = window.matchMedia(wide);
+    const change = () => setWide(media.matches);
+    media.addEventListener('change', change);
+    return () => media.removeEventListener('change', change);
+  }, []);
+
+  useEffect(() => {
+    let current = true;
+    getTeaching(materialId).then(
+      (answer) => {
+        if (!current) {
+          return;
+        }
+        if (!answer.ok) {
+          setAlert(answer.message);
+          return;
+        }
+        setTeaching(answer.value);
+        if (start && answer.value.state === 'not_started' && !started.current) {
+          started.current = true;
+          void reply(null, 0);
+        }
+      },
+      () => current && setAlert(noAnswer),
+    );
+    return () => {
+      current = false;
+    };
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- The first load runs once for each material.
+  }, [materialId, start]);
+
+  useEffect(() => {
+    log.current?.scrollTo({ top: log.current.scrollHeight });
+  }, [turns.length, pending]);
+
+  /** Streams the tutor's reply to the learner's message, or the first reply when there is none. */
+  async function reply(said: string | null, turnCount: number) {
+    setBusy(true);
+    setAlert(null);
+    setPending({ said, text: '' });
+    const last: { event: TutorEvent | null } = { event: null };
+    const onEvent = (event: TutorEvent) => {
+      if (event.type === 'text') {
+        setPending((now) => now && { ...now, text: now.text + event.text });
+      } else {
+        last.event = event;
+      }
+    };
+    try {
+      const answer =
+        said === null
+          ? await startTeaching(materialId, onEvent)
+          : await sendMessage(materialId, said, onEvent);
+      const event = last.event;
+      if (!answer.ok) {
+        setAlert(answer.message);
+      } else if (event?.type === 'replied') {
+        const learner: Array<Turn> = said === null ? [] : [{ role: 'learner', text: said }];
+        const tutor: Turn = { role: 'tutor', text: event.message };
+        setTeaching(
+          (now) => now && { ...now, state: event.state, turns: [...now.turns, ...learner, tutor] },
+        );
+        setText('');
+      } else if (event?.type === 'failed') {
+        // Suro saved neither the message nor the reply. The message stays in the box.
+        setAlert(event.detail);
+      } else {
+        await findLostReply(turnCount);
+      }
+    } catch {
+      await findLostReply(turnCount);
+    } finally {
+      setPending(null);
+      setBusy(false);
+    }
+  }
+
+  /** The connection broke. Suro finishes a reply on its own, so it can have saved it. */
+  async function findLostReply(turnCount: number) {
+    const now = await getTeaching(materialId).catch(() => null);
+    if (now?.ok === true && now.value.turns.length > turnCount) {
+      setTeaching(now.value);
+      setText('');
+    } else {
+      setAlert(noAnswer);
+    }
+  }
+
+  function send(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy) {
+      return;
+    }
+    if (text.trim() === '') {
+      setAlert(emptyMessage);
+    } else if (Array.from(text).length > messageLimit) {
+      setAlert(tooLongMessage);
+    } else {
+      void reply(text, turns.length);
+    }
+  }
+
+  async function answerOffer(accept: boolean) {
+    setBusy(true);
+    setAlert(null);
+    try {
+      const answer = await answerQuizOffer(materialId, accept);
+      if (answer.ok) {
+        setTeaching(answer.value);
+      } else {
+        setAlert(answer.message);
+      }
+    } catch {
+      setAlert(noAnswer);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="teaching">
+      <header className="teaching-top">
+        <h1>Suro</h1>
+        <button
+          type="button"
+          aria-expanded={panelOpen}
+          aria-controls="concept-panel"
+          onClick={() => setPanelOpen((open) => !open)}
+        >
+          Concepts
+        </button>
+      </header>
+      <div className="teaching-body">
+        <main className="conversation" inert={!isWide && panelOpen}>
+          <div className="log" role="log" aria-label="Conversation" ref={log}>
+            {turns.map((turn, index) => (
+              <Message key={index} turn={turn} />
+            ))}
+            {pending !== null && pending.said !== null && (
+              <Message turn={{ role: 'learner', text: pending.said }} />
+            )}
+            {pending !== null && pending.text !== '' && (
+              <Message turn={{ role: 'tutor', text: pending.text }} />
+            )}
+            {pending !== null && pending.text === '' && <p className="writing">Suro is writing.</p>}
+          </div>
+          {state === 'not_started' && !busy && (
+            <p className="next">
+              <button type="button" onClick={() => void reply(null, turns.length)}>
+                Start learning
+              </button>
+            </p>
+          )}
+          {state === 'offer_open' && (
+            <section className="next offer" aria-labelledby="offer-title">
+              <h2 id="offer-title">The quiz</h2>
+              <p>You can take the quiz on this objective now, or go on learning first.</p>
+              <button type="button" disabled={busy} onClick={() => void answerOffer(true)}>
+                Take the quiz now
+              </button>
+              <button type="button" disabled={busy} onClick={() => void answerOffer(false)}>
+                Go on learning
+              </button>
+            </section>
+          )}
+          {state === 'ended' && (
+            <p className="next notice">
+              The teaching of this objective is done. The quiz is the next step, but Suro cannot
+              give the quiz yet.
+            </p>
+          )}
+          {alert !== null && (
+            <p className="next problem" role="alert">
+              {alert}
+            </p>
+          )}
+          {(state === 'teaching' || state === 'offer_open') && (
+            <form className="composer" onSubmit={send}>
+              <label htmlFor="message" className="visually-hidden">
+                Your message
+              </label>
+              <textarea
+                id="message"
+                rows={3}
+                value={text}
+                readOnly={busy}
+                onChange={(event) => setText(event.target.value)}
+              />
+              <button type="submit" disabled={busy}>
+                Send
+              </button>
+            </form>
+          )}
+        </main>
+        <ConceptPanel id="concept-panel" open={panelOpen} objectives={teaching?.objectives ?? []} />
+      </div>
+    </div>
+  );
+}

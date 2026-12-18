@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import { continueMaterial, getMaterial, givePdf, giveText } from './api.ts';
+import { continueMaterial, getMaterial, getTeaching, givePdf, giveText } from './api.ts';
 import type { Answer, Material, UnreadablePage } from './api.ts';
+import { Teaching } from './Teaching.tsx';
 
 type View =
   | { name: 'start' }
@@ -14,7 +15,9 @@ type View =
   // The message is the server's refusal of a continue.
   | { name: 'unreadable_pages'; material: Material; message?: string }
   | { name: 'refused'; message: string }
-  | { name: 'unreachable' };
+  | { name: 'unreachable' }
+  // Start is true when the learner asked to start the teaching on this page.
+  | { name: 'teaching'; id: number; start: boolean };
 
 const pollEvery = 2000;
 // Polling stops after this many failed status requests in a row.
@@ -75,6 +78,18 @@ function viewOf(answer: Answer<Material>): View {
   return material.state === 'ready' ? { name: 'ready', material } : { name: 'failed' };
 }
 
+/** The view after a status request. A teaching that started opens again, also after a reload. */
+async function afterReading(answer: Answer<Material>): Promise<View> {
+  const next = viewOf(answer);
+  if (next.name !== 'ready') {
+    return next;
+  }
+  const teaching = await getTeaching(next.material.id);
+  return teaching.ok && teaching.value.state !== 'not_started'
+    ? { name: 'teaching', id: next.material.id, start: false }
+    : next;
+}
+
 export function App() {
   const [view, setView] = useState<View>(firstView);
   const [text, setText] = useState('');
@@ -87,23 +102,24 @@ export function App() {
       return undefined;
     }
     const timer = setTimeout(() => {
-      getMaterial(view.id).then(
-        (answer) => {
-          const next = viewOf(answer);
-          // The form keeps the material until Suro has read it, so a failure needs no new paste.
-          if (next.name === 'ready') {
-            setText('');
-            clearFile();
-          }
-          setView(next);
-        },
-        () =>
-          setView(
-            view.failures + 1 < pollFailures
-              ? { ...view, wait: pollEvery, failures: view.failures + 1 }
-              : { name: 'unreachable' },
-          ),
-      );
+      getMaterial(view.id)
+        .then(afterReading)
+        .then(
+          (next) => {
+            // The form keeps the material until Suro has read it, so a failure needs no new paste.
+            if (next.name === 'ready') {
+              setText('');
+              clearFile();
+            }
+            setView(next);
+          },
+          () =>
+            setView(
+              view.failures + 1 < pollFailures
+                ? { ...view, wait: pollEvery, failures: view.failures + 1 }
+                : { name: 'unreachable' },
+            ),
+        );
     }, view.wait);
     return () => clearTimeout(timer);
   }, [view]);
@@ -159,6 +175,10 @@ export function App() {
     } catch {
       refuse(noAnswer, { name: 'unreachable' });
     }
+  }
+
+  if (view.name === 'teaching') {
+    return <Teaching materialId={view.id} start={view.start} />;
   }
 
   return (
@@ -266,6 +286,12 @@ export function App() {
               </li>
             ))}
           </ol>
+          <button
+            type="button"
+            onClick={() => setView({ name: 'teaching', id: view.material.id, start: true })}
+          >
+            Start learning
+          </button>
         </section>
       )}
     </main>
