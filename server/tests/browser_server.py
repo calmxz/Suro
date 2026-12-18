@@ -37,20 +37,22 @@ def tutor_reply(request: AiRequest) -> Scripted:
 
     "Suro rates this strong" and "Suro rates this weak" rate a practice answer. "Suro breaks
     this reply" breaks the reply off after its first words, and "Suro writes this slowly" waits a
-    second between the pieces of the reply.
+    second between the pieces of the reply, or two seconds before it breaks off.
     """
     if len(request.messages) == 1:
         return Streamed(in_pieces(tutor_json(FIRST_MESSAGE)), ai_reply(tutor_json(FIRST_MESSAGE)))
     words = request.messages[-1]["content"][0]["text"]
+    slowly = "Suro writes this slowly" in words
     if "Suro breaks this reply" in words:
-        return Streamed(['{"message": "' + PARTIAL], ai_reply("", stop_reason=BROKEN_OFF))
+        broken = ai_reply("", stop_reason=BROKEN_OFF)
+        return Streamed(['{"message": "' + PARTIAL], broken, 2 if slowly else 0)
     rating = "none"
     if "Suro rates this strong" in words:
         rating = "strong"
     elif "Suro rates this weak" in words:
         rating = "weak"
     reply = tutor_json(f"You wrote: {words}\nWhat do cells make from food?", rating)
-    pause = 1 if "Suro writes this slowly" in words else 0
+    pause = 1 if slowly else 0
     return Streamed(in_pieces(reply, 4), ai_reply(reply), pause)
 
 

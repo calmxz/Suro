@@ -210,6 +210,22 @@ test('a reload while Suro writes shows the reply when Suro is done', async ({ pa
   await expect(page.getByRole('alert')).toHaveCount(0);
 });
 
+test('a reload while Suro writes a reply that then breaks shows no alert', async ({ page }) => {
+  await startTeaching(page);
+  await messageBox(page).fill('Suro breaks this reply. Suro writes this slowly.');
+  await page.getByRole('button', { name: 'Send' }).click();
+  await expect(page.getByText('Suro starts a reply that breaks')).toBeVisible();
+
+  await page.reload();
+
+  await expect(page.getByText('Suro is writing.')).toBeVisible();
+  await expect(page.getByText('Suro is writing.')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Send' })).toBeEnabled();
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  await expect(learner(page)).toHaveCount(0);
+  await expect(tutor(page)).toHaveCount(1);
+});
+
 test('two strong answers bring the offer of the quiz, and going on learning removes it', async ({
   page,
 }) => {

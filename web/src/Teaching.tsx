@@ -155,7 +155,7 @@ export function Teaching({ materialId, start }: { materialId: number; start: boo
     setBusy(true);
     setPending({ said: null, text: '' });
     try {
-      await findLostReply(turnCount);
+      await findLostReply(turnCount, false);
     } finally {
       setPending(null);
       setBusy(false);
@@ -164,9 +164,10 @@ export function Teaching({ materialId, start }: { materialId: number; start: boo
 
   /**
    * The screen did not get the end of a reply. Suro finishes a reply on its own, so the screen
-   * waits until Suro is done, and then shows what Suro saved.
+   * waits until Suro is done, and then shows what Suro saved. Sent is true when the learner sent
+   * the request from this screen: only then does a missing reply invite a new try.
    */
-  async function findLostReply(turnCount: number) {
+  async function findLostReply(turnCount: number, sent = true) {
     setPending((now) => now && { ...now, text: '' });
     const end = Date.now() + askFor;
     for (;;) {
@@ -178,7 +179,7 @@ export function Teaching({ materialId, start }: { materialId: number; start: boo
       if (now !== null && !now.writing) {
         if (now.turns.length > turnCount) {
           setText('');
-        } else {
+        } else if (sent) {
           setAlert(noAnswer);
         }
         return;
