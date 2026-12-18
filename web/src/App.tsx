@@ -85,7 +85,8 @@ async function afterReading(answer: Answer<Material>): Promise<View> {
     return next;
   }
   const teaching = await getTeaching(next.material.id);
-  return teaching.ok && teaching.value.state !== 'not_started'
+  // A reply that Suro still writes can be the first one.
+  return teaching.ok && (teaching.value.state !== 'not_started' || teaching.value.writing)
     ? { name: 'teaching', id: next.material.id, start: false }
     : next;
 }

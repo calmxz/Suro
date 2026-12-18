@@ -159,6 +159,57 @@ test('a reply whose answer is lost on the way shows once Suro has saved it', asy
   await expect(page.getByRole('alert')).toHaveCount(0);
 });
 
+test('a connection that breaks while Suro writes shows the reply when Suro is done', async ({
+  page,
+}) => {
+  await startTeaching(page);
+  let requests = 0;
+  await page.route('**/teaching/messages', async (route) => {
+    requests += 1;
+    // The server gets the message, and the browser gets none of the reply.
+    const sent = route.fetch().catch(() => null);
+    const teaching = route
+      .request()
+      .url()
+      .replace(/\/messages$/, '');
+    await expect
+      .poll(async () => (await page.request.get(teaching)).text())
+      .toContain('"writing":true');
+    await route.abort();
+    await sent;
+  });
+
+  await messageBox(page).fill('Suro writes this slowly.');
+  await page.getByRole('button', { name: 'Send' }).click();
+
+  await expect(page.getByText('Suro is writing.')).toBeVisible();
+  await expect(tutor(page).nth(1)).toHaveText(
+    'You wrote: Suro writes this slowly. What do cells make from food?',
+  );
+  await expect(learner(page)).toHaveText(['Suro writes this slowly.']);
+  await expect(messageBox(page)).toHaveValue('');
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  expect(requests).toBe(1);
+});
+
+test('a reload while Suro writes shows the reply when Suro is done', async ({ page }) => {
+  await startTeaching(page);
+  await messageBox(page).fill('Suro writes this slowly.');
+  await page.getByRole('button', { name: 'Send' }).click();
+  await expect(tutor(page).nth(1)).toContainText('You wrote');
+
+  await page.reload();
+
+  await expect(page.getByText('Suro is writing.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Send' })).toBeDisabled();
+  await expect(tutor(page).nth(1)).toHaveText(
+    'You wrote: Suro writes this slowly. What do cells make from food?',
+  );
+  await expect(learner(page)).toHaveText(['Suro writes this slowly.']);
+  await expect(page.getByRole('button', { name: 'Send' })).toBeEnabled();
+  await expect(page.getByRole('alert')).toHaveCount(0);
+});
+
 test('two strong answers bring the offer of the quiz, and going on learning removes it', async ({
   page,
 }) => {

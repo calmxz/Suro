@@ -11,6 +11,11 @@ const messageLimit = 5000;
 const emptyMessage = 'The message is empty. Write a message first.';
 const tooLongMessage = 'This message is longer than 5,000 characters. Write a shorter message.';
 const noAnswer = 'Suro did not answer. Try again.';
+const stillWriting = 'Suro is still writing its reply. Reload the page later to see it.';
+// While Suro writes a reply that the screen did not get, the screen asks the server every
+// askEvery milliseconds. It stops asking after askFor milliseconds.
+const askEvery = 2000;
+const askFor = 10 * 60 * 1000;
 // From this width on, the panel is a column beside the conversation, and it starts open.
 // Below it, the panel starts closed, and it slides over the conversation. 48rem is 768 px.
 const wide = '(min-width: 48rem)';
@@ -38,6 +43,7 @@ export function Teaching({ materialId, start }: { materialId: number; start: boo
   const [panelOpen, setPanelOpen] = useState(isWide);
   // The start runs once, also when React runs an effect twice in development.
   const started = useRef(false);
+  const closed = useRef(false);
   const log = useRef<HTMLDivElement>(null);
   const turns = teaching?.turns ?? [];
   const state = teaching?.state;
@@ -47,6 +53,13 @@ export function Teaching({ materialId, start }: { materialId: number; start: boo
     const change = () => setWide(media.matches);
     media.addEventListener('change', change);
     return () => media.removeEventListener('change', change);
+  }, []);
+
+  useEffect(() => {
+    closed.current = false;
+    return () => {
+      closed.current = true;
+    };
   }, []);
 
   useEffect(() => {
@@ -61,7 +74,9 @@ export function Teaching({ materialId, start }: { materialId: number; start: boo
           return;
         }
         setTeaching(answer.value);
-        if (start && answer.value.state === 'not_started' && !started.current) {
+        if (answer.value.writing) {
+          void waitForReply(answer.value.turns.length);
+        } else if (start && answer.value.state === 'not_started' && !started.current) {
           started.current = true;
           void reply(null, 0);
         }
@@ -131,13 +146,46 @@ export function Teaching({ materialId, start }: { materialId: number; start: boo
     return now.value;
   }
 
-  /** The connection broke. Suro finishes a reply on its own, so it can have saved it. */
+  /** The screen loaded while Suro writes a reply. */
+  async function waitForReply(turnCount: number) {
+    setBusy(true);
+    setPending({ said: null, text: '' });
+    try {
+      await findLostReply(turnCount);
+    } finally {
+      setPending(null);
+      setBusy(false);
+    }
+  }
+
+  /**
+   * The screen did not get the end of a reply. Suro finishes a reply on its own, so the screen
+   * waits until Suro is done, and then shows what Suro saved.
+   */
   async function findLostReply(turnCount: number) {
-    const now = await refresh();
-    if (now !== null && now.turns.length > turnCount) {
-      setText('');
-    } else {
-      setAlert(noAnswer);
+    setPending((now) => now && { ...now, text: '' });
+    const end = Date.now() + askFor;
+    for (;;) {
+      const now = await refresh();
+      if (closed.current) {
+        return;
+      }
+      // A failed request says nothing about the reply.
+      if (now !== null && !now.writing) {
+        if (now.turns.length > turnCount) {
+          setText('');
+        } else {
+          setAlert(noAnswer);
+        }
+        return;
+      }
+      if (Date.now() >= end) {
+        setAlert(stillWriting);
+        return;
+      }
+      await new Promise((resolve) => {
+        setTimeout(resolve, askEvery);
+      });
     }
   }
 
