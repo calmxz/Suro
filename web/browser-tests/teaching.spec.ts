@@ -299,4 +299,13 @@ test('at a phone width the panel is closed, opens over the conversation, and clo
   expect(panelBox !== null && logBox !== null && panelBox.x < logBox.x + logBox.width).toBe(true);
   await page.keyboard.press('Enter');
   await expect(panel(page)).toBeHidden();
+
+  // The panel follows the width: open when the screen grows wide, closed when it grows narrow.
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect(panel(page)).toBeVisible();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  await page.setViewportSize({ width: 390, height: 800 });
+  await expect(panel(page)).toBeHidden();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await expect(messageBox(page)).toBeEditable();
 });

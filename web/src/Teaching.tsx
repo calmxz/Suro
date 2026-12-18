@@ -18,6 +18,7 @@ const askEvery = 2000;
 const askFor = 10 * 60 * 1000;
 // From this width on, the panel is a column beside the conversation, and it starts open.
 // Below it, the panel starts closed, and it slides over the conversation. 48rem is 768 px.
+// The panel opens or closes when the width crosses this line.
 const wide = '(min-width: 48rem)';
 
 type Turn = TeachingView['turns'][number];
@@ -50,7 +51,10 @@ export function Teaching({ materialId, start }: { materialId: number; start: boo
 
   useEffect(() => {
     const media = window.matchMedia(wide);
-    const change = () => setWide(media.matches);
+    const change = () => {
+      setWide(media.matches);
+      setPanelOpen(media.matches);
+    };
     media.addEventListener('change', change);
     return () => media.removeEventListener('change', change);
   }, []);
