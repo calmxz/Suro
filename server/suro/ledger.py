@@ -3,6 +3,7 @@
 import asyncio
 import logging
 import uuid
+from collections.abc import Callable
 from datetime import UTC, datetime
 from decimal import Decimal
 from typing import Any
@@ -70,10 +71,15 @@ async def ask(
     *,
     learner_id: int,
     material_id: int | None,
+    on_text: Callable[[str], None] | None = None,
 ) -> AiReply:
+    """Calls the AI. With on_text, the reply streams: each piece of its text goes to on_text."""
     reply = AiReply([], NO_REPLY, None, None, None, [])
     try:
-        reply = await outside.ai.send(request)
+        if on_text is None:
+            reply = await outside.ai.send(request)
+        else:
+            reply = await outside.ai.stream(request, on_text)
         return reply
     except CancelledWithReply as cancelled:
         reply = cancelled.reply

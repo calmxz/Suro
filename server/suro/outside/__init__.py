@@ -4,6 +4,7 @@ Add each new outside service here, so that a test can replace it.
 """
 
 import asyncio
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Any, Literal, Protocol
@@ -31,6 +32,10 @@ class AiRequest:
     messages: list[dict[str, Any]]
     output_schema: dict[str, Any] | None
     max_tokens: int
+    # Tool definitions in the shape of the Messages API. A conversation keeps the same ones.
+    tools: tuple[dict[str, Any], ...] = ()
+    # The API's own cache breakpoint at the end of the request, which moves as a conversation grows.
+    cache_to_the_end: bool = False
 
 
 @dataclass(frozen=True)
@@ -69,6 +74,10 @@ class CancelledWithReply(asyncio.CancelledError):
 
 class Ai(Protocol):
     async def send(self, request: AiRequest) -> AiReply: ...
+
+    async def stream(self, request: AiRequest, on_text: Callable[[str], None]) -> AiReply:
+        """Like send, and gives each piece of the reply's text to on_text as it arrives."""
+        ...
 
     async def upload(self, name: str, data: bytes, media_type: str) -> str:
         """Uploads a file once, with no expiry, and returns its file_id."""

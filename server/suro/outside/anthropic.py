@@ -4,16 +4,19 @@ import asyncio
 import logging
 import math
 import os
+from collections.abc import Callable
 from dataclasses import replace
 from typing import Any, cast
 
-from anthropic import APIStatusError, AsyncAnthropic
+from anthropic import APIStatusError, AsyncAnthropic, omit
+from anthropic._utils import _json as sdk_json
 from anthropic.lib.streaming import BetaAsyncMessageStream
 from anthropic.types.beta import (
     BetaFallbackBlock,
     BetaMessage,
     BetaMessageParam,
     BetaOutputConfigParam,
+    BetaToolUnionParam,
 )
 
 from suro.database import refuse_inside_a_transaction
@@ -31,6 +34,14 @@ log = logging.getLogger(__name__)
 
 # A cautious estimate of the output of a reply that broke off.
 CHARACTERS_PER_TOKEN = 3
+
+ADVISOR_TOOL = "advisor_20260301"
+
+# A reply can hold a lone surrogate, and it goes back to the API unchanged. The SDK writes a
+# request as UTF-8, which cannot hold one, so it writes each character outside ASCII as an escape.
+sdk_json.encoder = sdk_json._CustomEncoder(
+    ensure_ascii=True, separators=(",", ":"), allow_nan=False
+)
 
 
 class AnthropicAi:
@@ -54,10 +65,16 @@ class AnthropicAi:
         return (await self.client().files.upload(file=(name, data, media_type))).id
 
     async def send(self, request: AiRequest) -> AiReply:
+        return await self.stream(request, lambda _: None)
+
+    async def stream(self, request: AiRequest, on_text: Callable[[str], None]) -> AiReply:
         refuse_inside_a_transaction()
         output_config: BetaOutputConfigParam = {"effort": request.effort}
         if request.output_schema is not None:
             output_config["format"] = {"type": "json_schema", "schema": request.output_schema}
+        betas = ["server-side-fallback-2026-07-01"]
+        if any(tool.get("type") == ADVISOR_TOOL for tool in request.tools):
+            betas.append("advisor-tool-2026-03-01")
         replying_stream = None
         finished = False
         try:
@@ -69,13 +86,17 @@ class AnthropicAi:
                     system=request.system,
                     messages=cast("list[BetaMessageParam]", request.messages),
                     output_config=output_config,
+                    tools=cast("list[BetaToolUnionParam]", list(request.tools)) or omit,
+                    cache_control={"type": "ephemeral"} if request.cache_to_the_end else omit,
                     fallbacks="default",
-                    betas=["server-side-fallback-2026-07-01"],
+                    betas=betas,
                 ) as stream,
             ):
                 async for event in stream:
                     if event.type == "message_start":
                         replying_stream = stream
+                    elif event.type == "content_block_delta" and event.delta.type == "text_delta":
+                        on_text(event.delta.text)
                     elif event.type == "message_stop":
                         finished = True
                 message = await stream.get_final_message()
@@ -112,8 +133,25 @@ def broken_off(stream: BetaAsyncMessageStream[Any], request: AiRequest) -> AiRep
     """The reply so far of a stream whose reply started."""
     snapshot = stream.current_message_snapshot
     reply = reply_from_message(snapshot, model_asked=request.model, request_id=stream.request_id)
-    if snapshot.usage.iterations:
-        return replace(reply, stop_reason=BROKEN_OFF)
+    iterations = snapshot.usage.iterations
+    if iterations:
+        if iterations[-1].type != "advisor_message":
+            return replace(reply, stop_reason=BROKEN_OFF)
+        # The counts came after an advisor call, so the output after its result is not in them.
+        results = [i for i, b in enumerate(snapshot.content) if b.type == "advisor_tool_result"]
+        after = snapshot.content[results[-1] + 1 :] if results else []
+        writer = next(
+            (
+                getattr(i, "model", None)
+                for i in reversed(iterations)
+                if i.type != "advisor_message"
+            ),
+            None,
+        )
+        rest = Attempt(writer or request.model, 0, _tokens(after), 0, 0)
+        return replace(
+            reply, stop_reason=BROKEN_OFF, attempts=[*reply.attempts, rest], output_estimated=True
+        )
     # Each model that ran read the input, and wrote the blocks up to its own fallback block.
     [counted] = reply.attempts
     fallbacks = (block for block in snapshot.content if isinstance(block, BetaFallbackBlock))
@@ -133,7 +171,25 @@ def broken_off(stream: BetaAsyncMessageStream[Any], request: AiRequest) -> AiRep
     # The output count that the stream reported belongs to its last attempt only.
     last = attempts[-1]
     attempts[-1] = replace(last, output_tokens=max(last.output_tokens, counted.output_tokens))
+    # No count came for an advisor call yet. It read about the whole input, and its output can
+    # reach its cap.
+    advisor = next((tool for tool in request.tools if tool.get("type") == ADVISOR_TOOL), None)
+    if advisor is not None:
+        read = counted.input_tokens + counted.cache_write_tokens + counted.cache_read_tokens
+        attempts += [
+            Attempt(advisor["model"], read, advisor.get("max_tokens") or 0, 0, 0)
+            for block in snapshot.content
+            if block.type == "server_tool_use" and block.name == "advisor"
+        ]
     return replace(reply, stop_reason=BROKEN_OFF, attempts=attempts, output_estimated=True)
+
+
+def _tokens(blocks: list[Any]) -> int:
+    """An estimate of the output tokens of these blocks."""
+    characters = sum(
+        len(getattr(b, "text", "") or "") + len(getattr(b, "thinking", "") or "") for b in blocks
+    )
+    return math.ceil(characters / CHARACTERS_PER_TOKEN)
 
 
 def reply_from_message(
