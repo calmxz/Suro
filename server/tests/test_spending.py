@@ -15,7 +15,9 @@ from suro import ledger
 from suro.database import Database
 from suro.ledger import ask, cost
 from suro.models import Learner
-from suro.outside import Attempt, LocalStorage, OutsideServices, reply_from_message
+from suro.outside import Attempt, OutsideServices
+from suro.outside.anthropic import reply_from_message
+from suro.outside.storage import LocalStorage
 from tests.support import (
     FixedClock,
     ScriptedAi,

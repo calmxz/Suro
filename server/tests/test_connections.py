@@ -3,7 +3,8 @@ from pathlib import Path
 import httpx
 
 from suro.database import Database
-from suro.outside import AiReply, AiRequest, LocalStorage, OutsideServices
+from suro.outside import AiReply, AiRequest, OutsideServices
+from suro.outside.storage import LocalStorage
 from tests.support import FixedClock, ScriptedAi, open_client, prepare_test_database
 
 

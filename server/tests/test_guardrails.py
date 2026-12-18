@@ -7,7 +7,8 @@ import pytest
 from alembic import command
 
 from suro.database import Database
-from suro.outside import AnthropicAi, LocalStorage
+from suro.outside.anthropic import AnthropicAi
+from suro.outside.storage import LocalStorage
 from tests.support import ScriptedAi, alembic_config, prepare_test_database, split_request
 
 BOUNDARY_CALLS: dict[str, Callable[[Path], Awaitable[object]]] = {

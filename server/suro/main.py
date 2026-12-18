@@ -2,7 +2,9 @@
 
 from suro.app import create_app
 from suro.database import Database
-from suro.outside import AnthropicAi, LocalStorage, OutsideServices, SystemClock
+from suro.outside import OutsideServices, SystemClock
+from suro.outside.anthropic import AnthropicAi
+from suro.outside.storage import LocalStorage
 from suro.settings import allowed_hosts, database_url, material_folder, web_origin
 
 app = create_app(

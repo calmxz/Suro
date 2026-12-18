@@ -9,7 +9,8 @@ from suro import intake
 from suro.database import Database
 from suro.materials import STEP_EXPIRY
 from suro.models import Learner, Material
-from suro.outside import LocalStorage, OutsideServices
+from suro.outside import OutsideServices
+from suro.outside.storage import LocalStorage
 from tests.support import FixedClock, HeldAi, ScriptedAi, ai_reply, give_text, open_client
 
 

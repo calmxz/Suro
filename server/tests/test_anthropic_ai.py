@@ -12,11 +12,13 @@ import pytest
 from anthropic import APIConnectionError, AsyncAnthropic, BadRequestError
 from sqlalchemy import select
 
-from suro import outside
 from suro.database import Database
 from suro.ledger import ask, cost
 from suro.models import Learner, LedgerLine
-from suro.outside import AnthropicAi, Attempt, LocalStorage, OutsideServices
+from suro.outside import Attempt, OutsideServices
+from suro.outside import anthropic as outside
+from suro.outside.anthropic import AnthropicAi
+from suro.outside.storage import LocalStorage
 from tests.support import FixedClock, give_text, open_client, spend, split_json, split_request
 
 START = {

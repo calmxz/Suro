@@ -9,7 +9,8 @@ import uvicorn
 
 from suro.app import create_app
 from suro.database import Database
-from suro.outside import TOO_LONG, AiReply, AiRequest, LocalStorage, OutsideServices
+from suro.outside import TOO_LONG, AiReply, AiRequest, OutsideServices
+from suro.outside.storage import LocalStorage
 from tests.support import FixedClock, ScriptedAi, ai_reply, prepare_test_database
 
 

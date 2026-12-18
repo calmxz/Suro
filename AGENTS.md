@@ -14,7 +14,7 @@ These locations override any global rule.
 - Run every check and every test with `uv run check.py` from the repo root. Docker must be running.
 - Add a Python package with `uv add` in `server/`, and an npm package with `npm install` in `web/`. Never edit a dependency in `pyproject.toml`, `package.json`, or a lockfile by hand.
 - After a change to the server's API, run `npm run types` in `web/`, and commit `src/api.gen.ts`.
-- Outside services and the clock live behind `server/suro/outside.py`. End the database transaction before you wait for one: see ADR 0010.
+- Outside services and the clock live behind the folder `server/suro/outside/`. End the database transaction before you wait for one: see ADR 0010.
 
 ## Helper agents
 
