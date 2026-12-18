@@ -3,8 +3,10 @@ import json
 from dataclasses import replace
 
 import httpx
+import pytest
 from pypdf import PdfReader
 
+from suro import tutor
 from suro.database import Database
 from tests.support import (
     ScriptedAi,
@@ -100,6 +102,27 @@ async def test_the_second_request_starts_with_exactly_the_first_request_and_its_
         first.output_schema,
     )
     assert second.messages[2]["content"][0] == {"type": "text", "text": "Energy."}
+
+
+async def test_a_conversation_keeps_the_model_effort_and_reply_format_of_its_start(
+    client: httpx.AsyncClient, ai: ScriptedAi, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    material_id = await started(client, ai)
+    started_with = tutor.SCHEMA
+    later = {**tutor.SCHEMA, "required": ["message"]}
+    monkeypatch.setattr(tutor, "SCHEMA", later)
+    monkeypatch.setattr(tutor, "MODEL", "claude-later")
+    monkeypatch.setattr(tutor, "EFFORT", "high")
+
+    await send(client, material_id, "Energy.")
+
+    first, second = tutor_requests(ai)
+    assert (
+        (second.model, second.effort)
+        == (first.model, first.effort)
+        == ("claude-sonnet-5-5", "medium")
+    )
+    assert second.output_schema == first.output_schema == started_with
 
 
 async def test_a_turn_that_a_fallback_served_goes_back_with_its_fallback_and_no_earlier_thinking(

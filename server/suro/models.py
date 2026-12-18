@@ -4,6 +4,7 @@ from decimal import Decimal
 from sqlalchemy import ARRAY, DateTime, ForeignKey, Integer, MetaData, Numeric, String, false
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
+from suro.outside import Effort
 from suro.text_layer import Reason
 
 
@@ -142,7 +143,8 @@ class LedgerLine(Base):
 class TutorConversation(Base):
     """The tutor's model conversation on one objective, and code's record of the teaching.
 
-    Its settings, system text, and tools never change, because a thinking block is tied to them.
+    Its settings, model, effort, system text, tools, and reply format never change, because a
+    thinking block is tied to them.
     """
 
     __tablename__ = "tutor_conversations"
@@ -155,9 +157,13 @@ class TutorConversation(Base):
     file_id: Mapped[str]
     advisor: Mapped[bool]
     two_calls: Mapped[bool]
+    model: Mapped[str]
+    effort: Mapped[Effort] = mapped_column(String)
     system: Mapped[str]
     # The JSON of the tool definitions.
     tools: Mapped[str]
+    # The JSON schema of the reply format.
+    reply_format: Mapped[str]
     # Code's record: the concept that the tutor teaches, by its position in the objective.
     concept_position: Mapped[int] = mapped_column(default=0)
     strong_in_row: Mapped[int] = mapped_column(default=0)

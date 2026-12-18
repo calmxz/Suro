@@ -1,8 +1,8 @@
 """add the tutor conversation and its turns
 
-Revision ID: 76c3e2eba5f4
+Revision ID: 90d5d51c40a3
 Revises: db8f814f4b30
-Create Date: 2026-12-18 15:00:47.594701
+Create Date: 2026-12-18 16:07:15.452919
 
 """
 
@@ -12,7 +12,7 @@ import sqlalchemy as sa
 from alembic import op
 
 # revision identifiers, used by Alembic.
-revision: str = "76c3e2eba5f4"
+revision: str = "90d5d51c40a3"
 down_revision: str | Sequence[str] | None = "db8f814f4b30"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
@@ -30,8 +30,11 @@ def upgrade() -> None:
         sa.Column("file_id", sa.String(), nullable=False),
         sa.Column("advisor", sa.Boolean(), nullable=False),
         sa.Column("two_calls", sa.Boolean(), nullable=False),
+        sa.Column("model", sa.String(), nullable=False),
+        sa.Column("effort", sa.String(), nullable=False),
         sa.Column("system", sa.String(), nullable=False),
         sa.Column("tools", sa.String(), nullable=False),
+        sa.Column("reply_format", sa.String(), nullable=False),
         sa.Column("concept_position", sa.Integer(), nullable=False),
         sa.Column("strong_in_row", sa.Integer(), nullable=False),
         sa.Column("practice_open", sa.Boolean(), nullable=False),

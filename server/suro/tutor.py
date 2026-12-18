@@ -11,12 +11,12 @@ from typing import Annotated, Any, Literal, get_args
 
 from pydantic import BaseModel, BeforeValidator
 
-from suro.outside import ADVISOR_TOOL_TYPE, AiReply, AiRequest
+from suro.outside import ADVISOR_TOOL_TYPE, AiReply, AiRequest, Effort
 from suro.replies import Text
 from suro.text_layer import clean
 
 MODEL = "claude-sonnet-5-5"
-EFFORT = "medium"
+EFFORT: Effort = "medium"
 # Thinking counts toward the limit. A message to a learner is short.
 MAX_TOKENS = 16000
 
@@ -220,13 +220,20 @@ def _go_on(following: str | None) -> str:
 
 
 def request(
-    *, job: str, system: str, tools: list[dict[str, Any]], messages: list[dict[str, Any]]
+    *,
+    job: str,
+    model: str,
+    effort: Effort,
+    system: str,
+    tools: list[dict[str, Any]],
+    reply_format: dict[str, Any],
+    messages: list[dict[str, Any]],
 ) -> AiRequest:
-    """A request of a tutor conversation, from its saved messages."""
+    """A request of a tutor conversation, from what it saved at its start and its messages."""
     return AiRequest(
         job=job,
-        model=MODEL,
-        effort=EFFORT,
+        model=model,
+        effort=effort,
         system=system,
         messages=[
             message
@@ -234,7 +241,7 @@ def request(
             else {**message, "content": echoed(message["content"])}
             for message in messages
         ],
-        output_schema=SCHEMA,
+        output_schema=reply_format,
         max_tokens=MAX_TOKENS,
         tools=tuple(tools),
         cache_to_the_end=True,

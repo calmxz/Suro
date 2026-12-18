@@ -205,8 +205,11 @@ class TutorReplies:
         """One call of the conversation. It raises TurnFailed."""
         request = tutor.request(
             job=job + ("+advisor" if conversation.advisor else ""),
+            model=conversation.model,
+            effort=conversation.effort,
             system=conversation.system,
             tools=json.loads(conversation.tools),
+            reply_format=json.loads(conversation.reply_format),
             messages=messages,
         )
         on_text = None
@@ -367,8 +370,11 @@ class TutorReplies:
                     file_id=file_id,
                     advisor=self.form.advisor,
                     two_calls=self.form.two_calls,
+                    model=tutor.MODEL,
+                    effort=tutor.EFFORT,
                     system=tutor.SYSTEM,
                     tools=json.dumps([tutor.ADVISOR_TOOL] if self.form.advisor else []),
+                    reply_format=json.dumps(tutor.SCHEMA),
                 )
                 db.add(conversation)
         first = {
