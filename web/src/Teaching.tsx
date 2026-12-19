@@ -3,6 +3,7 @@ import type { FormEvent } from 'react';
 import {
   answerQuiz,
   answerQuizOffer,
+  askEvery,
   getTeaching,
   readQuizAgain,
   sendMessage,
@@ -27,7 +28,6 @@ const stillReading =
   'Suro is still reading your answers. Reload the page later to see the results.';
 // While Suro writes a reply that the screen did not get, or reads the answers of a quiz, the
 // screen asks the server every askEvery milliseconds. It stops asking after askFor milliseconds.
-const askEvery = 2000;
 const askFor = 10 * 60 * 1000;
 // Asking stops after this many failed requests in a row.
 const askFailures = 3;

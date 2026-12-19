@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import { continueMaterial, getMaterial, getTeaching, givePdf, giveText } from './api.ts';
+import { askEvery, continueMaterial, getMaterial, getTeaching, givePdf, giveText } from './api.ts';
 import type { Answer, Material, UnreadablePage } from './api.ts';
 import { Teaching } from './Teaching.tsx';
 
@@ -19,7 +19,6 @@ type View =
   // Start is true when the learner asked to start the teaching on this page.
   | { name: 'teaching'; id: number; start: boolean };
 
-const pollEvery = 2000;
 // Polling stops after this many failed status requests in a row.
 const pollFailures = 3;
 // The server's limit and messages. The server is the real check: this one only answers fast.
@@ -67,7 +66,7 @@ function viewOf(answer: Answer<Material>): View {
   }
   const material = answer.value;
   if (material.state === 'reading') {
-    return { name: 'reading', id: material.id, wait: pollEvery, failures: 0 };
+    return { name: 'reading', id: material.id, wait: askEvery, failures: 0 };
   }
   if (material.state === 'too_long' || material.state === 'unreadable') {
     return { name: material.state };
@@ -117,7 +116,7 @@ export function App() {
           () =>
             setView(
               view.failures + 1 < pollFailures
-                ? { ...view, wait: pollEvery, failures: view.failures + 1 }
+                ? { ...view, wait: askEvery, failures: view.failures + 1 }
                 : { name: 'unreachable' },
             ),
         );
