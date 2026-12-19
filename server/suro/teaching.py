@@ -34,6 +34,8 @@ STARTED = "The teaching of this material has started already."
 NOT_STARTED = "The teaching of this material has not started yet."
 QUIZ_STARTED = "The quiz of this objective has started. Answer the question of the quiz."
 NO_OFFER = "Suro has no open offer of the quiz."
+# Here and not in quiz, which imports this module.
+NO_QUESTION = "This objective has no quiz question, so its quiz cannot start."
 BUSY = "Suro is still working on a reply or a material. Wait until it is done, then try again."
 USED_UP = "It can teach again on"
 
@@ -153,7 +155,9 @@ def add_teaching_routes(
                 raise HTTPException(409, NO_OFFER)
             if answer.accept:
                 conversation.ended_because = "offer_accepted"
-                await begin_quiz(db, conversation, outside.clock.now())
+                # The refusal rolls back the transaction, with the line above.
+                if not await begin_quiz(db, conversation, outside.clock.now()):
+                    raise HTTPException(409, NO_QUESTION)
             else:
                 conversation.state = "teaching"
         return await view(material_id)

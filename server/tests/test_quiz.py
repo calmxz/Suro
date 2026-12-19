@@ -3,11 +3,11 @@ import hashlib
 import json
 
 import httpx
-from sqlalchemy import select
+from sqlalchemy import delete, func, select
 
 from suro import judge, quiz, teaching, tutor, tutor_reply
 from suro.database import Database
-from suro.models import Learner, TutorConversation
+from suro.models import Learner, QuizQuestion, TutorConversation, TutorTurn
 from suro.outside import OutsideServices
 from suro.outside.storage import LocalStorage
 from suro.tutor import TutorForm
@@ -26,7 +26,7 @@ from tests.quiz_support import (
     view,
 )
 from tests.support import FixedClock, HeldAi, ScriptedAi, open_client, saved_pages
-from tests.teaching_support import note_of, said, saved_turns, send, tutor_requests
+from tests.teaching_support import OFFER, note_of, said, saved_turns, send, tutor_requests
 
 
 async def test_the_learner_starts_the_quiz_after_the_teaching_ended(
@@ -84,6 +84,48 @@ async def test_the_quiz_does_not_start_while_a_tutor_reply_holds_the_step(
     busy = await client.post(QUIZ_START.format(material_id))
 
     assert (busy.status_code, busy.json()["detail"]) == (409, teaching.BUSY)
+
+
+async def remove_questions(database: Database) -> None:
+    async with database.transaction() as db:
+        await db.execute(delete(QuizQuestion))
+
+
+async def conversation_now(database: Database) -> tuple[str, str | None, int]:
+    async with database.transaction() as db:
+        conversation = (await db.scalars(select(TutorConversation))).one()
+        turns = await db.scalar(select(func.count()).select_from(TutorTurn))
+        return conversation.state, conversation.ended_because, turns or 0
+
+
+async def test_a_start_of_a_quiz_with_no_question_is_refused_and_changes_nothing(
+    client: httpx.AsyncClient, empty_database: Database, ai: ScriptedAi
+) -> None:
+    material_id = await taught(client, ai)
+    await remove_questions(empty_database)
+    before = await conversation_now(empty_database)
+
+    refused = await client.post(QUIZ_START.format(material_id))
+
+    assert (refused.status_code, refused.json()["detail"]) == (409, teaching.NO_QUESTION)
+    assert before[0] == "ended"
+    assert await conversation_now(empty_database) == before
+
+
+async def test_an_accepted_offer_of_a_quiz_with_no_question_is_refused_and_changes_nothing(
+    client: httpx.AsyncClient, empty_database: Database, ai: ScriptedAi
+) -> None:
+    material_id = await ready(client, ai)
+    await send(client, material_id, "Strong.")
+    await send(client, material_id, "Strong.")
+    await remove_questions(empty_database)
+    before = await conversation_now(empty_database)
+
+    refused = await client.post(OFFER.format(material_id), json={"accept": True})
+
+    assert (refused.status_code, refused.json()["detail"]) == (409, teaching.NO_QUESTION)
+    assert before[:2] == ("offer_open", None)
+    assert await conversation_now(empty_database) == before
 
 
 async def test_a_message_after_the_teaching_ended_gets_one_call_and_moves_no_record(

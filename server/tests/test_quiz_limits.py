@@ -45,6 +45,21 @@ async def test_an_answer_over_the_limit_is_refused(
     assert await saved_answers(empty_database) == []
 
 
+async def test_an_answer_too_large_by_its_length_is_refused_before_it_is_read(
+    client: httpx.AsyncClient, empty_database: Database, ai: ScriptedAi
+) -> None:
+    material_id = await in_quiz(client, ai)
+
+    response = await client.post(
+        QUIZ_ANSWERS.format(material_id),
+        content=b"x",
+        headers={"Content-Length": "1000000", "Content-Type": "application/json"},
+    )
+
+    assert (response.status_code, response.json()["detail"]) == teaching.TOO_LONG_MESSAGE
+    assert await saved_answers(empty_database) == []
+
+
 async def test_a_used_up_budget_refuses_an_answer_with_the_reset_date(
     client: httpx.AsyncClient, empty_database: Database, ai: ScriptedAi, clock: FixedClock
 ) -> None:

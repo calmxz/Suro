@@ -15,7 +15,7 @@ from suro.models import QuizAnswer
 from suro.outside import OutsideServices
 from suro.quiz_queries import add_turn, answers_of, begin_quiz, open_item, quiz_order, show_question
 from suro.replies import Text
-from suro.teaching import BUSY, check_text
+from suro.teaching import BUSY, NO_QUESTION, check_text
 from suro.teaching_view import TeachingView, owned_material, teaching_view
 from suro.tutor_queries import conversation_of
 from suro.tutor_reply import TutorReplies
@@ -62,7 +62,8 @@ def add_quiz_routes(
                 raise HTTPException(409, STARTED)
             if conversation is None or conversation.state != "ended":
                 raise HTTPException(409, NOT_ENDED)
-            await begin_quiz(db, conversation, now)
+            if not await begin_quiz(db, conversation, now):
+                raise HTTPException(409, NO_QUESTION)
         return await view(material_id)
 
     @app.post(

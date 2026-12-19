@@ -122,9 +122,14 @@ async def show_question(
     )
 
 
-async def begin_quiz(db: AsyncSession, conversation: TutorConversation, now: datetime) -> None:
-    """Starts the quiz of the conversation's objective with its first question."""
-    conversation.state = "quiz"
+async def begin_quiz(db: AsyncSession, conversation: TutorConversation, now: datetime) -> bool:
+    """Starts the quiz of the conversation's objective with its first question.
+
+    Returns False, and changes nothing, when the objective has no quiz question.
+    """
     items = await quiz_order(db, conversation.objective_id)
-    if items:
-        await show_question(db, conversation.id, items[0], now)
+    if not items:
+        return False
+    conversation.state = "quiz"
+    await show_question(db, conversation.id, items[0], now)
+    return True
