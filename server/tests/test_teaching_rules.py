@@ -88,7 +88,7 @@ async def test_a_weak_answer_between_two_strong_answers_brings_no_offer(
     assert states == ["teaching", "teaching", "teaching"]
 
 
-async def test_accepting_the_offer_ends_the_teaching_and_refuses_a_later_message(
+async def test_accepting_the_offer_starts_the_quiz_and_refuses_a_later_message(
     client: httpx.AsyncClient, ai: ScriptedAi
 ) -> None:
     ai.scripts["tutor"] = [said(), said(rating="strong")]
@@ -101,8 +101,9 @@ async def test_accepting_the_offer_ends_the_teaching_and_refuses_a_later_message
     later = await client.post(MESSAGES.format(material_id), json={"text": "More."})
     again = await client.post(OFFER.format(material_id), json={"accept": True})
 
-    assert accepted.json()["state"] == "ended"
-    assert (later.status_code, later.json()["detail"]) == (409, teaching.ENDED)
+    assert accepted.json()["state"] == "quiz"
+    assert accepted.json()["turns"][-1] == {"role": "tutor", "text": "Question 1 on C1?"}
+    assert (later.status_code, later.json()["detail"]) == (409, teaching.QUIZ_STARTED)
     assert again.status_code == 409
     assert len(ai.requests) == asked
 

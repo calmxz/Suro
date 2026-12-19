@@ -1,0 +1,86 @@
+import type { QuizQuestion, Teaching } from './api.ts';
+import { ConceptLine } from './ConceptPanel.tsx';
+
+type QuizView = NonNullable<Teaching['quiz']>;
+
+const typeWords: Record<QuizQuestion['types'][number], string> = {
+  explain: 'explain',
+  apply: 'apply',
+  work_a_problem: 'work a problem',
+  compare: 'compare',
+  choose_and_give_reason: 'choose and give the reason',
+};
+
+/** The teaching of the objective has ended: the learner starts the quiz, or asks more first. */
+export function QuizStart({ busy, onStart }: { busy: boolean; onStart: () => void }) {
+  return (
+    <section className="next offer" aria-labelledby="ended-title">
+      <h2 id="ended-title">The quiz is next</h2>
+      <p>
+        The teaching of this objective is done. Start the quiz when you are ready, or ask Suro more
+        questions first.
+      </p>
+      <button type="button" disabled={busy} onClick={onStart}>
+        Start the quiz
+      </button>
+    </section>
+  );
+}
+
+/**
+ * Which question is open, above the answer box. A concept with more questions says why, such as
+ * "2 questions: explain, then apply". The question itself is the tutor's last turn.
+ */
+export function OpenQuestion({ question }: { question: QuizQuestion }) {
+  return (
+    <section className="next quiz-question" aria-labelledby="question-title">
+      <h2 id="question-title">Quiz on {question.concept}</h2>
+      {question.count > 1 && (
+        <p>
+          Question {question.number} of {question.count}. {question.count} questions:{' '}
+          {question.types.map((type) => typeWords[type]).join(', then ')}.
+        </p>
+      )}
+    </section>
+  );
+}
+
+/**
+ * The end of the quiz: Suro still reads the answers, or each concept with what the answers
+ * showed, and the reason for each concept that is not explained. No score.
+ */
+export function QuizResults({
+  quiz,
+  busy,
+  onReadAgain,
+}: {
+  quiz: QuizView;
+  busy: boolean;
+  onReadAgain: () => void;
+}) {
+  if (quiz.reading) {
+    return (
+      <p className="writing">Suro is reading your answers. The results come when it is done.</p>
+    );
+  }
+  return (
+    <section className="results" aria-labelledby="results-title">
+      <h2 id="results-title">What your answers showed</h2>
+      <ul className="concepts">
+        {quiz.results.map((concept, position) => (
+          <li key={position}>
+            <ConceptLine concept={concept} stateOnly />
+          </li>
+        ))}
+      </ul>
+      {quiz.unread > 0 && (
+        <p>
+          Suro could not read {quiz.unread} of your answers.{' '}
+          <button type="button" disabled={busy} onClick={onReadAgain}>
+            Read again
+          </button>
+        </p>
+      )}
+    </section>
+  );
+}

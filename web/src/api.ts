@@ -6,6 +6,7 @@ export type Material = components['schemas']['MaterialView'];
 export type UnreadablePage = components['schemas']['UnreadablePage'];
 export type Teaching = components['schemas']['TeachingView'];
 export type PanelConcept = components['schemas']['PanelConcept'];
+export type QuizQuestion = components['schemas']['QuizQuestionView'];
 type TutorEvent = operations['sendMessage']['responses'][200]['itemContent']['application/jsonl'];
 /** How a streamed reply ends: Suro saved it, or Suro saved nothing. */
 export type ReplyEnd = Exclude<TutorEvent, { type: 'text' }>;
@@ -19,7 +20,8 @@ type Path =
   | `/api/materials/${number}`
   | `/api/materials/${number}/continue`
   | `/api/materials/${number}/teaching`
-  | `/api/materials/${number}/teaching/${'start' | 'messages' | 'offer'}`;
+  | `/api/materials/${number}/teaching/${'start' | 'messages' | 'offer'}`
+  | `/api/materials/${number}/quiz/${'start' | 'answers' | 'read-again'}`;
 
 /** The server's message about why it refused the request. It throws for any other failure. */
 async function refusal(response: Response): Promise<{ ok: false; message: string }> {
@@ -141,4 +143,32 @@ export async function answerQuizOffer(id: number, accept: boolean): Promise<Answ
   const body = JSON.stringify({ accept } satisfies components['schemas']['OfferAnswer']);
   const headers = { 'Content-Type': 'application/json' };
   return send(`/api/materials/${id}/teaching/offer`, { method: 'POST', body, headers });
+}
+
+/** Starts the quiz after the teaching of the objective ended. */
+export async function startQuiz(id: number): Promise<Answer<Teaching>> {
+  return send(`/api/materials/${id}/quiz/start`, { method: 'POST' });
+}
+
+/** Saves the answer to the open quiz question. Suro reads it after the reply. */
+export async function answerQuiz(
+  id: number,
+  questionId: number,
+  text: string,
+): Promise<Answer<Teaching>> {
+  const answer = {
+    question_id: questionId,
+    text,
+  } satisfies components['schemas']['QuizAnswerBody'];
+  const headers = { 'Content-Type': 'application/json' };
+  return send(`/api/materials/${id}/quiz/answers`, {
+    method: 'POST',
+    body: JSON.stringify(answer),
+    headers,
+  });
+}
+
+/** Suro reads again each answer whose reading broke off. */
+export async function readQuizAgain(id: number): Promise<Answer<Teaching>> {
+  return send(`/api/materials/${id}/quiz/read-again`, { method: 'POST' });
 }

@@ -5,9 +5,62 @@ const stateWords: Record<PanelConcept['state'], string> = {
   explained: 'Explained',
   not_yet: 'Not yet',
   not_asked: 'Not asked yet',
-  skipped: 'Skipped',
-  unavailable: 'Unavailable',
 };
+
+const dateFormat = new Intl.DateTimeFormat('en-GB', {
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+});
+
+/** The state with what the panel adds: the date of an explained concept, or its answers so far. */
+function panelState(concept: PanelConcept): string {
+  const words = stateWords[concept.state];
+  if (concept.state === 'explained' && concept.verdict_date !== null) {
+    return `${words} · ${dateFormat.format(new Date(concept.verdict_date))}`;
+  }
+  if (concept.state === 'not_yet' && concept.move_ons > 0) {
+    return `${words} · ${concept.move_ons} of ${concept.question_count} answers`;
+  }
+  return words;
+}
+
+/** Which answers of the concept Suro could not check. */
+function uncheckedWords(concept: PanelConcept): string {
+  if (concept.question_count === 1) {
+    return 'your answer';
+  }
+  return concept.unchecked_answers < concept.question_count
+    ? 'one of your answers'
+    : 'your answers';
+}
+
+/**
+ * One concept with its state, the reason of a concept that is not explained, and a line when Suro
+ * could not check an answer on it. `stateOnly` leaves out the date and the count of answers.
+ */
+export function ConceptLine({
+  concept,
+  stateOnly = false,
+}: {
+  concept: PanelConcept;
+  stateOnly?: boolean;
+}) {
+  return (
+    <>
+      <span>{concept.name}</span>{' '}
+      <span className={`state ${concept.state}`}>
+        {stateOnly ? stateWords[concept.state] : panelState(concept)}
+      </span>
+      {concept.state === 'not_yet' && concept.reason !== null && (
+        <p className="reason">{concept.reason}</p>
+      )}
+      {concept.unchecked_answers > 0 && (
+        <p className="unchecked">Suro could not check {uncheckedWords(concept)} on this concept.</p>
+      )}
+    </>
+  );
+}
 
 /** Each objective with its count, and each concept with its state. */
 export const ConceptPanel = memo(function ConceptPanel({
@@ -32,8 +85,7 @@ export const ConceptPanel = memo(function ConceptPanel({
             <ul className="concepts">
               {objective.concepts.map((concept, position) => (
                 <li key={position}>
-                  <span>{concept.name}</span>{' '}
-                  <span className={`state ${concept.state}`}>{stateWords[concept.state]}</span>
+                  <ConceptLine concept={concept} />
                 </li>
               ))}
             </ul>

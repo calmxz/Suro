@@ -1,7 +1,17 @@
 from datetime import datetime
 from decimal import Decimal
 
-from sqlalchemy import ARRAY, DateTime, ForeignKey, Integer, MetaData, Numeric, String, false
+from sqlalchemy import (
+    ARRAY,
+    DateTime,
+    ForeignKey,
+    Integer,
+    MetaData,
+    Numeric,
+    String,
+    UniqueConstraint,
+    false,
+)
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 from suro.outside import Effort
@@ -170,7 +180,7 @@ class TutorConversation(Base):
     # The tutor's latest message asked a practice question that has no answer yet.
     practice_open: Mapped[bool] = mapped_column(default=False)
     offered_quiz: Mapped[bool] = mapped_column(default=False)
-    # "teaching", "offer_open", or "ended"
+    # "teaching", "offer_open", "ended", or "quiz"
     state: Mapped[str] = mapped_column(default="teaching")
     # "offer_accepted" or "all_taught"
     ended_because: Mapped[str | None]
@@ -191,4 +201,51 @@ class TutorTurn(Base):
     content: Mapped[str]
     # What the learner sees: their own message, or the tutor's message. None for code's notes.
     shown: Mapped[str | None]
+    # "tutor" for a quiz question that code shows. None: shown as the role says.
+    shown_as: Mapped[str | None]
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class QuizAnswer(Base):
+    """A learner's answer to a quiz question, and the judge's verdict on it."""
+
+    __tablename__ = "quiz_answers"
+    # One answer for each try, so that two requests at once cannot save and judge it twice.
+    __table_args__ = (UniqueConstraint("conversation_id", "quiz_question_id", "try_number"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    conversation_id: Mapped[int] = mapped_column(ForeignKey("tutor_conversations.id"))
+    quiz_question_id: Mapped[int] = mapped_column(ForeignKey("quiz_questions.id"))
+    try_number: Mapped[int]
+    answer: Mapped[str]
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    # The claim of the judge call that reads the answer now.
+    judging_started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    # "move_on", "probe", or "reteach"
+    verdict: Mapped[str | None]
+    reason: Mapped[str | None]
+    judged_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # The judge call gave no verdict: "broken", "refused", or "cut_off".
+    failure: Mapped[str | None]
+
+
+class MasteryRecord(Base):
+    """Code's record of a concept. A concept with no record is not checked."""
+
+    __tablename__ = "mastery_records"
+
+    concept_id: Mapped[int] = mapped_column(ForeignKey("concepts.id"), primary_key=True)
+    # "gap" or "mastery"
+    state: Mapped[str]
+    tries: Mapped[int]
+
+
+class QuestionVerdict(Base):
+    """The latest verdict of a quiz question, which the record of its concept holds."""
+
+    __tablename__ = "question_verdicts"
+
+    quiz_question_id: Mapped[int] = mapped_column(ForeignKey("quiz_questions.id"), primary_key=True)
+    verdict: Mapped[str]
+    # The answer that got the verdict, with its reason and its date.
+    answer_id: Mapped[int] = mapped_column(ForeignKey("quiz_answers.id"))

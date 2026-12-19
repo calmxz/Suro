@@ -195,6 +195,14 @@ def one_call_note(current: str, following: str | None, practice_open: bool) -> s
     )
 
 
+# Code's note after a learner message when the teaching has ended, and before the quiz starts.
+ENDED_NOTE = (
+    "The teaching of this objective is done, and the quiz is the next step. Respond to the "
+    "message above from the pages that you have. Ask no practice question. Set rating to "
+    '"none" and asks_practice_question to false.'
+)
+
+
 def rating_note(current: str) -> str:
     return (
         f'Rate the message above as an answer to your practice question on "{current}". '

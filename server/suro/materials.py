@@ -144,6 +144,14 @@ def step_held(learner: Learner, now: datetime) -> bool:
     return learner.step_started_at is not None and now - learner.step_started_at < STEP_EXPIRY
 
 
+async def check_budget(db: AsyncSession, now: datetime, *, used_up: str) -> None:
+    """Refuses a paid call when the owner's budget of the month is used up."""
+    if await owner_spending(db, now) >= OWNER_BUDGET:
+        raise HTTPException(
+            429, f"Suro has used its budget for this month. {used_up} {next_reset(now):%d %B %Y}."
+        )
+
+
 async def claim_step(
     db: AsyncSession,
     learner: Learner,
@@ -153,10 +161,7 @@ async def claim_step(
     busy: str = BUSY_READING,
 ) -> None:
     """Checks the limits and records the start of a step, in the caller's transaction."""
-    if await owner_spending(db, now) >= OWNER_BUDGET:
-        raise HTTPException(
-            429, f"Suro has used its budget for this month. {used_up} {next_reset(now):%d %B %Y}."
-        )
+    await check_budget(db, now, used_up=used_up)
     if step_held(learner, now):
         raise HTTPException(409, busy)
     learner.step_started_at = now

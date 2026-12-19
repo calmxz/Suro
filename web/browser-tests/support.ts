@@ -1,0 +1,44 @@
+import { expect } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
+
+// The scripted tutor of the browser server: see server/tests/browser_server.py.
+export const firstMessage = 'Cells make energy from food.\nWhat do cells make?';
+export const strong = 'Suro rates this strong: cells make energy.';
+// A material whose first objective has four concepts, so that two strong answers bring the offer.
+export const fourConcepts = 'Suro splits this in four. Cells make energy from food.';
+
+export function tutor(page: Page) {
+  return page.getByRole('article', { name: 'Suro' });
+}
+
+export function learner(page: Page) {
+  return page.getByRole('article', { name: 'You' });
+}
+
+export function messageBox(page: Page) {
+  return page.getByLabel('Your message');
+}
+
+export function panel(page: Page) {
+  return page.getByRole('complementary', { name: 'Concepts' });
+}
+
+/** Gives a material, starts the teaching, and waits for the tutor's first message. */
+export async function startTeaching(page: Page, material = 'Cells make energy from food.') {
+  await page.goto('/');
+  await page.getByLabel('Or paste the text').fill(material);
+  await page.getByRole('button', { name: 'Give Suro this material' }).click();
+  await page.getByRole('button', { name: 'Start learning' }).click();
+  await expect(tutor(page)).toHaveCount(1);
+  await expect(messageBox(page)).toBeVisible();
+}
+
+/**
+ * Sends a message, or the answer in another box, and waits until Suro's reply has ended. The box
+ * is gone after the last answer of a quiz.
+ */
+export async function send(page: Page, text: string, box: Locator = messageBox(page)) {
+  await box.fill(text);
+  await page.getByRole('button', { name: 'Send' }).click();
+  await expect(page.getByRole('button', { name: 'Send', disabled: true })).toHaveCount(0);
+}
