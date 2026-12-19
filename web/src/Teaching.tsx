@@ -1,8 +1,17 @@
 import { memo, useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import { answerQuizOffer, getTeaching, sendMessage, startTeaching } from './api.ts';
-import type { Teaching as TeachingView } from './api.ts';
+import {
+  answerQuiz,
+  answerQuizOffer,
+  getTeaching,
+  readQuizAgain,
+  sendMessage,
+  startQuiz,
+  startTeaching,
+} from './api.ts';
+import type { Answer, Teaching as TeachingView } from './api.ts';
 import { ConceptPanel } from './ConceptPanel.tsx';
+import { OpenQuestion, QuizResults, QuizStart } from './Quiz.tsx';
 import './teaching.css';
 
 // The server's limit and messages. The server is the real check: this one only answers fast.
@@ -14,8 +23,10 @@ const noAnswer = 'Suro did not answer. Try again.';
 const stillWriting = 'Suro is still writing its reply. Reload the page later to see it.';
 // Not "Try again": a reply can still run on the server, and a second message would pay twice.
 const unreachable = 'Suro did not answer. Reload the page later.';
-// While Suro writes a reply that the screen did not get, the screen asks the server every
-// askEvery milliseconds. It stops asking after askFor milliseconds.
+const stillReading =
+  'Suro is still reading your answers. Reload the page later to see the results.';
+// While Suro writes a reply that the screen did not get, or reads the answers of a quiz, the
+// screen asks the server every askEvery milliseconds. It stops asking after askFor milliseconds.
 const askEvery = 2000;
 const askFor = 10 * 60 * 1000;
 // Asking stops after this many failed requests in a row.
@@ -63,6 +74,10 @@ export function Teaching({ materialId, start }: { materialId: number; start: boo
   const log = useRef<HTMLDivElement>(null);
   const turns = teaching?.turns ?? [];
   const state = teaching?.state;
+  const quiz = teaching?.quiz ?? null;
+  const question = quiz?.question ?? null;
+  // Every question has an answer, and Suro still reads at least one.
+  const reading = state === 'results' && quiz?.reading === true;
 
   useEffect(() => {
     const media = window.matchMedia(wide);
@@ -118,8 +133,22 @@ export function Teaching({ materialId, start }: { materialId: number; start: boo
   }, [materialId, start]);
 
   useEffect(() => {
+    if (!reading) {
+      return;
+    }
+    void waitFor((now) => now.quiz?.reading !== true).then((end) => {
+      if (end === 'unreachable') {
+        setAlert(unreachable);
+      } else if (end === 'timeout') {
+        setAlert(stillReading);
+      }
+    });
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- The wait runs once each time Suro starts to read.
+  }, [reading]);
+
+  useEffect(() => {
     log.current?.scrollTo({ top: log.current.scrollHeight });
-  }, [turns.length, pending]);
+  }, [turns.length, pending, state, reading]);
 
   function appendText(piece: string) {
     setPending((now) => now && { ...now, text: now.text + piece });
@@ -200,28 +229,58 @@ export function Teaching({ materialId, start }: { materialId: number; start: boo
    */
   async function findLostReply(turnCount: number): Promise<LostReply | undefined> {
     setPending((now) => now && { ...now, text: '' });
+    const end = await waitFor((now) => !now.writing);
+    if (end === undefined) {
+      return undefined;
+    }
+    if (end === 'unreachable') {
+      return { status: 'unreachable', failure: null };
+    }
+    if (end === 'timeout') {
+      return { status: 'writing', failure: null };
+    }
+    const status = end.turns.length > turnCount ? 'saved' : 'none';
+    return { status, failure: end.failure };
+  }
+
+  /**
+   * Shows what Suro saved until it is done, as the server tells. It gives the last view, or tells
+   * that the server could not be reached, or that the wait timed out. It tells nothing when the
+   * screen closed.
+   */
+  async function waitFor(
+    done: (now: TeachingView) => boolean,
+  ): Promise<TeachingView | 'unreachable' | 'timeout' | undefined> {
     const end = Date.now() + askFor;
     let failures = 0;
+    // The last view that the screen got from this wait. Only a changed view draws the screen again.
+    let shown = '';
     for (;;) {
-      const now = await refresh();
+      const answer = await getTeaching(materialId).catch(() => null);
       if (closed.current) {
         return undefined;
       }
-      // A failed request says nothing about the reply.
-      if (now === null) {
+      // A failed request says nothing about the work.
+      if (answer?.ok !== true) {
         failures += 1;
         if (failures >= askFailures) {
-          return { status: 'unreachable', failure: null };
+          return 'unreachable';
         }
       } else {
         failures = 0;
-        if (!now.writing) {
-          const status = now.turns.length > turnCount ? 'saved' : 'none';
-          return { status, failure: now.failure };
+        const now = answer.value;
+        if (done(now)) {
+          setTeaching(now);
+          return now;
+        }
+        const view = JSON.stringify(now);
+        if (view !== shown) {
+          shown = view;
+          setTeaching(now);
         }
       }
       if (Date.now() >= end) {
-        return { status: 'writing', failure: null };
+        return 'timeout';
       }
       await new Promise((resolve) => {
         setTimeout(resolve, askEvery);
@@ -238,26 +297,45 @@ export function Teaching({ materialId, start }: { materialId: number; start: boo
       setAlert(emptyMessage);
     } else if (Array.from(text).length > messageLimit) {
       setAlert(tooLongMessage);
+    } else if (question !== null) {
+      const questionId = question.id;
+      void act(() => answerQuiz(materialId, questionId, text));
     } else {
       void reply(text, turns.length);
     }
   }
 
-  async function answerOffer(accept: boolean) {
+  /** Sends a request whose reply is the whole view, and shows the view, or the problem. */
+  async function act(request: () => Promise<Answer<TeachingView>>) {
     setBusy(true);
     setAlert(null);
+    let now: TeachingView | null = null;
     try {
-      const answer = await answerQuizOffer(materialId, accept);
-      if (answer.ok) {
-        setTeaching(answer.value);
+      const result = await request();
+      if (result.ok) {
+        now = result.value;
+        setTeaching(now);
       } else {
-        setAlert(answer.message);
-        await refresh();
+        setAlert(result.message);
+        now = await refresh();
       }
     } catch {
-      setAlert(noAnswer);
+      // The request can have reached Suro, and only its reply was lost.
+      now = await refresh();
+      if (
+        now === null ||
+        (now.state === state &&
+          now.turns.length === turns.length &&
+          now.quiz?.reading === quiz?.reading)
+      ) {
+        setAlert(noAnswer);
+      }
     } finally {
       setBusy(false);
+    }
+    // A new open question, such as after an answer that Suro has: the box is for that question.
+    if (now !== null && (now.quiz?.question?.id ?? null) !== (question?.id ?? null)) {
+      setText('');
     }
   }
 
@@ -287,6 +365,13 @@ export function Teaching({ materialId, start }: { materialId: number; start: boo
               <Message turn={{ role: 'tutor', text: pending.text }} />
             )}
             {pending !== null && pending.text === '' && <p className="writing">Suro is writing.</p>}
+            {state === 'results' && quiz !== null && (
+              <QuizResults
+                quiz={quiz}
+                busy={busy}
+                onReadAgain={() => void act(() => readQuizAgain(materialId))}
+              />
+            )}
           </div>
           {state === 'not_started' && !busy && (
             <p className="next">
@@ -299,29 +384,38 @@ export function Teaching({ materialId, start }: { materialId: number; start: boo
             <section className="next offer" aria-labelledby="offer-title">
               <h2 id="offer-title">The quiz</h2>
               <p>You can take the quiz on this objective now, or go on learning first.</p>
-              <button type="button" disabled={busy} onClick={() => void answerOffer(true)}>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void act(() => answerQuizOffer(materialId, true))}
+              >
                 Take the quiz now
               </button>
-              <button type="button" disabled={busy} onClick={() => void answerOffer(false)}>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void act(() => answerQuizOffer(materialId, false))}
+              >
                 Go on learning
               </button>
             </section>
           )}
           {state === 'ended' && (
-            <p className="next notice">
-              The teaching of this objective is done. The quiz is the next step, but Suro cannot
-              give the quiz yet.
-            </p>
+            <QuizStart busy={busy} onStart={() => void act(() => startQuiz(materialId))} />
           )}
+          {question !== null && <OpenQuestion question={question} />}
           {alert !== null && (
             <p className="next problem" role="alert">
               {alert}
             </p>
           )}
-          {(state === 'teaching' || state === 'offer_open') && (
+          {(state === 'teaching' ||
+            state === 'offer_open' ||
+            state === 'ended' ||
+            question !== null) && (
             <form className="composer" onSubmit={send}>
               <label htmlFor="message" className="visually-hidden">
-                Your message
+                {question === null ? 'Your message' : 'Your answer'}
               </label>
               <textarea
                 id="message"

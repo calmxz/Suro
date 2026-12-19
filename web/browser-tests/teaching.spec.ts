@@ -1,49 +1,19 @@
 import { expect, test } from '@playwright/test';
-import type { Page } from '@playwright/test';
+import {
+  answerBox,
+  firstMessage,
+  fourConcepts,
+  learner,
+  messageBox,
+  panel,
+  send,
+  startTeaching,
+  strong,
+  tutor,
+} from './support.ts';
 
 // The tests share one server and one owner, who can have one step at a time, so they run in order.
 test.describe.configure({ mode: 'serial' });
-
-// The scripted tutor of the browser server: see server/tests/browser_server.py.
-const firstMessage = 'Cells make energy from food.\nWhat do cells make?';
-const strong = 'Suro rates this strong: cells make energy.';
-// A material whose first objective has four concepts, so that two strong answers bring the offer.
-const fourConcepts = 'Suro splits this in four. Cells make energy from food.';
-const quizIsNext =
-  'The teaching of this objective is done. The quiz is the next step, but Suro cannot give the quiz yet.';
-
-function tutor(page: Page) {
-  return page.getByRole('article', { name: 'Suro' });
-}
-
-function learner(page: Page) {
-  return page.getByRole('article', { name: 'You' });
-}
-
-function messageBox(page: Page) {
-  return page.getByLabel('Your message');
-}
-
-function panel(page: Page) {
-  return page.getByRole('complementary', { name: 'Concepts' });
-}
-
-/** Gives a material, starts the teaching, and waits for the tutor's first message. */
-async function startTeaching(page: Page, material = 'Cells make energy from food.') {
-  await page.goto('/');
-  await page.getByLabel('Or paste the text').fill(material);
-  await page.getByRole('button', { name: 'Give Suro this material' }).click();
-  await page.getByRole('button', { name: 'Start learning' }).click();
-  await expect(tutor(page)).toHaveCount(1);
-  await expect(messageBox(page)).toBeVisible();
-}
-
-/** Sends a message and waits until Suro's reply has ended. The box is gone when teaching ends. */
-async function send(page: Page, text: string) {
-  await messageBox(page).fill(text);
-  await page.getByRole('button', { name: 'Send' }).click();
-  await expect(page.getByRole('button', { name: 'Send', disabled: true })).toHaveCount(0);
-}
 
 test('the learner starts the teaching, sends a message, and sees the whole conversation after a reload', async ({
   page,
@@ -278,25 +248,22 @@ test('two strong answers bring the offer of the quiz, and going on learning remo
   await send(page, strong);
   await expect(page.getByRole('region', { name: 'The quiz' })).toHaveCount(0);
   await send(page, strong);
-  await expect(page.getByText(quizIsNext)).toBeVisible();
-  await expect(messageBox(page)).toHaveCount(0);
+  await expect(page.getByRole('region', { name: 'The quiz is next' })).toBeVisible();
 });
 
-test('taking the quiz now ends the teaching, and the notice says that the quiz is next', async ({
-  page,
-}) => {
+test('taking the quiz now starts the quiz with its first question', async ({ page }) => {
   await startTeaching(page, fourConcepts);
   await send(page, strong);
   await send(page, strong);
 
   await page.getByRole('button', { name: 'Take the quiz now' }).click();
 
-  await expect(page.getByText(quizIsNext)).toBeVisible();
-  await expect(messageBox(page)).toHaveCount(0);
+  await expect(tutor(page).last()).toHaveText('Question 1 on C1?');
+  await expect(answerBox(page)).toBeVisible();
   await expect(page.getByRole('region', { name: 'The quiz' })).toHaveCount(0);
   await page.reload();
-  await expect(page.getByText(quizIsNext)).toBeVisible();
-  await expect(messageBox(page)).toHaveCount(0);
+  await expect(tutor(page).last()).toHaveText('Question 1 on C1?');
+  await expect(answerBox(page)).toBeVisible();
 });
 
 test('the panel shows each objective with its count, and each concept as not asked yet', async ({

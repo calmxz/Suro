@@ -155,6 +155,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/materials/{material_id}/quiz/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start Quiz
+         * @description The learner starts the quiz after the teaching of the objective ended.
+         */
+        post: operations["startQuiz"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/materials/{material_id}/quiz/answers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Answer Quiz
+         * @description Saves the answer and shows the next question. The judge reads the answer meanwhile.
+         */
+        post: operations["answerQuiz"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/materials/{material_id}/quiz/read-again": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read Quiz Again
+         * @description The judge reads again each answer whose call broke off or was lost.
+         */
+        post: operations["readQuizAgain"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -236,7 +296,17 @@ export interface components {
              * State
              * @enum {string}
              */
-            state: "explained" | "not_yet" | "not_asked" | "skipped" | "unavailable";
+            state: "explained" | "not_yet" | "not_asked";
+            /** Move Ons */
+            move_ons: number;
+            /** Question Count */
+            question_count: number;
+            /** Reason */
+            reason: string | null;
+            /** Verdict Date */
+            verdict_date: string | null;
+            /** Unchecked Answers */
+            unchecked_answers: number;
         };
         /** PanelObjective */
         PanelObjective: {
@@ -259,6 +329,34 @@ export interface components {
             /** Detail */
             detail: string;
         };
+        /** QuizAnswerBody */
+        QuizAnswerBody: {
+            /** Question Id */
+            question_id: number;
+            /** Text */
+            text: string;
+        };
+        /** QuizQuestionView */
+        QuizQuestionView: {
+            /** Id */
+            id: number;
+            /** Concept */
+            concept: string;
+            /** Number */
+            number: number;
+            /** Types */
+            types: ("explain" | "apply" | "work_a_problem" | "compare" | "choose_and_give_reason")[];
+        };
+        /** QuizView */
+        QuizView: {
+            question: components["schemas"]["QuizQuestionView"] | null;
+            /** Reading */
+            reading: boolean;
+            /** Unread */
+            unread: number;
+            /** Results */
+            results: components["schemas"]["PanelConcept"][];
+        };
         /**
          * Replied
          * @description The reply is saved. The message is the whole message, cleaned.
@@ -275,7 +373,7 @@ export interface components {
              * State
              * @enum {string}
              */
-            state: "not_started" | "teaching" | "offer_open" | "ended";
+            state: "not_started" | "teaching" | "offer_open" | "ended" | "quiz" | "results";
         };
         /** TeachingView */
         TeachingView: {
@@ -283,7 +381,7 @@ export interface components {
              * State
              * @enum {string}
              */
-            state: "not_started" | "teaching" | "offer_open" | "ended";
+            state: "not_started" | "teaching" | "offer_open" | "ended" | "quiz" | "results";
             /** Turns */
             turns: components["schemas"]["TurnView"][];
             /** Objectives */
@@ -292,6 +390,7 @@ export interface components {
             writing: boolean;
             /** Failure */
             failure: string | null;
+            quiz: components["schemas"]["QuizView"] | null;
         };
         /**
          * TextPiece
@@ -817,6 +916,193 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    startQuiz: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                material_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeachingView"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    answerQuiz: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                material_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuizAnswerBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeachingView"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Content Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    readQuizAgain: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                material_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeachingView"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
                 };
             };
         };

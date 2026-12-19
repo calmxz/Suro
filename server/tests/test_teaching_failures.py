@@ -8,7 +8,6 @@ from typing import Any
 import httpx
 import pytest
 from sqlalchemy import select, update
-from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.requests import ClientDisconnect
 
@@ -33,6 +32,7 @@ from tests.support import (
     ai_reply,
     ledger_lines,
     open_client,
+    refuse,
 )
 from tests.teaching_support import (
     MESSAGES,
@@ -202,10 +202,6 @@ async def test_a_cancelled_reply_writes_one_ledger_line_and_frees_the_step(
     ]
     assert again[-1]["type"] == "replied"
     assert len(await saved_turns(empty_database)) == 4
-
-
-def refuse(*_: object) -> None:
-    raise DBAPIError("INSERT", {}, ValueError("The database refuses the value."))
 
 
 @pytest.fixture

@@ -1,0 +1,135 @@
+"""The questions of a quiz in order, and the turns that code adds to the tutor's conversation."""
+
+import json
+from dataclasses import dataclass
+from datetime import datetime
+from typing import Any
+
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from suro import tutor
+from suro.models import Concept, QuizAnswer, QuizQuestion, TutorConversation, TutorTurn
+
+
+@dataclass(frozen=True)
+class QuizItem:
+    """A quiz question, with its concept and its place among the questions of the concept."""
+
+    question: QuizQuestion
+    concept: str
+    number: int
+    types: list[str]
+
+
+async def quiz_order(db: AsyncSession, objective_id: int) -> list[QuizItem]:
+    """The quiz questions of an objective: one concept at a time, in the order of the concepts.
+
+    A concept with no quiz question has no place in the quiz.
+    """
+    rows = (
+        await db.execute(
+            select(Concept.id, Concept.name, QuizQuestion)
+            .join(QuizQuestion, QuizQuestion.concept_id == Concept.id)
+            .where(Concept.objective_id == objective_id)
+            .order_by(Concept.position, QuizQuestion.position)
+        )
+    ).all()
+    by_concept: dict[int, tuple[str, list[QuizQuestion]]] = {}
+    for concept_id, name, question in rows:
+        by_concept.setdefault(concept_id, (name, []))[1].append(question)
+    items = []
+    for name, group in by_concept.values():
+        types = [question.type for question in group]
+        items.extend(
+            QuizItem(question, name, number, types) for number, question in enumerate(group, 1)
+        )
+    return items
+
+
+async def answers_of(
+    db: AsyncSession, conversation_id: int, *, lock: bool = False
+) -> list[QuizAnswer]:
+    query = (
+        select(QuizAnswer)
+        .where(QuizAnswer.conversation_id == conversation_id)
+        .order_by(QuizAnswer.id)
+    )
+    return list((await db.scalars(query.with_for_update() if lock else query)).all())
+
+
+def open_item(items: list[QuizItem], answers: list[QuizAnswer]) -> QuizItem | None:
+    """The first question of the quiz with no answer."""
+    answered = {answer.quiz_question_id for answer in answers}
+    return next((item for item in items if item.question.id not in answered), None)
+
+
+async def add_turn(
+    db: AsyncSession,
+    conversation_id: int,
+    content: list[dict[str, Any]],
+    shown: str,
+    now: datetime,
+    *,
+    shown_as: str | None = None,
+    position: int | None = None,
+) -> int:
+    """Adds a user turn at the end of the conversation, and returns its position.
+
+    The caller locks the conversation. A caller that knows the position saves a query.
+    """
+    if position is None:
+        last = await db.scalar(
+            select(func.max(TutorTurn.position)).where(TutorTurn.conversation_id == conversation_id)
+        )
+        position = 0 if last is None else last + 1
+    db.add(
+        TutorTurn(
+            conversation_id=conversation_id,
+            position=position,
+            role="user",
+            content=json.dumps(content),
+            shown=shown,
+            shown_as=shown_as,
+            created_at=now,
+        )
+    )
+    await db.flush()
+    return position
+
+
+async def show_question(
+    db: AsyncSession,
+    conversation_id: int,
+    item: QuizItem,
+    now: datetime,
+    *,
+    position: int | None = None,
+) -> None:
+    """Code shows a saved quiz question word for word, as the tutor's, in the conversation."""
+    words = (
+        f'Suro showed the learner this quiz question on "{item.concept}", word for word:\n'
+        f"{item.question.question}"
+    )
+    await add_turn(
+        db,
+        conversation_id,
+        [tutor.note(words)],
+        item.question.question,
+        now,
+        shown_as="tutor",
+        position=position,
+    )
+
+
+async def begin_quiz(db: AsyncSession, conversation: TutorConversation, now: datetime) -> bool:
+    """Starts the quiz of the conversation's objective with its first question.
+
+    Returns False, and changes nothing, when the objective has no quiz question.
+    """
+    items = await quiz_order(db, conversation.objective_id)
+    if not items:
+        return False
+    conversation.state = "quiz"
+    await show_question(db, conversation.id, items[0], now)
+    return True

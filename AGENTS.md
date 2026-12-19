@@ -27,8 +27,9 @@ These locations override any global rule.
 1. Fix each weak point in the builder's report, accept it with a reason, or ask the owner.
 2. Run `mattpocock-skills:code-review`, and fix the findings.
 3. Overwrite `HANDOFF.md`, and suggest the reviews for a fresh session, with the reason. The owner starts that session.
-   - Small change: `/code-review low` or `medium`. Add `/security-review` if it touches user input, learner data, or access.
-   - Big or important change: `/code-review high` and `/security-review`. Suggest `ultra` only when a mistake is costly or hard to undo.
+   - Small change: `/code-review low`. Add `/security-review` if it touches user input, learner data, or access.
+   - Big change: `/code-review medium` and `/security-review`.
+   - Change that adds a paid call or writes learner data: `/code-review high` and `/security-review`. Suggest `ultra` only when a mistake is costly or hard to undo.
 4. In the fresh session, run the reviews, give each list of fixes to a fresh helper agent, and check its work with `uv run check.py`.
 5. If the ticket adds or changes a paid call, ask the owner for one paid run, after the last code change. See `docs/agents/paid-run.md`.
 

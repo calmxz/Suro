@@ -222,7 +222,15 @@ async def test_the_panel_shows_each_objective_with_its_count_and_each_concept_no
 
     first, second = shown["objectives"]
     assert (first["title"], first["explained"], first["concept_count"]) == ("Objective O1", 0, 4)
-    assert first["concepts"][0] == {"name": "Concept C1", "state": "not_asked"}
+    assert first["concepts"][0] == {
+        "name": "Concept C1",
+        "state": "not_asked",
+        "move_ons": 0,
+        "question_count": 2,
+        "reason": None,
+        "verdict_date": None,
+        "unchecked_answers": 0,
+    }
     assert {c["state"] for c in first["concepts"] + second["concepts"]} == {"not_asked"}
 
 

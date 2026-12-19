@@ -5,20 +5,21 @@ see tutor_reply.
 """
 
 from collections.abc import AsyncIterator
-from typing import Annotated, Literal, cast
+from typing import Annotated
 
 from fastapi import Depends, FastAPI, HTTPException
 from pydantic import BaseModel
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from suro import tutor
 from suro.database import Database
-from suro.materials import NO_MATERIAL, Problem, claim_step, lock_learner, step_held
-from suro.models import Concept, Learner, Material, Objective, TutorConversation, TutorTurn
+from suro.materials import Problem, claim_step, lock_learner, step_held
+from suro.models import TutorConversation, TutorTurn
 from suro.outside import OutsideServices
+from suro.quiz_queries import begin_quiz
 from suro.replies import Text
-from suro.tutor_events import Events, TeachingState, TutorEvent
+from suro.teaching_view import TeachingView, owned_material, teaching_view
+from suro.tutor_events import Events, TutorEvent
 from suro.tutor_queries import conversation_of
 from suro.tutor_reply import Claim, TutorReplies
 
@@ -31,13 +32,12 @@ EMPTY_MESSAGE = "The message is empty. Write a message first."
 NOT_READY = "Suro has not finished reading this material."
 STARTED = "The teaching of this material has started already."
 NOT_STARTED = "The teaching of this material has not started yet."
-ENDED = "The teaching of this objective is done. The quiz is the next step."
+QUIZ_STARTED = "The quiz of this objective has started. Answer the question of the quiz."
 NO_OFFER = "Suro has no open offer of the quiz."
+# Here and not in quiz, which imports this module.
+NO_QUESTION = "This objective has no quiz question, so its quiz cannot start."
 BUSY = "Suro is still working on a reply or a material. Wait until it is done, then try again."
 USED_UP = "It can teach again on"
-
-# The web app owns the words: "Explained", "Not yet", "Not asked yet", "Skipped", "Unavailable".
-ConceptState = Literal["explained", "not_yet", "not_asked", "skipped", "unavailable"]
 
 
 class LearnerMessage(BaseModel):
@@ -48,42 +48,12 @@ class OfferAnswer(BaseModel):
     accept: bool
 
 
-class TurnView(BaseModel):
-    role: Literal["learner", "tutor"]
-    text: str
-
-
-class PanelConcept(BaseModel):
-    name: str
-    state: ConceptState
-
-
-class PanelObjective(BaseModel):
-    title: str
-    # The count of the panel, such as 2 of 5.
-    explained: int
-    concept_count: int
-    concepts: list[PanelConcept]
-
-
-class TeachingView(BaseModel):
-    state: TeachingState
-    # As the learner saw them: no note of code, no thinking, no advisor.
-    turns: list[TurnView]
-    objectives: list[PanelObjective]
-    # Suro is still writing a reply on this material, also after the connection broke.
-    writing: bool
-    # The words of the last reply on this material if it failed, until the next reply starts.
-    failure: str | None
-
-
-async def owned_material(db: AsyncSession, learner: Learner, material_id: int) -> Material:
-    material = await db.scalar(
-        select(Material).where(Material.id == material_id, Material.learner_id == learner.id)
-    )
-    if material is None:
-        raise HTTPException(404, NO_MATERIAL)
-    return material
+def check_text(text: str) -> None:
+    """Refuses an empty text, or one that is too long, of a message or a quiz answer."""
+    if not text.strip():
+        raise HTTPException(400, EMPTY_MESSAGE)
+    if len(text) > MESSAGE_LIMIT:
+        raise HTTPException(*TOO_LONG_MESSAGE)
 
 
 async def turn_count(db: AsyncSession, conversation: TutorConversation | None) -> int:
@@ -101,10 +71,8 @@ async def events_of(events: Events) -> AsyncIterator[TutorEvent]:
 
 
 def add_teaching_routes(
-    app: FastAPI, database: Database, outside: OutsideServices, form: tutor.TutorForm
+    app: FastAPI, database: Database, outside: OutsideServices, replies: TutorReplies
 ) -> None:
-    replies = TutorReplies(database, outside, form)
-
     async def claim_start(material_id: int) -> Events:
         now = outside.clock.now()
         async with database.transaction() as db:
@@ -120,10 +88,7 @@ def add_teaching_routes(
 
     async def claim_answer(material_id: int, message: LearnerMessage) -> Events:
         # Before any AI call, and before the database.
-        if not message.text.strip():
-            raise HTTPException(400, EMPTY_MESSAGE)
-        if len(message.text) > MESSAGE_LIMIT:
-            raise HTTPException(*TOO_LONG_MESSAGE)
+        check_text(message.text)
         now = outside.clock.now()
         async with database.transaction() as db:
             learner = await lock_learner(db)
@@ -131,62 +96,13 @@ def add_teaching_routes(
             conversation = await conversation_of(db, material.id)
             if not await turn_count(db, conversation):
                 raise HTTPException(409, NOT_STARTED)
-            if conversation is not None and conversation.state == "ended":
-                raise HTTPException(409, ENDED)
+            if conversation is not None and conversation.state == "quiz":
+                raise HTTPException(409, QUIZ_STARTED)
             await claim_step(db, learner, now, used_up=USED_UP, busy=BUSY)
         return replies.answer(Claim(learner.id, material_id, now), message.text)
 
     async def view(material_id: int) -> TeachingView:
-        # Before the turns. A reply ends after it saved its turns and ended its step. The
-        # service runs as one copy, so this process holds every reply: see ADR 0002.
-        writing = material_id in replies.running.values()
-        failure = replies.failed.get(material_id)
-        async with database.transaction() as db:
-            learner = (await db.scalars(select(Learner).where(Learner.spends_owner_budget))).one()
-            await owned_material(db, learner, material_id)
-            conversation = await conversation_of(db, material_id)
-            turns = []
-            if conversation is not None:
-                turns = (
-                    await db.execute(
-                        select(TutorTurn.role, TutorTurn.shown)
-                        .where(TutorTurn.conversation_id == conversation.id)
-                        .order_by(TutorTurn.position)
-                    )
-                ).all()
-            rows = (
-                await db.execute(
-                    select(Objective.id, Objective.title, Concept.name)
-                    .outerjoin(Concept, Concept.objective_id == Objective.id)
-                    .where(Objective.material_id == material_id)
-                    .order_by(Objective.position, Concept.position)
-                )
-            ).all()
-        objectives: dict[tuple[int, str], list[PanelConcept]] = {}
-        for objective_id, title, name in rows:
-            concepts = objectives.setdefault((objective_id, title), [])
-            if name is not None:
-                # No concept has a verdict before the quiz (#59).
-                concepts.append(PanelConcept(name=name, state="not_asked"))
-        state: TeachingState = "not_started"
-        if conversation is not None and turns:
-            state = cast("TeachingState", conversation.state)
-        return TeachingView(
-            state=state,
-            turns=[
-                TurnView(role="learner" if turn.role == "user" else "tutor", text=turn.shown)
-                for turn in turns
-                if turn.shown is not None
-            ],
-            objectives=[
-                PanelObjective(
-                    title=title, explained=0, concept_count=len(concepts), concepts=concepts
-                )
-                for (_, title), concepts in objectives.items()
-            ],
-            writing=writing,
-            failure=failure,
-        )
+        return await teaching_view(database, replies, outside.clock, material_id)
 
     @app.get(
         "/api/materials/{material_id}/teaching",
@@ -238,7 +154,10 @@ def add_teaching_routes(
             if conversation is None or conversation.state != "offer_open":
                 raise HTTPException(409, NO_OFFER)
             if answer.accept:
-                conversation.state, conversation.ended_because = "ended", "offer_accepted"
+                conversation.ended_because = "offer_accepted"
+                # The refusal rolls back the transaction, with the line above.
+                if not await begin_quiz(db, conversation, outside.clock.now()):
+                    raise HTTPException(409, NO_QUESTION)
             else:
                 conversation.state = "teaching"
         return await view(material_id)

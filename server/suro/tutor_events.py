@@ -6,7 +6,8 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field
 
-TeachingState = Literal["not_started", "teaching", "offer_open", "ended"]
+# The database keeps "quiz". The screen says "results" once every question has an answer.
+TeachingState = Literal["not_started", "teaching", "offer_open", "ended", "quiz", "results"]
 Failure = Literal["broken", "cut_off", "no_pages", "refused", "too_long"]
 
 START_AGAIN = "Start again."

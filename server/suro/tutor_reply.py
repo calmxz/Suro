@@ -56,6 +56,9 @@ class Claim:
 
 def record(conversation: TutorConversation, rating: tutor.Rating, asks: bool, count: int) -> None:
     """Code's rules after a tutor reply. The rating counts only for an open practice question."""
+    # After the teaching, a reply changes nothing of code's record.
+    if conversation.state == "ended":
+        return
     was_open = conversation.practice_open
     if not was_open:
         rating = "none"
@@ -66,8 +69,6 @@ def record(conversation: TutorConversation, rating: tutor.Rating, asks: bool, co
         conversation.strong_in_row = 0
     # A message that is not an answer leaves the question open.
     conversation.practice_open = asks or (was_open and rating == "none")
-    if conversation.state == "ended":
-        return
     if conversation.concept_position >= count:
         conversation.state, conversation.ended_because = "ended", "all_taught"
     elif conversation.strong_in_row >= STRONG_IN_ROW and not conversation.offered_quiz:
@@ -364,12 +365,21 @@ class TutorReplies:
                     .order_by(Concept.position)
                 )
             ).all()
-        position = conversation.concept_position
-        current = names[position]
-        following = names[position + 1] if position + 1 < len(names) else None
         said = tutor.learner_said(text)
         # Each turn with what the learner sees of it.
         turns: list[tuple[dict[str, Any], str | None]]
+        if conversation.state == "ended":
+            # The teaching has ended, so no concept is the current one. One call, also in the
+            # two-call form.
+            asked = {"role": "user", "content": [said, tutor.note(tutor.ENDED_NOTE)]}
+            reply, fields = await self._call(claim, conversation, [*history, asked], "tutor", emit)
+            turns = [(asked, text), (assistant(reply), fields.message)]
+            return await self._save(
+                conversation.id, len(history), turns, fields, "none", len(names)
+            )
+        position = conversation.concept_position
+        current = names[position]
+        following = names[position + 1] if position + 1 < len(names) else None
         if conversation.two_calls and conversation.practice_open:
             asked = {"role": "user", "content": [said, tutor.note(tutor.rating_note(current))]}
             rated, rating_fields = await self._call(

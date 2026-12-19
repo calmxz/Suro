@@ -12,7 +12,7 @@ from typing import Annotated, Any, Literal, get_args
 from pydantic import BaseModel, BeforeValidator
 
 from suro.outside import ADVISOR_TOOL_TYPE, AiRequest, Effort
-from suro.replies import Text
+from suro.replies import Text, lowercase
 from suro.text_layer import clean
 
 MODEL = "claude-sonnet-5-5"
@@ -195,6 +195,14 @@ def one_call_note(current: str, following: str | None, practice_open: bool) -> s
     )
 
 
+# Code's note after a learner message when the teaching has ended, and before the quiz starts.
+ENDED_NOTE = (
+    "The teaching of this objective is done, and the quiz is the next step. Respond to the "
+    "message above from the pages that you have. Ask no practice question. Set rating to "
+    '"none" and asks_practice_question to false.'
+)
+
+
 def rating_note(current: str) -> str:
     return (
         f'Rate the message above as an answer to your practice question on "{current}". '
@@ -278,8 +286,7 @@ def echoed(content: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
 class TutorReply(BaseModel):
     message: Text
-    # The API does not promise the case of an enum value.
-    rating: Annotated[Rating, BeforeValidator(lambda v: v.lower() if isinstance(v, str) else v)]
+    rating: Annotated[Rating, BeforeValidator(lowercase)]
     asks_practice_question: bool
 
 

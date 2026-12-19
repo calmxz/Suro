@@ -1,0 +1,125 @@
+"""The judge's model call: its text, its reply format, its message, and how code reads its reply.
+
+The system text is the prompt that the judge test of 2026-12-04 ran: system("v4") in critfix.py
+on the branch prototype/material-split. See ADR 0004. Never reword it.
+"""
+
+import re
+from dataclasses import dataclass
+from typing import Annotated, Literal, get_args
+
+from pydantic import BaseModel, BeforeValidator
+
+from suro.outside import AiReply, AiRequest, Effort
+from suro.replies import MaterialTooLong, Text, UnusableReply, lowercase, parsed
+
+# The judge's own settings: it can run on another model than the tutor.
+MODEL = "claude-sonnet-5-5"
+EFFORT: Effort = "high"
+MAX_TOKENS = 16000
+JOB = "judge"
+# The tries that a learner has on a concept in a quiz.
+TRIES = 3
+
+SYSTEM = 'You judge one answer from an adult learner. A tutor asked the learner a question about one concept.\n\nThe mastery criterion states the core idea that an answer must show. Judge only what the answer shows about the learner\'s understanding of that concept. Do not ask for details beyond the mastery criterion, and do not treat length or confident phrasing as proof of understanding.\n\nAn answer whose main point is correct, but which also states something wrong about the concept, does not get move_on. This holds even when the wrong statement is a side detail that the question did not ask for.\n\nIf the question asks more than one thing, an answer to only one part does not get move_on.\n\nRead the question before the mastery criterion. The learner sees the question and never sees the mastery criterion. Require a part of the mastery criterion only if a correct answer to the question, as asked, must state it. Do not require any of these:\n- a fact that the question itself states;\n- a contrast with a wrong idea that the question does not ask about;\n- the reverse case of a relationship, when the question does not ask for both cases;\n- a word such as "only" or "whole" that the answer implies.\n\nThe passage is the part of the material that teaches the concept. Use it to check whether each statement in the answer is correct. A statement that agrees with the passage is correct, also when the question did not ask for it.\n\nThe learner must answer in their own words. An answer that copies a sentence or more of the passage word for word does not get move_on. An answer in the learner\'s own wording is not a copy, also when it is short and uses the same terms as the passage.\n\nUse the passage only to check whether a statement in the answer is wrong. Never require a detail from the passage that the mastery criterion does not state. The passage is a short extract of the material. A statement that the passage does not mention is not wrong for that reason.\n\nFirst, write the reason: one sentence, written to the learner, in the form "Your answer said X. It did not say Y." or "Your answer said X. That is not correct, because Y." Name the missing or wrong part. Do not give the full correct answer. If nothing is missing or wrong, write "Nothing".\n\nThen give one verdict:\n- move_on: The learner reached mastery. The answer is correct, shows every required part of the mastery criterion, and has no error. Clumsy wording and informal language do not count against it.\n- probe: The learner is on the way. The answer is on the right track, but a required part of the mastery criterion is missing or vague, or a side detail is wrong.\n- reteach: The answer has an important error about the concept, or it shows almost nothing relevant.\n\nIf you are unsure between move_on and probe, choose probe.'
+
+Verdict = Literal["move_on", "probe", "reteach"]
+# A judge call that gave no verdict.
+JudgeFailure = Literal["broken", "refused", "cut_off"]
+
+# The reason comes first, as in the test.
+SCHEMA = {
+    "type": "object",
+    "properties": {
+        "reason": {"type": "string"},
+        "verdict": {"type": "string", "enum": list(get_args(Verdict))},
+    },
+    "required": ["reason", "verdict"],
+    "additionalProperties": False,
+}
+
+MESSAGE = """Concept: {name}
+
+<passage>
+{passage}
+</passage>
+
+The tutor asked: {question}
+
+<criterion>
+{criterion}
+</criterion>
+
+The learner answered:
+<answer>
+{answer}
+</answer>
+
+This is try {try_number} of {tries} on this concept."""
+
+# A tag of the message inside the learner's words or material, such as </answer>.
+_TAG = re.compile(r"<(?=\s*/?\s*(?:answer|criterion|passage)\b)", re.IGNORECASE)
+
+
+@dataclass(frozen=True)
+class AnswerToJudge:
+    """What the judge reads for one answer: the answer and its question, criterion and passage."""
+
+    concept: str
+    passage: str
+    question: str
+    criterion: str
+    answer: str
+    try_number: int
+
+
+def passage(pages: list[tuple[int, str]], quote: str) -> str:
+    """The text of the readable pages of a concept in page order, or its quote if it has none."""
+    if not pages:
+        return quote
+    return "\n\n".join(f"[page {number}]\n{text}" for number, text in sorted(pages))
+
+
+def message(answer: AnswerToJudge) -> str:
+    """The one text of the request. The learner's words and material cannot close their tag."""
+    return MESSAGE.format(
+        name=answer.concept,
+        passage=_TAG.sub("< ", answer.passage),
+        question=answer.question,
+        criterion=answer.criterion,
+        answer=_TAG.sub("< ", answer.answer),
+        try_number=answer.try_number,
+        tries=TRIES,
+    )
+
+
+def request(answer: AnswerToJudge) -> AiRequest:
+    return AiRequest(
+        job=JOB,
+        model=MODEL,
+        effort=EFFORT,
+        system=SYSTEM,
+        messages=[{"role": "user", "content": [{"type": "text", "text": message(answer)}]}],
+        output_schema=SCHEMA,
+        max_tokens=MAX_TOKENS,
+    )
+
+
+class JudgeReply(BaseModel):
+    reason: Text
+    verdict: Annotated[Verdict, BeforeValidator(lowercase)]
+
+
+def read(reply: AiReply) -> JudgeReply | JudgeFailure:
+    """The verdict and its reason, or the failure of the call."""
+    if reply.stop_reason == "refusal":
+        return "refused"
+    # Not a verdict, even if the text is valid JSON.
+    if reply.stop_reason == "max_tokens":
+        return "cut_off"
+    try:
+        return parsed(reply, JOB, JudgeReply)
+    except MaterialTooLong:
+        return "cut_off"
+    except UnusableReply:
+        return "broken"
