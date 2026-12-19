@@ -223,13 +223,20 @@ test('Suro keeps asking about a material after one status request fails', async 
   expect(failed).toBe(true);
 });
 
-test('Suro says that it did not answer only after several failed status requests', async ({
+test('the form stays busy while status requests fail, and Suro says that it did not answer only after several of them', async ({
   page,
 }) => {
+  // The first status request waits until the test lets it fail, so that the test sees the busy
+  // form. The later ones fail at once.
   let failures = 0;
+  let held: Route | undefined;
   await page.route('**/api/materials/*', (route) => {
     if (route.request().method() === 'GET') {
       failures += 1;
+      if (held === undefined) {
+        held = route;
+        return;
+      }
       return route.abort();
     }
     return route.continue();
@@ -241,6 +248,8 @@ test('Suro says that it did not answer only after several failed status requests
   await expect(page.getByRole('button', { name: 'Give Suro this material' })).toBeDisabled();
   await expect(page.getByLabel('Or paste the text')).toBeDisabled();
   await expect(page.getByLabel('PDF file')).toBeDisabled();
+  await expect.poll(() => held).toBeDefined();
+  await held?.abort();
   await expect(page.getByRole('alert')).toHaveText('Suro did not answer. Try again.');
   await expect(page.getByLabel('Or paste the text')).toHaveValue('Cells make energy from food.');
   expect(failures).toBe(3);

@@ -1,6 +1,9 @@
 import type { components, operations, paths } from './api.gen.ts';
 
 const serverUrl = import.meta.env.VITE_API_URL ?? 'http://localhost:8000';
+// The milliseconds between two requests while the app waits for the server's work. An empty value
+// or a value that is not a number gives 2 seconds too, because 0 would ask without a pause.
+export const askEvery = Number(import.meta.env.VITE_ASK_EVERY_MS) || 2000;
 
 export type Material = components['schemas']['MaterialView'];
 export type UnreadablePage = components['schemas']['UnreadablePage'];

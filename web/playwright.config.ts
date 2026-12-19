@@ -24,7 +24,8 @@ export default defineConfig({
     },
     {
       command: `npx vite build --outDir ${buildFolder} && npx vite preview --outDir ${buildFolder} --host 127.0.0.1 --port ${webPort} --strictPort`,
-      env: { VITE_API_URL: serverUrl },
+      // The scripted server answers at once, so the app asks it again after 100 ms, not 2 s.
+      env: { VITE_API_URL: serverUrl, VITE_ASK_EVERY_MS: '100' },
       url: webUrl,
     },
   ],
