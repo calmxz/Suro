@@ -21,7 +21,7 @@ All of one learner's work on one material, from the upload onward. A session is 
 _Avoid_: Conversation, chat, course
 
 **Step**:
-The smallest part of a session that Suro does not cut: one concept's explanation with its practice question, or one question with its verdict. Reading a new material also counts as a step.
+The smallest part of a session that Suro does not cut: one concept's explanation with its practice question, or one reply of Suro to a learner's message. Reading a new material also counts as a step. A verdict in a quiz is not a step, because Suro reads an answer while the learner answers the next question.
 _Avoid_: Turn, stage
 
 **Practice question**:
@@ -93,7 +93,7 @@ The verdict that the answer shows what its question asks about the concept.
 _Avoid_: Pass, correct
 
 **Probe**:
-The verdict that the learner is on the way to mastery: the answer has no important error, but it is incomplete, vague, or only repeats the material. The concept is still a gap.
+The verdict that the learner is on the way to mastery: the answer has no important error, but it is incomplete or vague. An answer that only repeats the material gets no move on: its verdict is a probe or a reteach. The concept is still a gap.
 _Avoid_: Partial, almost
 
 **Reteach**:

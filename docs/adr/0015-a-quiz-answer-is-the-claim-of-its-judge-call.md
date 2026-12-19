@@ -33,13 +33,14 @@ The build of [Quiz one objective and record the verdicts](https://github.com/cal
 
 ## Consequences
 
-- `GLOSSARY.md` says that a step includes one question with its verdict. In a quiz, no step is claimed for it. The owner decides whether the glossary changes.
+- Until 2026-12-19, `GLOSSARY.md` said that a step includes one question with its verdict. The owner changed the entry on that day: a verdict in a quiz is not a step.
 - The budget check counts the ledger lines only. Several quick answers near the limit can each pass it, so the overrun is at most one judge call for each quiz question.
 - If the database refuses a usable verdict on every retry, Suro saves the answer as broken. "Read again" then pays for a second call.
 - If the save of a refused or cut-off call fails on every retry, the answer shows as being read for 25 minutes. "Read again" then offers a call that can fail the same way.
 - While "Read again" runs, the results hide again until the judge is done.
 - A concept with an answer that Suro could not check shows a line that says so, under its state. After a refusal, the learner has no way forward on that concept until [Handle a refusal by a model](https://github.com/calmxz/Suro/issues/66).
-- The spec says that an answer that only repeats the material gets a probe. The prompt `v4` says only that a copy gets no move on, so a copy can get a reteach. The spec fixes `v4`, so the two rules disagree until the owner decides.
-- The judge writes the reason, so a word that the learner must never see, such as "mastery" or "gap", can reach the screen. A stored reason of the prototype holds "mastery". No count of real reasons exists yet.
+- The spec said that an answer that only repeats the material gets a probe. The prompt `v4` says only that a copy gets no move on, so a copy can get a reteach. The owner decided on 2026-12-19 that `v4` stays: a copy gets no move on, and its verdict is a probe or a reteach. The spec and `GLOSSARY.md` now say so.
+- The judge writes the reason, so a word that the learner must never see, such as "mastery" or "gap", can reach the screen. In the saved reasons of the judge tests for `v4`, on Sonnet 5.5 at low effort, 16 of 963 reasons for a verdict other than move on hold one of the two words, and none of 439 reasons for a move on. The owner decided on 2026-12-19 that this ticket adds no guard, and that [Work on a gap with up to three tries](https://github.com/calmxz/Suro/issues/62) covers the point with its design of the reason.
+- The owner decided on 2026-12-19 that a refused or cut-off verdict waits for [Handle a refusal by a model](https://github.com/calmxz/Suro/issues/66), and that the count of the paid run decides between one call and two for a practice answer.
 - The date of "Explained" is the learner's own date, so a verdict near midnight UTC can show the next day.
 - A scripted verdict cannot show how the real judge reads an answer. The paid run of the ticket shows it.
