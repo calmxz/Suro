@@ -223,7 +223,7 @@ test('Suro keeps asking about a material after one status request fails', async 
   expect(failed).toBe(true);
 });
 
-test('Suro says that it did not answer only after several failed status requests', async ({
+test('the form stays busy while status requests fail, and Suro says that it did not answer only after several of them', async ({
   page,
 }) => {
   // The first status request waits until the test lets it fail, so that the test sees the busy
