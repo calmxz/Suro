@@ -11,7 +11,7 @@ from typing import Annotated, Literal, get_args
 from pydantic import BaseModel, BeforeValidator
 
 from suro.outside import AiReply, AiRequest, Effort
-from suro.replies import MaterialTooLong, Text, UnusableReply, parsed
+from suro.replies import MaterialTooLong, Text, UnusableReply, lowercase, parsed
 
 # The judge's own settings: it can run on another model than the tutor.
 MODEL = "claude-sonnet-5-5"
@@ -107,8 +107,7 @@ def request(answer: AnswerToJudge) -> AiRequest:
 
 class JudgeReply(BaseModel):
     reason: Text
-    # The API does not promise the case of an enum value.
-    verdict: Annotated[Verdict, BeforeValidator(lambda v: v.lower() if isinstance(v, str) else v)]
+    verdict: Annotated[Verdict, BeforeValidator(lowercase)]
 
 
 def read(reply: AiReply) -> JudgeReply | JudgeFailure:

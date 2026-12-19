@@ -4,30 +4,28 @@ from typing import Any
 
 import httpx
 import pytest
-from sqlalchemy import select
-from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from suro import judging
 from suro.database import Database
-from suro.models import MasteryRecord, QuizAnswer
+from suro.models import QuizAnswer
 from suro.outside import AiReply
-from tests.quiz_support import answer, in_quiz, judge_tasks, saved_answers, settled, until
-from tests.support import ScriptedAi, ai_reply, ledger_lines
-
-
-def refuse(*_: object) -> None:
-    raise DBAPIError("INSERT", {}, ValueError("The database refuses the value."))
+from tests.quiz_support import (
+    REFUSED,
+    answer,
+    in_quiz,
+    judge_tasks,
+    mastery_records,
+    saved_answers,
+    settled,
+    until,
+)
+from tests.support import ScriptedAi, ai_reply, ledger_lines, refuse
 
 
 @pytest.fixture
 def fast_retries(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(judging, "SAVE_RETRY_WAITS", (0, 0, 0))
-
-
-async def mastery_records(database: Database) -> list[tuple[str, int]]:
-    async with database.transaction() as db:
-        return list((await db.execute(select(MasteryRecord.state, MasteryRecord.tries))).all())
 
 
 @pytest.mark.usefixtures("fast_retries")
@@ -114,7 +112,7 @@ async def test_a_verdict_that_the_database_always_refuses_leaves_the_answer_to_r
 @pytest.mark.parametrize(
     ("reply", "failure"),
     [
-        (ai_reply("", stop_reason="refusal", refusal_category="bio"), "refused"),
+        (REFUSED, "refused"),
         (ai_reply("{}", stop_reason="max_tokens"), "cut_off"),
     ],
     ids=["refused", "cut off"],

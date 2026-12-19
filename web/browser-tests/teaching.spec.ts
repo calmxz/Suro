@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import {
+  answerBox,
   firstMessage,
   fourConcepts,
   learner,
@@ -258,11 +259,11 @@ test('taking the quiz now starts the quiz with its first question', async ({ pag
   await page.getByRole('button', { name: 'Take the quiz now' }).click();
 
   await expect(tutor(page).last()).toHaveText('Question 1 on C1?');
-  await expect(page.getByLabel('Your answer', { exact: true })).toBeVisible();
+  await expect(answerBox(page)).toBeVisible();
   await expect(page.getByRole('region', { name: 'The quiz' })).toHaveCount(0);
   await page.reload();
   await expect(tutor(page).last()).toHaveText('Question 1 on C1?');
-  await expect(page.getByLabel('Your answer', { exact: true })).toBeVisible();
+  await expect(answerBox(page)).toBeVisible();
 });
 
 test('the panel shows each objective with its count, and each concept as not asked yet', async ({

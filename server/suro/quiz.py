@@ -4,16 +4,12 @@ The quiz does not claim the learner's step, because the judge of one answer runs
 learner answers the next question. Each judge call claims its answer instead: see judging.
 """
 
-from datetime import datetime
-
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
-from sqlalchemy import and_, or_, select
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from suro import tutor
 from suro.database import Database
-from suro.judging import STUCK_AFTER, JudgeClaim, QuizJudges
+from suro.judging import JudgeClaim, QuizJudges, readable_again
 from suro.materials import Problem, check_budget, lock_learner, step_held
 from suro.models import QuizAnswer
 from suro.outside import OutsideServices
@@ -102,9 +98,11 @@ def add_quiz_routes(
             )
             db.add(answer)
             await db.flush()
-            await add_turn(db, conversation.id, [tutor.learner_said(body.text)], body.text, now)
+            position = await add_turn(
+                db, conversation.id, [tutor.learner_said(body.text)], body.text, now
+            )
             if (following := open_item(items, [*answers, answer])) is not None:
-                await show_question(db, conversation.id, following, now)
+                await show_question(db, conversation.id, following, now, position=position + 1)
             claim = JudgeClaim(answer.id, learner.id, material.id, now)
         # After the transaction: the task of the judge must not start inside it.
         judges.start(claim)
@@ -123,7 +121,15 @@ def add_quiz_routes(
             material = await owned_material(db, learner, material_id)
             await check_budget(db, now, used_up=USED_UP)
             conversation = await conversation_of(db, material.id)
-            answers = [] if conversation is None else await unread(db, conversation.id, now)
+            answers = (
+                []
+                if conversation is None
+                else [
+                    a
+                    for a in await answers_of(db, conversation.id, lock=True)
+                    if readable_again(a, now)
+                ]
+            )
             if not answers:
                 raise HTTPException(409, NOTHING_TO_READ)
             for answer in answers:
@@ -132,30 +138,3 @@ def add_quiz_routes(
         for claim in claims:
             judges.start(claim)
         return await view(material_id)
-
-
-async def unread(db: AsyncSession, conversation_id: int, now: datetime) -> list[QuizAnswer]:
-    """The answers that a read again can read, locked: a broken judge call, or a lost one.
-
-    The rule of judging.readable_again, in SQL.
-    """
-    return list(
-        (
-            await db.scalars(
-                select(QuizAnswer)
-                .where(
-                    QuizAnswer.conversation_id == conversation_id,
-                    QuizAnswer.verdict.is_(None),
-                    or_(
-                        QuizAnswer.failure == "broken",
-                        and_(
-                            QuizAnswer.failure.is_(None),
-                            QuizAnswer.judging_started_at <= now - STUCK_AFTER,
-                        ),
-                    ),
-                )
-                .order_by(QuizAnswer.id)
-                .with_for_update()
-            )
-        ).all()
-    )

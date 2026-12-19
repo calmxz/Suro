@@ -73,8 +73,6 @@ class QuizQuestionView(BaseModel):
     concept: str
     # Which question of the concept, from 1.
     number: int
-    # The count of the concept's quiz questions.
-    count: int
     # The types of the concept's quiz questions, in order.
     types: list[QuestionType]
 
@@ -125,25 +123,16 @@ def panel_concept(
     name: str, state: str | None, verdicts: list[LatestVerdict], unchecked_answers: int
 ) -> PanelConcept:
     """A concept as the panel shows it, from code's record."""
-    if state is None:
-        return PanelConcept(
-            name=name,
-            state="not_asked",
-            move_ons=0,
-            question_count=len(verdicts),
-            reason=None,
-            verdict_date=None,
-            unchecked_answers=unchecked_answers,
-        )
+    checked = state is not None
     mastery = state == "mastery"
     return PanelConcept(
         name=name,
-        state="explained" if mastery else "not_yet",
-        move_ons=sum(v.verdict == "move_on" for v in verdicts),
+        state="not_asked" if not checked else "explained" if mastery else "not_yet",
+        move_ons=sum(v.verdict == "move_on" for v in verdicts) if checked else 0,
         question_count=len(verdicts),
-        reason=None
-        if mastery
-        else next((v.reason for v in verdicts if v.verdict not in (None, "move_on")), None),
+        reason=next((v.reason for v in verdicts if v.verdict not in (None, "move_on")), None)
+        if checked and not mastery
+        else None,
         verdict_date=max((v.judged_at for v in verdicts if v.judged_at), default=None)
         if mastery
         else None,
@@ -163,6 +152,10 @@ async def teaching_view(
         learner = (await db.scalars(select(Learner).where(Learner.spends_owner_budget))).one()
         await owned_material(db, learner, material_id)
         conversation = await conversation_of(db, material_id)
+        # The conversation of the quiz, if one started.
+        quizzed = (
+            conversation if conversation is not None and conversation.state == "quiz" else None
+        )
         turns, items, answers = [], [], []
         if conversation is not None:
             turns = (
@@ -172,9 +165,9 @@ async def teaching_view(
                     .order_by(TutorTurn.position)
                 )
             ).all()
-            if conversation.state == "quiz":
-                items = await quiz_order(db, conversation.objective_id)
-                answers = await answers_of(db, conversation.id)
+        if quizzed is not None:
+            items = await quiz_order(db, quizzed.objective_id)
+            answers = await answers_of(db, quizzed.id)
         rows = (
             await db.execute(
                 select(Objective.id, Objective.title, Concept.id, Concept.name, MasteryRecord.state)
@@ -211,7 +204,7 @@ async def teaching_view(
     unchecked: Counter[int] = Counter()
     if conversation is not None and turns:
         state = cast("TeachingState", conversation.state)
-    if conversation is not None and conversation.state == "quiz":
+    if quizzed is not None:
         item = open_item(items, answers)
         reading = any(being_read(a, now) for a in answers)
         state = "quiz" if item is not None else "results"
@@ -221,7 +214,7 @@ async def teaching_view(
             concept_of = {i.question.id: i.question.concept_id for i in items}
             unchecked.update(concept_of[a.quiz_question_id] for a in answers if a.verdict is None)
         else:
-            objective_with_hidden_results = conversation.objective_id
+            objective_with_hidden_results = quizzed.objective_id
         quiz = QuizView(
             question=None
             if item is None
@@ -229,7 +222,6 @@ async def teaching_view(
                 id=item.question.id,
                 concept=item.concept,
                 number=item.number,
-                count=item.count,
                 types=cast("list[QuestionType]", item.types),
             ),
             reading=reading,
@@ -237,9 +229,9 @@ async def teaching_view(
             results=[],
         )
 
-    objectives: dict[tuple[int, str], list[PanelConcept]] = {}
+    objectives: dict[int, tuple[str, list[PanelConcept]]] = {}
     for objective_id, title, concept_id, name, record in rows:
-        concepts = objectives.setdefault((objective_id, title), [])
+        _, concepts = objectives.setdefault(objective_id, (title, []))
         if concept_id is not None:
             shown_state = None if objective_id == objective_with_hidden_results else record
             concepts.append(
@@ -247,12 +239,8 @@ async def teaching_view(
                     name, shown_state, verdicts.get(concept_id, []), unchecked[concept_id]
                 )
             )
-    if quiz is not None and objective_with_hidden_results is None and conversation is not None:
-        quiz.results = next(
-            concepts
-            for (objective_id, _), concepts in objectives.items()
-            if objective_id == conversation.objective_id
-        )
+    if quiz is not None and quizzed is not None and objective_with_hidden_results is None:
+        _, quiz.results = objectives[quizzed.objective_id]
     return TeachingView(
         state=state,
         turns=[
@@ -270,7 +258,7 @@ async def teaching_view(
                 concept_count=len(concepts),
                 concepts=concepts,
             )
-            for (_, title), concepts in objectives.items()
+            for title, concepts in objectives.values()
         ],
         writing=writing,
         failure=failure,

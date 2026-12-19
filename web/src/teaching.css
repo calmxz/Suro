@@ -137,14 +137,16 @@
   margin: 0 1rem 0.75rem;
 }
 
-.offer {
+.offer,
+.results {
   padding: 0.75rem 1rem;
   border: 1px solid var(--accent);
   border-radius: 10px;
   background: #fff;
 }
 
-.offer h2 {
+.offer h2,
+.results h2 {
   margin: 0 0 0.25rem;
   font-size: 1rem;
 }
@@ -169,18 +171,6 @@
 .quiz-question p {
   margin: 0;
   color: var(--muted);
-}
-
-.results {
-  padding: 0.75rem 1rem;
-  border: 1px solid var(--accent);
-  border-radius: 10px;
-  background: #fff;
-}
-
-.results h2 {
-  margin: 0 0 0.25rem;
-  font-size: 1rem;
 }
 
 .results p {

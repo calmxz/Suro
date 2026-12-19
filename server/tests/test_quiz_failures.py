@@ -1,5 +1,4 @@
 import asyncio
-import json
 
 import httpx
 import pytest
@@ -11,6 +10,7 @@ from suro.models import MasteryRecord, QuestionVerdict
 from suro.outside import TOO_LONG
 from tests.quiz_support import (
     READ_AGAIN,
+    REFUSED,
     answer,
     in_quiz,
     judge_requests,
@@ -19,8 +19,6 @@ from tests.quiz_support import (
     settled,
 )
 from tests.support import FixedClock, Scripted, ScriptedAi, ai_reply, ledger_lines
-
-VERDICT = json.dumps({"reason": "Nothing", "verdict": "move_on"})
 
 
 async def records(database: Database) -> list:
@@ -34,9 +32,9 @@ async def records(database: Database) -> list:
 @pytest.mark.parametrize(
     ("reply", "failure"),
     [
-        (ai_reply(VERDICT, stop_reason="max_tokens"), "cut_off"),
-        (ai_reply(VERDICT, stop_reason=TOO_LONG), "cut_off"),
-        (ai_reply("", stop_reason="refusal", refusal_category="bio"), "refused"),
+        (judged(stop_reason="max_tokens"), "cut_off"),
+        (judged(stop_reason=TOO_LONG), "cut_off"),
+        (REFUSED, "refused"),
     ],
     ids=["max_tokens", "too long", "refusal"],
 )
@@ -66,7 +64,7 @@ async def test_a_judge_call_that_would_fail_again_keeps_no_verdict_and_is_not_re
     "broken",
     [
         ai_reply('{"reason": "Nothing"}'),
-        ai_reply(VERDICT.replace("move_on", "pass")),
+        judged("pass"),
         ConnectionError("The network is down."),
     ],
     ids=["no verdict", "unknown verdict", "network error"],
@@ -93,7 +91,7 @@ async def test_a_broken_judge_call_can_be_read_again(
 async def test_a_verdict_in_any_letter_case_counts(
     client: httpx.AsyncClient, empty_database: Database, ai: ScriptedAi
 ) -> None:
-    ai.scripts["judge"] = [ai_reply(VERDICT.replace("move_on", "Move_On"))]
+    ai.scripts["judge"] = [judged("Move_On")]
     material_id = await in_quiz(client, ai)
 
     await answer(client, material_id, "Cells make energy.")

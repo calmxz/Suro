@@ -35,9 +35,9 @@ export function OpenQuestion({ question }: { question: QuizQuestion }) {
   return (
     <section className="next quiz-question" aria-labelledby="question-title">
       <h2 id="question-title">Quiz on {question.concept}</h2>
-      {question.count > 1 && (
+      {question.types.length > 1 && (
         <p>
-          Question {question.number} of {question.count}. {question.count} questions:{' '}
+          Question {question.number} of {question.types.length}. {question.types.length} questions:{' '}
           {question.types.map((type) => typeWords[type]).join(', then ')}.
         </p>
       )}

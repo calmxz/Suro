@@ -17,6 +17,7 @@ from alembic import command
 from alembic.config import Config
 from pypdf import PdfReader, PdfWriter
 from sqlalchemy import make_url, select, text
+from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import create_async_engine
 
 from suro.app import create_app
@@ -31,6 +32,11 @@ SERVER_FOLDER = Path(__file__).parent.parent
 # No test makes a paid call, so no test gets a key.
 for name in [name for name in os.environ if name.endswith("_API_KEY")]:
     del os.environ[name]
+
+
+def refuse(*_: object, statement: str = "INSERT") -> None:
+    """Stands in for a write that the database refuses."""
+    raise DBAPIError(statement, {}, ValueError("The database refuses the value."))
 
 
 class FixedClock:

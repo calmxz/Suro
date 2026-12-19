@@ -344,8 +344,6 @@ export interface components {
             concept: string;
             /** Number */
             number: number;
-            /** Count */
-            count: number;
             /** Types */
             types: ("explain" | "apply" | "work_a_problem" | "compare" | "choose_and_give_reason")[];
         };

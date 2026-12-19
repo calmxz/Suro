@@ -1,7 +1,7 @@
 """What the jobs on a material share about a reply of the AI."""
 
 import json
-from typing import Annotated
+from typing import Annotated, Any
 
 from pydantic import AfterValidator, BaseModel
 
@@ -10,6 +10,11 @@ from suro.text_layer import clean
 
 # Postgres text holds neither a NUL nor a lone surrogate, so one must not throw a paid reply away.
 Text = Annotated[str, AfterValidator(clean)]
+
+
+def lowercase(value: Any) -> Any:
+    """The value in lowercase if it is a text. The API does not promise the case of an enum value."""
+    return value.lower() if isinstance(value, str) else value
 
 
 class UnusableReply(Exception):

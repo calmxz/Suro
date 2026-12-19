@@ -9,7 +9,7 @@ import httpx
 from sqlalchemy import select
 
 from suro.database import Database
-from suro.models import QuizAnswer
+from suro.models import MasteryRecord, QuizAnswer
 from suro.outside import AiReply, AiRequest
 from tests.support import ScriptedAi, ai_reply, concept, give_pdf, objective, split_json
 from tests.teaching_support import OFFER, TEACHING, said, send
@@ -46,8 +46,13 @@ QUESTIONS = [
 ]
 
 
-def judged(verdict: str = "move_on", reason: str = "Nothing") -> AiReply:
-    return ai_reply(json.dumps({"reason": reason, "verdict": verdict}))
+REFUSED = ai_reply("", stop_reason="refusal", refusal_category="bio")
+
+
+def judged(
+    verdict: str = "move_on", reason: str = "Nothing", *, stop_reason: str = "end_turn"
+) -> AiReply:
+    return ai_reply(json.dumps({"reason": reason, "verdict": verdict}), stop_reason=stop_reason)
 
 
 def judge_requests(ai: ScriptedAi) -> list[AiRequest]:
@@ -130,3 +135,8 @@ async def until(condition: Callable[[], bool]) -> None:
 async def saved_answers(database: Database) -> list[QuizAnswer]:
     async with database.transaction() as db:
         return list((await db.scalars(select(QuizAnswer).order_by(QuizAnswer.id))).all())
+
+
+async def mastery_records(database: Database) -> list[tuple[str, int]]:
+    async with database.transaction() as db:
+        return list((await db.execute(select(MasteryRecord.state, MasteryRecord.tries))).all())

@@ -59,16 +59,18 @@ def tutor_reply(request: AiRequest) -> Scripted:
     return Streamed(in_pieces(reply, 4), ai_reply(reply), pause)
 
 
-def judge_reply(request: AiRequest, broken: set[str]) -> Scripted:
+async def judge_reply(request: AiRequest, broken: set[str]) -> Scripted:
     """The judge's verdict, from the words of the learner's answer.
 
     "Suro judges this probe" and "Suro judges this reteach" give that verdict with a reason.
     "Suro breaks this judge" breaks the call once for each material, so that the answer can be
     read again; `broken` holds the messages of the calls that broke. The answer after a read
     again gets a move on. "Suro refuses this judge" refuses the call. "Suro judges this slowly"
-    waits two seconds first, in BrowserAi. Any other answer gets a move on.
+    waits two seconds first. Any other answer gets a move on.
     """
     text = request.messages[0]["content"][0]["text"]
+    if "Suro judges this slowly" in text:
+        await asyncio.sleep(2)
     words = text.split("<answer>\n", 1)[1].rsplit("\n</answer>", 1)[0]
     if "Suro breaks this judge" in words and text not in broken:
         broken.add(text)
@@ -99,9 +101,7 @@ class BrowserAi(ScriptedAi):
         if request.job.startswith("tutor"):
             return tutor_reply(request)
         if request.job == "judge":
-            if "Suro judges this slowly" in request.messages[0]["content"][0]["text"]:
-                await asyncio.sleep(2)
-            return judge_reply(request, self.broken_judges)
+            return await judge_reply(request, self.broken_judges)
         return await super().next_reply(request)
 
     async def send(

@@ -53,7 +53,7 @@ def being_read(answer: QuizAnswer, now: datetime) -> bool:
 def readable_again(answer: QuizAnswer, now: datetime) -> bool:
     """A read again can read the answer: its judge call broke, or it was lost.
 
-    A refused or cut-off call would fail the same way again. quiz.unread has the same rule in SQL.
+    A refused or cut-off call would fail the same way again.
     """
     return answer.verdict is None and (answer.failure == "broken" or stuck(answer, now))
 

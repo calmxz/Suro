@@ -12,7 +12,7 @@ from typing import Annotated, Any, Literal, get_args
 from pydantic import BaseModel, BeforeValidator
 
 from suro.outside import ADVISOR_TOOL_TYPE, AiRequest, Effort
-from suro.replies import Text
+from suro.replies import Text, lowercase
 from suro.text_layer import clean
 
 MODEL = "claude-sonnet-5-5"
@@ -286,8 +286,7 @@ def echoed(content: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
 class TutorReply(BaseModel):
     message: Text
-    # The API does not promise the case of an enum value.
-    rating: Annotated[Rating, BeforeValidator(lambda v: v.lower() if isinstance(v, str) else v)]
+    rating: Annotated[Rating, BeforeValidator(lowercase)]
     asks_practice_question: bool
 
 

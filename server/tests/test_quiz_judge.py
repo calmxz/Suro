@@ -19,6 +19,7 @@ from tests.quiz_support import (
     saved_answers,
     settled,
     until,
+    view,
 )
 from tests.support import FixedClock, Scripted, ScriptedAi, open_client, saved_pages
 
@@ -96,11 +97,11 @@ async def test_a_judge_call_of_an_earlier_claim_saves_nothing_after_a_read_again
         await until(lambda: len(gated.gates) == 2)
         gated.gates[0].set()
         await until(lambda: len(judge_tasks()) == 1)
-        during = await client.get(f"/api/materials/{material_id}/teaching")
+        during = await view(client, material_id)
         gated.gates[1].set()
         await settled(client, material_id)
 
     assert again.status_code == 200
-    assert during.json()["quiz"]["reading"] is True
+    assert during["quiz"]["reading"] is True
     [saved] = await saved_answers(empty_database)
     assert (saved.verdict, saved.reason) == ("move_on", "Nothing")

@@ -19,7 +19,6 @@ class QuizItem:
     question: QuizQuestion
     concept: str
     number: int
-    count: int
     types: list[str]
 
 
@@ -36,31 +35,27 @@ async def quiz_order(db: AsyncSession, objective_id: int) -> list[QuizItem]:
             .order_by(Concept.position, QuizQuestion.position)
         )
     ).all()
-    by_concept: dict[int, list[QuizQuestion]] = {}
-    for concept_id, _, question in rows:
-        by_concept.setdefault(concept_id, []).append(question)
-    return [
-        QuizItem(
-            question,
-            name,
-            by_concept[concept_id].index(question) + 1,
-            len(by_concept[concept_id]),
-            [q.type for q in by_concept[concept_id]],
+    by_concept: dict[int, tuple[str, list[QuizQuestion]]] = {}
+    for concept_id, name, question in rows:
+        by_concept.setdefault(concept_id, (name, []))[1].append(question)
+    items = []
+    for name, group in by_concept.values():
+        types = [question.type for question in group]
+        items.extend(
+            QuizItem(question, name, number, types) for number, question in enumerate(group, 1)
         )
-        for concept_id, name, question in rows
-    ]
+    return items
 
 
-async def answers_of(db: AsyncSession, conversation_id: int) -> list[QuizAnswer]:
-    return list(
-        (
-            await db.scalars(
-                select(QuizAnswer)
-                .where(QuizAnswer.conversation_id == conversation_id)
-                .order_by(QuizAnswer.id)
-            )
-        ).all()
+async def answers_of(
+    db: AsyncSession, conversation_id: int, *, lock: bool = False
+) -> list[QuizAnswer]:
+    query = (
+        select(QuizAnswer)
+        .where(QuizAnswer.conversation_id == conversation_id)
+        .order_by(QuizAnswer.id)
     )
+    return list((await db.scalars(query.with_for_update() if lock else query)).all())
 
 
 def open_item(items: list[QuizItem], answers: list[QuizAnswer]) -> QuizItem | None:
@@ -77,15 +72,21 @@ async def add_turn(
     now: datetime,
     *,
     shown_as: str | None = None,
-) -> None:
-    """Adds a user turn at the end of the conversation. The caller locks the conversation."""
-    last = await db.scalar(
-        select(func.max(TutorTurn.position)).where(TutorTurn.conversation_id == conversation_id)
-    )
+    position: int | None = None,
+) -> int:
+    """Adds a user turn at the end of the conversation, and returns its position.
+
+    The caller locks the conversation. A caller that knows the position saves a query.
+    """
+    if position is None:
+        last = await db.scalar(
+            select(func.max(TutorTurn.position)).where(TutorTurn.conversation_id == conversation_id)
+        )
+        position = 0 if last is None else last + 1
     db.add(
         TutorTurn(
             conversation_id=conversation_id,
-            position=0 if last is None else last + 1,
+            position=position,
             role="user",
             content=json.dumps(content),
             shown=shown,
@@ -94,10 +95,16 @@ async def add_turn(
         )
     )
     await db.flush()
+    return position
 
 
 async def show_question(
-    db: AsyncSession, conversation_id: int, item: QuizItem, now: datetime
+    db: AsyncSession,
+    conversation_id: int,
+    item: QuizItem,
+    now: datetime,
+    *,
+    position: int | None = None,
 ) -> None:
     """Code shows a saved quiz question word for word, as the tutor's, in the conversation."""
     words = (
@@ -105,7 +112,13 @@ async def show_question(
         f"{item.question.question}"
     )
     await add_turn(
-        db, conversation_id, [tutor.note(words)], item.question.question, now, shown_as="tutor"
+        db,
+        conversation_id,
+        [tutor.note(words)],
+        item.question.question,
+        now,
+        shown_as="tutor",
+        position=position,
     )
 
 

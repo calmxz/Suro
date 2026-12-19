@@ -1,16 +1,25 @@
 import asyncio
-import json
 from datetime import datetime
 
 import httpx
 from sqlalchemy import select
 
 from suro.database import Database
-from suro.models import MasteryRecord, QuestionVerdict, QuizQuestion
+from suro.models import QuestionVerdict, QuizQuestion
 from suro.outside import OutsideServices
 from suro.outside.storage import LocalStorage
-from tests.quiz_support import QUESTIONS, answer, in_quiz, judged, saved_answers, settled, view
-from tests.support import FixedClock, HeldAi, ScriptedAi, ai_reply, open_client
+from tests.quiz_support import (
+    QUESTIONS,
+    REFUSED,
+    answer,
+    in_quiz,
+    judged,
+    mastery_records,
+    saved_answers,
+    settled,
+    view,
+)
+from tests.support import FixedClock, HeldAi, ScriptedAi, open_client
 
 PROBE = "Your answer said that cells make energy. It did not say from what."
 RETEACH = "Your answer said that cells eat light. That is not correct, because they use food."
@@ -89,12 +98,9 @@ async def test_the_verdicts_show_only_when_the_quiz_is_over(
 async def test_a_concept_with_an_answer_that_suro_could_not_check_says_so_when_the_quiz_is_over(
     client: httpx.AsyncClient, ai: ScriptedAi
 ) -> None:
-    refused = ai_reply("", stop_reason="refusal", refusal_category="bio")
-    cut_off = ai_reply(
-        json.dumps({"reason": "Nothing", "verdict": "move_on"}), stop_reason="max_tokens"
-    )
+    cut_off = judged(stop_reason="max_tokens")
     # C1 refused, then C2 with a move on and a cut-off call. Every other answer: a move on.
-    ai.scripts["judge"] = [refused, judged(), cut_off, judged()]
+    ai.scripts["judge"] = [REFUSED, judged(), cut_off, judged()]
     material_id = await in_quiz(client, ai)
     during = []
     for n in range(len(QUESTIONS)):
@@ -128,7 +134,7 @@ async def test_every_judged_answer_is_saved_with_its_question_verdict_and_date(
         latest = (
             await db.execute(select(QuestionVerdict.quiz_question_id, QuestionVerdict.verdict))
         ).all()
-        records = (await db.execute(select(MasteryRecord.state, MasteryRecord.tries))).all()
+    records = await mastery_records(empty_database)
 
     assert [questions[a.quiz_question_id] for a in answers] == QUESTIONS
     assert [a.verdict for a in answers] == [

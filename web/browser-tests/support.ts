@@ -19,6 +19,10 @@ export function messageBox(page: Page) {
   return page.getByLabel('Your message');
 }
 
+export function answerBox(page: Page) {
+  return page.getByLabel('Your answer', { exact: true });
+}
+
 export function panel(page: Page) {
   return page.getByRole('complementary', { name: 'Concepts' });
 }

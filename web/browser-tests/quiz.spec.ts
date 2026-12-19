@@ -1,6 +1,15 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
-import { learner, messageBox, panel, send, startTeaching, strong, tutor } from './support.ts';
+import {
+  answerBox,
+  learner,
+  messageBox,
+  panel,
+  send,
+  startTeaching,
+  strong,
+  tutor,
+} from './support.ts';
 
 // The tests share one server and one owner, who can have one step at a time, so they run in order.
 test.describe.configure({ mode: 'serial' });
@@ -14,10 +23,6 @@ const probeReason = 'Your answer said what cells make. It did not say from what.
 const fine = 'Cells make energy from food.';
 const refuse = 'Suro refuses this judge. Cells make energy.';
 const uncheckedOne = 'Suro could not check your answer on this concept.';
-
-function answerBox(page: Page) {
-  return page.getByLabel('Your answer', { exact: true });
-}
 
 function results(page: Page) {
   return page.getByRole('region', { name: 'What your answers showed' });

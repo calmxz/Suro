@@ -1,11 +1,11 @@
 import asyncio
 import time
 from datetime import timedelta
+from functools import partial
 
 import httpx
 import pytest
 from sqlalchemy import select
-from sqlalchemy.exc import DBAPIError
 
 from suro import intake, materials
 from suro.database import Database
@@ -13,11 +13,7 @@ from suro.materials import STEP_EXPIRY
 from suro.models import Learner, Material
 from suro.outside import OutsideServices
 from suro.outside.storage import LocalStorage
-from tests.support import FixedClock, HeldAi, ScriptedAi, ai_reply, give_text, open_client
-
-
-def refuse(*_: object) -> None:
-    raise DBAPIError("UPDATE", {}, ValueError("The database refuses the value."))
+from tests.support import FixedClock, HeldAi, ScriptedAi, ai_reply, give_text, open_client, refuse
 
 
 async def test_two_requests_at_once_read_one_material(
@@ -59,7 +55,7 @@ async def test_an_end_of_the_step_that_fails_once_still_saves_the_state_and_free
 ) -> None:
     monkeypatch.setattr(materials, "END_RETRY_WAITS", (0, 0, 0))
     real = materials.end_step
-    failures = [refuse]
+    failures = [partial(refuse, statement="UPDATE")]
     monkeypatch.setattr(
         materials, "end_step", lambda *args: (failures.pop() if failures else real)(*args)
     )

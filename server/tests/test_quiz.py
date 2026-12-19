@@ -129,15 +129,15 @@ async def test_each_saved_question_shows_word_for_word_one_concept_at_a_time(
     asked = []
     for n in range(len(QUESTIONS)):
         question = (await view(client, material_id))["quiz"]["question"]
-        asked.append({key: question[key] for key in ("concept", "number", "count", "types")})
+        asked.append({key: question[key] for key in ("concept", "number", "types")})
         assert (await answer(client, material_id, f"My answer {n}.")).status_code == 200
 
     shown = await settled(client, material_id)
 
     assert asked[:3] == [
-        {"concept": "Concept C1", "number": 1, "count": 1, "types": ["explain"]},
-        {"concept": "Concept C2", "number": 1, "count": 2, "types": ["explain", "apply"]},
-        {"concept": "Concept C2", "number": 2, "count": 2, "types": ["explain", "apply"]},
+        {"concept": "Concept C1", "number": 1, "types": ["explain"]},
+        {"concept": "Concept C2", "number": 1, "types": ["explain", "apply"]},
+        {"concept": "Concept C2", "number": 2, "types": ["explain", "apply"]},
     ]
     quiz_turns = shown["turns"][-2 * len(QUESTIONS) :]
     assert quiz_turns[0::2] == [{"role": "tutor", "text": text} for text in QUESTIONS]

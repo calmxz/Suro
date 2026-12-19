@@ -75,7 +75,7 @@ export function Teaching({ materialId, start }: { materialId: number; start: boo
   const turns = teaching?.turns ?? [];
   const state = teaching?.state;
   const quiz = teaching?.quiz ?? null;
-  const question = state === 'quiz' ? (quiz?.question ?? null) : null;
+  const question = quiz?.question ?? null;
   // Every question has an answer, and Suro still reads at least one.
   const reading = state === 'results' && quiz?.reading === true;
 
@@ -253,21 +253,30 @@ export function Teaching({ materialId, start }: { materialId: number; start: boo
   ): Promise<TeachingView | 'unreachable' | 'timeout' | undefined> {
     const end = Date.now() + askFor;
     let failures = 0;
+    // The last view that the screen got from this wait. Only a changed view draws the screen again.
+    let shown = '';
     for (;;) {
-      const now = await refresh();
+      const answer = await getTeaching(materialId).catch(() => null);
       if (closed.current) {
         return undefined;
       }
       // A failed request says nothing about the work.
-      if (now === null) {
+      if (answer?.ok !== true) {
         failures += 1;
         if (failures >= askFailures) {
           return 'unreachable';
         }
       } else {
         failures = 0;
+        const now = answer.value;
         if (done(now)) {
+          setTeaching(now);
           return now;
+        }
+        const view = JSON.stringify(now);
+        if (view !== shown) {
+          shown = view;
+          setTeaching(now);
         }
       }
       if (Date.now() >= end) {
