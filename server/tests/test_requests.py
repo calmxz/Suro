@@ -3,6 +3,7 @@ from collections.abc import AsyncIterator
 import httpx
 import pytest
 
+from suro.guard import DEFAULT_BODY_LIMIT, body_limit
 from suro.intake import SIZE_LIMIT
 from suro.settings import allowed_hosts
 from tests.support import ScriptedAi
@@ -105,3 +106,12 @@ def test_the_allowed_hosts_are_read_without_spaces_and_empty_parts(
     monkeypatch.setenv("SURO_ALLOWED_HOSTS", "localhost, suro.example.com,,")
 
     assert allowed_hosts() == ["localhost", "suro.example.com"]
+
+
+async def test_only_a_pdf_gets_the_largest_body_limit(client: httpx.AsyncClient) -> None:
+    paths = (await client.get("/openapi.json")).json()["paths"]
+    with_body = [
+        path for path, methods in paths.items() if "requestBody" in methods.get("post", {})
+    ]
+
+    assert [path for path in with_body if body_limit(path) == DEFAULT_BODY_LIMIT] == [PDF]

@@ -26,15 +26,26 @@ STEPS = [
     ("Browser tests", WEB, "npm run test:browser"),
 ]
 
+# The command that repairs a failed step.
+REPAIRS = {
+    "Python format": "uv run ruff format . ../check.py --config ruff.toml, in server/",
+    "TypeScript format": "npm run format, in web/",
+}
+
 # The limit of the local commit hook: one file holds one job. A token is 4 bytes.
 TOKEN_LIMIT = 5000
 # Files that nobody writes by hand, and ADRs: one decision stays in one file.
-NO_LIMIT = ("docs/adr/", ".gen.", "uv.lock", "package-lock.json")
+NO_LIMIT = ("docs/adr/", ".gen.", "uv.lock", "package-lock.json", "prototypes/")
 
 
 def large_files() -> list[str]:
+    # A new file counts before it is staged.
     listing = subprocess.run(
-        ["git", "ls-files"], check=True, cwd=ROOT, capture_output=True, text=True
+        ["git", "ls-files", "--cached", "--others", "--exclude-standard"],
+        check=True,
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
     )
     large = []
     for name in listing.stdout.splitlines():
@@ -65,16 +76,18 @@ def main() -> int:
     if large:
         print("Split each file by its jobs. Do not trim it to fit.")
         print("\n".join(large))
-    failed = ["File sizes"] if large else []
+        print("\n[ERROR] Failed: File sizes. The later steps did not run.")
+        return 1
+    # The quick steps come first, so a failure costs seconds and not the time of the tests.
     for name, folder, command in STEPS:
         print(f"\n== {name}", flush=True)
         if not run_step(folder, command):
-            failed.append(name)
+            if name in REPAIRS:
+                print(f"To repair it, run {REPAIRS[name]}")
+            print(f"\n[ERROR] Failed: {name}. The later steps did not run.")
+            return 1
 
     print()
-    if failed:
-        print("[ERROR] Failed: " + ", ".join(failed))
-        return 1
     print(f"[OK] All {len(STEPS) + 1} steps passed.")
     return 0
 
