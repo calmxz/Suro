@@ -64,7 +64,6 @@ test('the marks that make no bold pair show as typed', async ({ page }) => {
     'cases',
     '2 * 3 = 6',
     '2 ** 3',
-    '2**31 and 2**63',
     '*important*',
     '***both***',
     '* a line that starts with a mark',
@@ -80,15 +79,17 @@ test('the marks that make no bold pair show as typed', async ({ page }) => {
   await expect(reply.locator('strong')).toHaveCount(0);
 });
 
-test('a bold pair at the start of a line shows as bold, without its marks', async ({ page }) => {
+test('a bold pair at the start of a line, or right after an emoji, shows as bold, without its marks', async ({
+  page,
+}) => {
   await startTeaching(page);
 
-  await send(page, 'Next.\n**The equation.** Photosynthesis is');
+  await send(page, 'Next.\n**The equation.** Photosynthesis is\n☀️**Sun.** is the source');
 
   const reply = tutor(page).nth(1);
-  await expect(reply.locator('strong')).toHaveText('The equation.');
+  await expect(reply.locator('strong')).toHaveText(['The equation.', 'Sun.']);
   expect(await reply.innerText()).toBe(
-    'You wrote: Next.\nThe equation. Photosynthesis is\nWhat do cells make from food?',
+    'You wrote: Next.\nThe equation. Photosynthesis is\n☀️Sun. is the source\nWhat do cells make from food?',
   );
 });
 

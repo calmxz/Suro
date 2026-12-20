@@ -58,7 +58,7 @@ const Message = memo(function Message({ turn }: { turn: Turn }) {
       <p>
         {turn.role === 'tutor'
           ? boldParts(turn.text).map((part, index) =>
-              part.bold ? <strong key={index}>{part.text}</strong> : part.text,
+              index % 2 === 1 ? <strong key={index}>{part}</strong> : part,
             )
           : turn.text}
       </p>
