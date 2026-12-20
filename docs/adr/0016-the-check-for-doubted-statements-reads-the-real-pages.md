@@ -19,6 +19,8 @@ The build of [Name the doubted statements of an objective](https://github.com/ca
 7. **The cost of the check is counted for a material.** A line of the ledger has a material and no objective. Today, a material has one objective with a teaching.
 8. **The tutor's reply has one new field, for each statement that it doubts.** A conversation keeps the reply format of its start, so an earlier conversation has no such field. The field for a page that the tutor lacks is not built yet.
 
+9. **The tutor marks a doubted statement, and does not warn the learner about it.** The instruction for the new field says so. The owner decided this on 2026-12-20, after the build. It is the rule "The tutor does not warn in its own words" of the spec. Until the source search exists, the learner gets no warning about a statement that the tutor doubts.
+
 ## Considered options
 
 - **The text layer for the check.** It costs fewer tokens, and the judge's passage uses it. We did not choose it. It has no figure and no table layout. After Suro gets a text recognition for scans, a reading error would look like a mistake of the material.
