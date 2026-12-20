@@ -121,6 +121,22 @@ def test_the_totals_leave_out_an_objective_with_no_done_check() -> None:
     )
 
 
+def test_a_control_character_in_a_title_or_a_statement_stays_inside_its_quotes() -> None:
+    def report(title: str, statement: str) -> list[str]:
+        objective = ObjectiveDoubts(title, "done", [], [], [], [Mark(2, statement)])
+        return lines([MaterialDoubts(1, [objective], Decimal(0))])
+
+    forged = "A.\n  Totals: forged\x1b[2K\x9b2K\x7f\u2028"
+    clean = report("Énergie", "Cells make energy.")
+    printed = report(forged, forged)
+
+    assert '  Objective "Énergie": check done' in clean
+    assert len(printed) == len(clean)
+    assert [line for line in printed if line.startswith("  Totals:")] == [clean[-2]]
+    for line in printed:
+        assert line.isprintable()
+
+
 async def test_the_report_gives_the_state_of_each_check_and_skips_a_material_not_taught(
     client: httpx.AsyncClient, empty_database: Database, ai: ScriptedAi
 ) -> None:

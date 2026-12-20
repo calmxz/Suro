@@ -117,6 +117,21 @@ async def test_a_mark_with_a_page_that_the_database_cannot_hold_is_dropped_and_t
     assert len(await saved_turns(empty_database)) == 2
 
 
+async def test_a_malformed_mark_is_dropped_and_the_reply_saved(
+    client: httpx.AsyncClient, empty_database: Database, ai: ScriptedAi
+) -> None:
+    reply = {"message": "First.", "rating": "none", "asks_practice_question": True}
+    doubts = [{"page": 3}, {"page": MARK[0], "statement": MARK[1]}]
+    ai.scripts["tutor"] = [ai_reply(json.dumps({**reply, "doubted_statements": doubts}))]
+    material_id = await ready_material(client, ai)
+
+    started_events = events(await client.post(START.format(material_id)))
+
+    assert started_events[-1]["type"] == "replied"
+    assert len(await saved_turns(empty_database)) == 2
+    assert await marks(empty_database) == [MARK]
+
+
 async def test_a_conversation_from_before_the_field_still_parses_its_replies(
     client: httpx.AsyncClient,
     empty_database: Database,

@@ -14,7 +14,7 @@ from suro import doubt_check, tutor
 from suro.database import Database
 from suro.ledger import ask
 from suro.models import DoubtCheck, DoubtedStatement
-from suro.outside import OutsideServices
+from suro.outside import BROKEN_OFF, OutsideServices
 
 log = logging.getLogger(__name__)
 
@@ -56,6 +56,10 @@ async def check(database: Database, outside: OutsideServices, pages: PagesToChec
             learner_id=pages.learner_id,
             material_id=pages.material_id,
         )
+        if reply.stop_reason == BROKEN_OFF:
+            # A reply that broke off counts as no reply. The check runs again at the next start.
+            log.warning("The check of the objective %d broke off.", pages.objective_id)
+            return
         result = doubt_check.read(reply)
     except Exception:
         # The check runs again at the next start.

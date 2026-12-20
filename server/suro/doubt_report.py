@@ -8,6 +8,7 @@ ADR 0016.
 """
 
 import asyncio
+import json
 import re
 from dataclasses import dataclass
 from decimal import Decimal
@@ -155,6 +156,17 @@ def _counts(objectives: list[ObjectiveDoubts], unavailable: str) -> str:
     )
 
 
+def _quoted(text: str) -> str:
+    """The text in quotes, with each character that is not printable escaped.
+
+    The text comes from a model that read the learner's material, so a newline or an escape
+    character could forge a line of the report or rewrite the owner's terminal.
+    """
+    return "".join(
+        c if c.isprintable() else f"\\u{ord(c):04x}" for c in json.dumps(text, ensure_ascii=False)
+    )
+
+
 def lines(report: list[MaterialDoubts]) -> list[str]:
     if not report:
         return ["No objective has a tutor conversation yet."]
@@ -162,10 +174,10 @@ def lines(report: list[MaterialDoubts]) -> list[str]:
     for material in report:
         out.append(f"Material {material.material_id}")
         for objective in material.objectives:
-            out.append(f'  Objective "{objective.title}": check {objective.check}')
+            out.append(f"  Objective {_quoted(objective.title)}: check {objective.check}")
             out.append(f"    {_counts([objective], f'the check is {objective.check}')}")
             out += [
-                f'    Not named by the check: page {m.page}: "{m.statement}"'
+                f"    Not named by the check: page {m.page}: {_quoted(m.statement)}"
                 for m in objective.not_named or []
             ]
         out.append(f"  Totals: {_counts(material.objectives, 'no check is done')}")

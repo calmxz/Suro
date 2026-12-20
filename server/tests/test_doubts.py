@@ -191,6 +191,17 @@ async def test_a_check_call_that_raised_leaves_no_record_and_the_teaching_starts
     assert await rows(empty_database, DoubtCheck) == []
 
 
+async def test_a_check_reply_that_broke_off_leaves_no_record_and_the_teaching_starts(
+    client: httpx.AsyncClient, empty_database: Database, ai: ScriptedAi
+) -> None:
+    ai.scripts["doubt_check"] = [ai_reply("", stop_reason=BROKEN_OFF)]
+
+    await started(client, ai)
+
+    assert await rows(empty_database, DoubtCheck) == []
+    assert len(await ledger_lines(empty_database, "doubt_check")) == 1
+
+
 async def test_a_check_reply_that_code_failed_to_read_does_not_stop_the_teaching(
     client: httpx.AsyncClient, ai: ScriptedAi, monkeypatch: pytest.MonkeyPatch
 ) -> None:

@@ -5,15 +5,19 @@ conversation only grows at its end. A thinking block is tied to everything befor
 """
 
 import json
+import logging
 import re
+from contextlib import suppress
 from dataclasses import dataclass
 from typing import Annotated, Any, Literal, get_args
 
-from pydantic import BaseModel, BeforeValidator
+from pydantic import BaseModel, BeforeValidator, ValidationError, field_validator
 
 from suro.outside import ADVISOR_TOOL_TYPE, AiRequest, Effort
 from suro.replies import Text, lowercase
 from suro.text_layer import clean
+
+log = logging.getLogger(__name__)
 
 MODEL = "claude-sonnet-5-5"
 EFFORT: Effort = "medium"
@@ -310,6 +314,22 @@ class TutorReply(BaseModel):
     asks_practice_question: bool
     # A conversation that started before the field has no such field in its replies.
     doubted_statements: list[Doubt] = []
+
+    # The field decides nothing, so a malformed entry must not throw a paid reply away.
+    @field_validator("doubted_statements", mode="before")
+    @classmethod
+    def drop_malformed(cls, value: Any) -> list[Doubt]:
+        if not isinstance(value, list):
+            log.warning("A tutor reply had doubts that are not a list.")
+            return []
+        kept = []
+        for entry in value:
+            with suppress(ValidationError):
+                kept.append(Doubt.model_validate(entry))
+        if len(kept) < len(value):
+            # The count only: an entry quotes the learner's material.
+            log.warning("A tutor reply had %d malformed doubts.", len(value) - len(kept))
+        return kept
 
 
 _MESSAGE_START = re.compile(r'\s*\{\s*"message"\s*:\s*"')
