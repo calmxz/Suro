@@ -204,11 +204,6 @@ async def test_a_cancelled_reply_writes_one_ledger_line_and_frees_the_step(
     assert len(await saved_turns(empty_database)) == 4
 
 
-@pytest.fixture
-def fast_retries(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(tutor_reply, "SAVE_RETRY_WAITS", (0, 0, 0))
-
-
 @pytest.mark.usefixtures("fast_retries")
 async def test_a_save_that_fails_once_keeps_the_reply_and_its_turns_once(
     client: httpx.AsyncClient,

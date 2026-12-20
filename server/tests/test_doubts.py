@@ -33,11 +33,6 @@ from tests.teaching_support import (
 )
 
 
-@pytest.fixture
-def fast_retries(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(doubting, "SAVE_RETRY_WAITS", (0, 0, 0))
-
-
 async def test_the_check_runs_before_the_first_tutor_call_as_its_own_call_on_the_tutors_file(
     client: httpx.AsyncClient, ai: ScriptedAi
 ) -> None:

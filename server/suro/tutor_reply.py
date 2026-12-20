@@ -22,6 +22,7 @@ from suro.materials import FILE_TYPES, end_step
 from suro.models import Concept, Material, Page, TutorConversation, TutorTurn
 from suro.outside import AiReply, OutsideServices
 from suro.replies import MaterialTooLong, UnusableReply, parsed
+from suro.saving import Lost, save
 from suro.tutor_events import (
     Emit,
     Events,
@@ -40,9 +41,6 @@ log = logging.getLogger(__name__)
 # Strong practice answers in a row that bring the early offer of the quiz, once for each
 # objective. A trial rule: see the owner's decisions on #58.
 STRONG_IN_ROW = 2
-
-# Seconds between the tries to save a reply, when the database fails.
-SAVE_RETRY_WAITS = (1, 2, 4)
 
 
 @dataclass(frozen=True)
@@ -105,24 +103,17 @@ class TutorReplies:
             except Exception:
                 log.exception("A tutor reply on the material %d failed.", claim.material_id)
             finally:
-                waits = iter(SAVE_RETRY_WAITS)
-                while True:
-                    try:
-                        async with self.database.transaction() as db:
-                            await end_step(db, claim.learner_id, claim.started_at)
-                        break
-                    except Exception:
-                        if (wait := next(waits, None)) is None:
-                            log.exception(
-                                "The step of a tutor reply did not end. It expires by itself."
-                            )
-                            break
-                        log.warning(
-                            "Suro could not end the step of a tutor reply. It tries again in %d s.",
-                            wait,
-                            exc_info=True,
-                        )
-                        await asyncio.sleep(wait)
+
+                async def write() -> None:
+                    async with self.database.transaction() as db:
+                        await end_step(db, claim.learner_id, claim.started_at)
+
+                await save(
+                    write,
+                    log,
+                    retry="Suro could not end the step of a tutor reply. It tries again in %d s.",
+                    lost="The step of a tutor reply did not end. It expires by itself.",
+                )
                 if isinstance(event, Failed):
                     self.failed[claim.material_id] = event.detail
                 # The last event comes after the save and the end of the step.
@@ -254,22 +245,16 @@ class TutorReplies:
                 state = cast("TeachingState", conversation.state)
             return Replied(message=fields.message, state=state)
 
-        waits = iter(SAVE_RETRY_WAITS)
-        while True:
-            try:
-                return await write()
-            except Exception:
-                if (wait := next(waits, None)) is None:
-                    log.exception(
-                        "Suro lost a tutor reply on the conversation %d.", conversation_id
-                    )
-                    raise TurnFailed("broken") from None
-                log.warning(
-                    "Suro could not save a tutor reply. It tries again in %d s.",
-                    wait,
-                    exc_info=True,
-                )
-                await asyncio.sleep(wait)
+        replied = await save(
+            write,
+            log,
+            retry="Suro could not save a tutor reply. It tries again in %d s.",
+            lost="Suro lost a tutor reply on the conversation %d.",
+            lost_args=(conversation_id,),
+        )
+        if isinstance(replied, Lost):
+            raise TurnFailed("broken")
+        return replied
 
     async def _upload(self, material: Material, numbers: list[int]) -> str:
         """Uploads the real pages that a conversation reads, cut from Suro's own copy."""

@@ -17,6 +17,7 @@ from suro.ledger import ask
 from suro.mastery import record_verdict
 from suro.models import Concept, Page, QuizAnswer, QuizQuestion
 from suro.outside import CALL_TIME_LIMIT, OutsideServices
+from suro.saving import Lost, save
 
 log = logging.getLogger(__name__)
 
@@ -24,9 +25,6 @@ log = logging.getLogger(__name__)
 # a server that stopped. The learner can then have it read again.
 STUCK_AFTER = timedelta(minutes=25)
 assert STUCK_AFTER > CALL_TIME_LIMIT
-
-# Seconds between the tries to save a verdict, when the database fails.
-SAVE_RETRY_WAITS = (1, 2, 4)
 
 
 @dataclass(frozen=True)
@@ -140,20 +138,11 @@ class QuizJudges:
                 question = await db.get_one(QuizQuestion, answer.quiz_question_id)
                 await record_verdict(db, question, answer.id, result.verdict, answer.try_number)
 
-        waits = iter(SAVE_RETRY_WAITS)
-        while True:
-            try:
-                await write()
-                return True
-            except Exception:
-                if (wait := next(waits, None)) is None:
-                    log.exception(
-                        "Suro could not save the judge's result on the answer %d.", claim.answer_id
-                    )
-                    return False
-                log.warning(
-                    "Suro could not save the judge's result. It tries again in %d s.",
-                    wait,
-                    exc_info=True,
-                )
-                await asyncio.sleep(wait)
+        saved = await save(
+            write,
+            log,
+            retry="Suro could not save the judge's result. It tries again in %d s.",
+            lost="Suro could not save the judge's result on the answer %d.",
+            lost_args=(claim.answer_id,),
+        )
+        return not isinstance(saved, Lost)

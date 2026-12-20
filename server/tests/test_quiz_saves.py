@@ -23,11 +23,6 @@ from tests.quiz_support import (
 from tests.support import ScriptedAi, ai_reply, ledger_lines, refuse
 
 
-@pytest.fixture
-def fast_retries(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(judging, "SAVE_RETRY_WAITS", (0, 0, 0))
-
-
 @pytest.mark.usefixtures("fast_retries")
 async def test_a_save_of_a_verdict_that_fails_once_keeps_the_verdict(
     client: httpx.AsyncClient,

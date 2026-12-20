@@ -4,7 +4,6 @@ The check runs once for an objective, before the tutor's first call. It decides 
 failed check never stops the teaching: see ADR 0016.
 """
 
-import asyncio
 import logging
 from collections.abc import Iterable
 from dataclasses import dataclass
@@ -15,11 +14,9 @@ from suro.database import Database
 from suro.ledger import ask
 from suro.models import DoubtCheck, DoubtedStatement
 from suro.outside import BROKEN_OFF, OutsideServices
+from suro.saving import save
 
 log = logging.getLogger(__name__)
-
-# Seconds between the tries to save a check, when the database fails.
-SAVE_RETRY_WAITS = (1, 2, 4)
 
 # The pages that a Postgres integer holds. A page outside them would make the database refuse
 # the save of a paid reply.
@@ -97,17 +94,13 @@ async def _save(
             db.add(DoubtCheck(objective_id=pages.objective_id, failure=failure, created_at=now))
             db.add_all(statements(pages.material_id, pages.objective_id, "check", own, now))
 
-    waits = iter(SAVE_RETRY_WAITS)
-    while True:
-        try:
-            await write()
-            return
-        except Exception:
-            if (wait := next(waits, None)) is None:
-                log.exception("Suro lost the check of the objective %d.", pages.objective_id)
-                return
-            log.warning("Suro could not save a check. It tries again in %d s.", wait, exc_info=True)
-            await asyncio.sleep(wait)
+    await save(
+        write,
+        log,
+        retry="Suro could not save a check. It tries again in %d s.",
+        lost="Suro lost the check of the objective %d.",
+        lost_args=(pages.objective_id,),
+    )
 
 
 def statements(
