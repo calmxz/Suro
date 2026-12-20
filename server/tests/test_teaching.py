@@ -64,6 +64,7 @@ async def test_the_first_request_holds_the_pages_of_the_objective_and_what_it_bu
         "message",
         "rating",
         "asks_practice_question",
+        "doubted_statements",
     ]
 
 

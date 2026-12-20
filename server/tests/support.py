@@ -99,6 +99,16 @@ def split_json(objectives: list[dict[str, Any]] | None = None, **fields: Any) ->
     return json.dumps(reply | fields)
 
 
+def doubt_list(doubts: tuple[tuple[int, str], ...]) -> list[dict[str, Any]]:
+    """The doubted statements of a reply, for these pages and statements."""
+    return [{"page": page, "statement": text} for page, text in doubts]
+
+
+def doubts_json(*doubts: tuple[int, str]) -> str:
+    """The reply of a check for doubted statements that names these pages and statements."""
+    return json.dumps({"doubted_statements": doubt_list(doubts)})
+
+
 def ai_reply(
     text: str | None = None,
     *,
@@ -114,6 +124,10 @@ def ai_reply(
         request_id="req_scripted",
         attempts=attempts or [Attempt("claude-sonnet-5-5", 1000, 1000, 0, 0)],
     )
+
+
+def check_reply(*found: tuple[int, str]) -> AiReply:
+    return ai_reply(doubts_json(*found))
 
 
 def split_request() -> AiRequest:
@@ -160,8 +174,9 @@ class ScriptedAi:
     """Answers each job with its scripted replies in order, then repeats the last one.
 
     It calls nothing. A reply that is an exception is raised. `replies` holds the replies of
-    the split, and `scripts` the replies of the other jobs. A job with no script gets a reading
-    that agrees with the text of every page. A streamed reply gives its text in pieces.
+    the split, and `scripts` the replies of the other jobs. A check for doubted statements with no
+    script doubts nothing, and any other job with no script gets a reading that agrees with the
+    text of every page. A streamed reply gives its text in pieces.
     """
 
     def __init__(self, *replies: Scripted) -> None:
@@ -178,6 +193,8 @@ class ScriptedAi:
         # A copy, so that a later change to a list of the caller cannot change what was sent.
         self.requests.append(copy.deepcopy(request))
         script = self.replies if request.job == "split" else self.scripts.get(request.job, [])
+        if not script and request.job == "doubt_check":
+            return check_reply()
         if not script:
             pages = range(1, self.page_count(request) + 1)
             return ai_reply(reading_json(*(reading_page(n) for n in pages)))

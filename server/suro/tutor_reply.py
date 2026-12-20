@@ -15,7 +15,7 @@ from typing import Any, cast
 
 from sqlalchemy import select
 
-from suro import intake, text_layer, tutor
+from suro import doubting, intake, text_layer, tutor
 from suro.database import Database
 from suro.ledger import ask
 from suro.materials import FILE_TYPES, end_step
@@ -200,8 +200,9 @@ class TutorReplies:
         fields: tutor.TutorReply,
         rating: tutor.Rating,
         concept_count: int,
+        doubts: list[tutor.Doubt],
     ) -> Replied:
-        """Adds the turns at the end of the conversation, and applies code's rules.
+        """Adds the turns at the end of the conversation, the tutor's marks, and code's rules.
 
         It tries again when the database fails, so that a paid reply that the learner has read
         stays. It raises TurnFailed.
@@ -238,6 +239,15 @@ class TutorReplies:
                         )
                         for position, ((message, shown), content) in enumerate(
                             zip(turns, contents, strict=True), start
+                        )
+                    )
+                    db.add_all(
+                        doubting.statements(
+                            conversation.material_id,
+                            conversation.objective_id,
+                            "tutor",
+                            doubts,
+                            now,
                         )
                     )
                     record(conversation, rating, fields.asks_practice_question, concept_count)
@@ -328,6 +338,17 @@ class TutorReplies:
                     reply_format=json.dumps(tutor.SCHEMA),
                 )
                 db.add(conversation)
+        own = sorted({n for c in concepts for n in c.pages} & readable)
+        pages_to_check = doubting.PagesToCheck(
+            claim.learner_id,
+            material.id,
+            objective.id,
+            conversation.file_id,
+            numbers,
+            own,
+            pasted_text=material.kind == "text",
+        )
+        await doubting.check(self.database, self.outside, pages_to_check)
         first = {
             "role": "user",
             "content": tutor.first_message(
@@ -341,7 +362,8 @@ class TutorReplies:
         }
         reply, fields = await self._call(claim, conversation, [first], "tutor", emit)
         turns = [(first, None), (assistant(reply), fields.message)]
-        return await self._save(conversation.id, 0, turns, fields, "none", len(concepts))
+        doubts = fields.doubted_statements
+        return await self._save(conversation.id, 0, turns, fields, "none", len(concepts), doubts)
 
     async def _answer(self, claim: Claim, text: str, emit: Emit) -> TutorEvent:
         async with self.database.transaction() as db:
@@ -375,7 +397,13 @@ class TutorReplies:
             reply, fields = await self._call(claim, conversation, [*history, asked], "tutor", emit)
             turns = [(asked, text), (assistant(reply), fields.message)]
             return await self._save(
-                conversation.id, len(history), turns, fields, "none", len(names)
+                conversation.id,
+                len(history),
+                turns,
+                fields,
+                "none",
+                len(names),
+                fields.doubted_statements,
             )
         position = conversation.concept_position
         current = names[position]
@@ -393,11 +421,15 @@ class TutorReplies:
             messages = [*history, asked, assistant(rated), moved]
             reply, fields = await self._call(claim, conversation, messages, "tutor_move", emit)
             turns = [(asked, text), (assistant(rated), None), (moved, None)]
+            doubts = [*rating_fields.doubted_statements, *fields.doubted_statements]
         else:
             note = tutor.one_call_note(current, following, conversation.practice_open)
             asked = {"role": "user", "content": [said, tutor.note(note)]}
             reply, fields = await self._call(claim, conversation, [*history, asked], "tutor", emit)
             rating = fields.rating
             turns = [(asked, text)]
+            doubts = fields.doubted_statements
         turns.append((assistant(reply), fields.message))
-        return await self._save(conversation.id, len(history), turns, fields, rating, len(names))
+        return await self._save(
+            conversation.id, len(history), turns, fields, rating, len(names), doubts
+        )

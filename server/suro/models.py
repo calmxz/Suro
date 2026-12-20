@@ -206,6 +206,33 @@ class TutorTurn(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
 
+class DoubtCheck(Base):
+    """The check for doubted statements of one objective, once its call got a reply."""
+
+    __tablename__ = "doubt_checks"
+
+    objective_id: Mapped[int] = mapped_column(ForeignKey("objectives.id"), primary_key=True)
+    # The check gave no doubts: "broken", "refused", or "cut_off". None: it gave its doubts.
+    failure: Mapped[str | None]
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class DoubtedStatement(Base):
+    """A statement of the material that the check or the tutor doubts, as the model gave it."""
+
+    __tablename__ = "doubted_statements"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    material_id: Mapped[int] = mapped_column(ForeignKey("materials.id"))
+    objective_id: Mapped[int] = mapped_column(ForeignKey("objectives.id"))
+    # "check" or "tutor"
+    named_by: Mapped[str]
+    # The page of the material.
+    page: Mapped[int]
+    statement: Mapped[str]
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
 class QuizAnswer(Base):
     """A learner's answer to a quiz question, and the judge's verdict on it."""
 

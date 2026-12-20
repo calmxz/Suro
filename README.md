@@ -37,6 +37,8 @@ Four settings change the server. `SURO_DATABASE_URL` is the address of the datab
 
 Two more settings choose how a new tutor conversation runs, for the trial of ADR 0014. Both are off by default. To give the tutor the advisor tool, set `SURO_TUTOR_ADVISOR` to `on`. To answer a practice answer with two calls, set `SURO_TUTOR_TWO_CALLS` to `on`. The server reads both when it starts, and a conversation keeps the settings that it started with.
 
+To see the doubted statements, run `uv run python -m suro.doubt_report` in `server/`. The report reads the database of `SURO_DATABASE_URL`. For each objective with a tutor conversation, it gives the state of the check, the count of its doubts, and the count of the tutor's marks. It counts apart the marks on pages that the check does not read, such as the pages of a concept that the objective builds on. If the check is done, it also counts the marks on the objective's own pages that the check did not name, and lists each one. Two statements with the same page and the same words count once, with no regard to case, spaces, or punctuation. For each material, it gives the totals and the cost of the check. The totals of the marks that the check did not name leave out each objective whose check is not done. See ADR 0016.
+
 ## Run the checks and the tests
 
 1. Start Docker.

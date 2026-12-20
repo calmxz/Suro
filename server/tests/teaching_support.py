@@ -1,18 +1,22 @@
 """What the tests of the teaching share."""
 
 import json
+from collections.abc import AsyncGenerator, Awaitable, Callable
+from contextlib import AbstractAsyncContextManager, asynccontextmanager
 from typing import Any
 
 import httpx
 from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from suro.database import Database
-from suro.models import TutorTurn
+from suro.models import Base, TutorTurn
 from suro.outside import AiRequest
 from tests.support import (
     ScriptedAi,
     ai_reply,
     concept,
+    doubt_list,
     give_pdf,
     objective,
     split_json,
@@ -47,8 +51,14 @@ def tutor_json(
     rating: str = "none",
     *,
     asks: bool = True,
+    doubts: tuple[tuple[int, str], ...] = (),
 ) -> str:
-    reply = {"message": message, "rating": rating, "asks_practice_question": asks}
+    reply = {
+        "message": message,
+        "rating": rating,
+        "asks_practice_question": asks,
+        "doubted_statements": doubt_list(doubts),
+    }
     return json.dumps(reply)
 
 
@@ -94,3 +104,36 @@ def note_of(request: AiRequest) -> str:
 async def saved_turns(database: Database) -> list[TutorTurn]:
     async with database.transaction() as db:
         return list((await db.scalars(select(TutorTurn).order_by(TutorTurn.position))).all())
+
+
+type Transaction = Callable[[], AbstractAsyncContextManager[AsyncSession]]
+
+
+async def rows[Row: Base](database: Database, model: type[Row]) -> list[Row]:
+    return await rows_in(database.transaction, model)
+
+
+async def rows_in[Row: Base](transaction: Transaction, model: type[Row]) -> list[Row]:
+    async with transaction() as db:
+        return list((await db.scalars(select(model))).all())
+
+
+def failing_after_commit(
+    database: Database, saved: Callable[[Transaction], Awaitable[Any]]
+) -> tuple[Transaction, list[bool]]:
+    """A transaction that commits, and then reports a failure once, when `saved` is true.
+
+    It also returns the list that holds True once the failure is reported.
+    """
+    real = database.transaction
+    reported: list[bool] = []
+
+    @asynccontextmanager
+    async def transaction() -> AsyncGenerator[AsyncSession]:
+        async with real() as db:
+            yield db
+        if not reported and await saved(real):
+            reported.append(True)
+            raise OSError("The connection dropped after the commit.")
+
+    return transaction, reported

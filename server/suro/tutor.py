@@ -5,15 +5,19 @@ conversation only grows at its end. A thinking block is tied to everything befor
 """
 
 import json
+import logging
 import re
+from contextlib import suppress
 from dataclasses import dataclass
 from typing import Annotated, Any, Literal, get_args
 
-from pydantic import BaseModel, BeforeValidator
+from pydantic import BaseModel, BeforeValidator, ValidationError, field_validator
 
 from suro.outside import ADVISOR_TOOL_TYPE, AiRequest, Effort
 from suro.replies import Text, lowercase
 from suro.text_layer import clean
+
+log = logging.getLogger(__name__)
 
 MODEL = "claude-sonnet-5-5"
 EFFORT: Effort = "medium"
@@ -37,6 +41,17 @@ SYSTEM = (
 
 Rating = Literal["none", "weak", "strong"]
 
+# A statement of the pages that a model doubts: the page of the material, and its exact words.
+DOUBTS_SCHEMA = {
+    "type": "array",
+    "items": {
+        "type": "object",
+        "properties": {"page": {"type": "integer"}, "statement": {"type": "string"}},
+        "required": ["page", "statement"],
+        "additionalProperties": False,
+    },
+}
+
 SCHEMA = {
     "type": "object",
     # The message comes first, so that its text can stream to the learner.
@@ -44,8 +59,9 @@ SCHEMA = {
         "message": {"type": "string"},
         "rating": {"type": "string", "enum": list(get_args(Rating))},
         "asks_practice_question": {"type": "boolean"},
+        "doubted_statements": DOUBTS_SCHEMA,
     },
-    "required": ["message", "rating", "asks_practice_question"],
+    "required": ["message", "rating", "asks_practice_question", "doubted_statements"],
     "additionalProperties": False,
 }
 
@@ -65,6 +81,7 @@ The fields of your reply
 - message: your words to the learner.
 - rating: how the learner's latest message answers your latest practice question. "none" if it is not an answer to a practice question, "weak" if it shows that the learner does not understand the concept yet, and "strong" if it shows that the learner understands it.
 - asks_practice_question: true if your message asks a practice question.
+- doubted_statements: each statement of the pages that you believe is false, from your own knowledge. For each one, give the page of the material, and the statement in the exact words of the page. Name a statement only once in this conversation. Give an empty list if you doubt no statement. Do not warn the learner about such a statement in your message: teach the material as it is written.
 
 Start now: explain the first concept, "{first}", and ask a practice question on it."""
 
@@ -134,6 +151,16 @@ def index_text(pages: list[IndexPage], objectives: list[IndexObjective]) -> str:
     return "\n".join(lines)
 
 
+def pages_of_the_file(numbers: list[int], *, pasted_text: bool) -> str:
+    """The sentence that maps each page of the file to its page of the material."""
+    mapping = ", ".join(
+        f"page {position} of the file is page {number} of the material"
+        for position, number in enumerate(numbers, 1)
+    )
+    mapping = mapping[0].upper() + mapping[1:]
+    return PAGES_OF_THE_FILE.format(mapping=mapping) + (TEXT_FILE if pasted_text else "")
+
+
 def first_message(
     file_id: str,
     numbers: list[int],
@@ -147,11 +174,6 @@ def first_message(
 
     The page numbers are those of the material, in the order of the pages in the file.
     """
-    mapping = ", ".join(
-        f"page {position} of the file is page {number} of the material"
-        for position, number in enumerate(numbers, 1)
-    )
-    mapping = mapping[0].upper() + mapping[1:]
     instructions = INSTRUCTIONS.format(
         objective=objective,
         concepts="\n".join(f"{n}. {name}" for n, name in enumerate(concepts, 1)),
@@ -161,10 +183,7 @@ def first_message(
         {"type": "document", "source": {"type": "file", "file_id": file_id}},
         {
             "type": "text",
-            "text": PAGES_OF_THE_FILE.format(mapping=mapping)
-            + (TEXT_FILE if pasted_text else "")
-            + "\n\n"
-            + index,
+            "text": pages_of_the_file(numbers, pasted_text=pasted_text) + "\n\n" + index,
         },
         # Later calls read the stored copy up to here.
         {"type": "text", "text": instructions, "cache_control": {"type": "ephemeral"}},
@@ -284,10 +303,33 @@ def echoed(content: list[dict[str, Any]]) -> list[dict[str, Any]]:
     ]
 
 
+class Doubt(BaseModel):
+    page: int
+    statement: Text
+
+
 class TutorReply(BaseModel):
     message: Text
     rating: Annotated[Rating, BeforeValidator(lowercase)]
     asks_practice_question: bool
+    # A conversation that started before the field has no such field in its replies.
+    doubted_statements: list[Doubt] = []
+
+    # The field decides nothing, so a malformed entry must not throw a paid reply away.
+    @field_validator("doubted_statements", mode="before")
+    @classmethod
+    def drop_malformed(cls, value: Any) -> list[Doubt]:
+        if not isinstance(value, list):
+            log.warning("A tutor reply had doubts that are not a list.")
+            return []
+        kept = []
+        for entry in value:
+            with suppress(ValidationError):
+                kept.append(Doubt.model_validate(entry))
+        if len(kept) < len(value):
+            # The count only: an entry quotes the learner's material.
+            log.warning("A tutor reply had %d malformed doubts.", len(value) - len(kept))
+        return kept
 
 
 _MESSAGE_START = re.compile(r'\s*\{\s*"message"\s*:\s*"')

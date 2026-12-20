@@ -1,7 +1,7 @@
 """What the jobs on a material share about a reply of the AI."""
 
 import json
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from pydantic import AfterValidator, BaseModel
 
@@ -10,6 +10,9 @@ from suro.text_layer import clean
 
 # Postgres text holds neither a NUL nor a lone surrogate, so one must not throw a paid reply away.
 Text = Annotated[str, AfterValidator(clean)]
+
+# A call that gave no usable reply.
+Failure = Literal["broken", "refused", "cut_off"]
 
 
 def lowercase(value: Any) -> Any:
@@ -41,3 +44,18 @@ def parsed[Schema: BaseModel](reply: AiReply, job: str, schema: type[Schema]) ->
         raise UnusableReply(
             f"the {job} is not valid JSON of the schema: {type(error).__name__}"
         ) from None
+
+
+def read[Schema: BaseModel](reply: AiReply, job: str, schema: type[Schema]) -> Schema | Failure:
+    """The reply read into its schema, or the failure of the call."""
+    if reply.stop_reason == "refusal":
+        return "refused"
+    # Not usable, even if the text is valid JSON.
+    if reply.stop_reason == "max_tokens":
+        return "cut_off"
+    try:
+        return parsed(reply, job, schema)
+    except MaterialTooLong:
+        return "cut_off"
+    except UnusableReply:
+        return "broken"
