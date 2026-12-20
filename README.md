@@ -46,6 +46,8 @@ To see the doubted statements, run `uv run python -m suro.doubt_report` in `serv
 
 This command runs the formatters, the linters, the type checkers, the behavior tests, and the browser tests. The same command runs on each pull request.
 
+The learner app has no unit test runner. A browser test checks each function of the learner app: see ADR 0011.
+
 The tests delete and make their own databases, whose names end with `_test`. They do not touch the database of a normal start. The tests replace the AI with a scripted one, and they get no API key, so they make no paid call.
 
 ## Change the server's API

@@ -276,6 +276,7 @@ test('a reload while Suro writes shows the reply when Suro is done', async ({ pa
 
   await page.reload();
 
+  // The text shows for a short time. If this fails on a slow machine, hold a request here.
   await expect(page.getByText('Suro is writing.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Send' })).toBeDisabled();
   await expect(tutor(page).nth(1)).toHaveText(

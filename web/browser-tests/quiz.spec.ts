@@ -144,6 +144,7 @@ test('a reload while Suro reads the last answer shows the results when Suro is d
 
   await page.reload();
 
+  // The text shows for a short time. If this fails on a slow machine, hold a request here.
   await expect(page.getByText('Suro is reading your answers.')).toBeVisible();
   await expect(results(page).locator('li')).toHaveText([
     'Concept C1 Explained',

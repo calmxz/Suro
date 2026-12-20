@@ -9,7 +9,7 @@ A paid run sends a real material through the final code, with the real key. The 
 3. Run `uv run --env-file ../.env uvicorn suro.main:app --port 8000` in `server/`.
 4. Give a new material, or find a material in the state "ready" whose teaching has not started.
 5. Send the requests of the ticket with `uv run python -m tests.paid_run` in `server/`.
-6. Keep the server logs in a temporary folder outside the repo.
+6. Keep the server logs in the folder `suro-paid-<ticket>` in the temporary folder of the system.
 7. Read the cost after each request with the second query below.
 8. Read each reply as the learner sees it. Note each fault, also a fault outside the ticket.
 9. Stop the server that you started.
