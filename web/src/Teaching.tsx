@@ -11,6 +11,7 @@ import {
   startTeaching,
 } from './api.ts';
 import type { Answer, Teaching as TeachingView } from './api.ts';
+import { boldParts } from './bold.ts';
 import { ConceptPanel } from './ConceptPanel.tsx';
 import { OpenQuestion, QuizResults, QuizStart } from './Quiz.tsx';
 import './teaching.css';
@@ -54,7 +55,13 @@ const noObjectives: TeachingView['objectives'] = [];
 const Message = memo(function Message({ turn }: { turn: Turn }) {
   return (
     <article className={`turn ${turn.role}`} aria-label={turn.role === 'tutor' ? 'Suro' : 'You'}>
-      <p>{turn.text}</p>
+      <p>
+        {turn.role === 'tutor'
+          ? boldParts(turn.text).map((part, index) =>
+              index % 2 === 1 ? <strong key={index}>{part}</strong> : part,
+            )
+          : turn.text}
+      </p>
     </article>
   );
 });
