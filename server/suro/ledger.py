@@ -1,6 +1,5 @@
 """Every AI call goes through ask(), so that each one writes its ledger line."""
 
-import asyncio
 import logging
 import uuid
 from collections.abc import Callable
@@ -22,6 +21,7 @@ from suro.outside import (
     CancelledWithReply,
     OutsideServices,
 )
+from suro.saving import save
 
 log = logging.getLogger(__name__)
 
@@ -42,9 +42,6 @@ PRICES = {
     "claude-sonnet-4-6": (Decimal(3), Decimal("3.75"), Decimal("0.30"), Decimal(15)),
 }
 HIGHEST_PRICES = tuple(max(column) for column in zip(*PRICES.values(), strict=True))
-
-# Seconds between the tries to write a ledger line, when the database fails.
-LEDGER_RETRY_WAITS = (1, 2, 4)
 
 OWNER_BUDGET = Decimal(20)
 RESET_DAY = 11
@@ -113,17 +110,18 @@ async def _write_line(database: Database, line: dict[str, Any]) -> None:
     insert_once = (
         insert(LedgerLine).values(line).on_conflict_do_nothing(index_elements=["call_key"])
     )
-    for wait in [*LEDGER_RETRY_WAITS, None]:
-        try:
-            async with database.transaction() as db:
-                await db.execute(insert_once)
-            return
-        except Exception:
-            if wait is None:
-                log.exception("The ledger lost the line of a paid call: %s", line)
-                return
-            log.warning("The ledger could not write a line. It tries again in %d s.", wait)
-            await asyncio.sleep(wait)
+
+    async def write() -> None:
+        async with database.transaction() as db:
+            await db.execute(insert_once)
+
+    await save(
+        write,
+        log,
+        retry="The ledger could not write a line. It tries again in %d s.",
+        lost="The ledger lost the line of a paid call: %s",
+        lost_args=(line,),
+    )
 
 
 def _reset(now: datetime, months_later: int) -> datetime:

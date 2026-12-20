@@ -6,7 +6,7 @@ import httpx
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from suro import judging
+from suro import judging, saving
 from suro.database import Database
 from suro.models import QuizAnswer
 from suro.outside import AiReply
@@ -25,7 +25,7 @@ from tests.support import ScriptedAi, ai_reply, ledger_lines, refuse
 
 @pytest.fixture
 def fast_retries(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(judging, "SAVE_RETRY_WAITS", (0, 0, 0))
+    monkeypatch.setattr(saving, "RETRY_WAITS", (0, 0, 0))
 
 
 @pytest.mark.usefixtures("fast_retries")

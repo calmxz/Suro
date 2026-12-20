@@ -11,7 +11,7 @@ from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.requests import ClientDisconnect
 
-from suro import tutor_reply
+from suro import saving, tutor_reply
 from suro.app import create_app
 from suro.database import Database
 from suro.models import Concept, Learner, TutorConversation
@@ -206,7 +206,7 @@ async def test_a_cancelled_reply_writes_one_ledger_line_and_frees_the_step(
 
 @pytest.fixture
 def fast_retries(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(tutor_reply, "SAVE_RETRY_WAITS", (0, 0, 0))
+    monkeypatch.setattr(saving, "RETRY_WAITS", (0, 0, 0))
 
 
 @pytest.mark.usefixtures("fast_retries")

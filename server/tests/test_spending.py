@@ -11,7 +11,7 @@ from anthropic.types.beta import BetaMessage
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from suro import ledger
+from suro import saving
 from suro.database import Database
 from suro.ledger import ask, cost
 from suro.models import Learner
@@ -234,7 +234,7 @@ async def ask_with_a_failing_database(
 ) -> object:
     async with database.transaction() as db:
         learner = (await db.scalars(select(Learner))).one()
-    monkeypatch.setattr(ledger, "LEDGER_RETRY_WAITS", (0, 0, 0))
+    monkeypatch.setattr(saving, "RETRY_WAITS", (0, 0, 0))
     real = database.transaction
     left = [failures]
 

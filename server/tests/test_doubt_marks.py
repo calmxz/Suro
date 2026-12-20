@@ -5,7 +5,7 @@ import httpx
 import pytest
 from sqlalchemy import select
 
-from suro import tutor, tutor_reply
+from suro import saving, tutor
 from suro.database import Database
 from suro.models import DoubtedStatement, Objective, TutorConversation
 from suro.outside import OutsideServices
@@ -91,7 +91,7 @@ async def test_a_retried_save_of_a_reply_keeps_its_marks_once(
     ai: ScriptedAi,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setattr(tutor_reply, "SAVE_RETRY_WAITS", (0, 0, 0))
+    monkeypatch.setattr(saving, "RETRY_WAITS", (0, 0, 0))
     ai.scripts["tutor"] = [said(), said("Next.", doubts=(MARK,))]
     material_id = await started(client, ai)
     transaction, reported = failing_after_commit(empty_database, marks_in)

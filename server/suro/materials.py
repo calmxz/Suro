@@ -18,6 +18,7 @@ from suro.database import Database
 from suro.ledger import OWNER_BUDGET, next_reset, owner_spending
 from suro.models import BuildsOn, Concept, Learner, Material, Objective, Page, QuizQuestion
 from suro.outside import CALL_TIME_LIMIT, OutsideServices
+from suro.saving import save
 
 log = logging.getLogger(__name__)
 
@@ -25,8 +26,6 @@ log = logging.getLogger(__name__)
 STEP_EXPIRY = timedelta(hours=2)
 # A step makes up to three AI calls: the reading check, the second reading, and the split.
 assert STEP_EXPIRY > 3 * CALL_TIME_LIMIT
-# Seconds between the tries to end a step, when the database fails.
-END_RETRY_WAITS = (1, 2, 4)
 
 
 class Problem(BaseModel):
@@ -221,29 +220,22 @@ def add_material_routes(app: FastAPI, database: Database, outside: OutsideServic
         except Exception:
             log.exception("Suro could not read the material %d.", material_id)
         finally:
-            waits = iter(END_RETRY_WAITS)
-            while True:
-                try:
-                    async with database.transaction() as db:
-                        await db.execute(
-                            update(Material).where(Material.id == material_id).values(status=status)
-                        )
-                        await end_step(db, learner_id, started_at)
-                    break
-                except Exception:
-                    if (wait := next(waits, None)) is None:
-                        log.exception(
-                            "The step of the material %d did not end. It expires by itself.",
-                            material_id,
-                        )
-                        break
-                    log.warning(
-                        "Suro could not end the step of the material %d. It tries again in %d s.",
-                        material_id,
-                        wait,
-                        exc_info=True,
+
+            async def write() -> None:
+                async with database.transaction() as db:
+                    await db.execute(
+                        update(Material).where(Material.id == material_id).values(status=status)
                     )
-                    await asyncio.sleep(wait)
+                    await end_step(db, learner_id, started_at)
+
+            await save(
+                write,
+                log,
+                retry="Suro could not end the step of the material %d. It tries again in %d s.",
+                lost="The step of the material %d did not end. It expires by itself.",
+                retry_args=(material_id,),
+                lost_args=(material_id,),
+            )
 
     async def read(data: bytes, material: Material) -> State:
         """Own copy and text layer, then the AI's part if Suro can read every page."""
