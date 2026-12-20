@@ -99,10 +99,14 @@ def split_json(objectives: list[dict[str, Any]] | None = None, **fields: Any) ->
     return json.dumps(reply | fields)
 
 
+def doubt_list(doubts: tuple[tuple[int, str], ...]) -> list[dict[str, Any]]:
+    """The doubted statements of a reply, for these pages and statements."""
+    return [{"page": page, "statement": text} for page, text in doubts]
+
+
 def doubts_json(*doubts: tuple[int, str]) -> str:
     """The reply of a check for doubted statements that names these pages and statements."""
-    statements = [{"page": page, "statement": text} for page, text in doubts]
-    return json.dumps({"doubted_statements": statements})
+    return json.dumps({"doubted_statements": doubt_list(doubts)})
 
 
 def ai_reply(
@@ -120,6 +124,10 @@ def ai_reply(
         request_id="req_scripted",
         attempts=attempts or [Attempt("claude-sonnet-5-5", 1000, 1000, 0, 0)],
     )
+
+
+def check_reply(*found: tuple[int, str]) -> AiReply:
+    return ai_reply(doubts_json(*found))
 
 
 def split_request() -> AiRequest:
@@ -186,7 +194,7 @@ class ScriptedAi:
         self.requests.append(copy.deepcopy(request))
         script = self.replies if request.job == "split" else self.scripts.get(request.job, [])
         if not script and request.job == "doubt_check":
-            return ai_reply(doubts_json())
+            return check_reply()
         if not script:
             pages = range(1, self.page_count(request) + 1)
             return ai_reply(reading_json(*(reading_page(n) for n in pages)))

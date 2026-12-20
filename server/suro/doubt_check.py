@@ -3,13 +3,11 @@
 The check reads the real pages in the file of the tutor's conversation: see ADR 0016.
 """
 
-from typing import Literal
-
 from pydantic import BaseModel
 
-from suro import tutor
+from suro import replies, tutor
 from suro.outside import AiReply, AiRequest, Effort
-from suro.replies import MaterialTooLong, UnusableReply, parsed
+from suro.replies import Failure
 
 MODEL = "claude-sonnet-5-5"
 EFFORT: Effort = "high"
@@ -17,7 +15,7 @@ MAX_TOKENS = 16000
 JOB = "doubt_check"
 
 # A check that gave no doubts.
-CheckFailure = Literal["broken", "refused", "cut_off"]
+CheckFailure = Failure
 
 SYSTEM = (
     "You check a study material for Suro, a tutoring system for adult learners. The pages and "
@@ -72,14 +70,4 @@ class CheckReply(BaseModel):
 
 def read(reply: AiReply) -> CheckReply | CheckFailure:
     """The doubts, or the failure of the call."""
-    if reply.stop_reason == "refusal":
-        return "refused"
-    # Not a list of doubts, even if the text is valid JSON.
-    if reply.stop_reason == "max_tokens":
-        return "cut_off"
-    try:
-        return parsed(reply, JOB, CheckReply)
-    except MaterialTooLong:
-        return "cut_off"
-    except UnusableReply:
-        return "broken"
+    return replies.read(reply, JOB, CheckReply)

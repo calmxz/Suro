@@ -241,7 +241,15 @@ class TutorReplies:
                             zip(turns, contents, strict=True), start
                         )
                     )
-                    db.add_all(doubting.tutor_marks(conversation, doubts, now))
+                    db.add_all(
+                        doubting.statements(
+                            conversation.material_id,
+                            conversation.objective_id,
+                            "tutor",
+                            doubts,
+                            now,
+                        )
+                    )
                     record(conversation, rating, fields.asks_practice_question, concept_count)
                 state = cast("TeachingState", conversation.state)
             return Replied(message=fields.message, state=state)

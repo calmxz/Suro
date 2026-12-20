@@ -13,7 +13,7 @@ from datetime import datetime
 from suro import doubt_check, tutor
 from suro.database import Database
 from suro.ledger import ask
-from suro.models import DoubtCheck, DoubtedStatement, TutorConversation
+from suro.models import DoubtCheck, DoubtedStatement
 from suro.outside import OutsideServices
 
 log = logging.getLogger(__name__)
@@ -61,8 +61,6 @@ async def check(database: Database, outside: OutsideServices, pages: PagesToChec
         # The check runs again at the next start.
         log.exception("The check of the objective %d failed.", pages.objective_id)
         return
-    if isinstance(result, str):
-        log.warning("The check of the objective %d gave no doubts: %s.", pages.objective_id, result)
     await _save(database, outside, pages, result)
 
 
@@ -73,8 +71,11 @@ async def _save(
     result: doubt_check.CheckReply | doubt_check.CheckFailure,
 ) -> None:
     """Saves the check and its doubts on the objective's own pages. It never raises."""
-    own: list[tutor.Doubt] = []
-    if isinstance(result, doubt_check.CheckReply):
+    if isinstance(result, str):
+        log.warning("The check of the objective %d gave no doubts: %s.", pages.objective_id, result)
+        failure, own = result, []
+    else:
+        failure = None
         own = [d for d in result.doubted_statements if d.page in pages.own]
         if dropped := len(result.doubted_statements) - len(own):
             log.warning(
@@ -89,7 +90,6 @@ async def _save(
             # A commit can succeed and still report a failure. Then the check is saved already.
             if await db.get(DoubtCheck, pages.objective_id) is not None:
                 return
-            failure = result if isinstance(result, str) else None
             db.add(DoubtCheck(objective_id=pages.objective_id, failure=failure, created_at=now))
             db.add_all(statements(pages.material_id, pages.objective_id, "check", own, now))
 
@@ -125,10 +125,3 @@ def statements(
         for doubt in doubts
         if doubt.page in PAGE_RANGE
     ]
-
-
-def tutor_marks(
-    conversation: TutorConversation, doubts: list[tutor.Doubt], now: datetime
-) -> list[DoubtedStatement]:
-    """The rows of the statements that the tutor marked in one reply."""
-    return statements(conversation.material_id, conversation.objective_id, "tutor", doubts, now)

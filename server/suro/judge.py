@@ -10,8 +10,9 @@ from typing import Annotated, Literal, get_args
 
 from pydantic import BaseModel, BeforeValidator
 
+from suro import replies
 from suro.outside import AiReply, AiRequest, Effort
-from suro.replies import MaterialTooLong, Text, UnusableReply, lowercase, parsed
+from suro.replies import Failure, Text, lowercase
 
 # The judge's own settings: it can run on another model than the tutor.
 MODEL = "claude-sonnet-5-5"
@@ -25,7 +26,7 @@ SYSTEM = 'You judge one answer from an adult learner. A tutor asked the learner 
 
 Verdict = Literal["move_on", "probe", "reteach"]
 # A judge call that gave no verdict.
-JudgeFailure = Literal["broken", "refused", "cut_off"]
+JudgeFailure = Failure
 
 # The reason comes first, as in the test.
 SCHEMA = {
@@ -112,14 +113,4 @@ class JudgeReply(BaseModel):
 
 def read(reply: AiReply) -> JudgeReply | JudgeFailure:
     """The verdict and its reason, or the failure of the call."""
-    if reply.stop_reason == "refusal":
-        return "refused"
-    # Not a verdict, even if the text is valid JSON.
-    if reply.stop_reason == "max_tokens":
-        return "cut_off"
-    try:
-        return parsed(reply, JOB, JudgeReply)
-    except MaterialTooLong:
-        return "cut_off"
-    except UnusableReply:
-        return "broken"
+    return replies.read(reply, JOB, JudgeReply)

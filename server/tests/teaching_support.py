@@ -10,12 +10,13 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from suro.database import Database
-from suro.models import TutorTurn
+from suro.models import Base, TutorTurn
 from suro.outside import AiRequest
 from tests.support import (
     ScriptedAi,
     ai_reply,
     concept,
+    doubt_list,
     give_pdf,
     objective,
     split_json,
@@ -56,7 +57,7 @@ def tutor_json(
         "message": message,
         "rating": rating,
         "asks_practice_question": asks,
-        "doubted_statements": [{"page": page, "statement": text} for page, text in doubts],
+        "doubted_statements": doubt_list(doubts),
     }
     return json.dumps(reply)
 
@@ -106,6 +107,15 @@ async def saved_turns(database: Database) -> list[TutorTurn]:
 
 
 type Transaction = Callable[[], AbstractAsyncContextManager[AsyncSession]]
+
+
+async def rows[Row: Base](database: Database, model: type[Row]) -> list[Row]:
+    return await rows_in(database.transaction, model)
+
+
+async def rows_in[Row: Base](transaction: Transaction, model: type[Row]) -> list[Row]:
+    async with transaction() as db:
+        return list((await db.scalars(select(model))).all())
 
 
 def failing_after_commit(

@@ -7,11 +7,12 @@ from sqlalchemy import select
 
 from suro import tutor, tutor_reply
 from suro.database import Database
-from suro.models import DoubtedStatement, MasteryRecord, Objective, TutorConversation
+from suro.models import DoubtedStatement, Objective, TutorConversation
 from suro.outside import OutsideServices
 from suro.outside.storage import LocalStorage
 from suro.tutor import TutorForm
-from tests.support import FixedClock, ScriptedAi, ai_reply, doubts_json, open_client
+from tests.quiz_support import mastery_records
+from tests.support import FixedClock, ScriptedAi, ai_reply, check_reply, open_client
 from tests.teaching_support import (
     START,
     TEACHING,
@@ -19,6 +20,7 @@ from tests.teaching_support import (
     events,
     failing_after_commit,
     ready_material,
+    rows,
     said,
     saved_turns,
     send,
@@ -143,7 +145,7 @@ async def test_a_conversation_from_before_the_field_still_parses_its_replies(
 async def run_a_teaching(client: httpx.AsyncClient, ai: ScriptedAi, *, doubts: bool) -> Any:
     """Starts a material, answers once, and returns what the learner saw."""
     found = (MARK,) if doubts else ()
-    ai.scripts["doubt_check"] = [ai_reply(doubts_json(*found))]
+    ai.scripts["doubt_check"] = [check_reply(*found)]
     ai.scripts["tutor"] = [said("First.", doubts=found), said("Next.", "strong", doubts=found)]
     material_id = await ready_material(client, ai)
     started_events = events(await client.post(START.format(material_id)))
@@ -160,7 +162,7 @@ async def test_the_learner_sees_the_same_with_and_without_doubts(
 
     assert with_doubts == without
     # The second teaching had doubts.
-    assert len(await named_by(empty_database)) == 3
+    assert len(await rows(empty_database, DoubtedStatement)) == 3
 
 
 async def test_doubts_change_neither_the_progress_of_the_teaching_nor_the_mastery(
@@ -170,14 +172,8 @@ async def test_doubts_change_neither_the_progress_of_the_teaching_nor_the_master
     await run_a_teaching(client, ai, doubts=True)
 
     async with empty_database.transaction() as db:
-        mastery = (await db.scalars(select(MasteryRecord))).all()
         records = (await db.scalars(select(TutorConversation).order_by(TutorConversation.id))).all()
-    assert mastery == []
+    assert await mastery_records(empty_database) == []
     assert len({(c.concept_position, c.strong_in_row, c.state) for c in records}) == 1
     # The second teaching had doubts.
-    assert len(await named_by(empty_database)) == 3
-
-
-async def named_by(database: Database) -> list[str]:
-    async with database.transaction() as db:
-        return list((await db.scalars(select(DoubtedStatement.named_by))).all())
+    assert len(await rows(empty_database, DoubtedStatement)) == 3

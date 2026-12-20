@@ -5,12 +5,8 @@ import httpx
 from suro.database import Database
 from suro.doubt_report import Mark, MaterialDoubts, ObjectiveDoubts, doubts, lines
 from suro.outside import AiReply, Attempt
-from tests.support import ScriptedAi, ai_reply, doubts_json
+from tests.support import ScriptedAi, ai_reply, check_reply
 from tests.teaching_support import START, ready_material, said, send
-
-
-def check_reply(*found: tuple[int, str]) -> AiReply:
-    return ai_reply(doubts_json(*found))
 
 
 async def taught(

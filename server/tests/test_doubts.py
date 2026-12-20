@@ -4,13 +4,21 @@ from typing import Any
 
 import httpx
 import pytest
-from sqlalchemy import select, update
+from sqlalchemy import update
 
 from suro import doubt_check, doubting
 from suro.database import Database
-from suro.models import Base, Concept, DoubtCheck, DoubtedStatement, Objective
+from suro.models import Concept, DoubtCheck, DoubtedStatement, Objective
 from suro.outside import BROKEN_OFF, TOO_LONG, Attempt, CancelledWithReply
-from tests.support import ScriptedAi, ai_reply, doubts_json, give_text, ledger_lines, refuse
+from tests.support import (
+    ScriptedAi,
+    ai_reply,
+    check_reply,
+    doubts_json,
+    give_text,
+    ledger_lines,
+    refuse,
+)
 from tests.teaching_support import (
     SPLIT,
     START,
@@ -18,25 +26,11 @@ from tests.teaching_support import (
     events,
     failing_after_commit,
     ready_material,
+    rows,
+    rows_in,
     said,
     started,
 )
-
-
-async def rows[Row: Base](database: Database, model: type[Row]) -> list[Row]:
-    return await rows_in(database.transaction, model)
-
-
-async def rows_in[Row: Base](transaction: Transaction, model: type[Row]) -> list[Row]:
-    async with transaction() as db:
-        return list((await db.scalars(select(model))).all())
-
-
-async def start(client: httpx.AsyncClient, ai: ScriptedAi) -> list[dict[str, Any]]:
-    """Starts the teaching of a ready material, and returns the events of the start."""
-    material_id = await ready_material(client, ai)
-    ai.scripts.setdefault("tutor", [said()])
-    return events(await client.post(START.format(material_id)))
 
 
 @pytest.fixture
@@ -107,9 +101,7 @@ async def test_an_objective_with_no_readable_page_of_its_own_gets_no_check(
 async def test_the_doubts_of_the_check_are_saved_with_their_page_material_and_objective(
     client: httpx.AsyncClient, empty_database: Database, ai: ScriptedAi
 ) -> None:
-    ai.scripts["doubt_check"] = [
-        ai_reply(doubts_json((2, "Cells make ice."), (3, "Fire is cold.")))
-    ]
+    ai.scripts["doubt_check"] = [check_reply((2, "Cells make ice."), (3, "Fire is cold."))]
 
     material_id = await started(client, ai)
 
@@ -127,7 +119,7 @@ async def test_the_doubts_of_the_check_are_saved_with_their_page_material_and_ob
 async def test_a_check_that_gave_its_doubts_is_recorded_as_done_for_its_objective(
     client: httpx.AsyncClient, empty_database: Database, ai: ScriptedAi
 ) -> None:
-    ai.scripts["doubt_check"] = [ai_reply(doubts_json((2, "Cells make ice.")))]
+    ai.scripts["doubt_check"] = [check_reply((2, "Cells make ice."))]
 
     await started(client, ai)
 
@@ -140,8 +132,8 @@ async def test_a_doubt_on_a_page_that_is_not_of_the_objective_is_dropped(
     client: httpx.AsyncClient, empty_database: Database, ai: ScriptedAi
 ) -> None:
     # Page 5 is in the file, for a concept that the objective builds on. Page 9 is in no file.
-    doubts = doubts_json((5, "Built on."), (9, "Nowhere."), (2, "Kept."))
-    ai.scripts["doubt_check"] = [ai_reply(doubts)]
+    check = check_reply((5, "Built on."), (9, "Nowhere."), (2, "Kept."))
+    ai.scripts["doubt_check"] = [check]
 
     await started(client, ai)
 
@@ -154,8 +146,8 @@ async def test_the_dropped_doubts_are_logged_with_their_count_and_not_their_text
     ai: ScriptedAi,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    doubts = doubts_json((5, "Built on."), (9, "Nowhere."), (2, "Kept."))
-    ai.scripts["doubt_check"] = [ai_reply(doubts)]
+    check = check_reply((5, "Built on."), (9, "Nowhere."), (2, "Kept."))
+    ai.scripts["doubt_check"] = [check]
 
     with caplog.at_level(logging.WARNING, logger=doubting.__name__):
         await started(client, ai)
@@ -182,12 +174,11 @@ async def test_a_check_that_gave_no_doubts_is_recorded_as_failed_and_the_teachin
 ) -> None:
     ai.scripts["doubt_check"] = [reply]
 
-    started_events = await start(client, ai)
+    await started(client, ai)
 
     [record] = await rows(empty_database, DoubtCheck)
     assert record.failure == failure
     assert await rows(empty_database, DoubtedStatement) == []
-    assert started_events[-1]["type"] == "replied"
 
 
 async def test_a_check_call_that_raised_leaves_no_record_and_the_teaching_starts(
@@ -195,10 +186,9 @@ async def test_a_check_call_that_raised_leaves_no_record_and_the_teaching_starts
 ) -> None:
     ai.scripts["doubt_check"] = [ConnectionError("The network is down.")]
 
-    started_events = await start(client, ai)
+    await started(client, ai)
 
     assert await rows(empty_database, DoubtCheck) == []
-    assert started_events[-1]["type"] == "replied"
 
 
 async def test_a_check_reply_that_code_failed_to_read_does_not_stop_the_teaching(
@@ -209,9 +199,7 @@ async def test_a_check_reply_that_code_failed_to_read_does_not_stop_the_teaching
 
     monkeypatch.setattr(doubt_check, "read", failed)
 
-    started_events = await start(client, ai)
-
-    assert started_events[-1]["type"] == "replied"
+    await started(client, ai)
 
 
 async def test_a_cancelled_check_fails_the_start_writes_its_cost_once_and_saves_no_check(
@@ -222,8 +210,10 @@ async def test_a_cancelled_check_fails_the_start_writes_its_cost_once_and_saves_
         "", stop_reason=BROKEN_OFF, attempts=[Attempt("claude-sonnet-5-5", 2_000_000, 0, 0, 0)]
     )
     ai.scripts["doubt_check"] = [CancelledWithReply(broken)]
+    ai.scripts["tutor"] = [said()]
+    material_id = await ready_material(client, ai)
 
-    cancelled = await start(client, ai)
+    cancelled = events(await client.post(START.format(material_id)))
 
     assert cancelled[-1]["type"] == "failed"
     lines = await ledger_lines(empty_database, "doubt_check")
@@ -234,7 +224,7 @@ async def test_a_cancelled_check_fails_the_start_writes_its_cost_once_and_saves_
 async def test_a_check_that_raised_runs_again_at_the_next_start(
     client: httpx.AsyncClient, empty_database: Database, ai: ScriptedAi
 ) -> None:
-    ai.scripts["doubt_check"] = [ConnectionError("The network is down."), ai_reply(doubts_json())]
+    ai.scripts["doubt_check"] = [ConnectionError("The network is down."), check_reply()]
     ai.scripts["tutor"] = [ai_reply("", stop_reason="refusal"), said()]
     material_id = await ready_material(client, ai)
 
@@ -250,7 +240,7 @@ async def test_a_check_that_raised_runs_again_at_the_next_start(
 async def test_a_start_again_after_a_failed_tutor_call_makes_no_second_check(
     client: httpx.AsyncClient, empty_database: Database, ai: ScriptedAi
 ) -> None:
-    ai.scripts["doubt_check"] = [ai_reply(doubts_json((2, "Cells make ice.")))]
+    ai.scripts["doubt_check"] = [check_reply((2, "Cells make ice."))]
     ai.scripts["tutor"] = [ai_reply("", stop_reason="refusal"), said()]
     material_id = await ready_material(client, ai)
 
@@ -265,7 +255,7 @@ async def test_a_start_again_after_a_failed_tutor_call_makes_no_second_check(
 async def test_each_check_call_writes_one_ledger_line_also_one_that_raised(
     client: httpx.AsyncClient, empty_database: Database, ai: ScriptedAi
 ) -> None:
-    ai.scripts["doubt_check"] = [ConnectionError("The network is down."), ai_reply(doubts_json())]
+    ai.scripts["doubt_check"] = [ConnectionError("The network is down."), check_reply()]
     ai.scripts["tutor"] = [ai_reply("", stop_reason="refusal"), said()]
     material_id = await ready_material(client, ai)
 
@@ -283,7 +273,7 @@ async def test_a_check_save_that_reported_a_failure_after_its_commit_keeps_the_c
     ai: ScriptedAi,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    ai.scripts["doubt_check"] = [ai_reply(doubts_json((2, "Cells make ice.")))]
+    ai.scripts["doubt_check"] = [check_reply((2, "Cells make ice."))]
 
     async def saved(transaction: Transaction) -> list[DoubtCheck]:
         return await rows_in(transaction, DoubtCheck)
@@ -305,7 +295,7 @@ async def test_a_check_that_the_database_never_saves_does_not_stop_the_teaching(
     ai: ScriptedAi,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    ai.scripts["doubt_check"] = [ai_reply(doubts_json((2, "Cells make ice.")))]
+    ai.scripts["doubt_check"] = [check_reply((2, "Cells make ice."))]
     real = doubting.statements
 
     def refused(*args: Any) -> list[DoubtedStatement]:
@@ -315,7 +305,6 @@ async def test_a_check_that_the_database_never_saves_does_not_stop_the_teaching(
 
     monkeypatch.setattr(doubting, "statements", refused)
 
-    started_events = await start(client, ai)
+    await started(client, ai)
 
     assert await rows(empty_database, DoubtCheck) == []
-    assert started_events[-1]["type"] == "replied"
