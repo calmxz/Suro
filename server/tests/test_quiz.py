@@ -231,7 +231,10 @@ async def test_the_judge_gets_the_question_the_criterion_the_answer_and_the_conc
         "The tutor asked: Question 1 on C2?\n\n"
         "<criterion>\nCriterion 1 on C2.\n</criterion>\n\n"
         "The learner answered:\n<answer>\nEnergy from food.\n</answer>\n\n"
-        "This is try 1 of 3 on this concept."
+        "This is try 1 of 3 on this concept.\n\n"
+        "Last, write the hint: one sentence to the learner that says where the answer falls "
+        "short, and does not say what fills it. Never state the full correct answer in the hint, "
+        'and never use the words "mastery" or "gap". If the verdict is move_on, write "Nothing".'
     )
 
 

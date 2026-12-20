@@ -9,6 +9,11 @@ Run it in server/: uv run python -m tests.paid_run <action> ...
   offer <id> accept|refuse               answers the offer of the quiz
   quiz-start <id>                        starts the quiz
   answer <id> <question id>              sends the answer on stdin
+  choice <id> go_on|break                chooses after a quiz with gaps
+  gap-work <id> <concept id>             works on a gap
+  gap-explain <id> [skip]                sends what is unclear on stdin, or skips it
+  gap-answer <id>                        sends the answer of the new try on stdin
+  gap-later <id>                         comes back to the gap later
 """
 
 import json
@@ -37,6 +42,7 @@ def show(view: dict[str, Any]) -> None:
     """The parts of the teaching view that the run needs."""
     print("state:", view.get("state"), "| writing:", view.get("writing"))
     print("quiz:", json.dumps(view.get("quiz"), indent=1, ensure_ascii=False))
+    print("gap:", json.dumps(view.get("gap"), ensure_ascii=False))
     turns = view.get("turns") or []
     if turns:
         print("last turn:", json.dumps(turns[-1], ensure_ascii=False)[:1500])
@@ -99,6 +105,10 @@ def main() -> None:
         if action == "say":
             stream(client, action, f"{path}/teaching/messages", {"text": sys.stdin.read().strip()})
             return
+        if action == "gap-explain":
+            text = None if sys.argv[3:] == ["skip"] else sys.stdin.read().strip()
+            stream(client, action, f"{path}/gap/explain", {"text": text})
+            return
         body: dict[str, Any] | None
         if action == "offer":
             url, body = f"{path}/teaching/offer", {"accept": sys.argv[3] == "accept"}
@@ -107,6 +117,14 @@ def main() -> None:
         elif action == "answer":
             body = {"question_id": int(sys.argv[3]), "text": sys.stdin.read().strip()}
             url = f"{path}/quiz/answers"
+        elif action == "choice":
+            url, body = f"{path}/quiz/choice", {"choice": sys.argv[3]}
+        elif action == "gap-work":
+            url, body = f"{path}/gap/work", {"concept_id": int(sys.argv[3])}
+        elif action == "gap-answer":
+            url, body = f"{path}/gap/answers", {"text": sys.stdin.read().strip()}
+        elif action == "gap-later":
+            url, body = f"{path}/gap/later", None
         else:
             sys.exit(__doc__)
         answer = client.post(url, json=body)

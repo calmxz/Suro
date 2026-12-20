@@ -1,13 +1,14 @@
 import { expect, test } from '@playwright/test';
-import type { Page } from '@playwright/test';
 import {
+  answerAll,
   answerBox,
+  endTeaching,
   learner,
   messageBox,
   panel,
+  results,
   send,
-  startTeaching,
-  strong,
+  startQuiz,
   tutor,
 } from './support.ts';
 
@@ -23,34 +24,6 @@ const probeReason = 'Your answer said what cells make. It did not say from what.
 const fine = 'Cells make energy from food.';
 const refuse = 'Suro refuses this judge. Cells make energy.';
 const uncheckedOne = 'Suro could not check your answer on this concept.';
-
-function results(page: Page) {
-  return page.getByRole('region', { name: 'What your answers showed' });
-}
-
-/**
- * Teaches the first objective of the default material to its end. Its concept C1 has one quiz
- * question, and its concept C2 has two: explain, then apply.
- */
-async function endTeaching(page: Page) {
-  await startTeaching(page);
-  await send(page, strong);
-  await send(page, strong);
-  await expect(page.getByRole('button', { name: 'Start the quiz' })).toBeVisible();
-}
-
-async function startQuiz(page: Page) {
-  await endTeaching(page);
-  await page.getByRole('button', { name: 'Start the quiz' }).click();
-  await expect(tutor(page).last()).toHaveText('Question 1 on C1?');
-}
-
-/** Answers the three questions of the quiz with these answers. */
-async function answerAll(page: Page, answers: [string, string, string]) {
-  for (const text of answers) {
-    await send(page, text, answerBox(page));
-  }
-}
 
 test('after the teaching ends, the learner starts the quiz and sees the first saved question word for word', async ({
   page,

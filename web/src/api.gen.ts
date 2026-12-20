@@ -215,10 +215,120 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/materials/{material_id}/quiz/choice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Choose After Quiz
+         * @description The learner goes on, or takes a break, after a quiz with a concept not explained.
+         */
+        post: operations["chooseAfterQuiz"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/materials/{material_id}/gap/work": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Work On Gap
+         * @description The learner works on a concept: Suro asks what is unclear, or shows its open question.
+         *
+         *     A concept with no try left gets the tutor's full teaching again.
+         */
+        post: operations["workOnGap"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/materials/{material_id}/gap/explain": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Explain Gap
+         * @description Streams the tutor's new explanation of the concept, as newline-delimited JSON.
+         */
+        post: operations["explainGap"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/materials/{material_id}/gap/answers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Answer Gap
+         * @description Saves the answer to the question of the try. The judge reads it meanwhile.
+         */
+        post: operations["answerGap"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/materials/{material_id}/gap/later": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Leave Gap
+         * @description The learner comes back to the concept later. Its open question waits for that.
+         */
+        post: operations["leaveGap"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AfterQuizChoice */
+        AfterQuizChoice: {
+            /**
+             * Choice
+             * @enum {string}
+             */
+            choice: "go_on" | "break";
+        };
         /** Body_givePdf */
         Body_givePdf: {
             /**
@@ -244,6 +354,34 @@ export interface components {
             type: "failed";
             /** Detail */
             detail: string;
+        };
+        /** GapAnswer */
+        GapAnswer: {
+            /** Text */
+            text: string;
+        };
+        /** GapChoice */
+        GapChoice: {
+            /** Concept Id */
+            concept_id: number;
+        };
+        /**
+         * GapView
+         * @description The concept of a new try, in the states that start with "gap_".
+         */
+        GapView: {
+            /** Concept Id */
+            concept_id: number;
+            /** Concept */
+            concept: string;
+            /** Try Number */
+            try_number: number;
+            /** Missing */
+            missing: string | null;
+            /** Can Skip */
+            can_skip: boolean;
+            /** Answered */
+            answered: boolean;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -290,6 +428,8 @@ export interface components {
         };
         /** PanelConcept */
         PanelConcept: {
+            /** Id */
+            id: number;
             /** Name */
             name: string;
             /**
@@ -307,6 +447,10 @@ export interface components {
             verdict_date: string | null;
             /** Unchecked Answers */
             unchecked_answers: number;
+            /** Tries */
+            tries: number;
+            /** Can Work */
+            can_work: boolean;
         };
         /** PanelObjective */
         PanelObjective: {
@@ -356,6 +500,7 @@ export interface components {
             unread: number;
             /** Results */
             results: components["schemas"]["PanelConcept"][];
+            suggestion: components["schemas"]["Suggestion"] | null;
         };
         /**
          * Replied
@@ -373,7 +518,17 @@ export interface components {
              * State
              * @enum {string}
              */
-            state: "not_started" | "teaching" | "offer_open" | "ended" | "quiz" | "results";
+            state: "not_started" | "teaching" | "offer_open" | "ended" | "quiz" | "results" | "gap_unclear" | "gap_question" | "gap_last" | "went_on" | "on_break";
+        };
+        /** Suggestion */
+        Suggestion: {
+            /** Concept Id */
+            concept_id: number | null;
+            /**
+             * Because
+             * @enum {string}
+             */
+            because: "close" | "first" | "no_tries_left" | "cannot_ask";
         };
         /** TeachingView */
         TeachingView: {
@@ -381,7 +536,7 @@ export interface components {
              * State
              * @enum {string}
              */
-            state: "not_started" | "teaching" | "offer_open" | "ended" | "quiz" | "results";
+            state: "not_started" | "teaching" | "offer_open" | "ended" | "quiz" | "results" | "gap_unclear" | "gap_question" | "gap_last" | "went_on" | "on_break";
             /** Turns */
             turns: components["schemas"]["TurnView"][];
             /** Objectives */
@@ -391,6 +546,7 @@ export interface components {
             /** Failure */
             failure: string | null;
             quiz: components["schemas"]["QuizView"] | null;
+            gap: components["schemas"]["GapView"] | null;
         };
         /**
          * TextPiece
@@ -414,6 +570,11 @@ export interface components {
             role: "learner" | "tutor";
             /** Text */
             text: string;
+        };
+        /** Unclear */
+        Unclear: {
+            /** Text */
+            text: string | null;
         };
         /** UnreadablePage */
         UnreadablePage: {
@@ -1103,6 +1264,324 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    chooseAfterQuiz: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                material_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AfterQuizChoice"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeachingView"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    workOnGap: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                material_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GapChoice"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeachingView"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    explainGap: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                material_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Unclear"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/jsonl": unknown;
+                };
+                itemContent: {
+                    "application/jsonl": components["schemas"]["TextPiece"] | components["schemas"]["Replied"] | components["schemas"]["Failed"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Content Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    answerGap: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                material_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GapAnswer"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeachingView"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Content Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    leaveGap: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                material_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeachingView"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

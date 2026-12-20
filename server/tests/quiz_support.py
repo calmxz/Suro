@@ -50,9 +50,17 @@ REFUSED = ai_reply("", stop_reason="refusal", refusal_category="bio")
 
 
 def judged(
-    verdict: str = "move_on", reason: str = "Nothing", *, stop_reason: str = "end_turn"
+    verdict: str = "move_on",
+    reason: str = "Nothing",
+    *,
+    hint: str | None = None,
+    stop_reason: str = "end_turn",
 ) -> AiReply:
-    return ai_reply(json.dumps({"reason": reason, "verdict": verdict}), stop_reason=stop_reason)
+    """A judge's reply. With no hint, it is a reply from before the hint."""
+    reply = {"reason": reason, "verdict": verdict}
+    if hint is not None:
+        reply["hint"] = hint
+    return ai_reply(json.dumps(reply), stop_reason=stop_reason)
 
 
 def judge_requests(ai: ScriptedAi) -> list[AiRequest]:

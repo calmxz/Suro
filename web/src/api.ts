@@ -24,7 +24,8 @@ type Path =
   | `/api/materials/${number}/continue`
   | `/api/materials/${number}/teaching`
   | `/api/materials/${number}/teaching/${'start' | 'messages' | 'offer'}`
-  | `/api/materials/${number}/quiz/${'start' | 'answers' | 'read-again'}`;
+  | `/api/materials/${number}/quiz/${'start' | 'answers' | 'read-again' | 'choice'}`
+  | `/api/materials/${number}/gap/${'work' | 'explain' | 'answers' | 'later'}`;
 
 /** The server's message about why it refused the request. It throws for any other failure. */
 async function refusal(response: Response): Promise<{ ok: false; message: string }> {
@@ -174,4 +175,46 @@ export async function answerQuiz(
 /** Suro reads again each answer whose reading broke off. */
 export async function readQuizAgain(id: number): Promise<Answer<Teaching>> {
   return send(`/api/materials/${id}/quiz/read-again`, { method: 'POST' });
+}
+
+/** The learner goes on, or takes a break, after a quiz with a concept that is not explained. */
+export async function chooseAfterQuiz(
+  id: number,
+  choice: components['schemas']['AfterQuizChoice']['choice'],
+): Promise<Answer<Teaching>> {
+  const body = JSON.stringify({ choice } satisfies components['schemas']['AfterQuizChoice']);
+  const headers = { 'Content-Type': 'application/json' };
+  return send(`/api/materials/${id}/quiz/choice`, { method: 'POST', body, headers });
+}
+
+/** The learner works on a concept that is not explained yet. */
+export async function workOnGap(id: number, conceptId: number): Promise<Answer<Teaching>> {
+  const body = JSON.stringify({
+    concept_id: conceptId,
+  } satisfies components['schemas']['GapChoice']);
+  const headers = { 'Content-Type': 'application/json' };
+  return send(`/api/materials/${id}/gap/work`, { method: 'POST', body, headers });
+}
+
+/** Streams the tutor's new explanation of the concept. Text null: the learner skips. */
+export async function explainGap(
+  id: number,
+  text: string | null,
+  onText: (text: string) => void,
+): Promise<Answer<ReplyEnd | null>> {
+  const body = JSON.stringify({ text } satisfies components['schemas']['Unclear']);
+  const headers = { 'Content-Type': 'application/json' };
+  return stream(`/api/materials/${id}/gap/explain`, { method: 'POST', body, headers }, onText);
+}
+
+/** Saves the answer to the question of the try. Suro reads it after the reply. */
+export async function answerGap(id: number, text: string): Promise<Answer<Teaching>> {
+  const body = JSON.stringify({ text } satisfies components['schemas']['GapAnswer']);
+  const headers = { 'Content-Type': 'application/json' };
+  return send(`/api/materials/${id}/gap/answers`, { method: 'POST', body, headers });
+}
+
+/** The learner comes back to the concept later. */
+export async function leaveGap(id: number): Promise<Answer<Teaching>> {
+  return send(`/api/materials/${id}/gap/later`, { method: 'POST' });
 }

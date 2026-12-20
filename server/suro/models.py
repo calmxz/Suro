@@ -180,10 +180,17 @@ class TutorConversation(Base):
     # The tutor's latest message asked a practice question that has no answer yet.
     practice_open: Mapped[bool] = mapped_column(default=False)
     offered_quiz: Mapped[bool] = mapped_column(default=False)
-    # "teaching", "offer_open", "ended", or "quiz"
+    # "teaching", "offer_open", "ended", "quiz", or after the quiz: "gap_unclear", "gap_question",
+    # "gap_last", "went_on", or "on_break"
     state: Mapped[str] = mapped_column(default="teaching")
     # "offer_accepted" or "all_taught"
     ended_because: Mapped[str | None]
+    # The concept of a new try, in the states that start with "gap_".
+    gap_concept_id: Mapped[int | None] = mapped_column(ForeignKey("concepts.id"))
+
+    def end_gap_work(self) -> None:
+        """The learner leaves the concept, back to the results of the quiz."""
+        self.state, self.gap_concept_id = "quiz", None
 
 
 class TutorTurn(Base):
@@ -233,8 +240,28 @@ class DoubtedStatement(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
 
+class TryQuestion(Base):
+    """The tutor's question for a new try on a concept, which counts for one quiz question."""
+
+    __tablename__ = "try_questions"
+    __table_args__ = (UniqueConstraint("conversation_id", "concept_id", "try_number"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    conversation_id: Mapped[int] = mapped_column(ForeignKey("tutor_conversations.id"))
+    concept_id: Mapped[int] = mapped_column(ForeignKey("concepts.id"))
+    quiz_question_id: Mapped[int] = mapped_column(ForeignKey("quiz_questions.id"))
+    try_number: Mapped[int]
+    question: Mapped[str]
+    short_answer: Mapped[str]
+    mastery_criterion: Mapped[str]
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
 class QuizAnswer(Base):
-    """A learner's answer to a quiz question, and the judge's verdict on it."""
+    """A learner's answer to a quiz question or to the question of a new try, and its verdict.
+
+    An answer of a new try keeps the quiz question that its try counts for.
+    """
 
     __tablename__ = "quiz_answers"
     # One answer for each try, so that two requests at once cannot save and judge it twice.
@@ -254,6 +281,10 @@ class QuizAnswer(Base):
     judged_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # The judge call gave no verdict: "broken", "refused", or "cut_off".
     failure: Mapped[str | None]
+    # What the learner reads of the verdict. Answers from before the hint have none.
+    hint: Mapped[str | None]
+    # The question of a new try that the answer answers. None for a quiz question.
+    try_question_id: Mapped[int | None] = mapped_column(ForeignKey("try_questions.id"))
 
 
 class MasteryRecord(Base):

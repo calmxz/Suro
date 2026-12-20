@@ -3,6 +3,7 @@
 import asyncio
 import json
 import os
+import re
 import tempfile
 from collections.abc import Callable
 from pathlib import Path
@@ -25,13 +26,43 @@ from tests.support import (
     prepare_test_database,
     split_json,
 )
-from tests.teaching_support import learner_words, tutor_json
+from tests.teaching_support import learner_words, note_of, tutor_json
 
 # The first objective of a material with these words has four concepts, so that two strong
 # answers bring the offer of the quiz before every concept is taught.
 FOUR_CONCEPTS = b"Suro splits this in four"
 FIRST_MESSAGE = "Cells make energy from food.\nWhat do cells make?"
 PARTIAL = "Suro starts a reply that breaks"
+# The judge's hint on an answer with the words "Suro hints", for the first try and for a later one.
+HINTS = (
+    "Your answer leaves out where the energy comes from.",
+    "Your answer must name what cells take in to make their energy.",
+)
+TRY = re.compile(r"This is try (\d) of")
+
+
+def gap_reply(request: AiRequest, note: str) -> Scripted | None:
+    """The tutor's reply on a concept after the quiz, or None for any other call.
+
+    It explains again and writes the question of the try, with the learner's words if any. After
+    the last try, it teaches the concept in full and asks nothing.
+    """
+    said = request.messages[-1]["content"]
+    words = f" You asked: {learner_words(request)}" if len(said) > 1 else ""
+    if "Then write one new question" in note:
+        match = TRY.search(note)
+        number = match[1] if match else "?"
+        question = f"Try {number}: a cell has no food for a day. What happens to its energy?"
+        reply = tutor_json(
+            f"Think of food as the fuel of a cell.{words}",
+            asks=False,
+            new_try=(question, "It makes less.", "The answer says that energy comes from food."),
+        )
+    elif "Ask no question" in note:
+        reply = tutor_json("Here is the whole idea again: cells make energy from food.", asks=False)
+    else:
+        return None
+    return Streamed(in_pieces(reply, 4), ai_reply(reply))
 
 
 def tutor_reply(request: AiRequest) -> Scripted:
@@ -43,6 +74,9 @@ def tutor_reply(request: AiRequest) -> Scripted:
     """
     if len(request.messages) == 1:
         return Streamed(in_pieces(tutor_json(FIRST_MESSAGE)), ai_reply(tutor_json(FIRST_MESSAGE)))
+    gap = gap_reply(request, note_of(request))
+    if gap is not None:
+        return gap
     # The browser tests use the one-call form, so the last turn holds the learner's message.
     words = learner_words(request)
     slowly = "Suro writes this slowly" in words
@@ -67,6 +101,10 @@ async def judge_reply(request: AiRequest, broken: set[str]) -> Scripted:
     read again; `broken` holds the messages of the calls that broke. The answer after a read
     again gets a move on. "Suro refuses this judge" refuses the call. "Suro judges this slowly"
     waits two seconds first. Any other answer gets a move on.
+
+    The hint repeats the reason, but for the words "Suro hints": then the judge gives a hint of
+    its own, and a stronger one after the first try.
+    "Suro hints with a hidden word" gives a hint with a word that the learner must never read.
     """
     text = request.messages[0]["content"][0]["text"]
     if "Suro judges this slowly" in text:
@@ -82,7 +120,14 @@ async def judge_reply(request: AiRequest, broken: set[str]) -> Scripted:
         verdict, reason = "probe", "Your answer said what cells make. It did not say from what."
     elif "Suro judges this reteach" in words:
         verdict, reason = "reteach", "Your answer said X. That is not correct, because Y."
-    return ai_reply(json.dumps({"reason": reason, "verdict": verdict}))
+    # The real judge always writes a hint. Here it repeats the reason.
+    hint = reason
+    if "Suro hints with a hidden word" in words:
+        hint = "Your answer leaves a gap: it does not say where the energy comes from."
+    elif "Suro hints" in words:
+        match = TRY.search(text)
+        hint = HINTS[0 if match is None or match[1] == "1" else 1]
+    return ai_reply(json.dumps({"reason": reason, "verdict": verdict, "hint": hint}))
 
 
 class BrowserAi(ScriptedAi):

@@ -1,18 +1,24 @@
-import { memo, useEffect, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import {
+  answerGap,
   answerQuiz,
   answerQuizOffer,
   askEvery,
+  chooseAfterQuiz,
+  explainGap,
   getTeaching,
+  leaveGap,
   readQuizAgain,
   sendMessage,
   startQuiz,
   startTeaching,
+  workOnGap,
 } from './api.ts';
-import type { Answer, Teaching as TeachingView } from './api.ts';
+import type { Answer, ReplyEnd, Teaching as TeachingView } from './api.ts';
 import { boldParts } from './bold.ts';
 import { ConceptPanel } from './ConceptPanel.tsx';
+import { AfterChoice, GapWork, NextChoices } from './Gap.tsx';
 import { OpenQuestion, QuizResults, QuizStart } from './Quiz.tsx';
 import './teaching.css';
 
@@ -51,6 +57,20 @@ type LostReply = {
 // One empty list, so that the panel keeps the same props while the teaching loads.
 const noObjectives: TeachingView['objectives'] = [];
 
+/**
+ * What the text box is for: the open quiz question, the question of a try or what is unclear, or
+ * a message. When it changes, the box empties.
+ */
+function boxFor(view: TeachingView | null): string {
+  if (view?.quiz?.question) {
+    return `quiz ${view.quiz.question.id}`;
+  }
+  if (view?.gap) {
+    return `${view.state} ${view.gap.try_number} ${view.gap.answered}`;
+  }
+  return 'message';
+}
+
 // Memo: each piece of streamed text renders the conversation again, but not the earlier turns.
 const Message = memo(function Message({ turn }: { turn: Turn }) {
   return (
@@ -83,8 +103,10 @@ export function Teaching({ materialId, start }: { materialId: number; start: boo
   const state = teaching?.state;
   const quiz = teaching?.quiz ?? null;
   const question = quiz?.question ?? null;
-  // Every question has an answer, and Suro still reads at least one.
-  const reading = state === 'results' && quiz?.reading === true;
+  const gap = teaching?.gap ?? null;
+  // Every question has an answer, and Suro still reads at least one. Or Suro reads the answer of
+  // a try.
+  const reading = (state === 'results' || state === 'gap_question') && quiz?.reading === true;
 
   useEffect(() => {
     const media = window.matchMedia(wide);
@@ -161,8 +183,11 @@ export function Teaching({ materialId, start }: { materialId: number; start: boo
     setPending((now) => now && { ...now, text: now.text + piece });
   }
 
-  /** Streams the tutor's reply to the learner's message, or the first reply when there is none. */
-  async function reply(said: string | null, turnCount: number) {
+  /**
+   * Streams the tutor's reply to the learner's message, or the first reply when there is none. On
+   * an open idea, it streams the new explanation, and the view of the server shows after it.
+   */
+  async function reply(said: string | null, turnCount: number, onIdea = false) {
     setAlert(null);
     const findLost = async () => {
       const lost = await findLostReply(turnCount);
@@ -178,14 +203,24 @@ export function Teaching({ materialId, start }: { materialId: number; start: boo
     };
     await writing(said, async () => {
       try {
-        const answer =
-          said === null
-            ? await startTeaching(materialId, appendText)
-            : await sendMessage(materialId, said, appendText);
+        let answer: Answer<ReplyEnd | null>;
+        if (onIdea) {
+          answer = await explainGap(materialId, said, appendText);
+        } else if (said === null) {
+          answer = await startTeaching(materialId, appendText);
+        } else {
+          answer = await sendMessage(materialId, said, appendText);
+        }
         const event = answer.ok ? answer.value : null;
         if (!answer.ok) {
           setAlert(answer.message);
           await refresh();
+        } else if (event?.type === 'replied' && onIdea) {
+          // The reply moved the work on the idea, such as to the question of the try.
+          if ((await refresh()) === null) {
+            setAlert(unreachable);
+          }
+          setText('');
         } else if (event?.type === 'replied') {
           const learner: Array<Turn> = said === null ? [] : [{ role: 'learner', text: said }];
           const tutor: Turn = { role: 'tutor', text: event.message };
@@ -307,6 +342,10 @@ export function Teaching({ materialId, start }: { materialId: number; start: boo
     } else if (question !== null) {
       const questionId = question.id;
       void act(() => answerQuiz(materialId, questionId, text));
+    } else if (state === 'gap_question') {
+      void act(() => answerGap(materialId, text));
+    } else if (state === 'gap_unclear') {
+      void reply(text, turns.length, true);
     } else {
       void reply(text, turns.length);
     }
@@ -341,10 +380,20 @@ export function Teaching({ materialId, start }: { materialId: number; start: boo
       setBusy(false);
     }
     // A new open question, such as after an answer that Suro has: the box is for that question.
-    if (now !== null && (now.quiz?.question?.id ?? null) !== (question?.id ?? null)) {
+    if (now !== null && boxFor(now) !== boxFor(teaching)) {
       setText('');
     }
   }
+
+  // The panel keeps the same callback while a reply streams: the view does not change then.
+  const workOn = useCallback(
+    (conceptId: number) => void act(() => workOnGap(materialId, conceptId)),
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- act reads only the view.
+    [materialId, teaching],
+  );
+  // The box is the answer of a quiz question or of a try, what is unclear, or a message.
+  const answering = question !== null || state === 'gap_question';
+  const askingUnclear = state === 'gap_unclear';
 
   return (
     <div className="teaching">
@@ -380,6 +429,28 @@ export function Teaching({ materialId, start }: { materialId: number; start: boo
               />
             )}
           </div>
+          {state === 'results' && quiz !== null && !quiz.reading && (
+            <NextChoices
+              quiz={quiz}
+              busy={busy}
+              onWork={workOn}
+              onChoose={(choice) => void act(() => chooseAfterQuiz(materialId, choice))}
+            />
+          )}
+          {(state === 'went_on' || state === 'on_break') && (
+            <AfterChoice wentOn={state === 'went_on'} />
+          )}
+          {gap !== null && quiz !== null && state !== undefined && (
+            <GapWork
+              state={state}
+              gap={gap}
+              quiz={quiz}
+              busy={busy}
+              onExplain={() => void reply(null, turns.length, true)}
+              onReadAgain={() => void act(() => readQuizAgain(materialId))}
+              onLater={() => void act(() => leaveGap(materialId))}
+            />
+          )}
           {state === 'not_started' && !busy && (
             <p className="next">
               <button type="button" onClick={() => void reply(null, turns.length)}>
@@ -419,10 +490,16 @@ export function Teaching({ materialId, start }: { materialId: number; start: boo
           {(state === 'teaching' ||
             state === 'offer_open' ||
             state === 'ended' ||
-            question !== null) && (
+            question !== null ||
+            askingUnclear ||
+            (state === 'gap_question' && gap?.answered === false)) && (
             <form className="composer" onSubmit={send}>
               <label htmlFor="message" className="visually-hidden">
-                {question === null ? 'Your message' : 'Your answer'}
+                {answering
+                  ? 'Your answer'
+                  : askingUnclear
+                    ? 'What is unclear to you'
+                    : 'Your message'}
               </label>
               <textarea
                 id="message"
@@ -441,6 +518,9 @@ export function Teaching({ materialId, start }: { materialId: number; start: boo
           id="concept-panel"
           open={panelOpen}
           objectives={teaching?.objectives ?? noObjectives}
+          inWork={gap?.concept_id ?? null}
+          busy={busy}
+          onWork={workOn}
         />
       </div>
     </div>

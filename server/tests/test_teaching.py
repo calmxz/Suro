@@ -65,6 +65,9 @@ async def test_the_first_request_holds_the_pages_of_the_objective_and_what_it_bu
         "rating",
         "asks_practice_question",
         "doubted_statements",
+        "new_try_question",
+        "short_answer",
+        "mastery_criterion",
     ]
 
 
@@ -224,6 +227,7 @@ async def test_the_panel_shows_each_objective_with_its_count_and_each_concept_no
     first, second = shown["objectives"]
     assert (first["title"], first["explained"], first["concept_count"]) == ("Objective O1", 0, 4)
     assert first["concepts"][0] == {
+        "id": first["concepts"][0]["id"],
         "name": "Concept C1",
         "state": "not_asked",
         "move_ons": 0,
@@ -231,6 +235,8 @@ async def test_the_panel_shows_each_objective_with_its_count_and_each_concept_no
         "reason": None,
         "verdict_date": None,
         "unchecked_answers": 0,
+        "tries": 0,
+        "can_work": False,
     }
     assert {c["state"] for c in first["concepts"] + second["concepts"]} == {"not_asked"}
 

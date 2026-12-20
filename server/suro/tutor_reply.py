@@ -14,6 +14,7 @@ from datetime import datetime
 from typing import Any, cast
 
 from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from suro import doubting, intake, text_layer, tutor
 from suro.database import Database
@@ -27,6 +28,7 @@ from suro.tutor_events import (
     Emit,
     Events,
     Failed,
+    Failure,
     Replied,
     TeachingState,
     TextPiece,
@@ -77,6 +79,24 @@ def assistant(reply: AiReply) -> dict[str, Any]:
     return {"role": "assistant", "content": reply.content}
 
 
+async def history_of(db: AsyncSession, conversation_id: int) -> list[dict[str, Any]]:
+    """The messages of the conversation so far, as the next request sends them."""
+    return [
+        {"role": role, "content": json.loads(content)}
+        for role, content in (
+            await db.execute(
+                select(TutorTurn.role, TutorTurn.content)
+                .where(TutorTurn.conversation_id == conversation_id)
+                .order_by(TutorTurn.position)
+            )
+        ).all()
+    ]
+
+
+# What a reply that is not teaching saves in place of code's record of the teaching.
+type Rules = Callable[[AsyncSession, TutorConversation], Awaitable[None]]
+
+
 class TutorReplies:
     def __init__(self, database: Database, outside: OutsideServices, form: tutor.TutorForm):
         self.database = database
@@ -89,17 +109,26 @@ class TutorReplies:
         self.failed: dict[int, str] = {}
 
     def run(
-        self, claim: Claim, work: Callable[[Emit], Awaitable[TutorEvent]], *, first: bool
+        self,
+        claim: Claim,
+        work: Callable[[Emit], Awaitable[TutorEvent]],
+        *,
+        first: bool,
+        words: Callable[[Failure], str] | None = None,
     ) -> Events:
-        """Starts a tutor reply in its own task, and returns the queue of its events."""
+        """Starts a tutor reply in its own task, and returns the queue of its events.
+
+        Words give the words of a failure, in place of those of the first reply or a message.
+        """
         events: Events = asyncio.Queue()
+        detail = words or (lambda failure: failure_detail(failure, first=first))
 
         async def reply() -> None:
-            event: TutorEvent = Failed(detail=failure_detail("broken", first=first))
+            event: TutorEvent = Failed(detail=detail("broken"))
             try:
                 event = await work(events.put_nowait)
             except TurnFailed as failed:
-                event = Failed(detail=failure_detail(failed.failure, first=first))
+                event = Failed(detail=detail(failed.failure))
             except Exception:
                 log.exception("A tutor reply on the material %d failed.", claim.material_id)
             finally:
@@ -192,11 +221,14 @@ class TutorReplies:
         rating: tutor.Rating,
         concept_count: int,
         doubts: list[tutor.Doubt],
+        *,
+        rules: Rules | None = None,
     ) -> Replied:
         """Adds the turns at the end of the conversation, the tutor's marks, and code's rules.
 
-        It tries again when the database fails, so that a paid reply that the learner has read
-        stays. It raises TurnFailed.
+        Rules replace code's record of the teaching, in the same transaction. The learner gets
+        the shown text of the last turn. It tries again when the database fails, so that a paid
+        reply that the learner has read stays. It raises TurnFailed.
         """
         try:
             # The SDK sends a request as UTF-8, which cannot hold a lone surrogate.
@@ -241,9 +273,15 @@ class TutorReplies:
                             now,
                         )
                     )
-                    record(conversation, rating, fields.asks_practice_question, concept_count)
+                    if rules is None:
+                        record(conversation, rating, fields.asks_practice_question, concept_count)
+                    else:
+                        await rules(db, conversation)
                 state = cast("TeachingState", conversation.state)
-            return Replied(message=fields.message, state=state)
+            # A reply lands in the quiz only after it is over: the reply after the last try.
+            return Replied(
+                message=turns[-1][1] or "", state="results" if state == "quiz" else state
+            )
 
         replied = await save(
             write,
@@ -355,16 +393,7 @@ class TutorReplies:
             conversation = await conversation_of(db, claim.material_id)
             if conversation is None:
                 raise RuntimeError(f"The material {claim.material_id} has no conversation.")
-            history = [
-                {"role": role, "content": json.loads(content)}
-                for role, content in (
-                    await db.execute(
-                        select(TutorTurn.role, TutorTurn.content)
-                        .where(TutorTurn.conversation_id == conversation.id)
-                        .order_by(TutorTurn.position)
-                    )
-                ).all()
-            ]
+            history = await history_of(db, conversation.id)
             names = (
                 await db.scalars(
                     select(Concept.name)

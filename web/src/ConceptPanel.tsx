@@ -62,16 +62,73 @@ export function ConceptLine({
   );
 }
 
-/** Each objective with its count, and each concept with its state. */
+/**
+ * Each open idea other than the one in work, with its reason, and a button to work on it when it
+ * can get a new try now. Nothing when no idea is open.
+ */
+function ComeBack({
+  id,
+  concepts,
+  busy,
+  onWork,
+}: {
+  id: string;
+  concepts: Array<PanelConcept>;
+  busy: boolean;
+  onWork: ((conceptId: number) => void) | null;
+}) {
+  if (concepts.length === 0) {
+    return null;
+  }
+  return (
+    <section aria-labelledby={`${id}-title`}>
+      <h3 id={`${id}-title`}>Come back to these</h3>
+      <ul className="concepts">
+        {concepts.map((concept) => (
+          <li key={concept.id}>
+            <span id={`${id}-${concept.id}`}>{concept.name}</span>
+            {concept.reason !== null && <p className="reason">{concept.reason}</p>}
+            {concept.tries >= 3 && <p className="reason">It had its three tries.</p>}
+            {concept.can_work && onWork !== null && (
+              <button
+                type="button"
+                disabled={busy}
+                aria-describedby={`${id}-${concept.id}`}
+                onClick={() => onWork(concept.id)}
+              >
+                {concept.tries >= 3 ? 'Explain this again' : 'Work on this now'}
+              </button>
+            )}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/**
+ * Each objective with its count, and each concept with its state. Then the open ideas to come back
+ * to. `inWork` is the concept that the learner works on now, if any: it is not in that list, and
+ * no other concept can start then.
+ */
 export const ConceptPanel = memo(function ConceptPanel({
   id,
   open,
   objectives,
+  inWork,
+  busy,
+  onWork,
 }: {
   id: string;
   open: boolean;
   objectives: Teaching['objectives'];
+  inWork: number | null;
+  busy: boolean;
+  onWork: (conceptId: number) => void;
 }) {
+  const openIdeas = objectives
+    .flatMap((objective) => objective.concepts)
+    .filter((concept) => concept.state === 'not_yet' && concept.id !== inWork);
   return (
     <aside id={id} className={open ? 'panel open' : 'panel'} aria-labelledby={`${id}-title`}>
       <h2 id={`${id}-title`}>Concepts</h2>
@@ -92,6 +149,12 @@ export const ConceptPanel = memo(function ConceptPanel({
           </li>
         ))}
       </ol>
+      <ComeBack
+        id={`${id}-later`}
+        concepts={openIdeas}
+        busy={busy}
+        onWork={inWork === null ? onWork : null}
+      />
     </aside>
   );
 });

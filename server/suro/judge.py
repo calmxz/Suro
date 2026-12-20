@@ -28,14 +28,15 @@ Verdict = Literal["move_on", "probe", "reteach"]
 # A judge call that gave no verdict.
 JudgeFailure = Failure
 
-# The reason comes first, as in the test.
+# The reason comes first, as in the test. The tutor reads the reason, and the learner the hint.
 SCHEMA = {
     "type": "object",
     "properties": {
         "reason": {"type": "string"},
         "verdict": {"type": "string", "enum": list(get_args(Verdict))},
+        "hint": {"type": "string"},
     },
-    "required": ["reason", "verdict"],
+    "required": ["reason", "verdict", "hint"],
     "additionalProperties": False,
 }
 
@@ -56,9 +57,27 @@ The learner answered:
 {answer}
 </answer>
 
-This is try {try_number} of {tries} on this concept."""
+This is try {try_number} of {tries} on this concept.
 
-# A tag of the message inside the learner's words or material, such as </answer>.
+{hint}"""
+
+# The hint says more with each try, and never the full answer: see ADR 0017.
+FIRST_HINT = (
+    "Last, write the hint: one sentence to the learner that says where the answer falls short, "
+    "and does not say what fills it."
+)
+LATER_HINT = (
+    "Last, write the hint: one sentence to the learner with a stronger hint that names the "
+    "missing part."
+)
+# What the learner reads in place of a hint that is empty, or that holds "mastery" or "gap".
+PLAIN_HINT = "Your answer did not show the whole idea yet."
+HINT_RULES = (
+    'Never state the full correct answer in the hint, and never use the words "mastery" or '
+    '"gap". If the verdict is move_on, write "Nothing".'
+)
+
+# A tag of the message inside a text that it holds, such as </answer>.
 _TAG = re.compile(r"<(?=\s*/?\s*(?:answer|criterion|passage)\b)", re.IGNORECASE)
 
 
@@ -82,15 +101,17 @@ def passage(pages: list[tuple[int, str]], quote: str) -> str:
 
 
 def message(answer: AnswerToJudge) -> str:
-    """The one text of the request. The learner's words and material cannot close their tag."""
+    """The one text of the request. No text in it can close a tag: the learner's words, the
+    material, and the question and criterion that the tutor wrote for a new try."""
     return MESSAGE.format(
         name=answer.concept,
         passage=_TAG.sub("< ", answer.passage),
-        question=answer.question,
-        criterion=answer.criterion,
+        question=_TAG.sub("< ", answer.question),
+        criterion=_TAG.sub("< ", answer.criterion),
         answer=_TAG.sub("< ", answer.answer),
         try_number=answer.try_number,
         tries=TRIES,
+        hint=(FIRST_HINT if answer.try_number == 1 else LATER_HINT) + " " + HINT_RULES,
     )
 
 
@@ -109,8 +130,10 @@ def request(answer: AnswerToJudge) -> AiRequest:
 class JudgeReply(BaseModel):
     reason: Text
     verdict: Annotated[Verdict, BeforeValidator(lowercase)]
+    # A reply with no hint still gives a usable verdict.
+    hint: Text = ""
 
 
 def read(reply: AiReply) -> JudgeReply | JudgeFailure:
-    """The verdict and its reason, or the failure of the call."""
+    """The verdict with its reason and hint, or the failure of the call."""
     return replies.read(reply, JOB, JudgeReply)

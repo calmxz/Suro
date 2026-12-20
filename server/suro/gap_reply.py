@@ -1,0 +1,165 @@
+"""The tutor's reply on a concept after the quiz: the concept again, and a question for a new try.
+
+The reply runs in its own task, as each tutor reply does: see tutor_reply. Code's record of the
+teaching does not move. The save adds the question of the try, or ends the work on the concept
+after the last try, in the transaction of the turns.
+"""
+
+import json
+
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from suro import tutor
+from suro.gap_rules import NOT_MOVE_ON, GapConcept, concept_in_work
+from suro.judge import TRIES
+from suro.models import TryQuestion, TutorConversation
+from suro.tutor_events import Emit, Failure, TurnFailed, TutorEvent, failure_detail
+from suro.tutor_queries import conversation_of
+from suro.tutor_reply import Claim, Rules, TutorReplies, assistant, history_of
+
+# The fields of the tutor's reply stay as they are. A rating means nothing here.
+_NO_RATING = 'Set rating to "none" and asks_practice_question to false.'
+
+
+def failure_with_no_text(failure: Failure, *, last: bool) -> str:
+    """Words of a failed reply on a skip, or after the last try: the learner sent no text."""
+    if failure == "refused":
+        # The same request would be refused again.
+        if last:
+            return "Suro cannot teach this concept again now. Come back to it later."
+        return "Suro cannot reply to this. Write what is unclear to you instead."
+    if failure == "cut_off":
+        return "Suro's reply grew too long and stopped. Try again."
+    if failure == "broken":
+        return "Suro's reply broke off. Try again."
+    return failure_detail(failure, first=False)
+
+
+def _verdicts(concept: GapConcept) -> str:
+    """The questions of the concept with no move on, each with the judge's full reason.
+
+    Each one is the question that the latest answer answered, also the question of a new try.
+    """
+    return "\n".join(
+        f"- Question: {json.dumps(q.asked, ensure_ascii=False)}. Latest verdict: "
+        f"{q.verdict}. The judge's reason: {json.dumps(q.reason or '', ensure_ascii=False)}"
+        for q in concept.questions
+        if q.verdict in NOT_MOVE_ON
+    )
+
+
+def try_note(concept: GapConcept, try_number: int, *, said: bool) -> str:
+    """Code's note for the explanation before the question of a new try.
+
+    After probes only, the learner gets a short explanation and a question on the missing part.
+    After a reteach, the concept again in a different way, and a new question.
+    """
+    learner = (
+        "The learner's message above says what is unclear to them."
+        if said
+        else "The learner chose not to say what is unclear."
+    )
+    return (
+        f'The quiz is over, and the learner works again on the concept "{concept.name}". This '
+        f"is try {try_number} of {TRIES} on it. {learner}\n"
+        f"The answers on it that did not show the idea yet:\n{_verdicts(concept)}\n"
+        f"{_close_job(concept.name) if concept.close() else _reteach_job(concept.name)} Put the "
+        "question in new_try_question and not in message, with its short_answer, and a "
+        f"mastery_criterion that states what a full answer must show. {_NO_RATING}"
+    )
+
+
+def _close_job(name: str) -> str:
+    return (
+        f'The answers were on the way. Explain only the part of "{name}" that was missing, in a '
+        "few short sentences. Do not explain the whole concept again, and do not repeat the "
+        "objective. Then write one new question on that missing part, which asks the learner to "
+        "apply it."
+    )
+
+
+def _reteach_job(name: str) -> str:
+    return (
+        f'Explain only "{name}" again, in a different way than before. Do not repeat the '
+        "objective. Then write one new question that asks the learner to apply the idea, and "
+        "that needs the part that was missing."
+    )
+
+
+def last_note(concept: GapConcept) -> str:
+    """Code's note after the last try with no move on."""
+    return (
+        f'The learner\'s last try on "{concept.name}" did not show the idea yet, so the concept '
+        f"stays open for now, after {TRIES} tries.\n"
+        f"The answers on it that did not show the idea yet:\n{_verdicts(concept)}\n"
+        f'Tell the learner so with no blame, and teach "{concept.name}" again in full, from its '
+        "pages. Ask no question: leave new_try_question, short_answer, and mastery_criterion "
+        f"empty. {_NO_RATING}"
+    )
+
+
+async def explain(replies: TutorReplies, claim: Claim, text: str | None, emit: Emit) -> TutorEvent:
+    """The tutor's reply on the concept of the conversation. Text None: the learner skipped."""
+    async with replies.database.transaction() as db:
+        conversation = await conversation_of(db, claim.material_id)
+        if conversation is None:
+            raise RuntimeError(f"The material {claim.material_id} has no conversation.")
+        history = await history_of(db, conversation.id)
+        concept = await concept_in_work(db, conversation)
+    state = conversation.state
+    counted = concept.counted()
+    # The quiz question that the try counts for.
+    counted_id = 0 if counted is None else counted.question.id
+    try_number = concept.tries + 1
+    last = state == "gap_last"
+    if last:
+        note = last_note(concept)
+    elif counted is None:
+        raise RuntimeError(f"The concept {concept.id} has no question for a new try.")
+    else:
+        note = try_note(concept, try_number, said=text is not None)
+    said = [] if text is None else [tutor.learner_said(text)]
+    asked = {"role": "user", "content": [*said, tutor.note(note)]}
+    reply, fields = await replies._call(claim, conversation, [*history, asked], "tutor", emit)
+
+    def unchanged(now: TutorConversation) -> bool:
+        # The step that this reply holds keeps the learner from leaving the concept meanwhile.
+        return now.state == state and now.gap_concept_id == concept.id
+
+    rules: Rules
+    if last:
+        shown = fields.message
+
+        async def rules(_: AsyncSession, now: TutorConversation) -> None:
+            if unchanged(now):
+                now.end_gap_work()
+
+    else:
+        question = fields.new_try_question.strip()
+        # A try needs its question, and the judge needs its criterion.
+        if not (question and fields.short_answer.strip() and fields.mastery_criterion.strip()):
+            raise TurnFailed("broken")
+        shown = f"{fields.message}\n\n{question}"
+
+        async def rules(db: AsyncSession, now: TutorConversation) -> None:
+            if not unchanged(now):
+                return
+            db.add(
+                TryQuestion(
+                    conversation_id=now.id,
+                    concept_id=concept.id,
+                    quiz_question_id=counted_id,
+                    try_number=try_number,
+                    question=question,
+                    short_answer=fields.short_answer,
+                    mastery_criterion=fields.mastery_criterion,
+                    created_at=replies.outside.clock.now(),
+                )
+            )
+            now.state = "gap_question"
+
+    turns = [(asked, text), (assistant(reply), shown)]
+    doubts = fields.doubted_statements
+    return await replies._save(
+        conversation.id, len(history), turns, fields, "none", 0, doubts, rules=rules
+    )

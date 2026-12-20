@@ -9,6 +9,7 @@ from pydantic import BaseModel
 
 from suro import tutor
 from suro.database import Database
+from suro.gap_rules import AFTER_QUIZ, QUIZ_STATES
 from suro.judging import JudgeClaim, QuizJudges, readable_again
 from suro.materials import Problem, check_budget, lock_learner, step_held
 from suro.models import QuizAnswer
@@ -23,10 +24,11 @@ from suro.tutor_reply import TutorReplies
 NOT_ENDED = "The teaching of this objective has not ended yet, so its quiz cannot start."
 STARTED = "The quiz of this objective has started already."
 NO_QUIZ = "The quiz of this objective has not started."
+QUIZ_OVER = "The quiz of this objective is over, so it takes no more answers."
 NOT_OPEN = "This question has an answer already, or it is not the open question of the quiz."
 NOTHING_TO_READ = "Suro has no answer of this quiz to read again."
 USED_UP = "It can read your answers again on"
-# The first try on each concept. Later tries come with #62.
+# The first try on each concept. The later tries come after the quiz: see gap.
 FIRST_TRY = 1
 
 
@@ -58,7 +60,7 @@ def add_quiz_routes(
             if step_held(learner, now):
                 raise HTTPException(409, BUSY)
             conversation = await conversation_of(db, material.id, lock=True)
-            if conversation is not None and conversation.state == "quiz":
+            if conversation is not None and conversation.state in QUIZ_STATES:
                 raise HTTPException(409, STARTED)
             if conversation is None or conversation.state != "ended":
                 raise HTTPException(409, NOT_ENDED)
@@ -80,6 +82,8 @@ def add_quiz_routes(
             learner = await lock_learner(db)
             material = await owned_material(db, learner, material_id)
             conversation = await conversation_of(db, material.id, lock=True)
+            if conversation is not None and conversation.state in AFTER_QUIZ:
+                raise HTTPException(409, QUIZ_OVER)
             if conversation is None or conversation.state != "quiz":
                 raise HTTPException(409, NO_QUIZ)
             items = await quiz_order(db, conversation.objective_id)
