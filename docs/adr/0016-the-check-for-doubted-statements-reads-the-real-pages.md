@@ -21,6 +21,9 @@ The build of [Name the doubted statements of an objective](https://github.com/ca
 
 9. **The tutor marks a doubted statement, and does not warn the learner about it.** The instruction for the new field says so. The owner decided this on 2026-12-20, after the build. It is the rule "The tutor does not warn in its own words" of the spec. Until the source search exists, the learner gets no warning about a statement that the tutor doubts.
 
+10. **The check runs beside the tutor's first call, and not before it.** The two calls do not depend on each other, so the learner does not wait for the check. The owner decided this on 2026-12-20, in [Decide when the check for doubted statements runs, and its time limit](https://github.com/calmxz/Suro/issues/119). The paid run of the build measured 5 to 8 seconds for the check, and 12 to 14 seconds until the tutor's first words. Because of this choice, the tutor's first call cannot read the doubts of the check. It is not built yet: [Run the check for doubted statements beside the tutor's first call](https://github.com/calmxz/Suro/issues/123) builds it, and until then the check runs before the tutor.
+11. **The check has a time limit of 10 minutes.** The owner decided this on the same day. The other calls keep 20 minutes. The check stops at 16,000 output tokens, so a full reply takes an estimated 1.5 to 4.5 minutes, and the limit is about twice that. No run measured a long objective. A shorter limit can cut a check that would have ended: the call is paid, and by point 5 the check does not run again after a start that worked. The same ticket builds this limit.
+
 ## Considered options
 
 - **The text layer for the check.** It costs fewer tokens, and the judge's passage uses it. We did not choose it. It has no figure and no table layout. After Suro gets a text recognition for scans, a reading error would look like a mistake of the material.
@@ -31,11 +34,11 @@ The build of [Name the doubted statements of an objective](https://github.com/ca
 
 ## Consequences
 
-- The learner waits for the check before the tutor's first words. No test measured the wait.
+- Until point 10 is built, the learner waits for the check before the tutor's first words. The paid run of 2026-12-20 measured a wait of 5 to 8 seconds for an objective of 3 or 4 pages.
 - The check pays for the pages of the objective at the full input price, because it does not share the tutor's stored copy.
 - The rule of point 3 can miss a match when the tutor and the check quote different parts of one sentence. The report lists each mark of the tutor that has no match, so that the owner can read them.
 - The report counts the marks that the check did not name only for an objective whose check gave its doubts, and only on the pages that the check read. After a failed check, every mark would count, and the number would say nothing about the check.
 - A check can be paid and leave no record: the server stops during the call, or the database refuses the save at every try. The ledger still has its line. The check then runs again only at a next start.
 - In the form with two calls, a mark in the rating call is lost when the second call fails. The rating turn is lost in the same way.
 - A short quote of the tutor matches any doubt of the check on the same page that contains it.
-- A check that failed never runs again for its objective. The ticket that adds the source search decides what a failed check means for the quiz.
+- A check that failed never runs again for its objective. [Act on a doubt of the judge or the tutor](https://github.com/calmxz/Suro/issues/104) decides what a failed check means for the quiz.
