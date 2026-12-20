@@ -6,7 +6,7 @@ import httpx
 import pytest
 from sqlalchemy import update
 
-from suro import doubt_check, doubting, saving
+from suro import doubt_check, doubting
 from suro.database import Database
 from suro.models import Concept, DoubtCheck, DoubtedStatement, Objective
 from suro.outside import BROKEN_OFF, TOO_LONG, Attempt, CancelledWithReply
@@ -31,11 +31,6 @@ from tests.teaching_support import (
     said,
     started,
 )
-
-
-@pytest.fixture
-def fast_retries(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(saving, "RETRY_WAITS", (0, 0, 0))
 
 
 async def test_the_check_runs_before_the_first_tutor_call_as_its_own_call_on_the_tutors_file(

@@ -12,9 +12,6 @@ class Lost:
     """The result of a write that failed at each try."""
 
 
-LOST = Lost()
-
-
 async def save[T](
     write: Callable[[], Awaitable[T]],
     log: logging.Logger,
@@ -24,7 +21,7 @@ async def save[T](
     retry_args: tuple[object, ...] = (),
     lost_args: tuple[object, ...] = (),
 ) -> T | Lost:
-    """Runs the write, and returns its value, or LOST after the last try. Only a cancellation
+    """Runs the write, and returns its value, or a Lost after the last try. Only a cancellation
     can escape.
 
     After each failure it logs the warning retry, with retry_args and then the wait. After the
@@ -38,6 +35,6 @@ async def save[T](
         except Exception:
             if (wait := next(waits, None)) is None:
                 log.exception(lost, *lost_args)
-                return LOST
+                return Lost()
             log.warning(retry, *retry_args, wait, exc_info=True)
             await asyncio.sleep(wait)

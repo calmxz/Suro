@@ -4,6 +4,7 @@ from pathlib import Path
 import httpx
 import pytest
 
+from suro import saving
 from suro.database import Database
 from suro.models import Base, Learner
 from suro.outside import OutsideServices
@@ -48,6 +49,11 @@ def clock() -> FixedClock:
 @pytest.fixture
 def storage(tmp_path: Path) -> LocalStorage:
     return LocalStorage(tmp_path / "materials")
+
+
+@pytest.fixture
+def fast_retries(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(saving, "RETRY_WAITS", (0, 0, 0))
 
 
 @pytest.fixture

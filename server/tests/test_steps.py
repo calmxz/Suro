@@ -7,7 +7,7 @@ import httpx
 import pytest
 from sqlalchemy import select
 
-from suro import intake, materials, saving
+from suro import intake, materials
 from suro.database import Database
 from suro.materials import STEP_EXPIRY
 from suro.models import Learner, Material
@@ -50,10 +50,10 @@ async def test_a_failed_step_frees_the_owner(client: httpx.AsyncClient, ai: Scri
     assert (await client.get(f"/api/materials/{again.json()['id']}")).json()["state"] == "ready"
 
 
+@pytest.mark.usefixtures("fast_retries")
 async def test_an_end_of_the_step_that_fails_once_still_saves_the_state_and_frees_the_owner(
     client: httpx.AsyncClient, empty_database: Database, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(saving, "RETRY_WAITS", (0, 0, 0))
     real = materials.end_step
     failures = [partial(refuse, statement="UPDATE")]
     monkeypatch.setattr(

@@ -5,7 +5,7 @@ import httpx
 import pytest
 from sqlalchemy import select
 
-from suro import saving, tutor
+from suro import tutor
 from suro.database import Database
 from suro.models import DoubtedStatement, Objective, TutorConversation
 from suro.outside import OutsideServices
@@ -85,13 +85,13 @@ async def test_the_marks_of_both_calls_of_the_two_call_form_are_saved(
     assert await marks(empty_database) == [MARK, (3, "Fire is cold.")]
 
 
+@pytest.mark.usefixtures("fast_retries")
 async def test_a_retried_save_of_a_reply_keeps_its_marks_once(
     client: httpx.AsyncClient,
     empty_database: Database,
     ai: ScriptedAi,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setattr(saving, "RETRY_WAITS", (0, 0, 0))
     ai.scripts["tutor"] = [said(), said("Next.", doubts=(MARK,))]
     material_id = await started(client, ai)
     transaction, reported = failing_after_commit(empty_database, marks_in)
