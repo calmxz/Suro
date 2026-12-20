@@ -5,6 +5,7 @@ and writes the question of each new try, and the judge reads its answer, as in t
 """
 
 from collections.abc import AsyncIterator
+from functools import partial
 from typing import Annotated, Literal
 
 from fastapi import Depends, FastAPI, HTTPException
@@ -26,14 +27,14 @@ from suro.gap_rules import (
 )
 from suro.judging import JudgeClaim, QuizJudges, being_read
 from suro.materials import Problem, check_budget, claim_step, lock_learner, step_held
-from suro.models import QuizAnswer, TutorConversation
+from suro.models import Learner, Material, TutorConversation
 from suro.outside import OutsideServices
 from suro.quiz import USED_UP as JUDGE_USED_UP
-from suro.quiz_queries import add_turn, answers_of, quiz_order
+from suro.quiz_queries import add_turn, answers_of, quiz_order, save_answer
 from suro.replies import Text
 from suro.teaching import BUSY, USED_UP, check_text, events_of
 from suro.teaching_view import TeachingView, owned_material, teaching_view
-from suro.tutor_events import Events, Failure, TutorEvent, failure_detail
+from suro.tutor_events import Events, TutorEvent, failure_detail
 from suro.tutor_queries import conversation_of
 from suro.tutor_reply import Claim, TutorReplies
 
@@ -86,14 +87,19 @@ def add_gap_routes(
             raise HTTPException(409, NOT_OVER)
         return await gap_concepts(db, conversation, answers)
 
-    async def locked(db: AsyncSession, material_id: int) -> TutorConversation:
-        """The learner's conversation on the material, locked, in the order of the locks."""
+    async def locked(
+        db: AsyncSession, material_id: int, refusal: str
+    ) -> tuple[Learner, Material, TutorConversation]:
+        """The learner's conversation on the material, locked, in the order of the locks.
+
+        The refusal is the words of the 409 when the material has no conversation.
+        """
         learner = await lock_learner(db)
         material = await owned_material(db, learner, material_id)
         conversation = await conversation_of(db, material.id, lock=True)
         if conversation is None:
-            raise HTTPException(409, NOT_OVER)
-        return conversation
+            raise HTTPException(409, refusal)
+        return learner, material, conversation
 
     @app.post(
         "/api/materials/{material_id}/quiz/choice",
@@ -103,7 +109,7 @@ def add_gap_routes(
     async def choose_after_quiz(material_id: int, body: AfterQuizChoice) -> TeachingView:
         """The learner goes on, or takes a break, after a quiz with a concept not explained."""
         async with database.transaction() as db:
-            conversation = await locked(db, material_id)
+            _, _, conversation = await locked(db, material_id, NOT_OVER)
             if conversation.state in AFTER_QUIZ:
                 raise HTTPException(409, CHOSEN)
             if conversation.state != "quiz":
@@ -126,7 +132,7 @@ def add_gap_routes(
         """
         now = outside.clock.now()
         async with database.transaction() as db:
-            conversation = await locked(db, material_id)
+            _, _, conversation = await locked(db, material_id, NOT_OVER)
             if conversation.state not in WORK_STATES:
                 raise HTTPException(409, NOT_NOW)
             gaps = await after_quiz(db, conversation)
@@ -158,10 +164,8 @@ def add_gap_routes(
             check_text(body.text)
         now = outside.clock.now()
         async with database.transaction() as db:
-            learner = await lock_learner(db)
-            material = await owned_material(db, learner, material_id)
-            conversation = await conversation_of(db, material.id, lock=True)
-            if conversation is None or conversation.state not in ("gap_unclear", "gap_last"):
+            learner, _, conversation = await locked(db, material_id, NOT_WAITING)
+            if conversation.state not in ("gap_unclear", "gap_last"):
                 raise HTTPException(409, NOT_WAITING)
             if conversation.state == "gap_last" and body.text is not None:
                 raise HTTPException(409, NO_MESSAGE)
@@ -171,17 +175,15 @@ def add_gap_routes(
                     raise HTTPException(409, NO_SKIP)
             await claim_step(db, learner, now, used_up=USED_UP, busy=BUSY)
         claim = Claim(learner.id, material_id, now)
-        text = body.text
         last = conversation.state == "gap_last"
-
-        def words(failure: Failure) -> str:
-            if text is not None:
-                return failure_detail(failure, first=False)
-            return failure_with_no_text(failure, last=last)
-
+        words = (
+            partial(failure_detail, first=False)
+            if body.text is not None
+            else partial(failure_with_no_text, last=last)
+        )
         # After the transaction: the task of the reply must not start inside it.
         return replies.run(
-            claim, lambda emit: explain(replies, claim, text, emit), first=False, words=words
+            claim, lambda emit: explain(replies, claim, body.text, emit), words=words
         )
 
     @app.post(
@@ -207,10 +209,8 @@ def add_gap_routes(
         check_text(body.text)
         now = outside.clock.now()
         async with database.transaction() as db:
-            learner = await lock_learner(db)
-            material = await owned_material(db, learner, material_id)
-            conversation = await conversation_of(db, material.id, lock=True)
-            if conversation is None or conversation.state != "gap_question":
+            learner, material, conversation = await locked(db, material_id, NO_OPEN_QUESTION)
+            if conversation.state != "gap_question":
                 raise HTTPException(409, NO_OPEN_QUESTION)
             concept = await concept_in_work(db, conversation)
             question = concept.pending
@@ -219,18 +219,15 @@ def add_gap_routes(
             await check_budget(db, now, used_up=JUDGE_USED_UP)
             # The claim of the judge call, in the transaction of the budget check. It counts for
             # the quiz question of the try, so one try has one answer.
-            answer = QuizAnswer(
-                conversation_id=conversation.id,
-                quiz_question_id=question.quiz_question_id,
-                try_number=question.try_number,
+            answer, _ = await save_answer(
+                db,
+                conversation.id,
+                question.quiz_question_id,
+                question.try_number,
+                body.text,
+                now,
                 try_question_id=question.id,
-                answer=body.text,
-                created_at=now,
-                judging_started_at=now,
             )
-            db.add(answer)
-            await db.flush()
-            await add_turn(db, conversation.id, [tutor.learner_said(body.text)], body.text, now)
             claim = JudgeClaim(answer.id, learner.id, material.id, now)
         # After the transaction: the task of the judge must not start inside it.
         judges.start(claim)

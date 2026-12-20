@@ -1,4 +1,5 @@
 import { memo } from 'react';
+import { TRIES } from './api.ts';
 import type { PanelConcept, Teaching } from './api.ts';
 
 const stateWords: Record<PanelConcept['state'], string> = {
@@ -75,7 +76,7 @@ function ComeBack({
   id: string;
   concepts: Array<PanelConcept>;
   busy: boolean;
-  onWork: ((conceptId: number) => void) | null;
+  onWork: (conceptId: number) => void;
 }) {
   if (concepts.length === 0) {
     return null;
@@ -88,15 +89,15 @@ function ComeBack({
           <li key={concept.id}>
             <span id={`${id}-${concept.id}`}>{concept.name}</span>
             {concept.reason !== null && <p className="reason">{concept.reason}</p>}
-            {concept.tries >= 3 && <p className="reason">It had its three tries.</p>}
-            {concept.can_work && onWork !== null && (
+            {concept.tries >= TRIES && <p className="reason">It had its three tries.</p>}
+            {concept.can_work && (
               <button
                 type="button"
                 disabled={busy}
                 aria-describedby={`${id}-${concept.id}`}
                 onClick={() => onWork(concept.id)}
               >
-                {concept.tries >= 3 ? 'Explain this again' : 'Work on this now'}
+                {concept.tries >= TRIES ? 'Explain this again' : 'Work on this now'}
               </button>
             )}
           </li>
@@ -149,12 +150,7 @@ export const ConceptPanel = memo(function ConceptPanel({
           </li>
         ))}
       </ol>
-      <ComeBack
-        id={`${id}-later`}
-        concepts={openIdeas}
-        busy={busy}
-        onWork={inWork === null ? onWork : null}
-      />
+      <ComeBack id={`${id}-later`} concepts={openIdeas} busy={busy} onWork={onWork} />
     </aside>
   );
 });

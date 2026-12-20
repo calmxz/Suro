@@ -39,7 +39,7 @@ NOT_MOVE_ON = ("probe", "reteach")
 
 @dataclass(frozen=True)
 class LatestQuestionVerdict:
-    """A quiz question with its latest verdict, and the judge's texts on that verdict."""
+    """A quiz question with its latest verdict, and the judge's reason for that verdict."""
 
     question: QuizQuestion
     # The question that the answer with the latest verdict answered: the quiz question, or the
@@ -47,7 +47,6 @@ class LatestQuestionVerdict:
     asked: str
     verdict: str | None
     reason: str | None
-    hint: str | None
 
 
 @dataclass(frozen=True)
@@ -67,6 +66,8 @@ class GapConcept:
     no_move_on_at_second_try: bool
     # An answer on the concept waits for its verdict: Suro reads it, or its call was lost.
     waiting: bool
+    # The conversation can ask a new try: see can_ask_new_tries.
+    can_ask: bool
 
     def counted(self) -> LatestQuestionVerdict | None:
         """The quiz question that the next try counts for: the first one with no move on."""
@@ -79,7 +80,8 @@ class GapConcept:
         right one.
         """
         return (
-            self.state == "gap"
+            self.can_ask
+            and self.state == "gap"
             and self.tries < TRIES
             and all(q.verdict is not None for q in self.questions)
             and self.counted() is not None
@@ -88,7 +90,7 @@ class GapConcept:
 
     def can_teach_again(self) -> bool:
         """The concept has no try left, and the tutor can teach it again in full."""
-        return self.state == "gap" and self.tries >= TRIES and not self.waiting
+        return self.can_ask and self.state == "gap" and self.tries >= TRIES and not self.waiting
 
     def workable(self) -> bool:
         """The learner can start to work on the concept: a new try, or the full teaching."""
@@ -140,7 +142,6 @@ async def gap_concepts(
                 TryQuestion.question,
                 QuestionVerdict.verdict,
                 QuizAnswer.reason,
-                QuizAnswer.hint,
             )
             .join(Concept, Concept.id == QuizQuestion.concept_id)
             .outerjoin(QuestionVerdict, QuestionVerdict.quiz_question_id == QuizQuestion.id)
@@ -158,9 +159,9 @@ async def gap_concepts(
         )
     ).all()
     results: dict[int, list[LatestQuestionVerdict]] = {}
-    for question, tried, verdict, reason, hint in questions:
+    for question, tried, verdict, reason in questions:
         results.setdefault(question.concept_id, []).append(
-            LatestQuestionVerdict(question, tried or question.question, verdict, reason, hint)
+            LatestQuestionVerdict(question, tried or question.question, verdict, reason)
         )
     # The last one of each concept is its newest.
     newest = {t.concept_id: t for t in try_questions}
@@ -176,6 +177,7 @@ async def gap_concepts(
         for a in answers
         if a.verdict is None and a.failure is None
     }
+    can_ask = can_ask_new_tries(conversation)
     gaps = []
     for concept_id, name, state, tries in concepts:
         tries = tries or 0
@@ -196,6 +198,7 @@ async def gap_concepts(
                 pending_answer,
                 concept_id in no_move_on_second,
                 concept_id in waiting,
+                can_ask,
             )
         )
     return gaps

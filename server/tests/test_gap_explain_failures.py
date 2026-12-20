@@ -15,11 +15,11 @@ from tests.gap_support import (
     EXPLAIN,
     conversation,
     explain,
-    quizzed,
+    in_work,
     tried,
     try_questions,
-    work,
 )
+from tests.quiz_support import REFUSED
 from tests.support import (
     FixedClock,
     HeldAi,
@@ -35,18 +35,11 @@ from tests.teaching_support import failing_after_commit, saved_turns, tutor_json
 
 BROKEN = ai_reply("", stop_reason=BROKEN_OFF, attempts=[Attempt("claude-sonnet-5-5", 9, 9, 0, 0)])
 FAILURES = {
-    "refusal": ai_reply("", stop_reason="refusal", refusal_category="bio"),
+    "refusal": REFUSED,
     "broken off": Streamed(['{"message": "Foo'], BROKEN),
     "cut off": ai_reply(tutor_json()[:20], stop_reason="max_tokens"),
     "cancelled": CancelledWithReply(BROKEN),
 }
-
-
-async def in_work(client: httpx.AsyncClient, ai: ScriptedAi) -> int:
-    """A material whose learner works on the concept C1, before its explanation."""
-    material_id = await quizzed(client, ai)
-    await work(client, material_id, "Concept C1")
-    return material_id
 
 
 @pytest.mark.parametrize("reply", FAILURES.values(), ids=FAILURES.keys())

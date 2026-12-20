@@ -1,16 +1,20 @@
-from collections.abc import AsyncGenerator
-from contextlib import asynccontextmanager
 from datetime import UTC, datetime
-from typing import Any
 
 import httpx
 import pytest
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from suro import judging
 from suro.database import Database
 from tests.gap_support import answer_try, at_try_question, conversation
-from tests.quiz_support import judge_requests, judged, mastery_records, saved_answers, settled
+from tests.quiz_support import (
+    fail_record_verdict_once,
+    judge_requests,
+    judged,
+    mastery_records,
+    report_failure_after_verdict_commit,
+    saved_answers,
+    settled,
+)
 from tests.support import FixedClock, ScriptedAi, ledger_lines, refuse, spend
 
 
@@ -24,15 +28,7 @@ async def test_a_save_of_a_verdict_on_a_new_try_that_fails_once_keeps_it_and_mov
     material_id = await at_try_question(client, ai)
     ai.scripts["judge"] = [judged()]
     lines = len(await ledger_lines(empty_database, "judge"))
-    real = judging.record_verdict
-    failures = [refuse]
-
-    async def record_verdict(*args: Any) -> None:
-        if failures:
-            failures.pop()(*args)
-        await real(*args)
-
-    monkeypatch.setattr(judging, "record_verdict", record_verdict)
+    fail_record_verdict_once(monkeypatch)
     await answer_try(client, material_id, "Less.")
     await settled(client, material_id)
 
@@ -52,23 +48,7 @@ async def test_a_save_of_a_verdict_on_a_new_try_that_reported_a_failure_after_it
 ) -> None:
     material_id = await at_try_question(client, ai)
     ai.scripts["judge"] = [judged("probe", "Not yet.")]
-    real_record, real_transaction = judging.record_verdict, empty_database.transaction
-    recorded: list[Any] = []
-
-    async def record_verdict(*args: Any) -> None:
-        recorded.append(args)
-        await real_record(*args)
-
-    @asynccontextmanager
-    async def transaction() -> AsyncGenerator[AsyncSession]:
-        async with real_transaction() as db:
-            yield db
-        if len(recorded) == 1 and recorded[0][0] is db:
-            recorded.append("reported")
-            raise OSError("The connection dropped after the commit.")
-
-    monkeypatch.setattr(judging, "record_verdict", record_verdict)
-    monkeypatch.setattr(empty_database, "transaction", transaction)
+    recorded = report_failure_after_verdict_commit(monkeypatch, empty_database)
     await answer_try(client, material_id, "It stops.")
     await settled(client, material_id)
     monkeypatch.undo()

@@ -19,6 +19,10 @@ from suro.tutor_reply import Claim, Rules, TutorReplies, assistant, history_of
 
 # The fields of the tutor's reply stay as they are. A rating means nothing here.
 _NO_RATING = 'Set rating to "none" and asks_practice_question to false.'
+# The words of a note that asks for the question of a new try, and of the note after the last
+# try. The scripted tutor of the browser tests reads them.
+NEW_QUESTION = "Then write one new question"
+ASKS_NO_QUESTION = "Ask no question"
 
 
 def failure_with_no_text(failure: Failure, *, last: bool) -> str:
@@ -73,16 +77,15 @@ def _close_job(name: str) -> str:
     return (
         f'The answers were on the way. Explain only the part of "{name}" that was missing, in a '
         "few short sentences. Do not explain the whole concept again, and do not repeat the "
-        "objective. Then write one new question on that missing part, which asks the learner to "
-        "apply it."
+        f"objective. {NEW_QUESTION} on that missing part, which asks the learner to apply it."
     )
 
 
 def _reteach_job(name: str) -> str:
     return (
         f'Explain only "{name}" again, in a different way than before. Do not repeat the '
-        "objective. Then write one new question that asks the learner to apply the idea, and "
-        "that needs the part that was missing."
+        f"objective. {NEW_QUESTION} that asks the learner to apply the idea, and that needs the "
+        "part that was missing."
     )
 
 
@@ -93,7 +96,7 @@ def last_note(concept: GapConcept) -> str:
         f"stays open for now, after {TRIES} tries.\n"
         f"The answers on it that did not show the idea yet:\n{_verdicts(concept)}\n"
         f'Tell the learner so with no blame, and teach "{concept.name}" again in full, from its '
-        "pages. Ask no question: leave new_try_question, short_answer, and mastery_criterion "
+        f"pages. {ASKS_NO_QUESTION}: leave new_try_question, short_answer, and mastery_criterion "
         f"empty. {_NO_RATING}"
     )
 
@@ -120,7 +123,7 @@ async def explain(replies: TutorReplies, claim: Claim, text: str | None, emit: E
         note = try_note(concept, try_number, said=text is not None)
     said = [] if text is None else [tutor.learner_said(text)]
     asked = {"role": "user", "content": [*said, tutor.note(note)]}
-    reply, fields = await replies._call(claim, conversation, [*history, asked], "tutor", emit)
+    reply, fields = await replies.call(claim, conversation, [*history, asked], "tutor", emit)
 
     def unchanged(now: TutorConversation) -> bool:
         # The step that this reply holds keeps the learner from leaving the concept meanwhile.
@@ -160,6 +163,4 @@ async def explain(replies: TutorReplies, claim: Claim, text: str | None, emit: E
 
     turns = [(asked, text), (assistant(reply), shown)]
     doubts = fields.doubted_statements
-    return await replies._save(
-        conversation.id, len(history), turns, fields, "none", 0, doubts, rules=rules
-    )
+    return await replies.save_reply(conversation.id, len(history), turns, doubts, rules)

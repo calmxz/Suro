@@ -10,19 +10,20 @@ from suro.models import Learner
 from tests.gap_support import (
     ALL_MOVE_ON,
     C1_HINT,
-    CHOICE,
-    LATER,
     TRY_QUESTION,
     WORK,
     at_try_question,
+    choose,
     concept_ids,
     conversation,
     explain,
+    in_work,
+    later,
     quizzed,
     tried,
     work,
 )
-from tests.quiz_support import QUIZ_ANSWERS, QUIZ_START, answer, in_quiz, view
+from tests.quiz_support import QUIZ_ANSWERS, QUIZ_START, answer, in_quiz, settled, view
 from tests.support import FixedClock, ScriptedAi
 from tests.teaching_support import MESSAGES
 
@@ -34,7 +35,7 @@ async def test_after_a_quiz_with_gaps_the_learner_can_go_on_or_take_a_break(
     material_id = await quizzed(client, ai)
     asked = len(ai.requests)
 
-    chosen = await client.post(CHOICE.format(material_id), json={"choice": choice})
+    chosen = await choose(client, material_id, choice)
 
     shown = chosen.json()
     assert (chosen.status_code, shown["state"]) == (200, state)
@@ -53,9 +54,11 @@ async def test_the_choice_after_the_quiz_is_refused_before_the_quiz_is_over(
     material_id = await in_quiz(client, ai)
     await answer(client, material_id, "Cells make energy.")
 
-    refused = await client.post(CHOICE.format(material_id), json={"choice": "go_on"})
+    refused = await choose(client, material_id, "go_on")
 
     assert (refused.status_code, refused.json()["detail"]) == (409, gap.NOT_OVER)
+    # The judge still reads the answer, and its verdict must not land in the next test.
+    await settled(client, material_id)
 
 
 async def test_the_choice_after_the_quiz_is_refused_when_every_concept_is_explained(
@@ -63,7 +66,7 @@ async def test_the_choice_after_the_quiz_is_refused_when_every_concept_is_explai
 ) -> None:
     material_id = await quizzed(client, ai, ALL_MOVE_ON)
 
-    refused = await client.post(CHOICE.format(material_id), json={"choice": "break"})
+    refused = await choose(client, material_id, "break")
 
     assert (refused.status_code, refused.json()["detail"]) == (409, gap.ALL_EXPLAINED)
     assert (await view(client, material_id))["quiz"]["suggestion"] is None
@@ -98,7 +101,7 @@ async def test_the_learner_can_work_on_a_gap_after_going_on_or_a_break(
 ) -> None:
     material_id = await quizzed(client, ai)
     choice = "go_on" if state == "went_on" else "break"
-    chosen = await client.post(CHOICE.format(material_id), json={"choice": choice})
+    chosen = await choose(client, material_id, choice)
 
     worked = await work(client, material_id, "Concept C2")
 
@@ -131,8 +134,7 @@ async def test_work_on_a_gap_is_refused_before_the_quiz(
 async def test_work_on_a_second_gap_during_a_try_is_refused(
     client: httpx.AsyncClient, ai: ScriptedAi
 ) -> None:
-    material_id = await quizzed(client, ai)
-    await work(client, material_id, "Concept C1")
+    material_id = await in_work(client, ai)
 
     refused = await work(client, material_id, "Concept C2")
 
@@ -163,9 +165,9 @@ async def test_later_leaves_the_concept_and_its_open_question_shows_again_with_n
     client: httpx.AsyncClient, ai: ScriptedAi
 ) -> None:
     material_id = await at_try_question(client, ai)
-    turns = len(await saved_turns_of(client, material_id))
+    turns = len((await view(client, material_id))["turns"])
 
-    left = await client.post(LATER.format(material_id))
+    left = await later(client, material_id)
     asked = len(ai.requests)
     again = await work(client, material_id, "Concept C1")
 
@@ -177,17 +179,12 @@ async def test_later_leaves_the_concept_and_its_open_question_shows_again_with_n
     assert len(ai.requests) == asked
 
 
-async def saved_turns_of(client: httpx.AsyncClient, material_id: int) -> list:
-    return (await view(client, material_id))["turns"]
-
-
 async def test_later_before_the_explanation_goes_back_to_the_results(
     client: httpx.AsyncClient, empty_database: Database, ai: ScriptedAi
 ) -> None:
-    material_id = await quizzed(client, ai)
-    await work(client, material_id, "Concept C1")
+    material_id = await in_work(client, ai)
 
-    left = await client.post(LATER.format(material_id))
+    left = await later(client, material_id)
 
     assert left.json()["state"] == "results"
     saved = await conversation(empty_database)
@@ -199,7 +196,7 @@ async def test_later_with_no_concept_in_work_is_refused(
 ) -> None:
     material_id = await quizzed(client, ai)
 
-    refused = await client.post(LATER.format(material_id))
+    refused = await later(client, material_id)
 
     assert (refused.status_code, refused.json()["detail"]) == (409, gap.NOT_IN_A_TRY)
 
@@ -207,12 +204,11 @@ async def test_later_with_no_concept_in_work_is_refused(
 async def test_later_while_a_tutor_reply_holds_the_step_is_refused(
     client: httpx.AsyncClient, empty_database: Database, ai: ScriptedAi, clock: FixedClock
 ) -> None:
-    material_id = await quizzed(client, ai)
-    await work(client, material_id, "Concept C1")
+    material_id = await in_work(client, ai)
     async with empty_database.transaction() as db:
         (await db.scalars(select(Learner))).one().step_started_at = clock.now()
 
-    busy = await client.post(LATER.format(material_id))
+    busy = await later(client, material_id)
 
     assert (busy.status_code, busy.json()["detail"]) == (409, teaching.BUSY)
 
@@ -223,7 +219,7 @@ async def test_a_message_to_the_tutor_after_the_quiz_is_refused_with_words_for_t
 ) -> None:
     material_id = await quizzed(client, ai)
     if state == "went_on":
-        await client.post(CHOICE.format(material_id), json={"choice": "go_on"})
+        await choose(client, material_id, "go_on")
     else:
         await work(client, material_id, "Concept C1")
     if state == "gap_question":
@@ -243,8 +239,7 @@ async def test_a_message_to_the_tutor_after_the_quiz_is_refused_with_words_for_t
 async def test_a_start_of_the_quiz_after_it_is_over_says_that_it_started(
     client: httpx.AsyncClient, ai: ScriptedAi
 ) -> None:
-    material_id = await quizzed(client, ai)
-    await work(client, material_id, "Concept C1")
+    material_id = await in_work(client, ai)
 
     again = await client.post(QUIZ_START.format(material_id))
 
@@ -254,8 +249,7 @@ async def test_a_start_of_the_quiz_after_it_is_over_says_that_it_started(
 async def test_an_answer_to_the_quiz_after_it_is_over_says_that_it_is_over(
     client: httpx.AsyncClient, ai: ScriptedAi
 ) -> None:
-    material_id = await quizzed(client, ai)
-    await work(client, material_id, "Concept C1")
+    material_id = await in_work(client, ai)
     ids = await concept_ids(client, material_id)
 
     refused = await client.post(
@@ -271,10 +265,10 @@ async def test_a_second_choice_after_the_quiz_says_that_the_choice_is_made(
 ) -> None:
     material_id = await quizzed(client, ai)
     if before == "went_on":
-        await client.post(CHOICE.format(material_id), json={"choice": "go_on"})
+        await choose(client, material_id, "go_on")
     else:
         await work(client, material_id, "Concept C1")
 
-    refused = await client.post(CHOICE.format(material_id), json={"choice": "break"})
+    refused = await choose(client, material_id, "break")
 
     assert (refused.status_code, refused.json()["detail"]) == (409, gap.CHOSEN)

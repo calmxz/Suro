@@ -109,11 +109,11 @@ class QuizJudges:
         async with self.database.transaction() as db:
             answer = await db.get_one(QuizAnswer, claim.answer_id)
             # The question of a new try has its own criterion.
-            question: QuizQuestion | TryQuestion = await db.get_one(
-                QuizQuestion, answer.quiz_question_id
-            )
+            question: QuizQuestion | TryQuestion
             if answer.try_question_id is not None:
                 question = await db.get_one(TryQuestion, answer.try_question_id)
+            else:
+                question = await db.get_one(QuizQuestion, answer.quiz_question_id)
             concept = await db.get_one(Concept, question.concept_id)
             pages = (
                 await db.execute(

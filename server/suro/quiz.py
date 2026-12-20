@@ -7,14 +7,19 @@ learner answers the next question. Each judge call claims its answer instead: se
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 
-from suro import tutor
 from suro.database import Database
 from suro.gap_rules import AFTER_QUIZ, QUIZ_STATES
 from suro.judging import JudgeClaim, QuizJudges, readable_again
 from suro.materials import Problem, check_budget, lock_learner, step_held
-from suro.models import QuizAnswer
 from suro.outside import OutsideServices
-from suro.quiz_queries import add_turn, answers_of, begin_quiz, open_item, quiz_order, show_question
+from suro.quiz_queries import (
+    answers_of,
+    begin_quiz,
+    open_item,
+    quiz_order,
+    save_answer,
+    show_question,
+)
 from suro.replies import Text
 from suro.teaching import BUSY, NO_QUESTION, check_text
 from suro.teaching_view import TeachingView, owned_material, teaching_view
@@ -93,18 +98,8 @@ def add_quiz_routes(
                 raise HTTPException(409, NOT_OPEN)
             await check_budget(db, now, used_up=USED_UP)
             # The claim of the judge call, in the transaction of the budget check.
-            answer = QuizAnswer(
-                conversation_id=conversation.id,
-                quiz_question_id=item.question.id,
-                try_number=FIRST_TRY,
-                answer=body.text,
-                created_at=now,
-                judging_started_at=now,
-            )
-            db.add(answer)
-            await db.flush()
-            position = await add_turn(
-                db, conversation.id, [tutor.learner_said(body.text)], body.text, now
+            answer, position = await save_answer(
+                db, conversation.id, item.question.id, FIRST_TRY, body.text, now
             )
             if (following := open_item(items, [*answers, answer])) is not None:
                 await show_question(db, conversation.id, following, now, position=position + 1)

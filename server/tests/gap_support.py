@@ -65,9 +65,24 @@ async def concept_ids(client: httpx.AsyncClient, material_id: int) -> dict[str, 
     return {c["name"]: c["id"] for o in shown["objectives"] for c in o["concepts"]}
 
 
+async def choose(client: httpx.AsyncClient, material_id: int, choice: str) -> httpx.Response:
+    return await client.post(CHOICE.format(material_id), json={"choice": choice})
+
+
 async def work(client: httpx.AsyncClient, material_id: int, name: str) -> httpx.Response:
     concept_id = (await concept_ids(client, material_id))[name]
     return await client.post(WORK.format(material_id), json={"concept_id": concept_id})
+
+
+async def later(client: httpx.AsyncClient, material_id: int) -> httpx.Response:
+    return await client.post(LATER.format(material_id))
+
+
+async def in_work(client: httpx.AsyncClient, ai: ScriptedAi, name: str = "Concept C1") -> int:
+    """A material whose learner works on the concept, before its explanation."""
+    material_id = await quizzed(client, ai)
+    await work(client, material_id, name)
+    return material_id
 
 
 async def explain(client: httpx.AsyncClient, material_id: int, text: str | None) -> list[Any]:
@@ -80,8 +95,7 @@ async def answer_try(client: httpx.AsyncClient, material_id: int, text: str) -> 
 
 async def at_try_question(client: httpx.AsyncClient, ai: ScriptedAi, name: str = "Concept C1"):
     """A material whose learner has the open question of a new try on the concept."""
-    material_id = await quizzed(client, ai)
-    await work(client, material_id, name)
+    material_id = await in_work(client, ai, name)
     ai.scripts["tutor"] = [tried()]
     replied = await explain(client, material_id, None)
     assert replied[-1]["type"] == "replied"

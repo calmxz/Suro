@@ -1,3 +1,4 @@
+import { TRIES } from './api.ts';
 import type { Teaching } from './api.ts';
 
 type QuizView = NonNullable<Teaching['quiz']>;
@@ -32,19 +33,18 @@ export function NextChoices({
   if (suggestion === null) {
     return null;
   }
-  const conceptId = suggestion.concept_id;
-  const name = quiz.results.find((concept) => concept.id === conceptId)?.name;
+  const target = quiz.results.find((concept) => concept.id === suggestion.concept_id);
   return (
     <section className="next offer" aria-labelledby="choices-title">
       <h2 id="choices-title">What comes next</h2>
       <p>
-        {conceptId === null || name === undefined
+        {target === undefined
           ? `Suro suggests: go on, ${because[suggestion.because]}.`
-          : `Suro suggests: work on ${name} now, ${because[suggestion.because]}.`}
+          : `Suro suggests: work on ${target.name} now, ${because[suggestion.because]}.`}
       </p>
-      {conceptId !== null && name !== undefined && (
-        <button type="button" disabled={busy} onClick={() => onWork(conceptId)}>
-          Work on {name} now
+      {target !== undefined && (
+        <button type="button" disabled={busy} onClick={() => onWork(target.id)}>
+          Work on {target.name} now
         </button>
       )}
       <button type="button" disabled={busy} onClick={() => onChoose('go_on')}>
@@ -135,7 +135,9 @@ export function GapWork({
   return (
     <section className="next offer" aria-labelledby="gap-title">
       <h2 id="gap-title">New question on {gap.concept}</h2>
-      <p>Try {gap.try_number} of 3</p>
+      <p>
+        Try {gap.try_number} of {TRIES}
+      </p>
       {gap.answered && quiz.reading && <p>Suro is reading your answer.</p>}
       {gap.answered && !quiz.reading && (
         <p>

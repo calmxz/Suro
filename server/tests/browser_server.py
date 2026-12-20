@@ -12,6 +12,7 @@ import uvicorn
 
 from suro.app import create_app
 from suro.database import Database
+from suro.gap_reply import ASKS_NO_QUESTION, NEW_QUESTION
 from suro.outside import BROKEN_OFF, TOO_LONG, AiReply, AiRequest, OutsideServices
 from suro.outside.storage import LocalStorage
 from tests.support import (
@@ -49,7 +50,7 @@ def gap_reply(request: AiRequest, note: str) -> Scripted | None:
     """
     said = request.messages[-1]["content"]
     words = f" You asked: {learner_words(request)}" if len(said) > 1 else ""
-    if "Then write one new question" in note:
+    if NEW_QUESTION in note:
         match = TRY.search(note)
         number = match[1] if match else "?"
         question = f"Try {number}: a cell has no food for a day. What happens to its energy?"
@@ -58,7 +59,7 @@ def gap_reply(request: AiRequest, note: str) -> Scripted | None:
             asks=False,
             new_try=(question, "It makes less.", "The answer says that energy comes from food."),
         )
-    elif "Ask no question" in note:
+    elif ASKS_NO_QUESTION in note:
         reply = tutor_json("Here is the whole idea again: cells make energy from food.", asks=False)
     else:
         return None

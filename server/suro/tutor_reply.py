@@ -11,6 +11,7 @@ import logging
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from datetime import datetime
+from functools import partial
 from typing import Any, cast
 
 from sqlalchemy import select
@@ -93,8 +94,17 @@ async def history_of(db: AsyncSession, conversation_id: int) -> list[dict[str, A
     ]
 
 
-# What a reply that is not teaching saves in place of code's record of the teaching.
+# Code's rules that a reply saves with its turns, on the locked conversation.
 type Rules = Callable[[AsyncSession, TutorConversation], Awaitable[None]]
+
+
+def recorded(rating: tutor.Rating, fields: tutor.TutorReply, count: int) -> Rules:
+    """The rules of a teaching reply: code's record of the teaching."""
+
+    async def rules(_: AsyncSession, conversation: TutorConversation) -> None:
+        record(conversation, rating, fields.asks_practice_question, count)
+
+    return rules
 
 
 class TutorReplies:
@@ -113,22 +123,20 @@ class TutorReplies:
         claim: Claim,
         work: Callable[[Emit], Awaitable[TutorEvent]],
         *,
-        first: bool,
-        words: Callable[[Failure], str] | None = None,
+        words: Callable[[Failure], str],
     ) -> Events:
         """Starts a tutor reply in its own task, and returns the queue of its events.
 
-        Words give the words of a failure, in place of those of the first reply or a message.
+        Words give the words of a failure.
         """
         events: Events = asyncio.Queue()
-        detail = words or (lambda failure: failure_detail(failure, first=first))
 
         async def reply() -> None:
-            event: TutorEvent = Failed(detail=detail("broken"))
+            event: TutorEvent = Failed(detail=words("broken"))
             try:
                 event = await work(events.put_nowait)
             except TurnFailed as failed:
-                event = Failed(detail=detail(failed.failure))
+                event = Failed(detail=words(failed.failure))
             except Exception:
                 log.exception("A tutor reply on the material %d failed.", claim.material_id)
             finally:
@@ -156,12 +164,18 @@ class TutorReplies:
         return events
 
     def start(self, claim: Claim) -> Events:
-        return self.run(claim, lambda emit: self._start(claim, emit), first=True)
+        return self.run(
+            claim, lambda emit: self._start(claim, emit), words=partial(failure_detail, first=True)
+        )
 
     def answer(self, claim: Claim, text: str) -> Events:
-        return self.run(claim, lambda emit: self._answer(claim, text, emit), first=False)
+        return self.run(
+            claim,
+            lambda emit: self._answer(claim, text, emit),
+            words=partial(failure_detail, first=False),
+        )
 
-    async def _call(
+    async def call(
         self,
         claim: Claim,
         conversation: TutorConversation,
@@ -212,22 +226,17 @@ class TutorReplies:
             raise TurnFailed("broken")
         return reply, fields
 
-    async def _save(
+    async def save_reply(
         self,
         conversation_id: int,
         start: int,
         turns: list[tuple[dict[str, Any], str | None]],
-        fields: tutor.TutorReply,
-        rating: tutor.Rating,
-        concept_count: int,
         doubts: list[tutor.Doubt],
-        *,
-        rules: Rules | None = None,
+        rules: Rules,
     ) -> Replied:
         """Adds the turns at the end of the conversation, the tutor's marks, and code's rules.
 
-        Rules replace code's record of the teaching, in the same transaction. The learner gets
-        the shown text of the last turn. It tries again when the database fails, so that a paid
+        The rules run in the same transaction. The learner gets the shown text of the last turn. It tries again when the database fails, so that a paid
         reply that the learner has read stays. It raises TurnFailed.
         """
         try:
@@ -273,10 +282,7 @@ class TutorReplies:
                             now,
                         )
                     )
-                    if rules is None:
-                        record(conversation, rating, fields.asks_practice_question, concept_count)
-                    else:
-                        await rules(db, conversation)
+                    await rules(db, conversation)
                 state = cast("TeachingState", conversation.state)
             # A reply lands in the quiz only after it is over: the reply after the last try.
             return Replied(
@@ -383,10 +389,11 @@ class TutorReplies:
                 concepts=[concept.name for concept in concepts],
             ),
         }
-        reply, fields = await self._call(claim, conversation, [first], "tutor", emit)
+        reply, fields = await self.call(claim, conversation, [first], "tutor", emit)
         turns = [(first, None), (assistant(reply), fields.message)]
         doubts = fields.doubted_statements
-        return await self._save(conversation.id, 0, turns, fields, "none", len(concepts), doubts)
+        rules = recorded("none", fields, len(concepts))
+        return await self.save_reply(conversation.id, 0, turns, doubts, rules)
 
     async def _answer(self, claim: Claim, text: str, emit: Emit) -> TutorEvent:
         async with self.database.transaction() as db:
@@ -408,23 +415,21 @@ class TutorReplies:
             # The teaching has ended, so no concept is the current one. One call, also in the
             # two-call form.
             asked = {"role": "user", "content": [said, tutor.note(tutor.ENDED_NOTE)]}
-            reply, fields = await self._call(claim, conversation, [*history, asked], "tutor", emit)
+            reply, fields = await self.call(claim, conversation, [*history, asked], "tutor", emit)
             turns = [(asked, text), (assistant(reply), fields.message)]
-            return await self._save(
+            return await self.save_reply(
                 conversation.id,
                 len(history),
                 turns,
-                fields,
-                "none",
-                len(names),
                 fields.doubted_statements,
+                recorded("none", fields, len(names)),
             )
         position = conversation.concept_position
         current = names[position]
         following = names[position + 1] if position + 1 < len(names) else None
         if conversation.two_calls and conversation.practice_open:
             asked = {"role": "user", "content": [said, tutor.note(tutor.rating_note(current))]}
-            rated, rating_fields = await self._call(
+            rated, rating_fields = await self.call(
                 claim, conversation, [*history, asked], "tutor_rating", None
             )
             rating = rating_fields.rating
@@ -433,17 +438,16 @@ class TutorReplies:
                 "content": [tutor.note(tutor.move_note(rating, current, following))],
             }
             messages = [*history, asked, assistant(rated), moved]
-            reply, fields = await self._call(claim, conversation, messages, "tutor_move", emit)
+            reply, fields = await self.call(claim, conversation, messages, "tutor_move", emit)
             turns = [(asked, text), (assistant(rated), None), (moved, None)]
             doubts = [*rating_fields.doubted_statements, *fields.doubted_statements]
         else:
             note = tutor.one_call_note(current, following, conversation.practice_open)
             asked = {"role": "user", "content": [said, tutor.note(note)]}
-            reply, fields = await self._call(claim, conversation, [*history, asked], "tutor", emit)
+            reply, fields = await self.call(claim, conversation, [*history, asked], "tutor", emit)
             rating = fields.rating
             turns = [(asked, text)]
             doubts = fields.doubted_statements
         turns.append((assistant(reply), fields.message))
-        return await self._save(
-            conversation.id, len(history), turns, fields, rating, len(names), doubts
-        )
+        rules = recorded(rating, fields, len(names))
+        return await self.save_reply(conversation.id, len(history), turns, doubts, rules)

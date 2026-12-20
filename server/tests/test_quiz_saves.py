@@ -1,6 +1,5 @@
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
-from typing import Any
 
 import httpx
 import pytest
@@ -13,9 +12,11 @@ from suro.outside import AiReply
 from tests.quiz_support import (
     REFUSED,
     answer,
+    fail_record_verdict_once,
     in_quiz,
     judge_tasks,
     mastery_records,
+    report_failure_after_verdict_commit,
     saved_answers,
     settled,
     until,
@@ -31,15 +32,7 @@ async def test_a_save_of_a_verdict_that_fails_once_keeps_the_verdict(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     material_id = await in_quiz(client, ai)
-    real = judging.record_verdict
-    failures = [refuse]
-
-    async def record_verdict(*args: Any) -> None:
-        if failures:
-            failures.pop()(*args)
-        await real(*args)
-
-    monkeypatch.setattr(judging, "record_verdict", record_verdict)
+    fail_record_verdict_once(monkeypatch)
     await answer(client, material_id, "Cells make energy.")
     await settled(client, material_id)
 
@@ -57,24 +50,7 @@ async def test_a_save_of_a_verdict_that_reported_a_failure_after_its_commit_coun
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     material_id = await in_quiz(client, ai)
-    real_record, real_transaction = judging.record_verdict, empty_database.transaction
-    recorded: list[Any] = []
-
-    async def record_verdict(*args: Any) -> None:
-        recorded.append(args)
-        await real_record(*args)
-
-    @asynccontextmanager
-    async def transaction() -> AsyncGenerator[AsyncSession]:
-        async with real_transaction() as db:
-            yield db
-        # Only the transaction that recorded the verdict, once.
-        if len(recorded) == 1 and recorded[0][0] is db:
-            recorded.append("reported")
-            raise OSError("The connection dropped after the commit.")
-
-    monkeypatch.setattr(judging, "record_verdict", record_verdict)
-    monkeypatch.setattr(empty_database, "transaction", transaction)
+    recorded = report_failure_after_verdict_commit(monkeypatch, empty_database)
     await answer(client, material_id, "Cells make energy.")
     await settled(client, material_id)
     monkeypatch.undo()

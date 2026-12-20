@@ -7,11 +7,11 @@ from suro.database import Database
 from suro.models import QuizQuestion
 from tests.gap_support import (
     EXPLAIN,
-    LATER,
     TRY_QUESTION,
     answer_try,
     at_try_question,
     explain,
+    later,
     tried,
     try_questions,
     work,
@@ -99,7 +99,7 @@ async def test_work_on_a_concept_with_no_try_left_opens_the_full_teaching_with_n
     client: httpx.AsyncClient, ai: ScriptedAi
 ) -> None:
     material_id = await at_last(client, ai)
-    left = await client.post(LATER.format(material_id))
+    left = await later(client, material_id)
     asked = len(ai.requests)
 
     worked = await work(client, material_id, "Concept C1")
@@ -119,7 +119,7 @@ async def test_after_a_second_try_with_no_move_on_the_third_counts_for_the_same_
 ) -> None:
     # C2 has two questions with no move on. The second try counts for the first one.
     material_id = await at_last(client, ai, "Concept C2")
-    await client.post(LATER.format(material_id))
+    await later(client, material_id)
 
     worked = await work(client, material_id, "Concept C2")
 

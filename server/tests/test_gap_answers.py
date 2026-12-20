@@ -20,6 +20,7 @@ from tests.gap_support import (
 )
 from tests.quiz_support import (
     READ_AGAIN,
+    REFUSED,
     judge_message,
     judge_requests,
     judged,
@@ -207,7 +208,7 @@ async def test_a_new_try_answer_with_no_open_question_is_refused(
 @pytest.mark.parametrize(
     ("reply", "failure"),
     [
-        (ai_reply("", stop_reason="refusal", refusal_category="bio"), "refused"),
+        (REFUSED, "refused"),
         (judged(stop_reason="max_tokens"), "cut_off"),
         (ai_reply("", stop_reason=BROKEN_OFF), "broken"),
     ],

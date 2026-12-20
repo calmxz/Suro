@@ -19,6 +19,7 @@ from tests.gap_support import (
     at_try_question,
     conversation,
     explain,
+    in_work,
     quizzed,
     tried,
     try_questions,
@@ -32,8 +33,7 @@ from tests.teaching_support import note_of, said, saved_turns, tutor_requests
 async def test_a_skip_sends_the_tutor_the_full_reasons_and_asks_for_an_applied_question(
     client: httpx.AsyncClient, ai: ScriptedAi
 ) -> None:
-    material_id = await quizzed(client, ai)
-    await work(client, material_id, "Concept C2")
+    material_id = await in_work(client, ai, "Concept C2")
     ai.scripts["tutor"] = [tried()]
     asked = len(tutor_requests(ai))
 
@@ -60,8 +60,7 @@ async def test_a_skip_sends_the_tutor_the_full_reasons_and_asks_for_an_applied_q
 async def test_what_the_learner_says_is_unclear_goes_to_the_tutor_as_the_learners_words(
     client: httpx.AsyncClient, ai: ScriptedAi
 ) -> None:
-    material_id = await quizzed(client, ai)
-    await work(client, material_id, "Concept C1")
+    material_id = await in_work(client, ai)
     ai.scripts["tutor"] = [tried()]
     asked = len(tutor_requests(ai))
 
@@ -81,8 +80,7 @@ async def test_what_the_learner_says_is_unclear_goes_to_the_tutor_as_the_learner
 async def test_the_new_question_counts_for_the_first_quiz_question_with_no_move_on(
     client: httpx.AsyncClient, empty_database: Database, ai: ScriptedAi
 ) -> None:
-    material_id = await quizzed(client, ai)
-    await work(client, material_id, "Concept C2")
+    material_id = await in_work(client, ai, "Concept C2")
     ai.scripts["tutor"] = [tried("Food is fuel.")]
 
     replied = await explain(client, material_id, None)
@@ -110,8 +108,7 @@ async def test_the_new_question_counts_for_the_first_quiz_question_with_no_move_
 async def test_a_reply_on_a_gap_leaves_codes_record_of_the_teaching_as_it_was(
     client: httpx.AsyncClient, empty_database: Database, ai: ScriptedAi
 ) -> None:
-    material_id = await quizzed(client, ai)
-    await work(client, material_id, "Concept C1")
+    material_id = await in_work(client, ai)
     before = await conversation(empty_database)
     # A rating and a practice question that the teaching would count.
     ai.scripts["tutor"] = [
@@ -133,8 +130,7 @@ async def test_a_reply_on_a_gap_leaves_codes_record_of_the_teaching_as_it_was(
 async def test_a_reply_with_no_new_question_short_answer_or_criterion_saves_nothing(
     client: httpx.AsyncClient, empty_database: Database, ai: ScriptedAi, missing: str
 ) -> None:
-    material_id = await quizzed(client, ai)
-    await work(client, material_id, "Concept C1")
+    material_id = await in_work(client, ai)
     fields = {
         "new_try_question": TRY_QUESTION,
         "short_answer": TRY_ANSWER,
@@ -174,8 +170,7 @@ async def test_a_skip_after_a_second_try_with_no_move_on_is_refused(
 async def test_an_empty_text_of_what_is_unclear_is_refused_before_any_ai_call(
     client: httpx.AsyncClient, ai: ScriptedAi
 ) -> None:
-    material_id = await quizzed(client, ai)
-    await work(client, material_id, "Concept C1")
+    material_id = await in_work(client, ai)
     asked = len(ai.requests)
 
     refused = await client.post(EXPLAIN.format(material_id), json={"text": "  "})
@@ -197,8 +192,7 @@ async def test_an_explanation_with_no_concept_in_work_is_refused(
 async def test_the_step_of_an_explanation_ends_with_its_reply(
     client: httpx.AsyncClient, empty_database: Database, ai: ScriptedAi
 ) -> None:
-    material_id = await quizzed(client, ai)
-    await work(client, material_id, "Concept C1")
+    material_id = await in_work(client, ai)
     ai.scripts["tutor"] = [tried()]
 
     await explain(client, material_id, None)

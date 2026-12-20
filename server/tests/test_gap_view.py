@@ -13,11 +13,11 @@ from suro.outside.storage import LocalStorage
 from tests.gap_support import (
     C1_HINT,
     C2_HINT,
-    LATER,
     WITH_GAPS,
     answer_try,
     at_try_question,
     concept_ids,
+    later,
     quizzed,
     work,
 )
@@ -134,7 +134,7 @@ async def test_while_suro_reads_an_answer_of_a_new_try_the_results_stay_and_late
         async with asyncio.timeout(5):
             await held.asked.wait()
         during = await view(client, material_id)
-        refused = await client.post(LATER.format(material_id))
+        refused = await later(client, material_id)
         held.release.set()
         after = await settled(client, material_id)
 

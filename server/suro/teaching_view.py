@@ -18,10 +18,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from suro.database import Database
 from suro.gap_rules import (
     GAP_STATES,
+    NOT_MOVE_ON,
     QUIZ_STATES,
     WORK_STATES,
     GapConcept,
-    can_ask_new_tries,
     gap_concepts,
     quiz_over,
 )
@@ -183,13 +183,12 @@ def panel_concept(
     verdicts: list[LatestVerdict],
     unchecked_answers: int,
     tries: int,
-    *,
-    can_work: bool = False,
+    can_work: bool,
 ) -> PanelConcept:
     """A concept as the panel shows it, from code's record."""
     checked = state is not None
     mastery = state == "mastery"
-    shown = next((v for v in verdicts if v.verdict not in (None, "move_on")), None)
+    shown = next((v for v in verdicts if v.verdict in NOT_MOVE_ON), None)
     return PanelConcept(
         id=concept_id,
         name=name,
@@ -208,16 +207,15 @@ def panel_concept(
     )
 
 
-def suggestion(gaps: list[GapConcept], *, can_ask: bool) -> Suggestion | None:
+def suggestion(gaps: list[GapConcept]) -> Suggestion | None:
     """The first concept that can get a new try now, and why. None when no concept is a gap.
 
-    It never names a concept with no try left. Can_ask is false for a conversation that cannot
-    ask a new try.
+    It never names a concept with no try left.
     """
     open_gaps = [gap for gap in gaps if gap.state == "gap"]
     if not open_gaps:
         return None
-    first = next((gap for gap in open_gaps if can_ask and gap.can_try()), None)
+    first = next((gap for gap in open_gaps if gap.can_try()), None)
     if first is not None:
         return Suggestion(concept_id=first.id, because="close" if first.close() else "first")
     if all(gap.tries >= TRIES for gap in open_gaps):
@@ -263,6 +261,7 @@ async def teaching_view(
             conversation if conversation is not None and conversation.state in QUIZ_STATES else None
         )
         turns, items, answers, gaps = [], [], [], []
+        over = False
         if conversation is not None:
             turns = (
                 await db.execute(
@@ -274,7 +273,10 @@ async def teaching_view(
         if quizzed is not None:
             items = await quiz_order(db, quizzed.objective_id)
             answers = await answers_of(db, quizzed.id)
-            gaps = await gap_concepts(db, quizzed, answers)
+            over = quiz_over(items, answers, now)
+            # The results and the suggestion after the quiz, or the concept of a try.
+            if over or quizzed.state in GAP_STATES:
+                gaps = await gap_concepts(db, quizzed, answers)
         rows = (
             await db.execute(
                 select(
@@ -325,7 +327,6 @@ async def teaching_view(
         item = open_item(items, answers)
         if quizzed.state == "quiz":
             state = "quiz" if item is not None else "results"
-        over = quiz_over(items, answers, now)
         if over:
             # Each answer that Suro does not read now and that has no verdict is unchecked.
             concept_of = {i.question.id: i.question.concept_id for i in items}
@@ -334,7 +335,7 @@ async def teaching_view(
                 for a in answers
                 if a.verdict is None and not being_read(a, now)
             )
-            if quizzed.state in WORK_STATES and can_ask_new_tries(quizzed):
+            if quizzed.state in WORK_STATES:
                 workable = {gap.id for gap in gaps if gap.workable()}
         else:
             objective_with_hidden_results = quizzed.objective_id
@@ -350,7 +351,7 @@ async def teaching_view(
             reading=any(being_read(a, now) for a in answers),
             unread=sum(readable_again(a, now) for a in answers),
             results=[],
-            suggestion=suggestion(gaps, can_ask=can_ask_new_tries(quizzed)) if over else None,
+            suggestion=suggestion(gaps) if over else None,
         )
 
     objectives: dict[int, tuple[str, list[PanelConcept]]] = {}
@@ -366,7 +367,7 @@ async def teaching_view(
                     verdicts.get(concept_id, []),
                     unchecked[concept_id],
                     tries or 0,
-                    can_work=concept_id in workable,
+                    concept_id in workable,
                 )
             )
     gap = None
