@@ -252,7 +252,8 @@ async def teaching_view(
     writing = material_id in replies.running.values()
     failure = replies.failed.get(material_id)
     now = clock.now()
-    async with database.transaction() as db:
+    # One snapshot: a verdict that commits between two reads moves the state too.
+    async with database.transaction(snapshot=True) as db:
         learner = (await db.scalars(select(Learner).where(Learner.spends_owner_budget))).one()
         await owned_material(db, learner, material_id)
         conversation = await conversation_of(db, material_id)

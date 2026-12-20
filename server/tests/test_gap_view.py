@@ -3,8 +3,9 @@ import asyncio
 import httpx
 import pytest
 from sqlalchemy import update
+from sqlalchemy.ext.asyncio import AsyncSession
 
-from suro import gap
+from suro import gap, teaching_view
 from suro.database import Database
 from suro.judge import PLAIN_HINT
 from suro.models import MasteryRecord, QuizAnswer
@@ -21,7 +22,7 @@ from tests.gap_support import (
     quizzed,
     work,
 )
-from tests.quiz_support import REFUSED, judged, saved_answers, settled, view
+from tests.quiz_support import REFUSED, judge_tasks, judged, saved_answers, settled, view
 from tests.support import FixedClock, HeldAi, ScriptedAi, open_client
 
 
@@ -119,7 +120,7 @@ async def test_a_word_that_only_starts_like_gap_is_shown(
     assert shown["quiz"]["results"][0]["reason"] == "A gaping hole."
 
 
-async def test_while_suro_reads_an_answer_of_a_new_try_the_results_stay_and_later_waits(
+async def test_while_suro_reads_an_answer_of_a_new_try_the_results_stay_and_the_learner_can_leave(
     empty_database: Database, clock: FixedClock, storage: LocalStorage
 ) -> None:
     held = HeldAi()
@@ -127,22 +128,62 @@ async def test_while_suro_reads_an_answer_of_a_new_try_the_results_stay_and_late
     outside = OutsideServices(ai=held, clock=clock, storage=storage)
     async with open_client(empty_database, outside) as client:
         material_id = await at_try_question(client, held)
-        held.scripts["judge"] = [judged()]
+        held.scripts["judge"] = [judged("probe", "Not yet.", hint="Name the fuel.")]
         held.release.clear()
         held.asked.clear()
         await answer_try(client, material_id, "Less.")
         async with asyncio.timeout(5):
             await held.asked.wait()
         during = await view(client, material_id)
-        refused = await later(client, material_id)
+        left = await later(client, material_id)
         held.release.set()
         after = await settled(client, material_id)
 
     assert (during["quiz"]["reading"], during["gap"]["answered"]) == (True, True)
     assert [c["state"] for c in during["quiz"]["results"]][:2] == ["not_yet", "not_yet"]
     assert during["quiz"]["results"][0]["unchecked_answers"] == 0
-    assert (refused.status_code, refused.json()["detail"]) == (409, gap.STILL_READING)
-    assert after["quiz"]["results"][0]["state"] == "explained"
+    assert left.status_code == 200
+    assert (left.json()["state"], left.json()["gap"]) == ("results", None)
+    # The verdict lands after the leave: it counts the try, and keeps the learner on the results.
+    assert (after["state"], after["gap"]) == ("results", None)
+    assert after["quiz"]["results"][0]["tries"] == 2
+
+
+async def test_a_verdict_that_commits_while_the_view_reads_does_not_mix_into_it(
+    empty_database: Database,
+    clock: FixedClock,
+    storage: LocalStorage,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    held = HeldAi()
+    held.release.set()
+    outside = OutsideServices(ai=held, clock=clock, storage=storage)
+    async with open_client(empty_database, outside) as client:
+        material_id = await at_try_question(client, held)
+        held.scripts["judge"] = [judged("probe", "Not yet.", hint="Name the fuel.")]
+        held.release.clear()
+        held.asked.clear()
+        await answer_try(client, material_id, "It stops.")
+        async with asyncio.timeout(5):
+            await held.asked.wait()
+        real = teaching_view.answers_of
+
+        async def after_the_verdict(db: AsyncSession, conversation_id: int) -> list[QuizAnswer]:
+            # The view has read the conversation. The judge commits its probe on try 2 now.
+            monkeypatch.setattr(teaching_view, "answers_of", real)
+            held.release.set()
+            async with asyncio.timeout(5):
+                await asyncio.wait(judge_tasks())
+            return await real(db, conversation_id)
+
+        monkeypatch.setattr(teaching_view, "answers_of", after_the_verdict)
+        during = await view(client, material_id)
+        after = await settled(client, material_id)
+
+    shown = (during["state"], during["gap"]["answered"], during["quiz"]["reading"])
+    assert shown == ("gap_question", True, True)
+    assert during["gap"]["try_number"] == 2
+    assert (after["state"], after["gap"]["try_number"]) == ("gap_unclear", 3)
 
 
 async def test_a_verdict_with_an_empty_hint_shows_the_plain_sentence_and_not_the_reason(

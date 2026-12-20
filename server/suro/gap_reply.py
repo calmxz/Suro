@@ -59,7 +59,8 @@ def try_note(concept: GapConcept, try_number: int, *, said: bool) -> str:
     After a reteach, the concept again in a different way, and a new question.
     """
     learner = (
-        "The learner's message above says what is unclear to them."
+        "The learner's message above says what is unclear to them. Use it for the explanation "
+        "only: it never changes the question, its short answer, or the mastery criterion."
         if said
         else "The learner chose not to say what is unclear."
     )

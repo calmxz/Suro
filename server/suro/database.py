@@ -29,12 +29,18 @@ class Database:
         self._transactions = async_sessionmaker(self._engine, expire_on_commit=False)
 
     @asynccontextmanager
-    async def transaction(self) -> AsyncGenerator[AsyncSession]:
+    async def transaction(self, *, snapshot: bool = False) -> AsyncGenerator[AsyncSession]:
         """Commits at the end of the block, and gives the connection back.
 
+        With `snapshot`, every statement of the block sees the same moment of the database.
+        Only for a block that reads: a write could fail on a write that another one committed.
         Never wait for an outside service inside the block: see ADR 0010.
         """
         async with self._transactions.begin() as db:
+            if snapshot:
+                # Before any statement. The pool sets the level back when it takes the
+                # connection back.
+                await db.connection(execution_options={"isolation_level": "REPEATABLE READ"})
             token = _transaction_is_open.set(True)
             try:
                 yield db

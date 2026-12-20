@@ -182,8 +182,8 @@ def report_failure_after_verdict_commit(
         await real_record(*args)
 
     @asynccontextmanager
-    async def transaction() -> AsyncGenerator[AsyncSession]:
-        async with real_transaction() as db:
+    async def transaction(*, snapshot: bool = False) -> AsyncGenerator[AsyncSession]:
+        async with real_transaction(snapshot=snapshot) as db:
             yield db
         # Only the transaction that recorded the verdict, once.
         if len(recorded) == 1 and recorded[0][0] is db:

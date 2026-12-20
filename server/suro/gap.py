@@ -25,7 +25,7 @@ from suro.gap_rules import (
     gap_concepts,
     quiz_over,
 )
-from suro.judging import JudgeClaim, QuizJudges, being_read
+from suro.judging import JudgeClaim, QuizJudges
 from suro.materials import Problem, check_budget, claim_step, lock_learner, step_held
 from suro.models import Learner, Material, TutorConversation
 from suro.outside import OutsideServices
@@ -51,7 +51,6 @@ NO_SKIP = "Tell Suro what is still unclear. After a second try, this cannot be s
 NO_MESSAGE = "Suro now teaches this concept again in full, and takes no message here."
 NO_OPEN_QUESTION = "Suro has no open question of a new try."
 NOT_IN_A_TRY = "Suro is not working on a concept with you now."
-STILL_READING = "Suro is still reading your answer. Wait until it is done."
 
 
 class AfterQuizChoice(BaseModel):
@@ -239,7 +238,10 @@ def add_gap_routes(
         responses={status: {"model": Problem} for status in (404, 409)},
     )
     async def leave_gap(material_id: int) -> TeachingView:
-        """The learner comes back to the concept later. Its open question waits for that."""
+        """The learner comes back to the concept later. Its open question waits for that.
+
+        An answer that the judge still reads gets its verdict, which counts the try.
+        """
         now = outside.clock.now()
         async with database.transaction() as db:
             learner = await lock_learner(db)
@@ -250,9 +252,5 @@ def add_gap_routes(
             conversation = await conversation_of(db, material.id, lock=True)
             if conversation is None or conversation.state not in GAP_STATES:
                 raise HTTPException(409, NOT_IN_A_TRY)
-            if conversation.state == "gap_question":
-                concept = await concept_in_work(db, conversation)
-                if concept.pending_answer is not None and being_read(concept.pending_answer, now):
-                    raise HTTPException(409, STILL_READING)
             conversation.end_gap_work()
         return await view(material_id)

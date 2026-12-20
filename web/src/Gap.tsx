@@ -149,7 +149,7 @@ export function GapWork({
           )}
         </p>
       )}
-      {!(gap.answered && quiz.reading) && later}
+      {later}
     </section>
   );
 }

@@ -309,6 +309,8 @@ export interface paths {
         /**
          * Leave Gap
          * @description The learner comes back to the concept later. Its open question waits for that.
+         *
+         *     An answer that the judge still reads gets its verdict, which counts the try.
          */
         post: operations["leaveGap"];
         delete?: never;

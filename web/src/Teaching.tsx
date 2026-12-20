@@ -105,8 +105,9 @@ export function Teaching({ materialId, start }: { materialId: number; start: boo
   const question = quiz?.question ?? null;
   const gap = teaching?.gap ?? null;
   // Every question has an answer, and Suro still reads at least one. Or Suro reads the answer of
-  // a try.
-  const reading = (state === 'results' || state === 'gap_question') && quiz?.reading === true;
+  // a try. Or Suro reads an answer again after the quiz.
+  const afterQuiz = state === 'results' || state === 'went_on' || state === 'on_break';
+  const reading = (afterQuiz || state === 'gap_question') && quiz?.reading === true;
 
   useEffect(() => {
     const media = window.matchMedia(wide);
@@ -421,7 +422,7 @@ export function Teaching({ materialId, start }: { materialId: number; start: boo
               <Message turn={{ role: 'tutor', text: pending.text }} />
             )}
             {pending !== null && pending.text === '' && <p className="writing">Suro is writing.</p>}
-            {state === 'results' && quiz !== null && (
+            {afterQuiz && quiz !== null && (
               <QuizResults
                 quiz={quiz}
                 busy={busy}
@@ -429,7 +430,7 @@ export function Teaching({ materialId, start }: { materialId: number; start: boo
               />
             )}
           </div>
-          {state === 'results' && quiz !== null && !quiz.reading && (
+          {state === 'results' && quiz !== null && (
             <NextChoices
               quiz={quiz}
               busy={busy}

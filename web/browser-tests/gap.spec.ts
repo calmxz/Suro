@@ -192,6 +192,53 @@ test('go on and take a break save the choice, and the open idea waits under "Com
   await expect(messageBox(page)).toHaveCount(0);
 });
 
+test('while Suro reads the answer of a try again, the results and the choices stay', async ({
+  page,
+}) => {
+  // The judge reads this answer for two seconds each time, and its first call breaks.
+  const brokenSlowly = 'Suro judges this slowly, and Suro breaks this judge. Cells make energy.';
+  await quizWith(page, close);
+  await choices(page).getByRole('button', { name: 'Work on Concept C1 now' }).click();
+  await idea(page).getByRole('button', { name: 'Skip this' }).click();
+  await send(page, brokenSlowly, answerBox(page));
+  const question = page.getByRole('region', { name: 'New question on Concept C1' });
+  await expect(question).toContainText('Suro could not check your answer.');
+  await question.getByRole('button', { name: 'Come back to this later' }).click();
+  await expect(results(page)).toContainText('Suro could not read 1 of your answers.');
+
+  await results(page).getByRole('button', { name: 'Read again' }).click();
+
+  await expect(results(page)).toContainText('Suro is reading an answer again.');
+  await expect(results(page).locator('li')).toHaveText([
+    `Concept C1 Not yet${firstHint}`,
+    'Concept C2 Explained',
+  ]);
+  await expect(choices(page).getByRole('button', { name: 'Go on' })).toBeVisible();
+  await expect(page.getByText('Suro is reading your answers.')).toHaveCount(0);
+  await expect(results(page)).not.toContainText('Suro is reading an answer again.');
+  await expect(page.getByRole('button', { name: 'Read again' })).toHaveCount(0);
+});
+
+test('after "Go on", an answer that Suro could not read keeps "Read again", and its result shows after it', async ({
+  page,
+}) => {
+  // The judge reads this answer for two seconds each time, and its first call breaks.
+  const brokenSlowly = 'Suro judges this slowly, and Suro breaks this judge. Cells make energy.';
+  await startQuiz(page);
+  await answerAll(page, [close, fine, brokenSlowly]);
+  await expect(results(page)).toContainText('Suro could not read 1 of your answers.');
+
+  await choices(page).getByRole('button', { name: 'Go on' }).click();
+
+  await expect(page.getByRole('region', { name: 'You chose to go on' })).toBeVisible();
+  await results(page).getByRole('button', { name: 'Read again' }).click();
+  await expect(results(page).locator('li')).toHaveText(
+    [`Concept C1 Not yet${firstHint}`, 'Concept C2 Explained'],
+    { timeout: 10_000 },
+  );
+  await expect(page.getByRole('button', { name: 'Read again' })).toHaveCount(0);
+});
+
 test('a hint of the judge with a hidden word never shows: a fixed sentence takes its place', async ({
   page,
 }) => {

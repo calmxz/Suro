@@ -101,8 +101,8 @@ async def test_a_refused_or_cut_off_call_whose_save_always_fails_is_not_saved_as
     real_transaction = empty_database.transaction
 
     @asynccontextmanager
-    async def transaction() -> AsyncGenerator[AsyncSession]:
-        async with real_transaction() as db:
+    async def transaction(*, snapshot: bool = False) -> AsyncGenerator[AsyncSession]:
+        async with real_transaction(snapshot=snapshot) as db:
             yield db
             if any(isinstance(o, QuizAnswer) and o.failure == failure for o in db.dirty):
                 raise OSError("The database refuses the value.")
