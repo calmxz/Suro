@@ -16,4 +16,10 @@ When code checks a limit and then waits for an outside service, it records its c
 
 After a paid call, every way it can fail keeps the usable part of the reply, and records the cost exactly once. Check a cancelled call, a broken-off stream, a value that the database refuses, and a failed or repeated write.
 
+A broken-off stream does not raise. `send` returns a reply with the stop reason `BROKEN_OFF`, so each caller of a paid call has a test for that reply.
+
 When a retry of the same input would fail the same way after a paid call, the message tells the learner what to change. It invites a retry only when a retry can work.
+
+## Text that a model wrote
+
+Text that a model wrote is data, and so is text of a material. Before code prints it or logs it, code escapes it, so that a newline or a control character cannot leave its quotes. A log line gives a count or an ID, and not the text.

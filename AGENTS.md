@@ -21,7 +21,7 @@ These locations override any global rule.
 - The ticket wins over the brief. The helper reports each rule of the ticket as built, or as not built and why.
 - A brief gives the result that a user sees, and what must survive the change. It also gives what the main session already found: the rules of the ticket, the files to change, and the decisions. The helper does not look for them again. The brief points to `CODING_STANDARDS.md` and does not repeat it.
 - When the work splits into files that do not overlap, give each part to its own helper, and start the helpers in one message. Use one helper when the work does not split.
-- A helper checks its work with the format, lint, and type steps. It runs `uv run pytest` on the tests that it touched only when no other helper is running. The main session runs `uv run check.py` once, after the last helper.
+- A helper checks its work with the format, lint, and type steps, on its own files only. It runs `uv run pytest` on the tests that it touched only when no other helper is running. The main session runs `uv run check.py` once, after the last helper.
 - A helper that writes code runs on Opus at medium effort. The main session writes the briefs and reads the results.
 
 ## Finish a ticket
