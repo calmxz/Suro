@@ -202,7 +202,7 @@ async def test_a_start_before_the_material_is_ready_is_refused(
     assert tutor_requests(ai) == []
 
 
-async def test_two_starts_at_once_make_one_upload_and_one_call(
+async def test_two_starts_at_once_make_one_upload_one_check_and_one_tutor_call(
     empty_database: Database, clock: FixedClock, storage: LocalStorage
 ) -> None:
     held = HeldAi()
@@ -229,6 +229,7 @@ async def test_two_starts_at_once_make_one_upload_and_one_call(
     assert refused.json()["detail"] == teaching.BUSY
     # The upload of the material, and one upload of the pages of the objective.
     assert len(held.uploads) == 2
+    assert held.jobs().count("doubt_check") == 1
     assert len(tutor_requests(held)) == 1
 
 

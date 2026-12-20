@@ -101,7 +101,7 @@ Not decided:
 - How long the learner waits for a verdict in the case of point 7. No test measured the wait.
 - The name of a concept after the learner changed a version of its statement. The split wrote the name from the material.
 - What decides that a source confirms the material or gives another version. No test covers that judgment.
-- Whether the check reads the pages as images or the text layer of ADR 0008. A reading error of the OCR can look like a mistake of the material.
+- Whether the check reads the pages as images or the text layer of ADR 0008. A reading error of the OCR can look like a mistake of the material. Decided on 2026-12-20: the check reads the real pages. See ADR 0016.
 - A limit on the number of searches for one objective or one material. A narrower check, only for a statement that a mastery criterion rests on, is the fallback if the build counts too many.
 
 The owner decided two other forms first and changed them in the same reading. A check of the whole material after the upload is a call on the whole material at every upload, which ADR 0008 keeps out of v1. A session on hold until the learner chooses annoys the learner.

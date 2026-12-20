@@ -52,6 +52,10 @@ _Avoid_: Reference, citation, link
 A claim about the topic that the material does not state and that a learner could look up. Suro searches for a source for each one. An everyday comparison and an invented example are not outside facts.
 _Avoid_: External fact, side fact, enrichment
 
+**Doubted statement**:
+A statement of the material that a model believes is false: the check at the start of an objective, the tutor, or the judge names it. A doubt decides nothing, and the learner does not see it. It only picks what Suro searches a source for.
+_Avoid_: Flagged statement, suspect statement
+
 **Disputed statement**:
 A statement of the material that Suro doubts and shows to the learner on a card. With a checked source, the card has the correction, the learner chooses a version, and the questions on the concept wait for that choice. With no checked source, the card says that Suro could not confirm the statement, and nothing waits.
 _Avoid_: Wrong statement, error in the material, source of truth

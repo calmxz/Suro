@@ -1,0 +1,181 @@
+from decimal import Decimal
+
+import httpx
+
+from suro.database import Database
+from suro.doubt_report import Mark, MaterialDoubts, ObjectiveDoubts, doubts, lines
+from suro.outside import AiReply, Attempt
+from tests.support import ScriptedAi, ai_reply, doubts_json
+from tests.teaching_support import START, ready_material, said, send
+
+
+def check_reply(*found: tuple[int, str]) -> AiReply:
+    return ai_reply(doubts_json(*found))
+
+
+async def taught(
+    client: httpx.AsyncClient,
+    ai: ScriptedAi,
+    check: AiReply | BaseException,
+    *marks: tuple[int, str],
+) -> int:
+    """A material whose teaching started after this check, and whose tutor marked these."""
+    ai.scripts["doubt_check"] = [check]
+    ai.scripts["tutor"] = [said(doubts=marks[:1]), said("Next.", doubts=marks[1:])]
+    material_id = await ready_material(client, ai)
+    await client.post(START.format(material_id))
+    await send(client, material_id, "Energy.")
+    return material_id
+
+
+async def test_the_report_counts_each_distinct_mark_and_lists_the_marks_the_check_did_not_name(
+    client: httpx.AsyncClient, empty_database: Database, ai: ScriptedAi
+) -> None:
+    check = check_reply((2, "Cells make energy from food."), (3, "Fire is cold."))
+    await taught(
+        client,
+        ai,
+        check,
+        # Part of a doubt of the check, in another case and with other punctuation.
+        (2, "cells make ENERGY"),
+        (2, "Cells, make energy!"),
+        (3, "Water boils at 50 C."),
+        # The words of a doubt of the check, on another page.
+        (3, "Cells make energy from food."),
+        # No words at all.
+        (2, "..."),
+    )
+
+    [material] = await doubts(empty_database)
+
+    [objective] = material.objectives
+    assert objective.title == "Objective O1"
+    assert len(objective.tutor_marks) == 4
+    assert objective.not_named == [
+        Mark(3, "Water boils at 50 C."),
+        Mark(3, "Cells make energy from food."),
+        Mark(2, "..."),
+    ]
+
+
+async def test_the_report_counts_each_distinct_doubt_of_the_check_once(
+    client: httpx.AsyncClient, empty_database: Database, ai: ScriptedAi
+) -> None:
+    check = check_reply(
+        (2, "Cells make ice."), (2, "cells, make ICE"), (3, "Cells make ice."), (3, "Hot.")
+    )
+    await taught(client, ai, check)
+
+    [material] = await doubts(empty_database)
+
+    [objective] = material.objectives
+    assert objective.check_doubts == [
+        Mark(2, "Cells make ice."),
+        Mark(3, "Cells make ice."),
+        Mark(3, "Hot."),
+    ]
+
+
+async def test_the_report_counts_a_mark_on_a_page_that_the_check_did_not_read_apart(
+    client: httpx.AsyncClient, empty_database: Database, ai: ScriptedAi
+) -> None:
+    # Page 5 is of a concept that the objective builds on, so the check does not read it.
+    await taught(client, ai, check_reply(), (5, "Built on."), (2, "Own."))
+
+    [material] = await doubts(empty_database)
+
+    [objective] = material.objectives
+    assert objective.not_read == [Mark(5, "Built on.")]
+    assert objective.not_named == [Mark(2, "Own.")]
+    assert len(objective.tutor_marks) == 2
+
+
+async def test_with_no_done_check_the_report_counts_no_mark_as_not_named(
+    client: httpx.AsyncClient, empty_database: Database, ai: ScriptedAi
+) -> None:
+    await taught(client, ai, ai_reply("", stop_reason="refusal"), (2, "Own."))
+    await taught(client, ai, ConnectionError("The network is down."), (2, "Own."))
+
+    report = await doubts(empty_database)
+
+    assert [m.objectives[0].not_named for m in report] == [None, None]
+    printed = lines(report)
+    assert (
+        "    doubts of the check: 0, marks of the tutor: 1, marks on pages that the check did not "
+        "read: 0, marks that the check did not name: not available, the check is refused" in printed
+    )
+    assert not [line for line in printed if "Not named by the check" in line]
+
+
+def test_the_totals_leave_out_an_objective_with_no_done_check() -> None:
+    done = ObjectiveDoubts("Done", "done", [], [Mark(2, "A.")], [], [Mark(2, "A.")])
+    refused = ObjectiveDoubts("Refused", "refused", [], [Mark(2, "B.")], [], None)
+
+    printed = lines([MaterialDoubts(1, [done, refused], Decimal(0))])
+
+    assert (
+        "  Totals: doubts of the check: 0, marks of the tutor: 2, marks on pages that the check "
+        "did not read: 0, marks that the check did not name: 1, objectives without a done check: 1"
+        in printed
+    )
+    assert (
+        "  Totals: doubts of the check: 0, marks of the tutor: 1, marks on pages that the check "
+        "did not read: 0, marks that the check did not name: not available, no check is done"
+        in lines([MaterialDoubts(1, [refused], Decimal(0))])
+    )
+
+
+async def test_the_report_gives_the_state_of_each_check_and_skips_a_material_not_taught(
+    client: httpx.AsyncClient, empty_database: Database, ai: ScriptedAi
+) -> None:
+    done = await taught(client, ai, check_reply())
+    refused = await taught(client, ai, ai_reply("", stop_reason="refusal"))
+    not_run = await taught(client, ai, ConnectionError("The network is down."))
+    await ready_material(client, ai)
+
+    report = await doubts(empty_database)
+
+    assert [(m.material_id, m.objectives[0].check) for m in report] == [
+        (done, "done"),
+        (refused, "refused"),
+        (not_run, "not run"),
+    ]
+
+
+async def test_the_report_gives_the_cost_of_the_check_for_each_material(
+    client: httpx.AsyncClient, empty_database: Database, ai: ScriptedAi
+) -> None:
+    # 1,000 input tokens at $2 and 1,000 output tokens at $10 for a million.
+    await taught(client, ai, check_reply())
+    expensive = ai_reply(
+        "", stop_reason="refusal", attempts=[Attempt("claude-sonnet-5-5", 2_000_000, 0, 0, 0)]
+    )
+    await taught(client, ai, expensive)
+
+    report = await doubts(empty_database)
+
+    assert [m.check_cost for m in report] == [Decimal("0.012"), Decimal(4)]
+    assert "  Cost of the check: $4.0000" in lines(report)
+
+
+async def test_the_report_prints_the_totals_of_each_material(
+    client: httpx.AsyncClient, empty_database: Database, ai: ScriptedAi
+) -> None:
+    await taught(
+        client,
+        ai,
+        check_reply((2, "Cells make ice.")),
+        (2, "Cells make ice"),
+        (3, "Hot."),
+        (5, "Built on."),
+    )
+
+    printed = lines(await doubts(empty_database))
+
+    assert printed[0].startswith("Material ")
+    assert '  Objective "Objective O1": check done' in printed
+    assert (
+        "  Totals: doubts of the check: 1, marks of the tutor: 3, marks on pages that the check "
+        "did not read: 1, marks that the check did not name: 1" in printed
+    )
+    assert '    Not named by the check: page 3: "Hot."' in printed
