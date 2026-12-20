@@ -1,0 +1,121 @@
+"""Plays the learner for a paid run: one request, then the reply. See docs/agents/paid-run.md.
+
+Run it in server/: uv run python -m tests.paid_run <action> ...
+  give <text file>                       gives a material
+  material <id>                          shows the material and its state
+  start <id>                             starts the teaching
+  say <id>                               sends the message on stdin to the tutor
+  view <id> [full]                       shows the teaching view
+  offer <id> accept|refuse               answers the offer of the quiz
+  quiz-start <id>                        starts the quiz
+  answer <id> <question id>              sends the answer on stdin
+"""
+
+import json
+import sys
+import tempfile
+import time
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+import httpx
+
+BASE = "http://127.0.0.1:8000/api/materials"
+# Outside the repo: the log holds each request and each reply.
+LOG = Path(tempfile.gettempdir()) / "suro-paid-run" / "requests.jsonl"
+
+
+def log(action: str, sent: object, status: int, got: object) -> None:
+    line = {"at": datetime.now(UTC).isoformat(), "action": action, "sent": sent, "status": status}
+    LOG.parent.mkdir(exist_ok=True)
+    with LOG.open("a", encoding="utf-8") as file:
+        file.write(json.dumps({**line, "got": got}, ensure_ascii=False) + "\n")
+
+
+def show(view: dict[str, Any]) -> None:
+    """The parts of the teaching view that the run needs."""
+    print("state:", view.get("state"), "| writing:", view.get("writing"))
+    print("quiz:", json.dumps(view.get("quiz"), indent=1, ensure_ascii=False))
+    turns = view.get("turns") or []
+    if turns:
+        print("last turn:", json.dumps(turns[-1], ensure_ascii=False)[:1500])
+
+
+def stream(client: httpx.Client, action: str, url: str, body: dict[str, Any] | None) -> None:
+    """Sends a request whose reply streams, and prints the wait for the first text."""
+    pieces = 0
+    events = []
+    sent = time.monotonic()
+    with client.stream("POST", url, json=body) as answer:
+        if answer.status_code != 200:
+            refusal = answer.read().decode()
+            log(action, body, answer.status_code, refusal)
+            print("REFUSED", answer.status_code, refusal)
+            return
+        for line in answer.iter_lines():
+            if not line:
+                continue
+            event = json.loads(line)
+            if event["type"] == "text":
+                if pieces == 0:
+                    print(f"first text after {time.monotonic() - sent:.1f} s")
+                pieces += 1
+            else:
+                events.append(event)
+                print(f"[{pieces} text pieces streamed]")
+                print(f"last event after {time.monotonic() - sent:.1f} s")
+                print(json.dumps(event, indent=1, ensure_ascii=False))
+    log(action, body, 200, events)
+
+
+def main() -> None:
+    if len(sys.argv) < 3:
+        sys.exit(__doc__)
+    action = sys.argv[1]
+    with httpx.Client(timeout=1500) as client:
+        if action == "give":
+            text = Path(sys.argv[2]).read_text(encoding="utf-8")
+            answer = client.post(f"{BASE}/text", json={"text": text})
+            log(action, sys.argv[2], answer.status_code, answer.json())
+            print(answer.status_code, answer.text)
+            return
+        path = f"{BASE}/{sys.argv[2]}"
+        if action == "material":
+            answer = client.get(path)
+            print(answer.status_code, json.dumps(answer.json(), indent=1, ensure_ascii=False))
+            return
+        if action == "view":
+            answer = client.get(f"{path}/teaching")
+            log(action, None, answer.status_code, answer.json())
+            if len(sys.argv) > 3:
+                print(json.dumps(answer.json(), indent=1, ensure_ascii=False))
+            else:
+                show(answer.json())
+            return
+        if action == "start":
+            stream(client, action, f"{path}/teaching/start", None)
+            return
+        if action == "say":
+            stream(client, action, f"{path}/teaching/messages", {"text": sys.stdin.read().strip()})
+            return
+        body: dict[str, Any] | None
+        if action == "offer":
+            url, body = f"{path}/teaching/offer", {"accept": sys.argv[3] == "accept"}
+        elif action == "quiz-start":
+            url, body = f"{path}/quiz/start", None
+        elif action == "answer":
+            body = {"question_id": int(sys.argv[3]), "text": sys.stdin.read().strip()}
+            url = f"{path}/quiz/answers"
+        else:
+            sys.exit(__doc__)
+        answer = client.post(url, json=body)
+        log(action, body, answer.status_code, answer.json())
+        if answer.status_code != 200:
+            print("REFUSED", answer.status_code, answer.text)
+            return
+        show(answer.json())
+
+
+if __name__ == "__main__":
+    main()
