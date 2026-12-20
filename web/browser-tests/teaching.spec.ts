@@ -34,15 +34,62 @@ test('the learner starts the teaching, sends a message, and sees the whole conve
   await expect(articles).toHaveText(conversation);
 });
 
-test("the tutor's text shows as plain text, with its line breaks", async ({ page }) => {
+test("the tutor's text shows as plain text with its line breaks and a bold pair as bold, the learner's as typed, also after a reload", async ({
+  page,
+}) => {
   await startTeaching(page);
 
   expect(await tutor(page).innerText()).toBe(firstMessage);
-  await send(page, '<b>Cells</b>');
-  await expect(tutor(page).last()).toHaveText(
-    'You wrote: <b>Cells</b> What do cells make from food?',
+  await send(page, '<b>Cells</b> and **energy**\n2**31 and 2**63');
+  for (const loaded of [false, true]) {
+    if (loaded) {
+      await page.reload();
+    }
+    const reply = tutor(page).nth(1);
+    await expect(reply.locator('strong')).toHaveText('energy');
+    expect(await reply.innerText()).toBe(
+      'You wrote: <b>Cells</b> and energy\n2**31 and 2**63\nWhat do cells make from food?',
+    );
+    await expect(reply.locator('strong')).toHaveCount(1);
+    await expect(page.locator('article b')).toHaveCount(0);
+    expect(await learner(page).innerText()).toBe('<b>Cells</b> and **energy**\n2**31 and 2**63');
+    await expect(learner(page).locator('strong')).toHaveCount(0);
+  }
+});
+
+test('the marks that make no bold pair show as typed', async ({ page }) => {
+  await startTeaching(page);
+
+  const typed = [
+    'cases',
+    '2 * 3 = 6',
+    '2 ** 3',
+    '2**31 and 2**63',
+    '*important*',
+    '***both***',
+    '* a line that starts with a mark',
+    'an **opening mark with no closing mark',
+    'a **pair with',
+    'a line break** inside',
+  ].join('\n');
+  await send(page, typed);
+
+  const reply = tutor(page).nth(1);
+  await expect(reply).toContainText('What do cells make from food?');
+  expect(await reply.innerText()).toBe(`You wrote: ${typed}\nWhat do cells make from food?`);
+  await expect(reply.locator('strong')).toHaveCount(0);
+});
+
+test('a bold pair at the start of a line shows as bold, without its marks', async ({ page }) => {
+  await startTeaching(page);
+
+  await send(page, 'Next.\n**The equation.** Photosynthesis is');
+
+  const reply = tutor(page).nth(1);
+  await expect(reply.locator('strong')).toHaveText('The equation.');
+  expect(await reply.innerText()).toBe(
+    'You wrote: Next.\nThe equation. Photosynthesis is\nWhat do cells make from food?',
   );
-  await expect(page.locator('article b')).toHaveCount(0);
 });
 
 test('an empty message or a message over 5,000 characters is not sent', async ({ page }) => {
@@ -97,6 +144,30 @@ test('the reply appears as it streams, and the learner cannot send a second mess
     'You wrote: Suro writes this slowly. What do cells make from food?',
   );
   await expect(page.getByRole('button', { name: 'Send' })).toBeEnabled();
+});
+
+test('while the reply streams, an opening mark shows as typed until its closing mark arrives, and the bold part stays bold', async ({
+  page,
+}) => {
+  await startTeaching(page);
+
+  // The opening mark arrives in the first piece of the reply, and the closing mark in the third.
+  const bold = 'cells turn the sugar of food into energy for every part of the body';
+  await messageBox(page).fill(`Suro writes this slowly. Then **${bold}**.`);
+  await page.getByRole('button', { name: 'Send' }).click();
+
+  const reply = tutor(page).nth(1);
+  await expect(reply).toContainText('**cel');
+  await expect(reply.locator('strong')).toHaveCount(0);
+  // The reply is bold for about a second before it ends, so the test asks often.
+  await expect.poll(() => reply.locator('strong').count(), { intervals: [100] }).toBe(1);
+  await expect(page.getByRole('button', { name: 'Send' })).toBeDisabled();
+  await expect(reply.locator('strong')).toHaveText(bold);
+  await expect(reply).toHaveText(
+    `You wrote: Suro writes this slowly. Then ${bold}. What do cells make from food?`,
+  );
+  await expect(page.getByRole('button', { name: 'Send' })).toBeEnabled();
+  await expect(reply.locator('strong')).toHaveText(bold);
 });
 
 test("a refused message shows the server's message, and keeps the learner's text in the box", async ({

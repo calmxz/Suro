@@ -105,7 +105,7 @@
   max-width: min(85%, 40rem);
   padding: 0.6rem 0.9rem;
   border-radius: 14px;
-  /* The tutor's text is plain text: its line breaks stay. */
+  /* The text shows as typed, with its line breaks. Only a bold pair of the tutor changes. */
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
