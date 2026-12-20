@@ -41,8 +41,8 @@ test("the tutor's text shows as plain text with its line breaks and a bold pair 
 
   expect(await tutor(page).innerText()).toBe(firstMessage);
   await send(page, '<b>Cells</b> and **energy**\n2**31 and 2**63');
-  for (const loaded of [false, true]) {
-    if (loaded) {
+  for (const reloaded of [false, true]) {
+    if (reloaded) {
       await page.reload();
     }
     const reply = tutor(page).nth(1);
