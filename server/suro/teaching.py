@@ -33,6 +33,15 @@ NOT_READY = "Suro has not finished reading this material."
 STARTED = "The teaching of this material has started already."
 NOT_STARTED = "The teaching of this material has not started yet."
 QUIZ_STARTED = "The quiz of this objective has started. Answer the question of the quiz."
+# The words for a message to the tutor in each state after the quiz started.
+NO_MESSAGE_NOW = {
+    "quiz": QUIZ_STARTED,
+    "gap_unclear": "Suro is waiting for what is unclear about this concept. Write it there.",
+    "gap_question": "Answer the new question on this concept first, or come back to it later.",
+    "gap_last": "Suro is about to teach this concept again. Let it do that first.",
+    "went_on": "You chose to go on. Suro cannot teach the next objective yet.",
+    "on_break": "You are on a break. Suro cannot teach the next objective yet.",
+}
 NO_OFFER = "Suro has no open offer of the quiz."
 # Here and not in quiz, which imports this module.
 NO_QUESTION = "This objective has no quiz question, so its quiz cannot start."
@@ -96,8 +105,8 @@ def add_teaching_routes(
             conversation = await conversation_of(db, material.id)
             if not await turn_count(db, conversation):
                 raise HTTPException(409, NOT_STARTED)
-            if conversation is not None and conversation.state == "quiz":
-                raise HTTPException(409, QUIZ_STARTED)
+            if conversation is not None and conversation.state in NO_MESSAGE_NOW:
+                raise HTTPException(409, NO_MESSAGE_NOW[conversation.state])
             await claim_step(db, learner, now, used_up=USED_UP, busy=BUSY)
         return replies.answer(Claim(learner.id, material_id, now), message.text)
 

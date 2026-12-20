@@ -2,16 +2,20 @@
 
 import asyncio
 import json
-from collections.abc import Callable
+from collections.abc import AsyncGenerator, Callable
+from contextlib import asynccontextmanager
 from typing import Any
 
 import httpx
+import pytest
 from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 
+from suro import judging
 from suro.database import Database
 from suro.models import MasteryRecord, QuizAnswer
 from suro.outside import AiReply, AiRequest
-from tests.support import ScriptedAi, ai_reply, concept, give_pdf, objective, split_json
+from tests.support import ScriptedAi, ai_reply, concept, give_pdf, objective, refuse, split_json
 from tests.teaching_support import OFFER, TEACHING, said, send
 
 QUIZ_START = "/api/materials/{}/quiz/start"
@@ -50,9 +54,17 @@ REFUSED = ai_reply("", stop_reason="refusal", refusal_category="bio")
 
 
 def judged(
-    verdict: str = "move_on", reason: str = "Nothing", *, stop_reason: str = "end_turn"
+    verdict: str = "move_on",
+    reason: str = "Nothing",
+    *,
+    hint: str | None = None,
+    stop_reason: str = "end_turn",
 ) -> AiReply:
-    return ai_reply(json.dumps({"reason": reason, "verdict": verdict}), stop_reason=stop_reason)
+    """A judge's reply. With no hint, it is a reply from before the hint."""
+    reply = {"reason": reason, "verdict": verdict}
+    if hint is not None:
+        reply["hint"] = hint
+    return ai_reply(json.dumps(reply), stop_reason=stop_reason)
 
 
 def judge_requests(ai: ScriptedAi) -> list[AiRequest]:
@@ -140,3 +152,44 @@ async def saved_answers(database: Database) -> list[QuizAnswer]:
 async def mastery_records(database: Database) -> list[tuple[str, int]]:
     async with database.transaction() as db:
         return list((await db.execute(select(MasteryRecord.state, MasteryRecord.tries))).all())
+
+
+def fail_record_verdict_once(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Makes the database refuse the first save of a verdict."""
+    real = judging.record_verdict
+    failures = [refuse]
+
+    async def record_verdict(*args: Any) -> None:
+        if failures:
+            failures.pop()(*args)
+        await real(*args)
+
+    monkeypatch.setattr(judging, "record_verdict", record_verdict)
+
+
+def report_failure_after_verdict_commit(
+    monkeypatch: pytest.MonkeyPatch, database: Database
+) -> list[Any]:
+    """Makes the transaction that records a verdict report a failure after its commit.
+
+    The list holds the arguments of each record of a verdict, and "reported" after the failure.
+    """
+    real_record, real_transaction = judging.record_verdict, database.transaction
+    recorded: list[Any] = []
+
+    async def record_verdict(*args: Any) -> None:
+        recorded.append(args)
+        await real_record(*args)
+
+    @asynccontextmanager
+    async def transaction(*, snapshot: bool = False) -> AsyncGenerator[AsyncSession]:
+        async with real_transaction(snapshot=snapshot) as db:
+            yield db
+        # Only the transaction that recorded the verdict, once.
+        if len(recorded) == 1 and recorded[0][0] is db:
+            recorded.append("reported")
+            raise OSError("The connection dropped after the commit.")
+
+    monkeypatch.setattr(judging, "record_verdict", record_verdict)
+    monkeypatch.setattr(database, "transaction", transaction)
+    return recorded

@@ -166,6 +166,10 @@ async def run_a_teaching(client: httpx.AsyncClient, ai: ScriptedAi, *, doubts: b
     started_events = events(await client.post(START.format(material_id)))
     answered = await send(client, material_id, "A strong answer.")
     shown = (await client.get(TEACHING.format(material_id))).json()
+    # Each material has its own concepts.
+    for objective in shown["objectives"]:
+        for concept in objective["concepts"]:
+            del concept["id"]
     return started_events, answered, shown
 
 

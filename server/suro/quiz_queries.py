@@ -98,6 +98,36 @@ async def add_turn(
     return position
 
 
+async def save_answer(
+    db: AsyncSession,
+    conversation_id: int,
+    quiz_question_id: int,
+    try_number: int,
+    text: str,
+    now: datetime,
+    *,
+    try_question_id: int | None = None,
+) -> tuple[QuizAnswer, int]:
+    """Saves the learner's answer as the claim of its judge call, and its turn.
+
+    Returns the answer and the position of the turn. The caller checks the budget first, in the
+    same transaction, and locks the conversation.
+    """
+    answer = QuizAnswer(
+        conversation_id=conversation_id,
+        quiz_question_id=quiz_question_id,
+        try_number=try_number,
+        try_question_id=try_question_id,
+        answer=text,
+        created_at=now,
+        judging_started_at=now,
+    )
+    db.add(answer)
+    await db.flush()
+    position = await add_turn(db, conversation_id, [tutor.learner_said(text)], text, now)
+    return answer, position
+
+
 async def show_question(
     db: AsyncSession,
     conversation_id: int,

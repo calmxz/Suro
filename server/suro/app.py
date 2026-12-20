@@ -6,6 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from suro.database import Database
+from suro.gap import add_gap_routes
 from suro.guard import RequestGuard
 from suro.materials import add_material_routes
 from suro.outside import OutsideServices
@@ -40,4 +41,5 @@ def create_app(
     replies = TutorReplies(database, outside, tutor_form or TutorForm())
     add_teaching_routes(app, database, outside, replies)
     add_quiz_routes(app, database, outside, replies)
+    add_gap_routes(app, database, outside, replies)
     return app

@@ -46,3 +46,31 @@ export async function send(page: Page, text: string, box: Locator = messageBox(p
   await page.getByRole('button', { name: 'Send' }).click();
   await expect(page.getByRole('button', { name: 'Send', disabled: true })).toHaveCount(0);
 }
+
+export function results(page: Page) {
+  return page.getByRole('region', { name: 'What your answers showed' });
+}
+
+/**
+ * Teaches the first objective of the default material to its end. Its concept C1 has one quiz
+ * question, and its concept C2 has two: explain, then apply.
+ */
+export async function endTeaching(page: Page) {
+  await startTeaching(page);
+  await send(page, strong);
+  await send(page, strong);
+  await expect(page.getByRole('button', { name: 'Start the quiz' })).toBeVisible();
+}
+
+export async function startQuiz(page: Page) {
+  await endTeaching(page);
+  await page.getByRole('button', { name: 'Start the quiz' }).click();
+  await expect(tutor(page).last()).toHaveText('Question 1 on C1?');
+}
+
+/** Answers the three questions of the quiz with these answers. */
+export async function answerAll(page: Page, answers: [string, string, string]) {
+  for (const text of answers) {
+    await send(page, text, answerBox(page));
+  }
+}

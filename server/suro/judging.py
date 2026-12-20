@@ -15,7 +15,7 @@ from suro import judge
 from suro.database import Database
 from suro.ledger import ask
 from suro.mastery import record_verdict
-from suro.models import Concept, Page, QuizAnswer, QuizQuestion
+from suro.models import Concept, Page, QuizAnswer, QuizQuestion, TryQuestion, TutorConversation
 from suro.outside import CALL_TIME_LIMIT, OutsideServices
 from suro.saving import Lost, save
 
@@ -56,6 +56,21 @@ def readable_again(answer: QuizAnswer, now: datetime) -> bool:
     return answer.verdict is None and (answer.failure == "broken" or stuck(answer, now))
 
 
+def after_try(
+    conversation: TutorConversation, concept_id: int, verdict: judge.Verdict, try_number: int
+) -> None:
+    """Code's move after the verdict on a new try, if the learner still works on its concept."""
+    if conversation.state != "gap_question" or conversation.gap_concept_id != concept_id:
+        return
+    if verdict == "move_on":
+        conversation.end_gap_work()
+    elif try_number < judge.TRIES:
+        # Suro asks what is unclear, on the same concept.
+        conversation.state = "gap_unclear"
+    else:
+        conversation.state = "gap_last"
+
+
 class QuizJudges:
     def __init__(self, database: Database, outside: OutsideServices):
         self.database = database
@@ -93,7 +108,12 @@ class QuizJudges:
     async def _read(self, claim: JudgeClaim) -> judge.AnswerToJudge:
         async with self.database.transaction() as db:
             answer = await db.get_one(QuizAnswer, claim.answer_id)
-            question = await db.get_one(QuizQuestion, answer.quiz_question_id)
+            # The question of a new try has its own criterion.
+            question: QuizQuestion | TryQuestion
+            if answer.try_question_id is not None:
+                question = await db.get_one(TryQuestion, answer.try_question_id)
+            else:
+                question = await db.get_one(QuizQuestion, answer.quiz_question_id)
             concept = await db.get_one(Concept, question.concept_id)
             pages = (
                 await db.execute(
@@ -121,6 +141,20 @@ class QuizJudges:
 
         async def write() -> None:
             async with self.database.transaction() as db:
+                conversation_id, try_question_id = (
+                    await db.execute(
+                        select(QuizAnswer.conversation_id, QuizAnswer.try_question_id).where(
+                            QuizAnswer.id == claim.answer_id
+                        )
+                    )
+                ).one()
+                # The verdict on a new try can move the conversation, which comes first in the
+                # order of the locks.
+                conversation = None
+                if try_question_id is not None:
+                    conversation = await db.get_one(
+                        TutorConversation, conversation_id, with_for_update=True
+                    )
                 answer = await db.get_one(QuizAnswer, claim.answer_id, with_for_update=True)
                 # A commit can succeed and still report a failure, and a later claim can read
                 # the answer again. Either way, this call saves nothing more.
@@ -134,9 +168,15 @@ class QuizJudges:
                     answer.failure = result
                     return
                 answer.verdict, answer.reason = result.verdict, result.reason
+                # A verdict with no move on and an empty hint must not show the full reason.
+                answer.hint = result.hint.strip() or (
+                    None if result.verdict == "move_on" else judge.PLAIN_HINT
+                )
                 answer.judged_at = self.outside.clock.now()
                 question = await db.get_one(QuizQuestion, answer.quiz_question_id)
                 await record_verdict(db, question, answer.id, result.verdict, answer.try_number)
+                if conversation is not None:
+                    after_try(conversation, question.concept_id, result.verdict, answer.try_number)
 
         saved = await save(
             write,

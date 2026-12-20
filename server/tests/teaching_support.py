@@ -52,12 +52,18 @@ def tutor_json(
     *,
     asks: bool = True,
     doubts: tuple[tuple[int, str], ...] = (),
+    new_try: tuple[str, str, str] = ("", "", ""),
 ) -> str:
+    """A tutor's reply. new_try: the question of a new try, its short answer, and criterion."""
+    question, short_answer, criterion = new_try
     reply = {
         "message": message,
         "rating": rating,
         "asks_practice_question": asks,
         "doubted_statements": doubt_list(doubts),
+        "new_try_question": question,
+        "short_answer": short_answer,
+        "mastery_criterion": criterion,
     }
     return json.dumps(reply)
 

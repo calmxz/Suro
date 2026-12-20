@@ -19,6 +19,10 @@ BODY_LIMITS_BY_END = {
     "/teaching/messages": (6 * teaching.MESSAGE_LIMIT + 1024, teaching.TOO_LONG_MESSAGE),
     "/teaching/offer": (1024, teaching.TOO_LONG_MESSAGE),
     "/quiz/answers": (6 * teaching.MESSAGE_LIMIT + 1024, teaching.TOO_LONG_MESSAGE),
+    "/quiz/choice": (1024, teaching.TOO_LONG_MESSAGE),
+    "/gap/work": (1024, teaching.TOO_LONG_MESSAGE),
+    "/gap/explain": (6 * teaching.MESSAGE_LIMIT + 1024, teaching.TOO_LONG_MESSAGE),
+    "/gap/answers": (6 * teaching.MESSAGE_LIMIT + 1024, teaching.TOO_LONG_MESSAGE),
 }
 DEFAULT_BODY_LIMIT = (intake.SIZE_LIMIT + 1024 * 1024, intake.TOO_LARGE_FILE)
 

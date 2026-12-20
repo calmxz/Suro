@@ -60,8 +60,19 @@ SCHEMA = {
         "rating": {"type": "string", "enum": list(get_args(Rating))},
         "asks_practice_question": {"type": "boolean"},
         "doubted_statements": DOUBTS_SCHEMA,
+        "new_try_question": {"type": "string"},
+        "short_answer": {"type": "string"},
+        "mastery_criterion": {"type": "string"},
     },
-    "required": ["message", "rating", "asks_practice_question", "doubted_statements"],
+    "required": [
+        "message",
+        "rating",
+        "asks_practice_question",
+        "doubted_statements",
+        "new_try_question",
+        "short_answer",
+        "mastery_criterion",
+    ],
     "additionalProperties": False,
 }
 
@@ -82,6 +93,7 @@ The fields of your reply
 - rating: how the learner's latest message answers your latest practice question. "none" if it is not an answer to a practice question, "weak" if it shows that the learner does not understand the concept yet, and "strong" if it shows that the learner understands it.
 - asks_practice_question: true if your message asks a practice question.
 - doubted_statements: each statement of the pages that you believe is false, from your own knowledge. For each one, give the page of the material, and the statement in the exact words of the page. Name a statement only once in this conversation. Give an empty list if you doubt no statement. Do not warn the learner about such a statement in your message: teach the material as it is written.
+- new_try_question, short_answer, mastery_criterion: empty strings, unless Suro's note asks for a question for a new try. Then put the question alone in new_try_question, and not in message. In short_answer, give a short correct answer to it. In mastery_criterion, state what a full answer must show.
 
 Start now: explain the first concept, "{first}", and ask a practice question on it."""
 
@@ -314,6 +326,10 @@ class TutorReply(BaseModel):
     asks_practice_question: bool
     # A conversation that started before the field has no such field in its replies.
     doubted_statements: list[Doubt] = []
+    # Filled only when Suro's note asks for a question for a new try.
+    new_try_question: Text = ""
+    short_answer: Text = ""
+    mastery_criterion: Text = ""
 
     # The field decides nothing, so a malformed entry must not throw a paid reply away.
     @field_validator("doubted_statements", mode="before")

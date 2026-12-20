@@ -47,7 +47,8 @@ export function OpenQuestion({ question }: { question: QuizQuestion }) {
 
 /**
  * The end of the quiz: Suro still reads the answers, or each concept with what the answers
- * showed, and the reason for each concept that is not explained. No score.
+ * showed, and the reason for each concept that is not explained. No score. The server sends no
+ * results while it reads a quiz answer. A read of the answer of a try keeps them.
  */
 export function QuizResults({
   quiz,
@@ -58,7 +59,7 @@ export function QuizResults({
   busy: boolean;
   onReadAgain: () => void;
 }) {
-  if (quiz.reading) {
+  if (quiz.results.length === 0) {
     return (
       <p className="writing">Suro is reading your answers. The results come when it is done.</p>
     );
@@ -73,6 +74,7 @@ export function QuizResults({
           </li>
         ))}
       </ul>
+      {quiz.reading && <p>Suro is reading an answer again.</p>}
       {quiz.unread > 0 && (
         <p>
           Suro could not read {quiz.unread} of your answers.{' '}

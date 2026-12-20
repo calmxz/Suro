@@ -27,16 +27,17 @@ RETEACH = "Your answer said that cells eat light. That is not correct, because t
 VERDICTS = [
     judged(),
     judged(),
-    judged("probe", PROBE),
+    judged("probe", "The full reason of the probe.", hint=PROBE),
     judged(),
     judged(),
-    judged("reteach", RETEACH),
+    judged("reteach", "The full reason of the reteach.", hint=RETEACH),
     judged(),
 ]
 
 
-def not_asked(name: str, count: int) -> dict:
+def not_asked(concept: dict, name: str, count: int) -> dict:
     return {
+        "id": concept["id"],
         "name": name,
         "state": "not_asked",
         "move_ons": 0,
@@ -44,6 +45,8 @@ def not_asked(name: str, count: int) -> dict:
         "reason": None,
         "verdict_date": None,
         "unchecked_answers": 0,
+        "tries": 0,
+        "can_work": False,
     }
 
 
@@ -77,7 +80,8 @@ async def test_the_verdicts_show_only_when_the_quiz_is_over(
         assert shown["quiz"]["results"] == []
         assert shown["objectives"][0]["explained"] == 0
         assert {c["state"] for c in shown["objectives"][0]["concepts"]} == {"not_asked"}
-    assert before[0]["objectives"][0]["concepts"][0] == not_asked("Concept C1", 1)
+    shown_c1 = before[0]["objectives"][0]["concepts"][0]
+    assert shown_c1 == not_asked(shown_c1, "Concept C1", 1)
     first, second, third, fourth = over["quiz"]["results"]
     date = clock.now()
     assert first["state"] == "explained"
@@ -91,7 +95,8 @@ async def test_the_verdicts_show_only_when_the_quiz_is_over(
     assert (objective["explained"], objective["concept_count"]) == (2, 4)
     assert objective["concepts"] == over["quiz"]["results"]
     # The other objective had no quiz.
-    assert over["objectives"][1]["concepts"][0] == not_asked("Concept C5", 2)
+    shown_c5 = over["objectives"][1]["concepts"][0]
+    assert shown_c5 == not_asked(shown_c5, "Concept C5", 2)
     assert "score" not in str(over).lower()
 
 
@@ -147,6 +152,6 @@ async def test_every_judged_answer_is_saved_with_its_question_verdict_and_date(
         "move_on",
     ]
     assert {a.judged_at for a in answers} == {clock.now()}
-    assert answers[2].reason == PROBE
+    assert (answers[2].reason, answers[2].hint) == ("The full reason of the probe.", PROBE)
     assert {(a.quiz_question_id, a.verdict) for a in answers} == set(latest)
     assert sorted(records) == [("gap", 1), ("gap", 1), ("mastery", 1), ("mastery", 1)]
