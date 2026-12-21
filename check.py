@@ -8,6 +8,7 @@ import shutil
 import subprocess
 import sys
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 ROOT = Path(__file__).parent
@@ -23,7 +24,14 @@ STEPS = [
     ("TypeScript types", WEB, "npm run typecheck"),
     ("Generated types are up to date", WEB, "npm run types:check"),
     ("Test database", ROOT, "docker compose up --detach --wait"),
-    ("Behavior tests", SERVER, "uv run pytest"),
+]
+
+# The test steps use their own databases and ports, so they run at the same time. A passed
+# test step prints only its last line. Its full output is long, and it has the tracebacks
+# that the browser tests expect.
+TESTS = [
+    # Each worker has its own database: see prepare_test_database.
+    ("Behavior tests", SERVER, "uv run pytest -n auto"),
     ("Browser tests", WEB, "npm run test:browser"),
 ]
 
@@ -32,10 +40,6 @@ REPAIRS = {
     "Python format": "uv run ruff format . ../check.py --config ruff.toml, in server/",
     "TypeScript format": "npm run format, in web/",
 }
-
-# A passed test step prints only its last line. Its full output is long, and it has the
-# tracebacks that the browser tests expect.
-QUIET = ("Behavior tests", "Browser tests")
 
 # The limit of the local commit hook: one file holds one job. A token is 4 bytes.
 TOKEN_LIMIT = 5000
@@ -63,36 +67,49 @@ def large_files() -> list[str]:
     return large
 
 
-def run_step(folder: Path, command: str, *, quiet: bool) -> bool:
+def run_step(folder: Path, command: str, *, quiet: bool) -> tuple[bool, bytes, float]:
+    """Returns whether the step passed, its output if it is quiet, and its time in seconds."""
+    start = time.monotonic()
     program, *arguments = command.split()
     path = shutil.which(program)
     if path is None:
-        print(f"{program} is not installed.")
-        return False
+        return False, f"{program} is not installed.\n".encode(), 0.0
     # The environment of this script is not the environment of the server.
     environment = {name: value for name, value in os.environ.items() if name != "VIRTUAL_ENV"}
-    if not quiet:
-        return (
-            subprocess.run([path, *arguments], check=False, cwd=folder, env=environment).returncode
-            == 0
-        )
     result = subprocess.run(
         [path, *arguments],
         check=False,
         cwd=folder,
         env=environment,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.STDOUT,
+        stdout=subprocess.PIPE if quiet else None,
+        stderr=subprocess.STDOUT if quiet else None,
     )
     passed = result.returncode == 0
-    lines = result.stdout.strip().splitlines()
+    output = b""
+    if quiet:
+        lines = result.stdout.strip().splitlines()
+        output = b"\n".join(lines[-1:] if passed else lines) + b"\n"
+    return passed, output, time.monotonic() - start
+
+
+def run_tests() -> list[tuple[str, bool, bytes, float]]:
+    """Runs the test steps at the same time, and returns the name and the result of each."""
+    with ThreadPoolExecutor() as pool:
+        running = [
+            (name, pool.submit(run_step, folder, command, quiet=True))
+            for name, folder, command in TESTS
+        ]
+        return [(name, *future.result()) for name, future in running]
+
+
+def write(output: bytes) -> None:
     # Bytes, because the console cannot encode every character of the output.
-    sys.stdout.buffer.write(b"\n".join(lines[-1:] if passed else lines) + b"\n")
+    sys.stdout.buffer.write(output)
     sys.stdout.flush()
-    return passed
 
 
 def main() -> int:
+    start = time.monotonic()
     print("\n== File sizes", flush=True)
     large = large_files()
     if large:
@@ -105,21 +122,32 @@ def main() -> int:
     times = []
     for name, folder, command in STEPS:
         print(f"\n== {name}", flush=True)
-        start = time.monotonic()
-        passed = run_step(folder, command, quiet=name in QUIET)
-        times.append(f"{time.monotonic() - start:7.1f} s  {name}")
+        passed, output, seconds = run_step(folder, command, quiet=False)
+        write(output)
+        times.append(f"{seconds:7.1f} s  {name}")
         if not passed:
             if name in REPAIRS:
                 print(f"To repair it, run {REPAIRS[name]}")
-            failed = name
+            failed = f"{name}. The later steps did not run"
             break
+    else:
+        print(f"\n== {' and '.join(name for name, _, _ in TESTS)}, at the same time", flush=True)
+        failed_tests = []
+        for name, passed, output, seconds in run_tests():
+            print(f"\n== {name}", flush=True)
+            write(output)
+            times.append(f"{seconds:7.1f} s  {name}")
+            if not passed:
+                failed_tests.append(name)
+        failed = " and ".join(failed_tests) or None
 
+    times.append(f"{time.monotonic() - start:7.1f} s  In all")
     print("\n== Time of each step")
     print("\n".join(times))
     if failed:
-        print(f"\n[ERROR] Failed: {failed}. The later steps did not run.")
+        print(f"\n[ERROR] Failed: {failed}.")
         return 1
-    print(f"\n[OK] All {len(STEPS) + 1} steps passed.")
+    print(f"\n[OK] All {len(STEPS) + len(TESTS) + 1} steps passed.")
     return 0
 
 

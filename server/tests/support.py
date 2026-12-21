@@ -437,9 +437,15 @@ def alembic_config(url: str) -> Config:
 
 
 async def prepare_test_database(name: str) -> str:
-    """Makes an empty database, runs every migration on it, and returns its URL."""
+    """Makes an empty database, runs every migration on it, and returns its URL.
+
+    Each worker of `pytest -n` gets its own copy: "suro_behavior_test" becomes
+    "suro_behavior_gw0_test".
+    """
     if not name.endswith("_test"):
         raise ValueError(f"{name} is deleted and made again, so its name must end with _test")
+    if worker := os.environ.get("PYTEST_XDIST_WORKER"):
+        name = f"{name.removesuffix('_test')}_{worker}_test"
     main_url = make_url(database_url())
     engine = create_async_engine(main_url, isolation_level="AUTOCOMMIT")
     async with engine.connect() as connection:
