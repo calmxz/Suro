@@ -6,7 +6,7 @@ status: accepted
 
 A judge call that a stopped server lost leaves its answer with no verdict and no failure. Point 4 of ADR 0015 counts such an answer as being read for 25 minutes after the start of its call. During that time, the concept of the answer gets no new try, and Suro does not offer "Read again". We keep that wait, and the screen now tells the learner about it: while Suro reads, it says from what time the learner can ask Suro to read again.
 
-The owner chose this on 2026-12-21, as option 3 of [Shorten the wait for a new try after a lost judge call](https://github.com/calmxz/Suro/issues/126). The ticket set points 1 and 2. Points 3 and 4 are the agent's part of the build, and the owner has not confirmed each one.
+The owner chose this on 2026-12-21, as option 3 of [Shorten the wait for a new try after a lost judge call](https://github.com/calmxz/Suro/issues/126). The ticket set points 1 and 2. Points 3 and 4 came from the build, and the owner accepted them on the same day.
 
 ## The decision
 
