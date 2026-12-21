@@ -40,6 +40,7 @@ from tests.teaching_support import (
     TEACHING,
     events,
     learner_words,
+    rated,
     ready_material,
     said,
     saved_turns,
@@ -72,10 +73,12 @@ FAILURES = {
 
 
 @pytest.mark.parametrize(("reply", "words"), FAILURES.values(), ids=FAILURES.keys())
-async def test_a_failed_reply_writes_one_ledger_line_and_adds_nothing_to_the_conversation(
+async def test_a_failed_reply_writes_a_ledger_line_for_each_call_and_adds_no_turn(
     client: httpx.AsyncClient, empty_database: Database, ai: ScriptedAi, reply: Any, words: str
 ) -> None:
-    ai.scripts["tutor"] = [said("First."), reply, said("Second.")]
+    ai.scripts["tutor"] = [said("First.")]
+    ai.scripts["tutor_rating"] = rated("weak")
+    ai.scripts["tutor_move"] = [reply, said("Second.")]
     material_id = await started(client, ai)
     lines = len(await ledger_lines(empty_database))
 
@@ -85,14 +88,43 @@ async def test_a_failed_reply_writes_one_ledger_line_and_adds_nothing_to_the_con
     assert failed[-1]["type"] == "failed"
     assert words in failed[-1]["detail"]
     assert "bio" not in failed[-1]["detail"]
-    assert len(await ledger_lines(empty_database)) == lines + 2
+    assert len(await ledger_lines(empty_database)) == lines + 4
+    assert (await tutor_jobs(empty_database))[1:] == ["tutor_rating", "tutor_move"] * 2
     # The next request starts from the conversation before the failed reply.
-    first, _, retried = tutor_requests(ai)
+    first, _, _, retried, _ = tutor_requests(ai)
     assert retried.messages[0] == first.messages[0]
     assert [m["role"] for m in retried.messages] == ["user", "assistant", "user"]
     assert learner_words(retried) == "Energy, again."
-    assert len(await saved_turns(empty_database)) == 4
+    assert len(await saved_turns(empty_database)) == 6
     assert again[-1]["type"] == "replied"
+
+
+RATING_FAILURES = {name: FAILURES[name] for name in ("refusal", "broken off", "no reply")}
+
+
+@pytest.mark.parametrize(("reply", "words"), RATING_FAILURES.values(), ids=RATING_FAILURES.keys())
+async def test_a_failed_rating_call_makes_no_move_call_adds_no_turn_and_writes_its_ledger_line(
+    client: httpx.AsyncClient, empty_database: Database, ai: ScriptedAi, reply: Any, words: str
+) -> None:
+    ai.scripts["tutor"] = [said("First.")]
+    ai.scripts["tutor_rating"] = [reply]
+    ai.scripts["tutor_move"] = [said("Second.")]
+    material_id = await started(client, ai)
+    lines = len(await ledger_lines(empty_database))
+
+    failed = await send(client, material_id, "Energy.")
+
+    assert failed[-1]["type"] == "failed"
+    assert words in failed[-1]["detail"]
+    assert "bio" not in failed[-1]["detail"]
+    assert [r.job for r in tutor_requests(ai)] == ["tutor", "tutor_rating"]
+    assert len(await saved_turns(empty_database)) == 2
+    assert [line.job for line in (await ledger_lines(empty_database))[lines:]] == ["tutor_rating"]
+
+
+async def tutor_jobs(database: Database) -> list[str]:
+    """The jobs of the tutor's ledger lines, in order."""
+    return [line.job for line in await ledger_lines(database) if line.job.startswith("tutor")]
 
 
 FIRST_FAILURES = {
@@ -150,7 +182,9 @@ async def test_the_screen_keeps_the_words_of_a_failed_reply_until_the_next_reply
     client: httpx.AsyncClient, ai: ScriptedAi
 ) -> None:
     refusal = FAILURES["refusal"][0]
-    ai.scripts["tutor"] = [said("First."), refusal, said("Second.")]
+    ai.scripts["tutor"] = [said("First.")]
+    ai.scripts["tutor_rating"] = rated("weak")
+    ai.scripts["tutor_move"] = [refusal, said("Second.")]
     material_id = await started(client, ai)
 
     before = (await client.get(TEACHING.format(material_id))).json()
@@ -168,7 +202,9 @@ async def test_a_reply_too_long_for_the_conversation_says_so_and_adds_nothing(
     client: httpx.AsyncClient, empty_database: Database, ai: ScriptedAi
 ) -> None:
     too_long = ai_reply("", stop_reason="model_context_window_exceeded")
-    ai.scripts["tutor"] = [said("First."), too_long, said("Second.")]
+    ai.scripts["tutor"] = [said("First.")]
+    ai.scripts["tutor_rating"] = rated("weak")
+    ai.scripts["tutor_move"] = [too_long, said("Second.")]
     material_id = await started(client, ai)
 
     failed = await send(client, material_id, "Energy.")
@@ -178,30 +214,34 @@ async def test_a_reply_too_long_for_the_conversation_says_so_and_adds_nothing(
         "type": "failed",
         "detail": "This conversation is too long for Suro to go on.",
     }
-    assert len(await ledger_lines(empty_database, "tutor")) == 2
+    assert await tutor_jobs(empty_database) == ["tutor", "tutor_rating", "tutor_move"]
     assert (shown["state"], shown["turns"]) == ("teaching", [{"role": "tutor", "text": "First."}])
 
 
-async def test_a_cancelled_reply_writes_one_ledger_line_and_frees_the_step(
+async def test_a_cancelled_reply_writes_a_ledger_line_for_each_call_and_frees_the_step(
     client: httpx.AsyncClient, empty_database: Database, ai: ScriptedAi
 ) -> None:
     broken = ai_reply(
         "", stop_reason=BROKEN_OFF, attempts=[Attempt("claude-sonnet-5-5", 9, 9, 0, 0)]
     )
-    ai.scripts["tutor"] = [said(), CancelledWithReply(broken), said("Again.")]
+    ai.scripts["tutor_rating"] = rated("weak")
+    ai.scripts["tutor_move"] = [CancelledWithReply(broken), said("Again.")]
     material_id = await started(client, ai)
+    lines = len(await ledger_lines(empty_database))
 
     cancelled = await send(client, material_id, "Energy.")
     again = await send(client, material_id, "Energy.")
 
     assert cancelled[-1]["type"] == "failed"
-    assert [line.stop_reason for line in await ledger_lines(empty_database, "tutor")] == [
-        "end_turn",
-        BROKEN_OFF,
-        "end_turn",
+    written = (await ledger_lines(empty_database))[lines:]
+    assert [(line.job, line.stop_reason) for line in written] == [
+        ("tutor_rating", "end_turn"),
+        ("tutor_move", BROKEN_OFF),
+        ("tutor_rating", "end_turn"),
+        ("tutor_move", "end_turn"),
     ]
     assert again[-1]["type"] == "replied"
-    assert len(await saved_turns(empty_database)) == 4
+    assert len(await saved_turns(empty_database)) == 6
 
 
 @pytest.mark.usefixtures("fast_retries")
@@ -211,7 +251,8 @@ async def test_a_save_that_fails_once_keeps_the_reply_and_its_turns_once(
     ai: ScriptedAi,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    ai.scripts["tutor"] = [said(), said("Kept.")]
+    ai.scripts["tutor_rating"] = rated("weak")
+    ai.scripts["tutor_move"] = [said("Kept.")]
     material_id = await started(client, ai)
     real = tutor_reply.record
     failures = [refuse]
@@ -222,8 +263,8 @@ async def test_a_save_that_fails_once_keeps_the_reply_and_its_turns_once(
     replied = await send(client, material_id, "Energy.")
 
     assert replied[-1] == {"type": "replied", "message": "Kept.", "state": "teaching"}
-    assert [turn.position for turn in await saved_turns(empty_database)] == [0, 1, 2, 3]
-    assert len(await ledger_lines(empty_database, "tutor")) == 2
+    assert [turn.position for turn in await saved_turns(empty_database)] == [0, 1, 2, 3, 4, 5]
+    assert await tutor_jobs(empty_database) == ["tutor", "tutor_rating", "tutor_move"]
 
 
 @pytest.mark.usefixtures("fast_retries")
@@ -233,7 +274,8 @@ async def test_a_save_that_reported_a_failure_after_its_commit_counts_once(
     ai: ScriptedAi,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    ai.scripts["tutor"] = [said(), said("Next.", rating="strong")]
+    ai.scripts["tutor_rating"] = rated("strong")
+    ai.scripts["tutor_move"] = [said("Next.")]
     material_id = await started(client, ai)
     real_record, real_transaction = tutor_reply.record, empty_database.transaction
     recorded = []
@@ -246,7 +288,7 @@ async def test_a_save_that_reported_a_failure_after_its_commit_counts_once(
     async def transaction() -> AsyncGenerator[AsyncSession]:
         async with real_transaction() as db:
             yield db
-        if len(recorded) == 1 and len(await saved_turns_now(real_transaction)) == 4:
+        if len(recorded) == 1 and len(await saved_turns_now(real_transaction)) == 6:
             recorded.append("reported")
             raise OSError("The connection dropped after the commit.")
 
@@ -257,7 +299,7 @@ async def test_a_save_that_reported_a_failure_after_its_commit_counts_once(
 
     assert replied[-1]["type"] == "replied"
     assert "reported" in recorded
-    assert [turn.position for turn in await saved_turns(empty_database)] == [0, 1, 2, 3]
+    assert [turn.position for turn in await saved_turns(empty_database)] == [0, 1, 2, 3, 4, 5]
     async with empty_database.transaction() as db:
         conversation = (await db.scalars(select(TutorConversation))).one()
     assert (conversation.strong_in_row, conversation.concept_position) == (1, 1)
@@ -275,6 +317,7 @@ async def test_a_save_that_fails_every_time_ends_the_step_and_keeps_the_conversa
     ai: ScriptedAi,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    ai.scripts["tutor_rating"] = rated("weak")
     material_id = await started(client, ai)
 
     with monkeypatch.context() as patch:
@@ -286,10 +329,11 @@ async def test_a_save_that_fails_every_time_ends_the_step_and_keeps_the_conversa
         "type": "failed",
         "detail": "Suro's reply broke off. Send your message again.",
     }
-    assert len(await ledger_lines(empty_database, "tutor")) == 3
+    assert await tutor_jobs(empty_database) == ["tutor", *["tutor_rating", "tutor_move"] * 2]
     assert again[-1]["type"] == "replied"
-    assert len(tutor_requests(ai)[-1].messages) == 3
-    assert len(await saved_turns(empty_database)) == 4
+    # The rating call of the retry starts from the conversation before the failed reply.
+    assert len(tutor_requests(ai)[-2].messages) == 3
+    assert len(await saved_turns(empty_database)) == 6
 
 
 @pytest.mark.usefixtures("fast_retries")
@@ -299,6 +343,7 @@ async def test_an_end_of_the_step_that_fails_once_still_frees_the_step(
     ai: ScriptedAi,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    ai.scripts["tutor_rating"] = rated("weak")
     material_id = await started(client, ai)
     real = tutor_reply.end_step
     failures = [refuse]
@@ -345,7 +390,8 @@ async def test_a_learner_who_leaves_the_page_mid_reply_still_gets_the_reply_save
     outside = OutsideServices(ai=ai, clock=clock, storage=storage)
     async with open_client(empty_database, outside) as client:
         material_id = await started(client, ai)
-    ai.scripts["tutor"] = [said("Cells make energy.")]
+    ai.scripts["tutor_rating"] = rated("weak")
+    ai.scripts["tutor_move"] = [said("Cells make energy.")]
     app = create_app(empty_database, outside, web_origin="http://web.test", allowed_hosts=["x"])
     body = json.dumps({"text": "Energy."}).encode()
     shown = asyncio.Event()
@@ -395,9 +441,9 @@ async def test_a_learner_who_leaves_the_page_mid_reply_still_gets_the_reply_save
 
     # The reply goes on in a task of the server, which the test cannot await.
     async with asyncio.timeout(5):
-        while len(await saved_turns(empty_database)) < 4:  # noqa: ASYNC110
+        while len(await saved_turns(empty_database)) < 6:  # noqa: ASYNC110
             await asyncio.sleep(0.01)
     assert b"replied" not in b"".join(sent)
-    assert len(await ledger_lines(empty_database, "tutor")) == 2
+    assert await tutor_jobs(empty_database) == ["tutor", "tutor_rating", "tutor_move"]
     async with empty_database.transaction() as db:
         assert (await db.scalars(select(Learner))).one().step_started_at is None

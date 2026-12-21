@@ -94,6 +94,9 @@ async def history_of(db: AsyncSession, conversation_id: int) -> list[dict[str, A
     ]
 
 
+# A message of the conversation, with what the learner sees of it.
+type Turn = tuple[dict[str, Any], str | None]
+
 # Code's rules that a reply saves with its turns, on the locked conversation.
 type Rules = Callable[[AsyncSession, TutorConversation], Awaitable[None]]
 
@@ -230,7 +233,7 @@ class TutorReplies:
         self,
         conversation_id: int,
         start: int,
-        turns: list[tuple[dict[str, Any], str | None]],
+        turns: list[Turn],
         doubts: list[tutor.Doubt],
         rules: Rules,
     ) -> Replied:
@@ -359,7 +362,6 @@ class TutorReplies:
                     created_at=self.outside.clock.now(),
                     file_id=file_id,
                     advisor=self.form.advisor,
-                    two_calls=self.form.two_calls,
                     model=tutor.MODEL,
                     effort=tutor.EFFORT,
                     system=tutor.SYSTEM,
@@ -409,25 +411,15 @@ class TutorReplies:
                 )
             ).all()
         said = tutor.learner_said(text)
-        # Each turn with what the learner sees of it.
-        turns: list[tuple[dict[str, Any], str | None]]
-        if conversation.state == "ended":
-            # The teaching has ended, so no concept is the current one. One call, also in the
-            # two-call form.
-            asked = {"role": "user", "content": [said, tutor.note(tutor.ENDED_NOTE)]}
-            reply, fields = await self.call(claim, conversation, [*history, asked], "tutor", emit)
-            turns = [(asked, text), (assistant(reply), fields.message)]
-            return await self.save_reply(
-                conversation.id,
-                len(history),
-                turns,
-                fields.doubted_statements,
-                recorded("none", fields, len(names)),
-            )
+        ended = conversation.state == "ended"
         position = conversation.concept_position
-        current = names[position]
-        following = names[position + 1] if position + 1 < len(names) else None
-        if conversation.two_calls and conversation.practice_open:
+        # Only the rating call rates.
+        rating: tutor.Rating = "none"
+        turns: list[Turn]
+        if conversation.practice_open and not ended:
+            # One call rates the answer, code chooses the move, and one call writes it.
+            current = names[position]
+            following = names[position + 1] if position + 1 < len(names) else None
             asked = {"role": "user", "content": [said, tutor.note(tutor.rating_note(current))]}
             rated, rating_fields = await self.call(
                 claim, conversation, [*history, asked], "tutor_rating", None
@@ -442,10 +434,10 @@ class TutorReplies:
             turns = [(asked, text), (assistant(rated), None), (moved, None)]
             doubts = [*rating_fields.doubted_statements, *fields.doubted_statements]
         else:
-            note = tutor.one_call_note(current, following, conversation.practice_open)
+            # After the teaching has ended, no concept is the current one.
+            note = tutor.ENDED_NOTE if ended else tutor.no_question_note(names[position])
             asked = {"role": "user", "content": [said, tutor.note(note)]}
             reply, fields = await self.call(claim, conversation, [*history, asked], "tutor", emit)
-            rating = fields.rating
             turns = [(asked, text)]
             doubts = fields.doubted_statements
         turns.append((assistant(reply), fields.message))

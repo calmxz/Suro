@@ -26,6 +26,7 @@ from tests.teaching_support import (
     START,
     TEACHING,
     events,
+    rated,
     ready_material,
     said,
     send,
@@ -51,6 +52,7 @@ async def test_an_empty_message_makes_no_ai_call(
 async def test_a_message_over_the_limit_is_refused_before_any_ai_call(
     client: httpx.AsyncClient, ai: ScriptedAi
 ) -> None:
+    ai.scripts["tutor_rating"] = rated("weak")
     material_id = await started(client, ai)
     asked = len(ai.requests)
     path = MESSAGES.format(material_id)
@@ -63,16 +65,16 @@ async def test_a_message_over_the_limit_is_refused_before_any_ai_call(
 
     assert longest.status_code == 200
     assert (too_long.status_code, too_large.status_code) == (413, 413)
-    assert len(ai.requests) == asked + 1
+    assert len(ai.requests) == asked + 2
 
 
-async def test_two_messages_at_once_make_one_call(
+async def test_two_messages_at_once_make_one_reply(
     empty_database: Database, clock: FixedClock, storage: LocalStorage
 ) -> None:
     held = HeldAi()
     held.release.set()
     held.replies = [ai_reply(SPLIT)]
-    held.scripts["tutor"] = [said()]
+    held.scripts["tutor_rating"] = rated("weak")
     outside = OutsideServices(ai=held, clock=clock, storage=storage)
     async with open_client(empty_database, outside) as client:
         material_id = await started(client, held)
@@ -91,7 +93,7 @@ async def test_two_messages_at_once_make_one_call(
 
     assert sorted(reply.status_code for reply in replies) == [200, 409]
     assert refused.json()["detail"] == teaching.BUSY
-    assert len(tutor_requests(held)) == 2
+    assert [r.job for r in tutor_requests(held)] == ["tutor", "tutor_rating", "tutor_move"]
 
 
 async def test_the_screen_says_that_suro_is_writing_while_a_reply_on_its_material_runs(
@@ -100,7 +102,7 @@ async def test_the_screen_says_that_suro_is_writing_while_a_reply_on_its_materia
     held = HeldAi()
     held.release.set()
     held.replies = [ai_reply(SPLIT)]
-    held.scripts["tutor"] = [said()]
+    held.scripts["tutor_rating"] = rated("weak")
     outside = OutsideServices(ai=held, clock=clock, storage=storage)
     async with open_client(empty_database, outside) as client:
         other_id = await ready_material(client, held)
@@ -130,7 +132,7 @@ async def test_an_answer_to_the_offer_while_a_reply_runs_is_refused(
     held = HeldAi()
     held.release.set()
     held.replies = [ai_reply(SPLIT)]
-    held.scripts["tutor"] = [said(), said(rating="strong")]
+    held.scripts["tutor_rating"] = rated("strong")
     outside = OutsideServices(ai=held, clock=clock, storage=storage)
     async with open_client(empty_database, outside) as client:
         material_id = await started(client, held)

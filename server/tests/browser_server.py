@@ -78,18 +78,19 @@ def tutor_reply(request: AiRequest) -> Scripted:
     gap = gap_reply(request, note_of(request))
     if gap is not None:
         return gap
-    # The browser tests use the one-call form, so the last turn holds the learner's message.
     words = learner_words(request)
+    if request.job == "tutor_rating":
+        rating = "none"
+        if "Suro rates this strong" in words:
+            rating = "strong"
+        elif "Suro rates this weak" in words:
+            rating = "weak"
+        return ai_reply(tutor_json("", rating, asks=False))
     slowly = "Suro writes this slowly" in words
     if "Suro breaks this reply" in words:
         broken = ai_reply("", stop_reason=BROKEN_OFF)
         return Streamed(['{"message": "' + PARTIAL], broken, 2 if slowly else 0)
-    rating = "none"
-    if "Suro rates this strong" in words:
-        rating = "strong"
-    elif "Suro rates this weak" in words:
-        rating = "weak"
-    reply = tutor_json(f"You wrote: {words}\nWhat do cells make from food?", rating)
+    reply = tutor_json(f"You wrote: {words}\nWhat do cells make from food?")
     pause = 1 if slowly else 0
     return Streamed(in_pieces(reply, 4), ai_reply(reply), pause)
 

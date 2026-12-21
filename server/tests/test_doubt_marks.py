@@ -8,17 +8,15 @@ from sqlalchemy import select
 from suro import tutor
 from suro.database import Database
 from suro.models import DoubtedStatement, Objective, TutorConversation
-from suro.outside import OutsideServices
-from suro.outside.storage import LocalStorage
-from suro.tutor import TutorForm
 from tests.quiz_support import mastery_records
-from tests.support import FixedClock, ScriptedAi, ai_reply, check_reply, open_client
+from tests.support import ScriptedAi, ai_reply, check_reply
 from tests.teaching_support import (
     START,
     TEACHING,
     Transaction,
     events,
     failing_after_commit,
+    rated,
     ready_material,
     rows,
     said,
@@ -60,27 +58,13 @@ async def test_a_mark_of_the_first_reply_is_saved_with_its_material_and_objectiv
     )
 
 
-async def test_a_mark_of_an_answer_reply_is_saved(
+async def test_the_marks_of_both_calls_of_an_answer_are_saved(
     client: httpx.AsyncClient, empty_database: Database, ai: ScriptedAi
 ) -> None:
-    ai.scripts["tutor"] = [said(), said("Good.", doubts=((3, "Fire is cold."),))]
-    material_id = await started(client, ai)
-
-    await send(client, material_id, "Energy.")
-
-    assert await marks(empty_database) == [(3, "Fire is cold.")]
-
-
-async def test_the_marks_of_both_calls_of_the_two_call_form_are_saved(
-    empty_database: Database, ai: ScriptedAi, clock: FixedClock, storage: LocalStorage
-) -> None:
-    ai.scripts["tutor"] = [said()]
     ai.scripts["tutor_rating"] = [said("", rating="weak", asks=False, doubts=(MARK,))]
     ai.scripts["tutor_move"] = [said("Again, in another way.", doubts=((3, "Fire is cold."),))]
-    outside = OutsideServices(ai=ai, clock=clock, storage=storage)
-    async with open_client(empty_database, outside, TutorForm(two_calls=True)) as client:
-        material_id = await started(client, ai)
-        await send(client, material_id, "A weak answer.")
+    material_id = await started(client, ai)
+    await send(client, material_id, "A weak answer.")
 
     assert await marks(empty_database) == [MARK, (3, "Fire is cold.")]
 
@@ -92,7 +76,8 @@ async def test_a_retried_save_of_a_reply_keeps_its_marks_once(
     ai: ScriptedAi,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    ai.scripts["tutor"] = [said(), said("Next.", doubts=(MARK,))]
+    ai.scripts["tutor_rating"] = rated("weak")
+    ai.scripts["tutor_move"] = [said("Next.", doubts=(MARK,))]
     material_id = await started(client, ai)
     transaction, reported = failing_after_commit(empty_database, marks_in)
     monkeypatch.setattr(empty_database, "transaction", transaction)
@@ -143,10 +128,10 @@ async def test_a_conversation_from_before_the_field_still_parses_its_replies(
     old_schema["required"].remove("doubted_statements")
     monkeypatch.setattr(tutor, "SCHEMA", old_schema)
     old = {"rating": "none", "asks_practice_question": True}
-    ai.scripts["tutor"] = [
-        ai_reply(json.dumps({"message": "First.", **old})),
-        ai_reply(json.dumps({"message": "Second.", **old})),
-    ]
+    ai.scripts["tutor"] = [ai_reply(json.dumps({"message": "First.", **old}))]
+    rating = {"message": "", "rating": "weak", "asks_practice_question": False}
+    ai.scripts["tutor_rating"] = [ai_reply(json.dumps(rating))]
+    ai.scripts["tutor_move"] = [ai_reply(json.dumps({"message": "Second.", **old}))]
     material_id = await started(client, ai)
     monkeypatch.undo()
 
@@ -161,7 +146,9 @@ async def run_a_teaching(client: httpx.AsyncClient, ai: ScriptedAi, *, doubts: b
     """Starts a material, answers once, and returns what the learner saw."""
     found = (MARK,) if doubts else ()
     ai.scripts["doubt_check"] = [check_reply(*found)]
-    ai.scripts["tutor"] = [said("First.", doubts=found), said("Next.", "strong", doubts=found)]
+    ai.scripts["tutor"] = [said("First.", doubts=found)]
+    ai.scripts["tutor_rating"] = rated("strong")
+    ai.scripts["tutor_move"] = [said("Next.", doubts=found)]
     material_id = await ready_material(client, ai)
     started_events = events(await client.post(START.format(material_id)))
     answered = await send(client, material_id, "A strong answer.")

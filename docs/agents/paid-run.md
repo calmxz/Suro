@@ -28,7 +28,7 @@ Run a query with `docker compose exec -T database psql -U suro -d suro -c "<quer
 ## Good to know
 
 - The test materials of earlier runs are in `server/materials/`. Git ignores that folder.
-- To try a setting, put it before the command of step 3: `SURO_TUTOR_TWO_CALLS=on uv run ...`. A conversation keeps the settings of its start.
+- To try a setting, put it before the command of step 3: `SURO_TUTOR_ADVISOR=on uv run ...`. A conversation keeps the setting of its start.
 - A material has one tutor conversation, and nothing starts it again. Each run needs its own material.
 - To give a material, send it to `POST /api/materials/text` or `POST /api/materials/pdf`. Then read `GET /api/materials/<id>` until its field `state` is "ready".
 - The file `server/tests/paid_run.py` lists its actions. It writes each request and each reply to `suro-paid-run/requests.jsonl` in the temporary folder of the system. If the ticket needs a new request, add an action.

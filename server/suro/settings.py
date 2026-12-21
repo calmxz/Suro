@@ -32,8 +32,3 @@ def _switch(name: str) -> bool:
 def tutor_advisor() -> bool:
     """A new tutor conversation uses the advisor tool. A conversation keeps its setting."""
     return _switch("SURO_TUTOR_ADVISOR")
-
-
-def tutor_two_calls() -> bool:
-    """A new tutor conversation answers a practice answer with two calls: rate, then write."""
-    return _switch("SURO_TUTOR_TWO_CALLS")

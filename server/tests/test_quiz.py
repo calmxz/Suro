@@ -10,7 +10,6 @@ from suro.database import Database
 from suro.models import Learner, QuizQuestion, TutorConversation, TutorTurn
 from suro.outside import OutsideServices
 from suro.outside.storage import LocalStorage
-from suro.tutor import TutorForm
 from tests.quiz_support import (
     QUESTIONS,
     QUIZ_START,
@@ -26,7 +25,7 @@ from tests.quiz_support import (
     view,
 )
 from tests.support import FixedClock, HeldAi, ScriptedAi, open_client, saved_pages
-from tests.teaching_support import OFFER, note_of, said, saved_turns, send, tutor_requests
+from tests.teaching_support import OFFER, note_of, rated, said, saved_turns, send, tutor_requests
 
 
 async def test_the_learner_starts_the_quiz_after_the_teaching_ended(
@@ -132,10 +131,10 @@ async def test_a_message_after_the_teaching_ended_gets_one_call_and_moves_no_rec
     empty_database: Database, ai: ScriptedAi, clock: FixedClock, storage: LocalStorage
 ) -> None:
     ai.scripts["tutor"] = [said(), said("More.", rating="strong")]
-    ai.scripts["tutor_rating"] = [said("", rating="strong", asks=False)]
+    ai.scripts["tutor_rating"] = rated("strong")
     ai.scripts["tutor_move"] = [said("Next.")]
     outside = OutsideServices(ai=ai, clock=clock, storage=storage)
-    async with open_client(empty_database, outside, TutorForm(two_calls=True)) as client:
+    async with open_client(empty_database, outside) as client:
         material_id = await taught(client, ai)
         async with empty_database.transaction() as db:
             before = (await db.scalars(select(TutorConversation))).one()

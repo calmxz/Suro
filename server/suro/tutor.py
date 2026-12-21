@@ -103,11 +103,9 @@ TEXT_FILE = " The file is pasted text. A line [Page N] marks the start of page N
 
 @dataclass(frozen=True)
 class TutorForm:
-    """The settings that a conversation keeps from its start: see the owner's decisions on #58."""
+    """The setting that a conversation keeps from its start: see the owner's decisions on #58."""
 
     advisor: bool = False
-    # Two calls for a practice answer: one rates it, and one writes the words for code's move.
-    two_calls: bool = False
 
 
 @dataclass(frozen=True)
@@ -211,18 +209,11 @@ def note(text: str) -> dict[str, Any]:
     return {"type": "text", "text": f"Suro: {text}"}
 
 
-def one_call_note(current: str, following: str | None, practice_open: bool) -> str:
-    """Code's note after a learner message, when one call answers it."""
-    if not practice_open:
-        return (
-            f'Respond to the message above, and stay on the concept "{current}". When the '
-            "learner is ready, ask a practice question on it."
-        )
+def no_question_note(current: str) -> str:
+    """Code's note after a learner message, when no practice question is open."""
     return (
-        f'If the message above answers your practice question on "{current}" and the answer is '
-        f'weak, explain "{current}" again in a different way, and ask a new practice question. '
-        f"If the answer is strong, {_go_on(following)} "
-        f'If the message is not an answer, respond to it, and stay on "{current}".'
+        f'Respond to the message above, and stay on the concept "{current}". When the '
+        "learner is ready, ask a practice question on it."
     )
 
 
@@ -244,21 +235,25 @@ def rating_note(current: str) -> str:
 def move_note(rating: Rating, current: str, following: str | None) -> str:
     """Code's note for the second call, with the move that code chose."""
     if rating == "weak":
-        return (
-            f'The answer was weak. Explain "{current}" again in a different way, and ask a new '
-            'practice question. Set rating to "none".'
+        move = (
+            "The answer was weak. First tell the learner, in one or two sentences, what in the "
+            f'answer was right and what was not. Then explain "{current}" again in a different '
+            "way, and ask a new practice question."
         )
-    if rating == "strong":
-        return f'The answer was strong. {_go_on(following)} Set rating to "none".'
-    return (
-        f'Respond to the learner\'s message above, and stay on "{current}". Set rating to "none".'
-    )
+    elif rating == "strong":
+        move = (
+            "The answer was strong. First tell the learner so in one sentence, and correct any "
+            f"detail of the answer that was wrong. Then {_go_on(following)}"
+        )
+    else:
+        move = f'Respond to the learner\'s message above, and stay on "{current}".'
+    return f'{move} Write to the learner as "you". Set rating to "none".'
 
 
 def _go_on(following: str | None) -> str:
     if following is None:
         return (
-            "every concept of this objective is taught: tell the learner, and say that the quiz "
+            "tell the learner that every concept of this objective is taught, and that the quiz "
             "is the next step. Ask no new question."
         )
     return f'go on: explain the next concept, "{following}", and ask a practice question on it.'

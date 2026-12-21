@@ -10,7 +10,6 @@ from suro.settings import (
     database_url,
     material_folder,
     tutor_advisor,
-    tutor_two_calls,
     web_origin,
 )
 from suro.tutor import TutorForm
@@ -20,5 +19,5 @@ app = create_app(
     OutsideServices(ai=AnthropicAi(), clock=SystemClock(), storage=LocalStorage(material_folder())),
     web_origin=web_origin(),
     allowed_hosts=allowed_hosts(),
-    tutor_form=TutorForm(advisor=tutor_advisor(), two_calls=tutor_two_calls()),
+    tutor_form=TutorForm(advisor=tutor_advisor()),
 )
