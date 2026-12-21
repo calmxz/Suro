@@ -17,29 +17,17 @@ These locations override any global rule.
 - After a change to the server's API, run `npm run types` in `web/`, and commit `src/api.gen.ts`.
 - Outside services and the clock live behind the folder `server/suro/outside/`. End the database transaction before you wait for one: see ADR 0010.
 
-## Helper agents
-
-- The ticket wins over the brief. The helper reports each rule of the ticket as built, or as not built and why.
-- A brief gives the result that a user sees, and what must survive the change. It also gives what the main session already found: the rules of the ticket, the files to change, and the decisions. The helper does not look for them again. The brief points to `CODING_STANDARDS.md` and does not repeat it.
-- When the work splits into files that do not overlap, give each part to its own helper, and start the helpers in one message. Use one helper when the work does not split.
-- A helper checks its work with the format, lint, and type steps, on its own files only. It runs `uv run pytest` on the tests that it touched only when no other helper is running. The main session runs `uv run check.py` once, as "Finish a ticket" says.
-- A helper that writes code runs on Opus at medium effort. The main session writes the briefs and reads the results.
-- To show that a test fails without the fix, a helper edits the fix out and back in. The stash and the index of git belong to the main session.
-- A reviewer of `/simplify` runs on Opus. A reviewer of correctness, standards, the spec, or security runs on the model of the main session.
-- When the main session passes on the review of a helper, it says that the helper read the code, and it lists each changed file that nobody read.
-
 ## Finish a ticket
 
-1. Fix each weak point in the builder's report, accept it with a reason, or ask the owner.
-2. Run `mattpocock-skills:code-review` before the full check, and fix the findings. Then run `uv run check.py` once.
+1. Run `mattpocock-skills:code-review` before the full check, and fix the findings. Then run `uv run check.py` once.
    - A fix that changes what the code does gets a test that fails without it.
    - A finding that asks for more than the ticket says goes to the owner, or is accepted with a reason.
-3. Overwrite `HANDOFF.md`, and suggest the commands for a fresh session, with the reason: `/simplify` first, then the reviews. Write each command on its own line, because the owner sends one command in one message.
+2. Overwrite `HANDOFF.md`, and suggest the commands for a fresh session, with the reason: `/simplify` first, then the reviews. Write each command on its own line, because the owner sends one command in one message.
    - Small change: `/code-review low`. Add `/security-review` if it touches user input, learner data, or access.
    - Big change: `/code-review medium` and `/security-review`.
    - Change that adds a new paid call or a new write of learner data: `/code-review high` and `/security-review`. Suggest `ultra` only when a mistake is costly or hard to undo.
-4. In the fresh session, run `/simplify`, and then the reviews. Give each list of fixes to fresh helper agents, and run `uv run check.py` once after them. `/code-review` hands back `(none)` when it finds nothing.
-5. If the ticket adds or changes a paid call, ask the owner for one paid run, after the last code change. See `docs/agents/paid-run.md`.
+3. In the fresh session, run `/simplify`, and then the reviews. Fix each finding, then run `uv run check.py` once. `/code-review` hands back `(none)` when it finds nothing.
+4. If the ticket adds or changes a paid call, ask the owner for one paid run, after the last code change. See `docs/agents/paid-run.md`.
 
 ## Pull requests
 
