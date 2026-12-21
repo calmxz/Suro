@@ -180,6 +180,8 @@ test('typing a text clears the chosen file, and choosing a file clears the text'
 });
 
 test('a file or a text over 25 MB is refused before any request', async ({ page }) => {
+  // The text of 13 million characters takes more than 30 seconds on a busy CI runner.
+  test.slow();
   let requests = 0;
   await page.route('**/api/materials/**', (route) => {
     requests += 1;
