@@ -21,8 +21,14 @@ The build of [Name the doubted statements of an objective](https://github.com/ca
 
 9. **The tutor marks a doubted statement, and does not warn the learner about it.** The instruction for the new field says so. The owner decided this on 2026-12-20, after the build. It is the rule "The tutor does not warn in its own words" of the spec. Until the source search exists, the learner gets no warning about a statement that the tutor doubts.
 
-10. **The check runs beside the tutor's first call, and not before it.** The two calls do not depend on each other, so the learner does not wait for the check. The owner decided this on 2026-12-20, in [Decide when the check for doubted statements runs, and its time limit](https://github.com/calmxz/Suro/issues/119). The paid run of the build measured 5 to 8 seconds for the check, and 12 to 14 seconds until the tutor's first words. Because of this choice, the tutor's first call cannot read the doubts of the check. It is not built yet: [Run the check for doubted statements beside the tutor's first call](https://github.com/calmxz/Suro/issues/123) builds it, and until then the check runs before the tutor.
-11. **The check has a time limit of 10 minutes.** The owner decided this on the same day. The other calls keep 20 minutes. The check stops at 16,000 output tokens, so a full reply takes an estimated 1.5 to 4.5 minutes, and the limit is about twice that. No run measured a long objective. A shorter limit can cut a check that would have ended: the call is paid, and by point 5 the check does not run again after a start that worked. The same ticket builds this limit.
+10. **The check runs beside the tutor's first call, and not before it.** The two calls do not depend on each other, so the learner does not wait for the check. The owner decided this on 2026-12-20, in [Decide when the check for doubted statements runs, and its time limit](https://github.com/calmxz/Suro/issues/119). The paid run of the build measured 5 to 8 seconds for the check, and 12 to 14 seconds until the tutor's first words. Because of this choice, the tutor's first call cannot read the doubts of the check. [Run the check for doubted statements beside the tutor's first call](https://github.com/calmxz/Suro/issues/123) built it.
+11. **The check has a time limit of 10 minutes.** The owner decided this on the same day. The other calls keep 20 minutes. The check stops at 16,000 output tokens, so a full reply takes an estimated 1.5 to 4.5 minutes, and the limit is about twice that. No run measured a long objective. A shorter limit can cut a check that would have ended: the call is paid, and by point 5 the check does not run again after a start that worked. A check that reaches the limit has no reply, so by point 5 it leaves no record, and the report says "not run". The same ticket built this limit.
+
+The owner decided points 12 to 14 on 2026-12-21, for the build of point 10.
+
+12. **The learner's step ends with the tutor's reply.** The check continues in its own background task, as a judge call does (ADR 0015, point 2). The learner never waits for the check.
+13. **A check continues when the tutor's first call fails.** Suro saves its record. The call is paid, and the record stops a second check at the next start.
+14. **Point 5 stays.** Only a check with no reply runs again, and only at a next start. A next start exists only when the tutor's first call also failed. A start makes no second check while a check of the same objective still runs.
 
 ## Considered options
 
@@ -34,7 +40,10 @@ The build of [Name the doubted statements of an objective](https://github.com/ca
 
 ## Consequences
 
-- Until point 10 is built, the learner waits for the check before the tutor's first words. The paid run of 2026-12-20 measured a wait of 5 to 8 seconds for an objective of 3 or 4 pages.
+- The learner no longer waits for the check before the tutor's first words. The paid run of 2026-12-20 measured a wait of 5 to 8 seconds for an objective of 3 or 4 pages, with the check before the tutor.
+- A check can still run while the learner's next step runs. The budget is checked when a step starts, so the next step can start before the cost of the check is in the ledger. The owner's budget can go over by the cost of one check.
+- A cancelled check no longer fails the start. Its cost is in the ledger once, and it saves no record.
+- The server can stop during a check after a start that worked. The check then leaves no record, and it does not run again, because no next start comes. The report says "not run" for the objective. The ledger line is lost too if the process ends before the line is written.
 - The check pays for the pages of the objective at the full input price, because it does not share the tutor's stored copy.
 - The rule of point 3 can miss a match when the tutor and the check quote different parts of one sentence. The report lists each mark of the tutor that has no match, so that the owner can read them.
 - The report counts the marks that the check did not name only for an objective whose check gave its doubts, and only on the pages that the check read. After a failed check, every mark would count, and the number would say nothing about the check.

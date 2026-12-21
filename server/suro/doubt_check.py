@@ -3,6 +3,8 @@
 The check reads the real pages in the file of the tutor's conversation: see ADR 0016.
 """
 
+from datetime import timedelta
+
 from pydantic import BaseModel
 
 from suro import replies, tutor
@@ -12,6 +14,8 @@ from suro.replies import Failure
 MODEL = "claude-sonnet-5-5"
 EFFORT: Effort = "high"
 MAX_TOKENS = 16000
+# The time limit of one check, shorter than the limit of the other calls: see ADR 0016, point 11.
+TIME_LIMIT = timedelta(minutes=10)
 JOB = "doubt_check"
 
 # A check that gave no doubts.
@@ -61,6 +65,7 @@ def request(file_id: str, numbers: list[int], own: list[int], *, pasted_text: bo
         ],
         output_schema=SCHEMA,
         max_tokens=MAX_TOKENS,
+        time_limit=TIME_LIMIT,
     )
 
 

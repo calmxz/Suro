@@ -1,6 +1,6 @@
 """The check for doubted statements of an objective, and the save of every doubt.
 
-The check runs once for an objective, before the tutor's first call. It decides nothing yet, so a
+The check runs once for an objective, beside the tutor's first call. It decides nothing yet, so a
 failed check never stops the teaching: see ADR 0016.
 """
 

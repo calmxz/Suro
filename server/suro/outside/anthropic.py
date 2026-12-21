@@ -66,11 +66,12 @@ class AnthropicAi:
         betas = ["server-side-fallback-2026-07-01"]
         if any(tool.get("type") == ADVISOR_TOOL_TYPE for tool in request.tools):
             betas.append("advisor-tool-2026-03-01")
+        time_limit = CALL_TIME_LIMIT if request.time_limit is None else request.time_limit
         replying_stream = None
         finished = False
         try:
             async with (
-                asyncio.timeout(CALL_TIME_LIMIT.total_seconds()),
+                asyncio.timeout(time_limit.total_seconds()),
                 self.client().beta.messages.stream(
                     model=request.model,
                     max_tokens=request.max_tokens,

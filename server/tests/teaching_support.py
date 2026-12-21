@@ -1,5 +1,6 @@
 """What the tests of the teaching share."""
 
+import asyncio
 import json
 from collections.abc import AsyncGenerator, Awaitable, Callable
 from contextlib import AbstractAsyncContextManager, asynccontextmanager
@@ -89,12 +90,28 @@ async def ready_material(client: httpx.AsyncClient, ai: ScriptedAi) -> int:
 
 
 async def started(client: httpx.AsyncClient, ai: ScriptedAi) -> int:
+    """Starts the first objective, and waits until its check for doubted statements ends."""
     material_id = await ready_material(client, ai)
     ai.scripts.setdefault("tutor", [said()])
     ai.scripts.setdefault("tutor_move", [said()])
     response = await client.post(START.format(material_id))
     assert events(response)[-1]["type"] == "replied"
+    await checks_ended()
     return material_id
+
+
+def check_tasks() -> list[asyncio.Task]:
+    """The checks for doubted statements that run in the background of the server."""
+    return [
+        t for t in asyncio.all_tasks() if "._check" in getattr(t.get_coro(), "__qualname__", "")
+    ]
+
+
+async def checks_ended() -> None:
+    """Waits for the checks that run beside the tutor's first call."""
+    if tasks := check_tasks():
+        async with asyncio.timeout(5):
+            await asyncio.gather(*tasks, return_exceptions=True)
 
 
 async def send(client: httpx.AsyncClient, material_id: int, text: str) -> list[dict[str, Any]]:

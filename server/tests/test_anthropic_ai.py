@@ -143,6 +143,16 @@ async def test_a_reply_that_breaks_off_counts_its_input_and_an_estimate_of_its_o
     assert reply.attempts == [Attempt("claude-sonnet-5-5", 1_000_000, 1001, 300, 200)]
 
 
+async def test_a_request_with_a_limit_of_its_own_ends_at_that_limit() -> None:
+    # CALL_TIME_LIMIT stays at 20 minutes, so only the limit of the request can end the call.
+    request = replace(split_request(), time_limit=timedelta(seconds=0.2))
+
+    async with asyncio.timeout(5):
+        reply = await anthropic([START, TEXT_START, text("x")], "hang").send(request)
+
+    assert reply.stop_reason == "suro:broken_off"
+
+
 async def test_an_estimate_is_never_less_than_the_output_that_the_stream_reported() -> None:
     reply = await anthropic([START, TEXT_START, text("x")], "drop").send(split_request())
 

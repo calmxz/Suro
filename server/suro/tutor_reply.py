@@ -118,6 +118,9 @@ class TutorReplies:
         # The replies in progress, with their material. A task with no reference can be
         # collected before it ends.
         self.running: dict[asyncio.Task[None], int] = {}
+        # The checks for doubted statements in progress, by objective. A check is no reply: the
+        # learner's step does not wait for it.
+        self.checks: dict[int, asyncio.Task[None]] = {}
         # The words of the last reply on each material, if it failed.
         self.failed: dict[int, str] = {}
 
@@ -325,6 +328,25 @@ class TutorReplies:
         name = f"material-{material.id}-pages.{suffix}"
         return await self.outside.ai.upload(name, data, media_type)
 
+    def _start_check(self, pages: doubting.PagesToCheck) -> None:
+        """Starts the check beside the tutor's first call, unless one runs for the objective."""
+        if pages.objective_id in self.checks:
+            return
+        task = asyncio.create_task(self._check(pages))
+        self.checks[pages.objective_id] = task
+
+        def ended(done: asyncio.Task[None]) -> None:
+            if self.checks.get(pages.objective_id) is done:
+                del self.checks[pages.objective_id]
+            # Only a cancellation escapes the check. Read it, so that no log says it was lost.
+            if not done.cancelled() and done.exception() is not None:
+                log.error("The check of the objective %d failed.", pages.objective_id)
+
+        task.add_done_callback(ended)
+
+    async def _check(self, pages: doubting.PagesToCheck) -> None:
+        await doubting.check(self.database, self.outside, pages)
+
     async def _start(self, claim: Claim, emit: Emit) -> TutorEvent:
         async with self.database.transaction() as db:
             material = await db.get_one(Material, claim.material_id)
@@ -379,7 +401,7 @@ class TutorReplies:
             own,
             pasted_text=material.kind == "text",
         )
-        await doubting.check(self.database, self.outside, pages_to_check)
+        self._start_check(pages_to_check)
         first = {
             "role": "user",
             "content": tutor.first_message(
