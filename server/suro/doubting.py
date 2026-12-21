@@ -4,6 +4,7 @@ The check runs once for an objective, beside the tutor's first call. It decides 
 failed check never stops the teaching: see ADR 0016.
 """
 
+import asyncio
 import logging
 from collections.abc import Iterable
 from dataclasses import dataclass
@@ -63,6 +64,23 @@ async def check(database: Database, outside: OutsideServices, pages: PagesToChec
         log.exception("The check of the objective %d failed.", pages.objective_id)
         return
     await _save(database, outside, pages, result)
+
+
+class DoubtChecks:
+    def __init__(self, database: Database, outside: OutsideServices):
+        self.database = database
+        self.outside = outside
+        # The checks in progress, by objective. A task with no reference can be collected before
+        # it ends.
+        self.running: dict[int, asyncio.Task[None]] = {}
+
+    def start(self, pages: PagesToCheck) -> None:
+        """Starts the check in a task of its own, unless one runs for the objective."""
+        if pages.objective_id in self.running:
+            return
+        task = asyncio.create_task(check(self.database, self.outside, pages), name=doubt_check.JOB)
+        self.running[pages.objective_id] = task
+        task.add_done_callback(lambda _: self.running.pop(pages.objective_id))
 
 
 async def _save(

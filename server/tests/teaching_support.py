@@ -1,6 +1,5 @@
 """What the tests of the teaching share."""
 
-import asyncio
 import json
 from collections.abc import AsyncGenerator, Awaitable, Callable
 from contextlib import AbstractAsyncContextManager, asynccontextmanager
@@ -14,11 +13,11 @@ from suro import tutor
 from suro.database import Database
 from suro.models import Base, TutorTurn
 from suro.outside import AiRequest
-from suro.tutor_reply import CHECK_TASK
 from tests.support import (
     Scripted,
     ScriptedAi,
     ai_reply,
+    checks_ended,
     concept,
     doubt_list,
     give_pdf,
@@ -95,22 +94,15 @@ async def started(client: httpx.AsyncClient, ai: ScriptedAi) -> int:
     material_id = await ready_material(client, ai)
     ai.scripts.setdefault("tutor", [said()])
     ai.scripts.setdefault("tutor_move", [said()])
-    response = await client.post(START.format(material_id))
-    assert events(response)[-1]["type"] == "replied"
-    await checks_ended()
+    assert (await start_ended(client, material_id))[-1]["type"] == "replied"
     return material_id
 
 
-def check_tasks() -> list[asyncio.Task]:
-    """The checks for doubted statements that run in the background of the server."""
-    return [task for task in asyncio.all_tasks() if task.get_name() == CHECK_TASK]
-
-
-async def checks_ended() -> None:
-    """Waits for the checks that run beside the tutor's first call."""
-    if tasks := check_tasks():
-        async with asyncio.timeout(5):
-            await asyncio.gather(*tasks, return_exceptions=True)
+async def start_ended(client: httpx.AsyncClient, material_id: int) -> list[dict[str, Any]]:
+    """The events of a start, after its check for doubted statements ended."""
+    shown = events(await client.post(START.format(material_id)))
+    await checks_ended()
+    return shown
 
 
 async def send(client: httpx.AsyncClient, material_id: int, text: str) -> list[dict[str, Any]]:

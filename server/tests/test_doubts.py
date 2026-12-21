@@ -21,6 +21,8 @@ from tests.support import (
     ScriptedAi,
     ai_reply,
     check_reply,
+    check_tasks,
+    checks_ended,
     doubts_json,
     give_text,
     ledger_lines,
@@ -31,14 +33,13 @@ from tests.teaching_support import (
     SPLIT,
     START,
     Transaction,
-    check_tasks,
-    checks_ended,
     events,
     failing_after_commit,
     ready_material,
     rows,
     rows_in,
     said,
+    start_ended,
     started,
 )
 
@@ -48,12 +49,14 @@ async def held_client(
     database: Database, clock: FixedClock, storage: LocalStorage
 ) -> AsyncGenerator[tuple[httpx.AsyncClient, HeldAi]]:
     """A client whose check replies only when the test lets it."""
-    held = HeldAi("doubt_check")
+    held = HeldAi(doubt_check.JOB)
     outside = OutsideServices(ai=held, clock=clock, storage=storage)
     async with open_client(database, outside) as client:
-        yield client, held
-        # A test that fails must not leave the check held.
-        held.release.set()
+        try:
+            yield client, held
+        finally:
+            # A test that fails must not leave the check held.
+            held.release.set()
 
 
 async def start(client: httpx.AsyncClient, material_id: int) -> list[dict[str, Any]]:
@@ -174,8 +177,7 @@ async def test_the_check_of_a_pasted_text_says_that_the_file_is_pasted_text(
     material_id = await give_text(client, " ".join(f"word{n}" for n in range(500 * 5)))
     ai.scripts["tutor"] = [said()]
 
-    await client.post(START.format(material_id))
-    await checks_ended()
+    await start_ended(client, material_id)
 
     [check] = [r for r in ai.requests if r.job == "doubt_check"]
     assert "The file is pasted text." in check.messages[0]["content"][1]["text"]
@@ -323,8 +325,7 @@ async def test_a_cancelled_check_does_not_fail_the_start_writes_its_cost_once_an
     ai.scripts["tutor"] = [said()]
     material_id = await ready_material(client, ai)
 
-    shown = events(await client.post(START.format(material_id)))
-    await checks_ended()
+    shown = await start_ended(client, material_id)
 
     assert shown[-1]["type"] == "replied"
     lines = await ledger_lines(empty_database, "doubt_check")
@@ -339,10 +340,8 @@ async def test_a_check_that_raised_runs_again_at_the_next_start(
     ai.scripts["tutor"] = [ai_reply("", stop_reason="refusal"), said()]
     material_id = await ready_material(client, ai)
 
-    failed = events(await client.post(START.format(material_id)))
-    await checks_ended()
-    again = events(await client.post(START.format(material_id)))
-    await checks_ended()
+    failed = await start_ended(client, material_id)
+    again = await start_ended(client, material_id)
 
     assert (failed[-1]["type"], again[-1]["type"]) == ("failed", "replied")
     assert ai.jobs().count("doubt_check") == 2
@@ -357,10 +356,8 @@ async def test_a_start_again_after_a_failed_tutor_call_makes_no_second_check(
     ai.scripts["tutor"] = [ai_reply("", stop_reason="refusal"), said()]
     material_id = await ready_material(client, ai)
 
-    await client.post(START.format(material_id))
-    await checks_ended()
-    again = events(await client.post(START.format(material_id)))
-    await checks_ended()
+    await start_ended(client, material_id)
+    again = await start_ended(client, material_id)
 
     assert again[-1]["type"] == "replied"
     assert ai.jobs().count("doubt_check") == 1
@@ -374,10 +371,8 @@ async def test_each_check_call_writes_one_ledger_line_also_one_that_raised(
     ai.scripts["tutor"] = [ai_reply("", stop_reason="refusal"), said()]
     material_id = await ready_material(client, ai)
 
-    await client.post(START.format(material_id))
-    await checks_ended()
-    await client.post(START.format(material_id))
-    await checks_ended()
+    await start_ended(client, material_id)
+    await start_ended(client, material_id)
 
     lines = await ledger_lines(empty_database, "doubt_check")
     assert [(line.material_id, line.effort) for line in lines] == [(material_id, "high")] * 2
