@@ -25,7 +25,7 @@ from suro.gap_rules import (
     quiz_over,
 )
 from suro.judge import PLAIN_HINT, TRIES, hidden_words, holds_hidden_word, own_words
-from suro.judging import being_read, passage_of, readable_again
+from suro.judging import being_read, lost_at, passage_of, readable_again
 from suro.materials import NO_MATERIAL
 from suro.models import (
     Concept,
@@ -107,6 +107,9 @@ class QuizView(BaseModel):
     question: QuizQuestionView | None
     # Suro still reads at least one answer.
     reading: bool
+    # While Suro reads, the time from which the learner can ask Suro to read again. None when
+    # Suro reads no answer.
+    read_again_at: datetime | None
     # The answers that the learner can have read again.
     unread: int
     # Each concept of the quizzed objective. Empty until the quiz is over.
@@ -352,6 +355,7 @@ async def teaching_view(
                 workable = {gap.id for gap in gaps if gap.workable()}
         else:
             objective_with_hidden_results = quizzed.objective_id
+        read = [a for a in answers if being_read(a, now)]
         quiz = QuizView(
             question=None
             if item is None
@@ -361,7 +365,9 @@ async def teaching_view(
                 number=item.number,
                 types=cast("list[QuestionType]", item.types),
             ),
-            reading=any(being_read(a, now) for a in answers),
+            reading=bool(read),
+            # The latest one: see ADR 0019.
+            read_again_at=max((lost_at(a) for a in read), default=None),
             unread=sum(readable_again(a, now) for a in answers),
             results=[],
             suggestion=suggestion(gaps) if over else None,

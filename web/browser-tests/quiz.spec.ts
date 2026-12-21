@@ -109,7 +109,7 @@ test('the results come only after the last answer, with each concept, the reason
   await expect(messageBox(page)).toHaveCount(0);
 });
 
-test('a reload while Suro reads the last answer shows the results when Suro is done', async ({
+test('a reload while Suro reads the last answer shows when to read again, and the results when Suro is done', async ({
   page,
 }) => {
   await startQuiz(page);
@@ -119,6 +119,10 @@ test('a reload while Suro reads the last answer shows the results when Suro is d
 
   // The text shows for a short time. If this fails on a slow machine, hold a request here.
   await expect(page.getByText('Suro is reading your answers.')).toBeVisible();
+  // The judge call started at midnight, and a lost call can be read again 25 minutes later.
+  await expect(
+    page.getByText('If Suro is not done by 00:25, you can ask it to read again then.'),
+  ).toBeVisible();
   await expect(results(page).locator('li')).toHaveText([
     'Concept C1 Explained',
     'Concept C2 Explained',

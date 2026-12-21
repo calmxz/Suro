@@ -208,14 +208,14 @@ test('while Suro reads the answer of a try again, the results and the choices st
 
   await results(page).getByRole('button', { name: 'Read again' }).click();
 
-  await expect(results(page)).toContainText('Suro is reading an answer again.');
+  await expect(results(page)).toContainText('Suro is reading one of your answers.');
   await expect(results(page).locator('li')).toHaveText([
     `Concept C1 Not yet${firstHint}`,
     'Concept C2 Explained',
   ]);
   await expect(choices(page).getByRole('button', { name: 'Go on' })).toBeVisible();
   await expect(page.getByText('Suro is reading your answers.')).toHaveCount(0);
-  await expect(results(page)).not.toContainText('Suro is reading an answer again.');
+  await expect(results(page)).not.toContainText('Suro is reading one of your answers.');
   await expect(page.getByRole('button', { name: 'Read again' })).toHaveCount(0);
 });
 

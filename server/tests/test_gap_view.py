@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from suro import gap, teaching_view
 from suro.database import Database
 from suro.judge import PLAIN_HINT
+from suro.judging import STUCK_AFTER
 from suro.models import Concept, MasteryRecord, Page, QuizAnswer
 from suro.outside import OutsideServices
 from suro.outside.storage import LocalStorage
@@ -22,7 +23,15 @@ from tests.gap_support import (
     quizzed,
     work,
 )
-from tests.quiz_support import REFUSED, judge_tasks, judged, saved_answers, settled, view
+from tests.quiz_support import (
+    REFUSED,
+    judge_tasks,
+    judged,
+    saved_answers,
+    settled,
+    until,
+    view,
+)
 from tests.support import FixedClock, HeldAi, ScriptedAi, open_client
 
 
@@ -216,6 +225,30 @@ async def test_while_suro_reads_an_answer_of_a_new_try_the_results_stay_and_the_
     # The verdict lands after the leave: it counts the try, and keeps the learner on the results.
     assert (after["state"], after["gap"]) == ("results", None)
     assert after["quiz"]["results"][0]["tries"] == 2
+
+
+async def test_a_learner_back_during_a_lost_judge_call_sees_when_to_read_again_and_can_then(
+    client: httpx.AsyncClient, ai: ScriptedAi, clock: FixedClock
+) -> None:
+    material_id = await at_try_question(client, ai)
+    # A server that stops during the call cancels it, and nothing saves a failure.
+    ai.scripts["judge"] = [asyncio.CancelledError()]
+    await answer_try(client, material_id, "Less.")
+    await until(lambda: not judge_tasks())
+    await later(client, material_id)
+
+    back = await view(client, material_id)
+    clock.time += STUCK_AFTER
+    lost = await view(client, material_id)
+
+    # The answer started its judge call at the clock's start, 2026-01-01 at midnight UTC.
+    assert (back["quiz"]["reading"], back["quiz"]["read_again_at"]) == (
+        True,
+        "2026-01-01T00:25:00Z",
+    )
+    assert (back["quiz"]["unread"], back["quiz"]["results"][0]["can_work"]) == (0, False)
+    assert (lost["quiz"]["reading"], lost["quiz"]["read_again_at"]) == (False, None)
+    assert lost["quiz"]["unread"] == 1
 
 
 async def test_a_verdict_that_commits_while_the_view_reads_does_not_mix_into_it(
