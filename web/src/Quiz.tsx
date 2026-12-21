@@ -91,8 +91,12 @@ export function QuizResults({
           </li>
         ))}
       </ul>
-      {quiz.reading && <p>Suro is reading one of your answers.</p>}
-      <ReadAgainAt at={quiz.read_again_at} />
+      {quiz.reading && (
+        <>
+          <p>Suro is reading one of your answers.</p>
+          <ReadAgainAt at={quiz.read_again_at} />
+        </>
+      )}
       {quiz.unread > 0 && (
         <p>
           Suro could not read {quiz.unread} of your answers.{' '}
