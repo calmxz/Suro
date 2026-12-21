@@ -8,7 +8,7 @@ the page does not stop a paid reply: Suro saves it.
 import asyncio
 import json
 import logging
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from functools import partial
@@ -93,6 +93,9 @@ async def history_of(db: AsyncSession, conversation_id: int) -> list[dict[str, A
         ).all()
     ]
 
+
+# A message of the conversation, with what the learner sees of it.
+type Turn = tuple[dict[str, Any], str | None]
 
 # Code's rules that a reply saves with its turns, on the locked conversation.
 type Rules = Callable[[AsyncSession, TutorConversation], Awaitable[None]]
@@ -230,7 +233,7 @@ class TutorReplies:
         self,
         conversation_id: int,
         start: int,
-        turns: list[tuple[dict[str, Any], str | None]],
+        turns: list[Turn],
         doubts: list[tutor.Doubt],
         rules: Rules,
     ) -> Replied:
@@ -408,15 +411,13 @@ class TutorReplies:
                     .order_by(Concept.position)
                 )
             ).all()
-        said = tutor.learner_said(text)
-        # Each turn with what the learner sees of it.
-        turns: list[tuple[dict[str, Any], str | None]]
         if conversation.state == "ended":
             # The teaching has ended, so no concept is the current one. One call, also in the
             # two-call form.
+            said = tutor.learner_said(text)
             asked = {"role": "user", "content": [said, tutor.note(tutor.ENDED_NOTE)]}
             reply, fields = await self.call(claim, conversation, [*history, asked], "tutor", emit)
-            turns = [(asked, text), (assistant(reply), fields.message)]
+            turns: list[Turn] = [(asked, text), (assistant(reply), fields.message)]
             return await self.save_reply(
                 conversation.id,
                 len(history),
@@ -424,10 +425,34 @@ class TutorReplies:
                 fields.doubted_statements,
                 recorded("none", fields, len(names)),
             )
+        turns, rating, fields, doubts = await self.exchange(
+            claim, conversation, history, names, text, emit, two_calls=conversation.two_calls
+        )
+        rules = recorded(rating, fields, len(names))
+        return await self.save_reply(conversation.id, len(history), turns, doubts, rules)
+
+    async def exchange(
+        self,
+        claim: Claim,
+        conversation: TutorConversation,
+        history: list[dict[str, Any]],
+        names: Sequence[str],
+        text: str,
+        emit: Emit,
+        *,
+        two_calls: bool,
+    ) -> tuple[list[Turn], tutor.Rating, tutor.TutorReply, list[tutor.Doubt]]:
+        """The calls that answer a learner message during the teaching. It saves nothing.
+
+        It returns the new turns, the rating that code follows, the fields of the reply for
+        the learner, and the tutor's marks. It raises TurnFailed.
+        """
+        said = tutor.learner_said(text)
         position = conversation.concept_position
         current = names[position]
         following = names[position + 1] if position + 1 < len(names) else None
-        if conversation.two_calls and conversation.practice_open:
+        turns: list[Turn]
+        if two_calls and conversation.practice_open:
             asked = {"role": "user", "content": [said, tutor.note(tutor.rating_note(current))]}
             rated, rating_fields = await self.call(
                 claim, conversation, [*history, asked], "tutor_rating", None
@@ -449,5 +474,4 @@ class TutorReplies:
             turns = [(asked, text)]
             doubts = fields.doubted_statements
         turns.append((assistant(reply), fields.message))
-        rules = recorded(rating, fields, len(names))
-        return await self.save_reply(conversation.id, len(history), turns, doubts, rules)
+        return turns, rating, fields, doubts

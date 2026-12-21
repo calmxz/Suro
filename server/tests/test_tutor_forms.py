@@ -10,6 +10,7 @@ from suro.outside import (
 )
 from suro.outside.storage import LocalStorage
 from suro.tutor import TutorForm
+from tests.compare_forms import Answer, compare
 from tests.support import (
     FixedClock,
     ScriptedAi,
@@ -128,3 +129,47 @@ async def test_the_tokens_of_the_advisor_count_at_the_advisors_price(
     [line] = await ledger_lines(empty_database, "tutor")
     # Sonnet 5.5: 100,000 x $2 + 1,000 x $10. Opus 5.5: 100,000 x $4 + 2,000 x $20. A million each.
     assert line.cost == Decimal("0.65")
+
+
+async def test_the_comparison_asks_both_forms_about_one_answer_and_saves_no_turn(
+    empty_database: Database, ai: ScriptedAi, clock: FixedClock, storage: LocalStorage
+) -> None:
+    ai.scripts["tutor"] = [said(), said("Right. Next: C2.", rating="strong")]
+    ai.scripts["tutor_rating"] = [said("", rating="weak", asks=False)]
+    ai.scripts["tutor_move"] = [said("Here it is again, in another way.")]
+    outside = OutsideServices(ai=ai, clock=clock, storage=storage)
+    async with open_client(empty_database, outside) as client:
+        material_id = await started(client, ai)
+    answer = Answer(kind="between", text="Energy, I think.")
+
+    results = [r async for r in compare(empty_database, outside, material_id, [answer])]
+
+    assert [(r["form"], r["rating"], r["message"]) for r in results] == [
+        ("one_call", "strong", "Right. Next: C2."),
+        ("two_calls", "weak", "Here it is again, in another way."),
+    ]
+    assert {r["question"] for r in results} == {"Cells make energy. What do cells make?"}
+    assert [r["jobs"] for r in results] == [["tutor"], ["tutor_rating", "tutor_move"]]
+    one_call, rating, move = tutor_requests(ai)[1:]
+    assert learner_words(one_call) == learner_words(rating) == "Energy, I think."
+    assert move.messages[:-2] == rating.messages
+    assert len(await saved_turns(empty_database)) == 2
+
+
+async def test_the_comparison_keeps_the_result_of_a_form_whose_paid_call_fails(
+    empty_database: Database, ai: ScriptedAi, clock: FixedClock, storage: LocalStorage
+) -> None:
+    ai.scripts["tutor"] = [said()]
+    ai.scripts["tutor_rating"] = [said("", rating="weak", asks=False)]
+    ai.scripts["tutor_move"] = [ConnectionError("The network is down.")]
+    outside = OutsideServices(ai=ai, clock=clock, storage=storage)
+    async with open_client(empty_database, outside) as client:
+        material_id = await started(client, ai)
+    answer = Answer(kind="wrong", text="Water.")
+
+    results = [r async for r in compare(empty_database, outside, material_id, [answer])]
+
+    assert [(r["form"], r.get("failed"), r["jobs"]) for r in results] == [
+        ("one_call", None, ["tutor"]),
+        ("two_calls", "ConnectionError", ["tutor_rating", "tutor_move"]),
+    ]
