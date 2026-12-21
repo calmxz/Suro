@@ -2,6 +2,7 @@ from dataclasses import replace
 from decimal import Decimal
 
 import httpx
+import pytest
 
 from suro.database import Database
 from suro.outside import (
@@ -9,8 +10,7 @@ from suro.outside import (
     OutsideServices,
 )
 from suro.outside.storage import LocalStorage
-from suro.tutor import TutorForm
-from tests.compare_forms import Answer, compare
+from suro.tutor import Rating, TutorForm
 from tests.support import (
     FixedClock,
     ScriptedAi,
@@ -22,6 +22,7 @@ from tests.teaching_support import (
     TEACHING,
     learner_words,
     note_of,
+    rated,
     ready_material,
     said,
     saved_turns,
@@ -31,24 +32,22 @@ from tests.teaching_support import (
 )
 
 
-async def test_the_two_call_form_rates_first_and_writes_the_words_for_codes_move(
-    empty_database: Database, ai: ScriptedAi, clock: FixedClock, storage: LocalStorage
+async def test_an_answer_to_a_practice_question_is_rated_first_then_answered_with_codes_move(
+    client: httpx.AsyncClient, empty_database: Database, ai: ScriptedAi
 ) -> None:
     ai.scripts["tutor"] = [said()]
-    ai.scripts["tutor_rating"] = [said("", rating="weak", asks=False)]
+    ai.scripts["tutor_rating"] = rated("weak")
     ai.scripts["tutor_move"] = [said("Here it is again, in another way.")]
-    outside = OutsideServices(ai=ai, clock=clock, storage=storage)
-    async with open_client(empty_database, outside, TutorForm(two_calls=True)) as client:
-        material_id = await started(client, ai)
-        replied = await send(client, material_id, "A weak answer.")
-        shown = (await client.get(TEACHING.format(material_id))).json()
+    material_id = await started(client, ai)
+    replied = await send(client, material_id, "A weak answer.")
+    shown = (await client.get(TEACHING.format(material_id))).json()
 
     rating, move = tutor_requests(ai)[1:]
     assert (rating.job, move.job) == ("tutor_rating", "tutor_move")
     assert learner_words(rating) == "A weak answer."
     assert "Rate the message above" in note_of(rating)
     assert move.messages[:-2] == rating.messages
-    assert 'weak. Explain "Concept C1" again in a different way' in note_of(move)
+    assert 'explain "Concept C1" again in a different way' in note_of(move)
     assert replied[-1]["message"] == "Here it is again, in another way."
     assert [turn["text"] for turn in shown["turns"]][1:] == [
         "A weak answer.",
@@ -60,18 +59,53 @@ async def test_the_two_call_form_rates_first_and_writes_the_words_for_codes_move
     ]
 
 
-async def test_a_failed_move_call_adds_nothing_and_counts_each_paid_call_once(
-    empty_database: Database, ai: ScriptedAi, clock: FixedClock, storage: LocalStorage
+@pytest.mark.parametrize(
+    ("rating", "tells"),
+    [
+        ("weak", "First tell the learner, in one or two sentences, what in the answer was right"),
+        ("strong", "First tell the learner so in one sentence, and correct any detail"),
+        ("none", "Respond to the learner's message above"),
+    ],
+)
+async def test_the_note_of_the_move_asks_to_speak_to_the_learner_about_their_message(
+    client: httpx.AsyncClient, ai: ScriptedAi, rating: Rating, tells: str
 ) -> None:
     ai.scripts["tutor"] = [said()]
-    ai.scripts["tutor_rating"] = [said("", rating="weak", asks=False)]
+    ai.scripts["tutor_rating"] = rated(rating)
+    ai.scripts["tutor_move"] = [said()]
+    material_id = await started(client, ai)
+
+    await send(client, material_id, "An answer.")
+
+    move = tutor_requests(ai)[-1]
+    assert move.job == "tutor_move"
+    assert tells in note_of(move)
+    assert 'Write to the learner as "you".' in note_of(move)
+
+
+async def test_a_message_while_no_practice_question_is_open_gets_one_call(
+    client: httpx.AsyncClient, ai: ScriptedAi
+) -> None:
+    ai.scripts["tutor"] = [said(asks=False)]
+    material_id = await started(client, ai)
+
+    replied = await send(client, material_id, "A question of mine.")
+
+    assert [r.job for r in tutor_requests(ai)] == ["tutor", "tutor"]
+    assert 'stay on the concept "Concept C1"' in note_of(tutor_requests(ai)[-1])
+    assert replied[-1]["type"] == "replied"
+
+
+async def test_a_failed_move_call_adds_nothing_and_counts_each_paid_call_once(
+    client: httpx.AsyncClient, empty_database: Database, ai: ScriptedAi
+) -> None:
+    ai.scripts["tutor"] = [said()]
+    ai.scripts["tutor_rating"] = rated("weak")
     ai.scripts["tutor_move"] = [ConnectionError("The network is down."), said("Again.")]
-    outside = OutsideServices(ai=ai, clock=clock, storage=storage)
-    async with open_client(empty_database, outside, TutorForm(two_calls=True)) as client:
-        material_id = await started(client, ai)
-        failed = await send(client, material_id, "A weak answer.")
-        kept = len(await saved_turns(empty_database))
-        again = await send(client, material_id, "A weak answer, again.")
+    material_id = await started(client, ai)
+    failed = await send(client, material_id, "A weak answer.")
+    kept = len(await saved_turns(empty_database))
+    again = await send(client, material_id, "A weak answer, again.")
 
     assert failed[-1] == {
         "type": "failed",
@@ -95,6 +129,8 @@ async def test_the_advisor_setting_puts_the_tool_in_every_request_of_its_convers
     empty_database: Database, ai: ScriptedAi, clock: FixedClock, storage: LocalStorage
 ) -> None:
     ai.scripts["tutor+advisor"] = [said()]
+    ai.scripts["tutor_rating+advisor"] = rated("weak")
+    ai.scripts["tutor_move+advisor"] = [said()]
     outside = OutsideServices(ai=ai, clock=clock, storage=storage)
     async with open_client(empty_database, outside, TutorForm(advisor=True)) as client:
         material_id = await ready_material(client, ai)
@@ -103,7 +139,7 @@ async def test_the_advisor_setting_puts_the_tool_in_every_request_of_its_convers
     async with open_client(empty_database, outside, TutorForm(advisor=False)) as client:
         await send(client, material_id, "Energy.")
 
-    first, second = tutor_requests(ai)
+    requests = tutor_requests(ai)
     advisor = {
         "type": "advisor_20260301",
         "name": "advisor",
@@ -111,8 +147,12 @@ async def test_the_advisor_setting_puts_the_tool_in_every_request_of_its_convers
         "max_tokens": 2048,
         "max_uses": 1,
     }
-    assert first.tools == second.tools == (advisor,)
-    assert first.job == second.job == "tutor+advisor"
+    assert [r.tools for r in requests] == [(advisor,)] * 3
+    assert [r.job for r in requests] == [
+        "tutor+advisor",
+        "tutor_rating+advisor",
+        "tutor_move+advisor",
+    ]
 
 
 async def test_the_tokens_of_the_advisor_count_at_the_advisors_price(
@@ -129,47 +169,3 @@ async def test_the_tokens_of_the_advisor_count_at_the_advisors_price(
     [line] = await ledger_lines(empty_database, "tutor")
     # Sonnet 5.5: 100,000 x $2 + 1,000 x $10. Opus 5.5: 100,000 x $4 + 2,000 x $20. A million each.
     assert line.cost == Decimal("0.65")
-
-
-async def test_the_comparison_asks_both_forms_about_one_answer_and_saves_no_turn(
-    empty_database: Database, ai: ScriptedAi, clock: FixedClock, storage: LocalStorage
-) -> None:
-    ai.scripts["tutor"] = [said(), said("Right. Next: C2.", rating="strong")]
-    ai.scripts["tutor_rating"] = [said("", rating="weak", asks=False)]
-    ai.scripts["tutor_move"] = [said("Here it is again, in another way.")]
-    outside = OutsideServices(ai=ai, clock=clock, storage=storage)
-    async with open_client(empty_database, outside) as client:
-        material_id = await started(client, ai)
-    answer = Answer(kind="between", text="Energy, I think.")
-
-    results = [r async for r in compare(empty_database, outside, material_id, [answer])]
-
-    assert [(r["form"], r["rating"], r["message"]) for r in results] == [
-        ("one_call", "strong", "Right. Next: C2."),
-        ("two_calls", "weak", "Here it is again, in another way."),
-    ]
-    assert {r["question"] for r in results} == {"Cells make energy. What do cells make?"}
-    assert [r["jobs"] for r in results] == [["tutor"], ["tutor_rating", "tutor_move"]]
-    one_call, rating, move = tutor_requests(ai)[1:]
-    assert learner_words(one_call) == learner_words(rating) == "Energy, I think."
-    assert move.messages[:-2] == rating.messages
-    assert len(await saved_turns(empty_database)) == 2
-
-
-async def test_the_comparison_keeps_the_result_of_a_form_whose_paid_call_fails(
-    empty_database: Database, ai: ScriptedAi, clock: FixedClock, storage: LocalStorage
-) -> None:
-    ai.scripts["tutor"] = [said()]
-    ai.scripts["tutor_rating"] = [said("", rating="weak", asks=False)]
-    ai.scripts["tutor_move"] = [ConnectionError("The network is down.")]
-    outside = OutsideServices(ai=ai, clock=clock, storage=storage)
-    async with open_client(empty_database, outside) as client:
-        material_id = await started(client, ai)
-    answer = Answer(kind="wrong", text="Water.")
-
-    results = [r async for r in compare(empty_database, outside, material_id, [answer])]
-
-    assert [(r["form"], r.get("failed"), r["jobs"]) for r in results] == [
-        ("one_call", None, ["tutor"]),
-        ("two_calls", "ConnectionError", ["tutor_rating", "tutor_move"]),
-    ]

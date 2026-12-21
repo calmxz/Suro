@@ -9,10 +9,12 @@ import httpx
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from suro import tutor
 from suro.database import Database
 from suro.models import Base, TutorTurn
 from suro.outside import AiRequest
 from tests.support import (
+    Scripted,
     ScriptedAi,
     ai_reply,
     concept,
@@ -72,6 +74,11 @@ def said(*args: Any, **kw: Any):
     return ai_reply(tutor_json(*args, **kw))
 
 
+def rated(*ratings: tutor.Rating) -> list[Scripted]:
+    """The replies of rating calls, in order: each one rates and writes nothing."""
+    return [said("", rating, asks=False) for rating in ratings]
+
+
 def events(response: httpx.Response) -> list[dict[str, Any]]:
     return [json.loads(line) for line in response.text.splitlines()]
 
@@ -98,8 +105,12 @@ def tutor_requests(ai: ScriptedAi) -> list[AiRequest]:
 
 
 def learner_words(request: AiRequest) -> str:
-    """The learner's message in the last user turn of a request."""
-    return json.loads(request.messages[-1]["content"][0]["text"])["learner_message"]
+    """The learner's message in the last user turn of a request that holds one."""
+    for message in reversed(request.messages):
+        first = message["content"][0]
+        if message["role"] == "user" and first.get("text", "").startswith('{"learner_message"'):
+            return json.loads(first["text"])["learner_message"]
+    raise ValueError("No user turn of the request holds a learner's message.")
 
 
 def note_of(request: AiRequest) -> str:

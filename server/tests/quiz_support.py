@@ -16,7 +16,7 @@ from suro.database import Database
 from suro.models import MasteryRecord, QuizAnswer
 from suro.outside import AiReply, AiRequest
 from tests.support import ScriptedAi, ai_reply, concept, give_pdf, objective, refuse, split_json
-from tests.teaching_support import OFFER, TEACHING, said, send
+from tests.teaching_support import OFFER, TEACHING, rated, said, send
 
 QUIZ_START = "/api/materials/{}/quiz/start"
 QUIZ_ANSWERS = "/api/materials/{}/quiz/answers"
@@ -81,7 +81,9 @@ async def ready(client: httpx.AsyncClient, ai: ScriptedAi) -> int:
     ai.replies = [ai_reply(QUIZ_SPLIT)]
     ai.scripts.setdefault("judge", [judged()])
     material_id = await give_pdf(client, PAGES)
-    ai.scripts.setdefault("tutor", [said(), said(rating="strong")])
+    ai.scripts.setdefault("tutor", [said()])
+    ai.scripts.setdefault("tutor_rating", rated("strong"))
+    ai.scripts.setdefault("tutor_move", [said()])
     response = await client.post(f"/api/materials/{material_id}/teaching/start")
     assert response.status_code == 200
     return material_id

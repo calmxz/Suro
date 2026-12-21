@@ -8,7 +8,7 @@ the page does not stop a paid reply: Suro saves it.
 import asyncio
 import json
 import logging
-from collections.abc import Awaitable, Callable, Sequence
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from datetime import datetime
 from functools import partial
@@ -362,7 +362,6 @@ class TutorReplies:
                     created_at=self.outside.clock.now(),
                     file_id=file_id,
                     advisor=self.form.advisor,
-                    two_calls=self.form.two_calls,
                     model=tutor.MODEL,
                     effort=tutor.EFFORT,
                     system=tutor.SYSTEM,
@@ -411,44 +410,15 @@ class TutorReplies:
                     .order_by(Concept.position)
                 )
             ).all()
-        rating: tutor.Rating
-        if conversation.state == "ended":
-            # The teaching has ended, so no concept is the current one. One call, also in the
-            # two-call form.
-            said = tutor.learner_said(text)
-            asked = {"role": "user", "content": [said, tutor.note(tutor.ENDED_NOTE)]}
-            reply, fields = await self.call(claim, conversation, [*history, asked], "tutor", emit)
-            turns: list[Turn] = [(asked, text), (assistant(reply), fields.message)]
-            rating, doubts = "none", fields.doubted_statements
-        else:
-            turns, rating, fields, doubts = await self.exchange(
-                claim, conversation, history, names, text, emit, two_calls=conversation.two_calls
-            )
-        rules = recorded(rating, fields, len(names))
-        return await self.save_reply(conversation.id, len(history), turns, doubts, rules)
-
-    async def exchange(
-        self,
-        claim: Claim,
-        conversation: TutorConversation,
-        history: list[dict[str, Any]],
-        names: Sequence[str],
-        text: str,
-        emit: Emit,
-        *,
-        two_calls: bool,
-    ) -> tuple[list[Turn], tutor.Rating, tutor.TutorReply, list[tutor.Doubt]]:
-        """The calls that answer a learner message during the teaching. It saves nothing.
-
-        It returns the new turns, the rating that code follows, the fields of the reply for
-        the learner, and the tutor's marks. It raises TurnFailed.
-        """
         said = tutor.learner_said(text)
+        ended = conversation.state == "ended"
         position = conversation.concept_position
-        current = names[position]
-        following = names[position + 1] if position + 1 < len(names) else None
+        rating: tutor.Rating
         turns: list[Turn]
-        if two_calls and conversation.practice_open:
+        if conversation.practice_open and not ended:
+            # One call rates the answer, code chooses the move, and one call writes it.
+            current = names[position]
+            following = names[position + 1] if position + 1 < len(names) else None
             asked = {"role": "user", "content": [said, tutor.note(tutor.rating_note(current))]}
             rated, rating_fields = await self.call(
                 claim, conversation, [*history, asked], "tutor_rating", None
@@ -463,11 +433,13 @@ class TutorReplies:
             turns = [(asked, text), (assistant(rated), None), (moved, None)]
             doubts = [*rating_fields.doubted_statements, *fields.doubted_statements]
         else:
-            note = tutor.one_call_note(current, following, conversation.practice_open)
+            # After the teaching has ended, no concept is the current one.
+            note = tutor.ENDED_NOTE if ended else tutor.no_question_note(names[position])
             asked = {"role": "user", "content": [said, tutor.note(note)]}
             reply, fields = await self.call(claim, conversation, [*history, asked], "tutor", emit)
-            rating = fields.rating
+            rating = "none" if ended else fields.rating
             turns = [(asked, text)]
             doubts = fields.doubted_statements
         turns.append((assistant(reply), fields.message))
-        return turns, rating, fields, doubts
+        rules = recorded(rating, fields, len(names))
+        return await self.save_reply(conversation.id, len(history), turns, doubts, rules)

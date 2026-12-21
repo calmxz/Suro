@@ -6,7 +6,7 @@ from suro.database import Database
 from suro.doubt_report import Mark, MaterialDoubts, ObjectiveDoubts, doubts, lines
 from suro.outside import AiReply, Attempt
 from tests.support import ScriptedAi, ai_reply, check_reply
-from tests.teaching_support import START, ready_material, said, send
+from tests.teaching_support import START, rated, ready_material, said, send
 
 
 async def taught(
@@ -17,7 +17,9 @@ async def taught(
 ) -> int:
     """A material whose teaching started after this check, and whose tutor marked these."""
     ai.scripts["doubt_check"] = [check]
-    ai.scripts["tutor"] = [said(doubts=marks[:1]), said("Next.", doubts=marks[1:])]
+    ai.scripts["tutor"] = [said(doubts=marks[:1])]
+    ai.scripts["tutor_rating"] = rated("weak")
+    ai.scripts["tutor_move"] = [said("Next.", doubts=marks[1:])]
     material_id = await ready_material(client, ai)
     await client.post(START.format(material_id))
     await send(client, material_id, "Energy.")

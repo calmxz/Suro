@@ -166,7 +166,6 @@ class TutorConversation(Base):
     # The upload of the pages that the conversation reads.
     file_id: Mapped[str]
     advisor: Mapped[bool]
-    two_calls: Mapped[bool]
     model: Mapped[str]
     effort: Mapped[Effort] = mapped_column(String)
     system: Mapped[str]
