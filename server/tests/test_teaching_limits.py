@@ -53,7 +53,6 @@ async def test_a_message_over_the_limit_is_refused_before_any_ai_call(
     client: httpx.AsyncClient, ai: ScriptedAi
 ) -> None:
     ai.scripts["tutor_rating"] = rated("weak")
-    ai.scripts["tutor_move"] = [said()]
     material_id = await started(client, ai)
     asked = len(ai.requests)
     path = MESSAGES.format(material_id)
@@ -75,9 +74,7 @@ async def test_two_messages_at_once_make_one_reply(
     held = HeldAi()
     held.release.set()
     held.replies = [ai_reply(SPLIT)]
-    held.scripts["tutor"] = [said()]
     held.scripts["tutor_rating"] = rated("weak")
-    held.scripts["tutor_move"] = [said()]
     outside = OutsideServices(ai=held, clock=clock, storage=storage)
     async with open_client(empty_database, outside) as client:
         material_id = await started(client, held)
@@ -105,9 +102,7 @@ async def test_the_screen_says_that_suro_is_writing_while_a_reply_on_its_materia
     held = HeldAi()
     held.release.set()
     held.replies = [ai_reply(SPLIT)]
-    held.scripts["tutor"] = [said()]
     held.scripts["tutor_rating"] = rated("weak")
-    held.scripts["tutor_move"] = [said()]
     outside = OutsideServices(ai=held, clock=clock, storage=storage)
     async with open_client(empty_database, outside) as client:
         other_id = await ready_material(client, held)
@@ -137,9 +132,7 @@ async def test_an_answer_to_the_offer_while_a_reply_runs_is_refused(
     held = HeldAi()
     held.release.set()
     held.replies = [ai_reply(SPLIT)]
-    held.scripts["tutor"] = [said()]
     held.scripts["tutor_rating"] = rated("strong")
-    held.scripts["tutor_move"] = [said()]
     outside = OutsideServices(ai=held, clock=clock, storage=storage)
     async with open_client(empty_database, outside) as client:
         material_id = await started(client, held)

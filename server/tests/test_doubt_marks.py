@@ -61,7 +61,6 @@ async def test_a_mark_of_the_first_reply_is_saved_with_its_material_and_objectiv
 async def test_the_marks_of_both_calls_of_an_answer_are_saved(
     client: httpx.AsyncClient, empty_database: Database, ai: ScriptedAi
 ) -> None:
-    ai.scripts["tutor"] = [said()]
     ai.scripts["tutor_rating"] = [said("", rating="weak", asks=False, doubts=(MARK,))]
     ai.scripts["tutor_move"] = [said("Again, in another way.", doubts=((3, "Fire is cold."),))]
     material_id = await started(client, ai)
@@ -77,7 +76,6 @@ async def test_a_retried_save_of_a_reply_keeps_its_marks_once(
     ai: ScriptedAi,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    ai.scripts["tutor"] = [said()]
     ai.scripts["tutor_rating"] = rated("weak")
     ai.scripts["tutor_move"] = [said("Next.", doubts=(MARK,))]
     material_id = await started(client, ai)

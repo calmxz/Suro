@@ -91,6 +91,7 @@ async def ready_material(client: httpx.AsyncClient, ai: ScriptedAi) -> int:
 async def started(client: httpx.AsyncClient, ai: ScriptedAi) -> int:
     material_id = await ready_material(client, ai)
     ai.scripts.setdefault("tutor", [said()])
+    ai.scripts.setdefault("tutor_move", [said()])
     response = await client.post(START.format(material_id))
     assert events(response)[-1]["type"] == "replied"
     return material_id

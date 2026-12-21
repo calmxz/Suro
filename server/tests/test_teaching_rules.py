@@ -18,9 +18,7 @@ from tests.teaching_support import (
 async def test_after_a_weak_answer_the_next_note_stays_on_the_concept(
     client: httpx.AsyncClient, ai: ScriptedAi
 ) -> None:
-    ai.scripts["tutor"] = [said()]
     ai.scripts["tutor_rating"] = rated("weak", "strong")
-    ai.scripts["tutor_move"] = [said()]
     material_id = await started(client, ai)
 
     await send(client, material_id, "A weak answer.")
@@ -35,9 +33,7 @@ async def test_after_a_weak_answer_the_next_note_stays_on_the_concept(
 async def test_after_a_strong_answer_code_goes_on_to_the_next_concept(
     client: httpx.AsyncClient, ai: ScriptedAi
 ) -> None:
-    ai.scripts["tutor"] = [said()]
     ai.scripts["tutor_rating"] = rated("strong", "weak")
-    ai.scripts["tutor_move"] = [said()]
     material_id = await started(client, ai)
 
     await send(client, material_id, "A strong answer.")
@@ -51,13 +47,13 @@ async def test_a_rating_of_a_message_with_no_open_practice_question_does_not_cou
 ) -> None:
     ai.scripts["tutor"] = [said(asks=False), said(rating="strong")]
     ai.scripts["tutor_rating"] = rated("weak")
-    ai.scripts["tutor_move"] = [said()]
     material_id = await started(client, ai)
 
     await send(client, material_id, "A question of mine.")
     await send(client, material_id, "Another question.")
 
     first, second, _ = tutor_requests(ai)[1:]
+    assert first.job == "tutor"
     assert note_of(first).startswith(
         'Suro: Respond to the message above, and stay on the concept "Concept C1".'
     )
@@ -67,9 +63,7 @@ async def test_a_rating_of_a_message_with_no_open_practice_question_does_not_cou
 async def test_two_strong_answers_in_a_row_open_the_offer_of_the_quiz_once(
     client: httpx.AsyncClient, ai: ScriptedAi
 ) -> None:
-    ai.scripts["tutor"] = [said()]
     ai.scripts["tutor_rating"] = rated("strong")
-    ai.scripts["tutor_move"] = [said()]
     material_id = await started(client, ai)
 
     one = await send(client, material_id, "Strong.")
@@ -85,9 +79,7 @@ async def test_two_strong_answers_in_a_row_open_the_offer_of_the_quiz_once(
 async def test_a_weak_answer_between_two_strong_answers_brings_no_offer(
     client: httpx.AsyncClient, ai: ScriptedAi
 ) -> None:
-    ai.scripts["tutor"] = [said()]
     ai.scripts["tutor_rating"] = rated("strong", "weak", "strong")
-    ai.scripts["tutor_move"] = [said()]
     material_id = await started(client, ai)
 
     states = [(await send(client, material_id, "An answer."))[-1]["state"] for _ in range(3)]
@@ -98,9 +90,7 @@ async def test_a_weak_answer_between_two_strong_answers_brings_no_offer(
 async def test_accepting_the_offer_starts_the_quiz_and_refuses_a_later_message(
     client: httpx.AsyncClient, ai: ScriptedAi
 ) -> None:
-    ai.scripts["tutor"] = [said()]
     ai.scripts["tutor_rating"] = rated("strong")
-    ai.scripts["tutor_move"] = [said()]
     material_id = await started(client, ai)
     await send(client, material_id, "Strong.")
     await send(client, material_id, "Strong.")
@@ -120,9 +110,7 @@ async def test_accepting_the_offer_starts_the_quiz_and_refuses_a_later_message(
 async def test_the_teaching_ends_when_every_concept_is_taught(
     client: httpx.AsyncClient, ai: ScriptedAi
 ) -> None:
-    ai.scripts["tutor"] = [said()]
     ai.scripts["tutor_rating"] = rated("weak", "strong")
-    ai.scripts["tutor_move"] = [said()]
     material_id = await started(client, ai)
     await send(client, material_id, "Weak.")
     states = [(await send(client, material_id, "Strong."))[-1]["state"] for _ in range(4)]

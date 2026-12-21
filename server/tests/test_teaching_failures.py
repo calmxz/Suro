@@ -89,6 +89,7 @@ async def test_a_failed_reply_writes_a_ledger_line_for_each_call_and_adds_no_tur
     assert words in failed[-1]["detail"]
     assert "bio" not in failed[-1]["detail"]
     assert len(await ledger_lines(empty_database)) == lines + 4
+    assert (await tutor_jobs(empty_database))[1:] == ["tutor_rating", "tutor_move"] * 2
     # The next request starts from the conversation before the failed reply.
     first, _, _, retried, _ = tutor_requests(ai)
     assert retried.messages[0] == first.messages[0]
@@ -223,7 +224,6 @@ async def test_a_cancelled_reply_writes_a_ledger_line_for_each_call_and_frees_th
     broken = ai_reply(
         "", stop_reason=BROKEN_OFF, attempts=[Attempt("claude-sonnet-5-5", 9, 9, 0, 0)]
     )
-    ai.scripts["tutor"] = [said()]
     ai.scripts["tutor_rating"] = rated("weak")
     ai.scripts["tutor_move"] = [CancelledWithReply(broken), said("Again.")]
     material_id = await started(client, ai)
@@ -251,7 +251,6 @@ async def test_a_save_that_fails_once_keeps_the_reply_and_its_turns_once(
     ai: ScriptedAi,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    ai.scripts["tutor"] = [said()]
     ai.scripts["tutor_rating"] = rated("weak")
     ai.scripts["tutor_move"] = [said("Kept.")]
     material_id = await started(client, ai)
@@ -275,7 +274,6 @@ async def test_a_save_that_reported_a_failure_after_its_commit_counts_once(
     ai: ScriptedAi,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    ai.scripts["tutor"] = [said()]
     ai.scripts["tutor_rating"] = rated("strong")
     ai.scripts["tutor_move"] = [said("Next.")]
     material_id = await started(client, ai)
@@ -320,7 +318,6 @@ async def test_a_save_that_fails_every_time_ends_the_step_and_keeps_the_conversa
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     ai.scripts["tutor_rating"] = rated("weak")
-    ai.scripts["tutor_move"] = [said()]
     material_id = await started(client, ai)
 
     with monkeypatch.context() as patch:
@@ -347,7 +344,6 @@ async def test_an_end_of_the_step_that_fails_once_still_frees_the_step(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     ai.scripts["tutor_rating"] = rated("weak")
-    ai.scripts["tutor_move"] = [said()]
     material_id = await started(client, ai)
     real = tutor_reply.end_step
     failures = [refuse]

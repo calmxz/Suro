@@ -413,7 +413,8 @@ class TutorReplies:
         said = tutor.learner_said(text)
         ended = conversation.state == "ended"
         position = conversation.concept_position
-        rating: tutor.Rating
+        # Only the rating call rates.
+        rating: tutor.Rating = "none"
         turns: list[Turn]
         if conversation.practice_open and not ended:
             # One call rates the answer, code chooses the move, and one call writes it.
@@ -437,7 +438,6 @@ class TutorReplies:
             note = tutor.ENDED_NOTE if ended else tutor.no_question_note(names[position])
             asked = {"role": "user", "content": [said, tutor.note(note)]}
             reply, fields = await self.call(claim, conversation, [*history, asked], "tutor", emit)
-            rating = "none" if ended else fields.rating
             turns = [(asked, text)]
             doubts = fields.doubted_statements
         turns.append((assistant(reply), fields.message))

@@ -235,22 +235,19 @@ def rating_note(current: str) -> str:
 def move_note(rating: Rating, current: str, following: str | None) -> str:
     """Code's note for the second call, with the move that code chose."""
     if rating == "weak":
-        return (
+        move = (
             "The answer was weak. First tell the learner, in one or two sentences, what in the "
             f'answer was right and what was not. Then explain "{current}" again in a different '
-            'way, and ask a new practice question. Write to the learner as "you". Set rating to '
-            '"none".'
+            "way, and ask a new practice question."
         )
-    if rating == "strong":
-        return (
+    elif rating == "strong":
+        move = (
             "The answer was strong. First tell the learner so in one sentence, and correct any "
-            f"detail of the answer that was wrong. Then {_go_on(following)} Write to the learner "
-            'as "you". Set rating to "none".'
+            f"detail of the answer that was wrong. Then {_go_on(following)}"
         )
-    return (
-        f'Respond to the learner\'s message above, and stay on "{current}". Write to the learner '
-        'as "you". Set rating to "none".'
-    )
+    else:
+        move = f'Respond to the learner\'s message above, and stay on "{current}".'
+    return f'{move} Write to the learner as "you". Set rating to "none".'
 
 
 def _go_on(following: str | None) -> str:

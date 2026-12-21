@@ -25,7 +25,6 @@ from tests.teaching_support import (
     rated,
     ready_material,
     said,
-    saved_turns,
     send,
     started,
     tutor_requests,
@@ -35,7 +34,6 @@ from tests.teaching_support import (
 async def test_an_answer_to_a_practice_question_is_rated_first_then_answered_with_codes_move(
     client: httpx.AsyncClient, empty_database: Database, ai: ScriptedAi
 ) -> None:
-    ai.scripts["tutor"] = [said()]
     ai.scripts["tutor_rating"] = rated("weak")
     ai.scripts["tutor_move"] = [said("Here it is again, in another way.")]
     material_id = await started(client, ai)
@@ -70,9 +68,7 @@ async def test_an_answer_to_a_practice_question_is_rated_first_then_answered_wit
 async def test_the_note_of_the_move_asks_to_speak_to_the_learner_about_their_message(
     client: httpx.AsyncClient, ai: ScriptedAi, rating: Rating, tells: str
 ) -> None:
-    ai.scripts["tutor"] = [said()]
     ai.scripts["tutor_rating"] = rated(rating)
-    ai.scripts["tutor_move"] = [said()]
     material_id = await started(client, ai)
 
     await send(client, material_id, "An answer.")
@@ -81,48 +77,6 @@ async def test_the_note_of_the_move_asks_to_speak_to_the_learner_about_their_mes
     assert move.job == "tutor_move"
     assert tells in note_of(move)
     assert 'Write to the learner as "you".' in note_of(move)
-
-
-async def test_a_message_while_no_practice_question_is_open_gets_one_call(
-    client: httpx.AsyncClient, ai: ScriptedAi
-) -> None:
-    ai.scripts["tutor"] = [said(asks=False)]
-    material_id = await started(client, ai)
-
-    replied = await send(client, material_id, "A question of mine.")
-
-    assert [r.job for r in tutor_requests(ai)] == ["tutor", "tutor"]
-    assert 'stay on the concept "Concept C1"' in note_of(tutor_requests(ai)[-1])
-    assert replied[-1]["type"] == "replied"
-
-
-async def test_a_failed_move_call_adds_nothing_and_counts_each_paid_call_once(
-    client: httpx.AsyncClient, empty_database: Database, ai: ScriptedAi
-) -> None:
-    ai.scripts["tutor"] = [said()]
-    ai.scripts["tutor_rating"] = rated("weak")
-    ai.scripts["tutor_move"] = [ConnectionError("The network is down."), said("Again.")]
-    material_id = await started(client, ai)
-    failed = await send(client, material_id, "A weak answer.")
-    kept = len(await saved_turns(empty_database))
-    again = await send(client, material_id, "A weak answer, again.")
-
-    assert failed[-1] == {
-        "type": "failed",
-        "detail": "Suro's reply broke off. Send your message again.",
-    }
-    assert kept == 2
-    assert again[-1]["message"] == "Again."
-    assert [line.job for line in await ledger_lines(empty_database)][-5:] == [
-        "tutor",
-        "tutor_rating",
-        "tutor_move",
-        "tutor_rating",
-        "tutor_move",
-    ]
-    # The next rating starts from the conversation before the failed reply.
-    assert len(tutor_requests(ai)[3].messages) == 3
-    assert len(await saved_turns(empty_database)) == 6
 
 
 async def test_the_advisor_setting_puts_the_tool_in_every_request_of_its_conversation(
