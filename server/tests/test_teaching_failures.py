@@ -439,15 +439,11 @@ async def test_a_learner_who_leaves_the_page_mid_reply_still_gets_the_reply_save
             await app(scope, receive, send_out)  # ty: ignore[invalid-argument-type]
     ai.left.set()
 
-    # The reply goes on in a task of the server, which the test cannot await. The task saves the
-    # turns first and ends the step after them, in a write of its own.
-    async def step_ended() -> bool:
-        async with empty_database.transaction() as db:
-            return (await db.scalars(select(Learner))).one().step_started_at is None
-
+    # The reply goes on in a task of the server, which the test cannot await.
     async with asyncio.timeout(5):
-        while not await step_ended():  # noqa: ASYNC110
+        while len(await saved_turns(empty_database)) < 6:  # noqa: ASYNC110
             await asyncio.sleep(0.01)
-    assert len(await saved_turns(empty_database)) == 6
     assert b"replied" not in b"".join(sent)
     assert await tutor_jobs(empty_database) == ["tutor", "tutor_rating", "tutor_move"]
+    async with empty_database.transaction() as db:
+        assert (await db.scalars(select(Learner))).one().step_started_at is None
