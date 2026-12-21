@@ -36,12 +36,13 @@ class JudgeClaim:
     started_at: datetime
 
 
+def lost_at(answer: QuizAnswer) -> datetime:
+    """The time from which an answer with no verdict and no failure lost its judge call."""
+    return answer.judging_started_at + STUCK_AFTER
+
+
 def stuck(answer: QuizAnswer, now: datetime) -> bool:
-    return (
-        answer.verdict is None
-        and answer.failure is None
-        and now - answer.judging_started_at >= STUCK_AFTER
-    )
+    return answer.verdict is None and answer.failure is None and now >= lost_at(answer)
 
 
 def being_read(answer: QuizAnswer, now: datetime) -> bool:

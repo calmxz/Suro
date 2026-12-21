@@ -498,6 +498,8 @@ export interface components {
             question: components["schemas"]["QuizQuestionView"] | null;
             /** Reading */
             reading: boolean;
+            /** Read Again At */
+            read_again_at: string | null;
             /** Unread */
             unread: number;
             /** Results */

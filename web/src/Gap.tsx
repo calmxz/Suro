@@ -1,5 +1,6 @@
 import { TRIES } from './api.ts';
 import type { Teaching } from './api.ts';
+import { ReadAgainAt } from './Quiz.tsx';
 
 type QuizView = NonNullable<Teaching['quiz']>;
 type GapView = NonNullable<Teaching['gap']>;
@@ -138,7 +139,12 @@ export function GapWork({
       <p>
         Try {gap.try_number} of {TRIES}
       </p>
-      {gap.answered && quiz.reading && <p>Suro is reading your answer.</p>}
+      {gap.answered && quiz.reading && (
+        <>
+          <p>Suro is reading your answer.</p>
+          <ReadAgainAt at={quiz.read_again_at} />
+        </>
+      )}
       {gap.answered && !quiz.reading && (
         <p>
           Suro could not check your answer.{' '}

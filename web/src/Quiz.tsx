@@ -3,6 +3,20 @@ import { ConceptLine } from './ConceptPanel.tsx';
 
 type QuizView = NonNullable<Teaching['quiz']>;
 
+const timeFormat = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit' });
+
+/**
+ * While Suro reads, the time from which the learner can have the answers read again. A judge
+ * call that a stopped server lost holds an answer until then.
+ */
+export function ReadAgainAt({ at }: { at: string | null }) {
+  if (at === null) {
+    return null;
+  }
+  const time = timeFormat.format(new Date(at));
+  return <p>If Suro is not done by {time}, you can ask it to read again then.</p>;
+}
+
 const typeWords: Record<QuizQuestion['types'][number], string> = {
   explain: 'explain',
   apply: 'apply',
@@ -61,7 +75,10 @@ export function QuizResults({
 }) {
   if (quiz.results.length === 0) {
     return (
-      <p className="writing">Suro is reading your answers. The results come when it is done.</p>
+      <>
+        <p className="writing">Suro is reading your answers. The results come when it is done.</p>
+        <ReadAgainAt at={quiz.read_again_at} />
+      </>
     );
   }
   return (
@@ -74,7 +91,8 @@ export function QuizResults({
           </li>
         ))}
       </ul>
-      {quiz.reading && <p>Suro is reading an answer again.</p>}
+      {quiz.reading && <p>Suro is reading one of your answers.</p>}
+      <ReadAgainAt at={quiz.read_again_at} />
       {quiz.unread > 0 && (
         <p>
           Suro could not read {quiz.unread} of your answers.{' '}
