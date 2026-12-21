@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 
 from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from suro import judge
 from suro.database import Database
@@ -71,6 +72,20 @@ def after_try(
         conversation.state = "gap_last"
 
 
+async def passage_of(db: AsyncSession, material_id: int, concept: Concept) -> str:
+    """The passage of the concept: the text that code reads from its pages."""
+    pages = (
+        await db.execute(
+            select(Page.number, Page.text).where(
+                Page.material_id == material_id,
+                Page.number.in_(concept.pages),
+                Page.unreadable_reason.is_(None),
+            )
+        )
+    ).all()
+    return judge.passage([(number, text) for number, text in pages], concept.quote)
+
+
 class QuizJudges:
     def __init__(self, database: Database, outside: OutsideServices):
         self.database = database
@@ -115,18 +130,10 @@ class QuizJudges:
             else:
                 question = await db.get_one(QuizQuestion, answer.quiz_question_id)
             concept = await db.get_one(Concept, question.concept_id)
-            pages = (
-                await db.execute(
-                    select(Page.number, Page.text).where(
-                        Page.material_id == claim.material_id,
-                        Page.number.in_(concept.pages),
-                        Page.unreadable_reason.is_(None),
-                    )
-                )
-            ).all()
+            passage = await passage_of(db, claim.material_id, concept)
         return judge.AnswerToJudge(
             concept=concept.name,
-            passage=judge.passage([(number, text) for number, text in pages], concept.quote),
+            passage=passage,
             question=question.question,
             criterion=question.mastery_criterion,
             answer=answer.answer,

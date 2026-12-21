@@ -74,6 +74,21 @@ def test_the_words_of_the_later_hint_are_the_decided_ones() -> None:
     )
 
 
+def test_the_judge_can_use_the_concepts_own_words_in_the_concepts_meaning() -> None:
+    passage = "A Master's degree takes two years."
+    first = judge.message(judge.AnswerToJudge("Gap years", passage, "Q?", "K.", "A.", 1))
+
+    assert first.endswith(
+        "This is try 1 of 3 on this concept.\n\n"
+        "Last, write the hint: one sentence to the learner that says where the answer falls "
+        "short, and does not say what fills it. Never state the full correct answer in the hint, "
+        'and never use the words "mastery" or "gap", with one exception. The name or the '
+        'passage of this concept holds these words: "gap", "master". The hint may use these '
+        "words, and only in the meaning that the concept gives them. If the verdict is move_on, "
+        'write "Nothing".'
+    )
+
+
 def test_the_judge_writes_the_hint_after_the_reason_and_the_verdict() -> None:
     properties = judge.SCHEMA["properties"]
 
