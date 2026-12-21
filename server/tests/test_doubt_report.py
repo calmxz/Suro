@@ -1,10 +1,12 @@
 from decimal import Decimal
 
 import httpx
+from sqlalchemy import delete
 
 from suro.database import Database
 from suro.doubt_report import Mark, MaterialDoubts, ObjectiveDoubts, doubts, lines
-from suro.outside import AiReply, Attempt
+from suro.models import LedgerLine
+from suro.outside import BROKEN_OFF, AiReply, Attempt
 from tests.support import ScriptedAi, ai_reply, check_reply
 from tests.teaching_support import rated, ready_material, said, send, start_ended
 
@@ -144,7 +146,12 @@ async def test_the_report_gives_the_state_of_each_check_and_skips_a_material_not
 ) -> None:
     done = await taught(client, ai, check_reply())
     refused = await taught(client, ai, ai_reply("", stop_reason="refusal"))
+    raised = await taught(client, ai, ConnectionError("The network is down."))
+    broke_off = await taught(client, ai, ai_reply("", stop_reason=BROKEN_OFF))
+    # A conversation from before the check has no ledger line of a check.
     not_run = await taught(client, ai, ConnectionError("The network is down."))
+    async with empty_database.transaction() as db:
+        await db.execute(delete(LedgerLine).where(LedgerLine.material_id == not_run))
     await ready_material(client, ai)
 
     report = await doubts(empty_database)
@@ -152,6 +159,8 @@ async def test_the_report_gives_the_state_of_each_check_and_skips_a_material_not
     assert [(m.material_id, m.objectives[0].check) for m in report] == [
         (done, "done"),
         (refused, "refused"),
+        (raised, "failed (suro:no_reply)"),
+        (broke_off, "failed (suro:broken_off)"),
         (not_run, "not run"),
     ]
 

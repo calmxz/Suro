@@ -64,7 +64,8 @@ def distinct(marks: list[Mark]) -> list[Mark]:
 @dataclass(frozen=True)
 class ObjectiveDoubts:
     title: str
-    # "done", "not run", or the failure of the check: "broken", "refused", or "cut_off".
+    # "done", "not run", or the failure of the check: "broken", "refused", or "cut_off". A check
+    # with a ledger line and no record is "failed", with the stop reason of the line.
     check: str
     # Each doubt and each mark once, by its page and its normalised text.
     check_doubts: list[Mark]
@@ -106,6 +107,17 @@ async def doubts(database: Database) -> list[MaterialDoubts]:
                 .group_by(LedgerLine.material_id)
             )
         }
+        # The stop reason of the last check call of each material. A ledger line has a material
+        # and no objective: see ADR 0016, point 7.
+        calls = dict(
+            (
+                await db.execute(
+                    select(LedgerLine.material_id, LedgerLine.stop_reason)
+                    .where(LedgerLine.job == doubt_check.JOB)
+                    .order_by(LedgerLine.id)
+                )
+            ).all()
+        )
     # The pages that the check of each objective reads.
     own: dict[int, set[int]] = {}
     for objective_id, pages in concepts:
@@ -117,7 +129,13 @@ async def doubts(database: Database) -> list[MaterialDoubts]:
         marks = distinct([Mark(s.page, s.statement) for s in mine if s.named_by == "tutor"])
         read = own.get(objective_id, set())
         record = checks.get(objective_id)
-        state = "not run" if record is None else record.failure or "done"
+        if record is not None:
+            state = record.failure or "done"
+        elif material_id in calls:
+            # A check call with no record: it reached its time limit, or it had no reply.
+            state = f"failed ({calls[material_id]})"
+        else:
+            state = "not run"
         materials.setdefault(material_id, []).append(
             ObjectiveDoubts(
                 title=title,
