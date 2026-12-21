@@ -45,6 +45,9 @@ log = logging.getLogger(__name__)
 # objective. A trial rule: see the owner's decisions on #58.
 STRONG_IN_ROW = 2
 
+# The name of the task of a check for doubted statements, which runs beside the tutor's first call.
+CHECK_TASK = "doubt_check"
+
 
 @dataclass(frozen=True)
 class Claim:
@@ -332,20 +335,22 @@ class TutorReplies:
         """Starts the check beside the tutor's first call, unless one runs for the objective."""
         if pages.objective_id in self.checks:
             return
-        task = asyncio.create_task(self._check(pages))
+        task = asyncio.create_task(
+            doubting.check(self.database, self.outside, pages), name=CHECK_TASK
+        )
         self.checks[pages.objective_id] = task
 
         def ended(done: asyncio.Task[None]) -> None:
             if self.checks.get(pages.objective_id) is done:
                 del self.checks[pages.objective_id]
-            # Only a cancellation escapes the check. Read it, so that no log says it was lost.
-            if not done.cancelled() and done.exception() is not None:
-                log.error("The check of the objective %d failed.", pages.objective_id)
+            # The check catches its own failures. Read any other exception, so that asyncio does
+            # not log it as never retrieved.
+            if not done.cancelled() and (error := done.exception()) is not None:
+                log.error(
+                    "The check of the objective %d failed.", pages.objective_id, exc_info=error
+                )
 
         task.add_done_callback(ended)
-
-    async def _check(self, pages: doubting.PagesToCheck) -> None:
-        await doubting.check(self.database, self.outside, pages)
 
     async def _start(self, claim: Claim, emit: Emit) -> TutorEvent:
         async with self.database.transaction() as db:

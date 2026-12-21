@@ -2,6 +2,7 @@ import asyncio
 import logging
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
+from datetime import timedelta
 from decimal import Decimal
 from typing import Any
 
@@ -12,18 +13,11 @@ from sqlalchemy import update
 from suro import doubt_check, doubting
 from suro.database import Database
 from suro.models import Concept, DoubtCheck, DoubtedStatement, Objective
-from suro.outside import (
-    BROKEN_OFF,
-    TOO_LONG,
-    AiRequest,
-    Attempt,
-    CancelledWithReply,
-    OutsideServices,
-)
+from suro.outside import BROKEN_OFF, TOO_LONG, Attempt, CancelledWithReply, OutsideServices
 from suro.outside.storage import LocalStorage
 from tests.support import (
     FixedClock,
-    Scripted,
+    HeldAi,
     ScriptedAi,
     ai_reply,
     check_reply,
@@ -49,30 +43,23 @@ from tests.teaching_support import (
 )
 
 
-class HeldCheck(ScriptedAi):
-    """Holds the reply of the check until the test lets it end."""
-
-    def __init__(self) -> None:
-        super().__init__()
-        self.release = asyncio.Event()
-
-    async def next_reply(self, request: AiRequest) -> Scripted:
-        reply = await super().next_reply(request)
-        if request.job == "doubt_check":
-            await self.release.wait()
-        return reply
-
-
 @asynccontextmanager
 async def held_client(
     database: Database, clock: FixedClock, storage: LocalStorage
-) -> AsyncGenerator[tuple[httpx.AsyncClient, HeldCheck]]:
-    held = HeldCheck()
+) -> AsyncGenerator[tuple[httpx.AsyncClient, HeldAi]]:
+    """A client whose check replies only when the test lets it."""
+    held = HeldAi("doubt_check")
     outside = OutsideServices(ai=held, clock=clock, storage=storage)
     async with open_client(database, outside) as client:
         yield client, held
         # A test that fails must not leave the check held.
         held.release.set()
+
+
+async def start(client: httpx.AsyncClient, material_id: int) -> list[dict[str, Any]]:
+    """The events of a start. A start that waits for the held check fails, and does not hang."""
+    async with asyncio.timeout(5):
+        return events(await client.post(START.format(material_id)))
 
 
 async def test_the_check_and_the_first_tutor_call_both_read_the_tutors_file(
@@ -88,7 +75,7 @@ async def test_the_check_and_the_first_tutor_call_both_read_the_tutors_file(
     assert len(ai.uploads) == 2
 
 
-async def test_the_tutors_first_words_arrive_while_the_check_still_runs(
+async def test_the_tutors_first_words_arrive_while_the_check_still_runs_and_it_saves_after(
     empty_database: Database, clock: FixedClock, storage: LocalStorage
 ) -> None:
     async with held_client(empty_database, clock, storage) as (client, held):
@@ -96,7 +83,7 @@ async def test_the_tutors_first_words_arrive_while_the_check_still_runs(
         held.scripts["tutor"] = [said()]
         material_id = await ready_material(client, held)
 
-        shown = events(await client.post(START.format(material_id)))
+        shown = await start(client, material_id)
 
         assert shown[-1]["type"] == "replied"
         assert any(event["type"] == "text" for event in shown)
@@ -122,13 +109,13 @@ async def test_a_failed_first_tutor_call_leaves_the_check_running_until_it_saves
         held.scripts["tutor"] = [ai_reply("", stop_reason="refusal"), said()]
         material_id = await ready_material(client, held)
 
-        failed = events(await client.post(START.format(material_id)))
+        failed = await start(client, material_id)
         assert failed[-1]["type"] == "failed"
         assert len(check_tasks()) == 1
 
         held.release.set()
         await checks_ended()
-        again = events(await client.post(START.format(material_id)))
+        again = await start(client, material_id)
         await checks_ended()
 
         assert again[-1]["type"] == "replied"
@@ -144,8 +131,8 @@ async def test_a_start_while_the_check_of_its_objective_still_runs_makes_no_seco
         held.scripts["tutor"] = [ai_reply("", stop_reason="refusal"), said()]
         material_id = await ready_material(client, held)
 
-        await client.post(START.format(material_id))
-        again = events(await client.post(START.format(material_id)))
+        await start(client, material_id)
+        again = await start(client, material_id)
 
         assert again[-1]["type"] == "replied"
         assert held.jobs().count("doubt_check") == 1
@@ -172,7 +159,10 @@ async def test_the_check_request_has_its_settings_the_pages_to_check_and_its_sch
         "material, page 2 of the file is page 3 of the material, page 3 of the file is page 5"
     )
     assert "Check these pages of the material: 2, 3. Any other page" in text["text"]
-    assert check.time_limit == doubt_check.TIME_LIMIT
+    assert check.time_limit == timedelta(minutes=10)
+    # The tutor's call keeps the limit of every other call.
+    [first] = [r for r in ai.requests if r.job == "tutor"]
+    assert first.time_limit is None
     assert check.output_schema is not None
     assert check.output_schema["required"] == ["doubted_statements"]
 

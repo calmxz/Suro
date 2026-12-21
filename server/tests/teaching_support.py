@@ -14,6 +14,7 @@ from suro import tutor
 from suro.database import Database
 from suro.models import Base, TutorTurn
 from suro.outside import AiRequest
+from suro.tutor_reply import CHECK_TASK
 from tests.support import (
     Scripted,
     ScriptedAi,
@@ -102,9 +103,7 @@ async def started(client: httpx.AsyncClient, ai: ScriptedAi) -> int:
 
 def check_tasks() -> list[asyncio.Task]:
     """The checks for doubted statements that run in the background of the server."""
-    return [
-        t for t in asyncio.all_tasks() if "._check" in getattr(t.get_coro(), "__qualname__", "")
-    ]
+    return [task for task in asyncio.all_tasks() if task.get_name() == CHECK_TASK]
 
 
 async def checks_ended() -> None:

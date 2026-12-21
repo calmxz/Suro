@@ -237,17 +237,22 @@ class ScriptedAi:
 
 
 class HeldAi(ScriptedAi):
-    """Replies only when the test lets it. `asked` is set at the first request."""
+    """Replies only when the test lets it. `asked` is set at the first held request.
 
-    def __init__(self) -> None:
+    A job holds only the replies of that job.
+    """
+
+    def __init__(self, job: str | None = None) -> None:
         super().__init__()
+        self.job = job
         self.asked = asyncio.Event()
         self.release = asyncio.Event()
 
     async def next_reply(self, request: AiRequest) -> Scripted:
         reply = await super().next_reply(request)
-        self.asked.set()
-        await self.release.wait()
+        if self.job in (None, request.job):
+            self.asked.set()
+            await self.release.wait()
         return reply
 
 
