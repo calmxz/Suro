@@ -3,6 +3,7 @@
 Run it in server/: uv run python -m tests.paid_run <action> ...
   give <text file>                       gives a material
   material <id>                          shows the material and its state
+  wait <id>                              waits until Suro has read the material
   start <id>                             starts the teaching
   say <id>                               sends the message on stdin to the tutor
   view <id> [full]                       shows the teaching view
@@ -90,6 +91,11 @@ def main() -> None:
         if action == "material":
             answer = client.get(path)
             print(answer.status_code, json.dumps(answer.json(), indent=1, ensure_ascii=False))
+            return
+        if action == "wait":
+            while (state := client.get(path).json()["state"]) == "reading":
+                time.sleep(2)
+            print(state)
             return
         if action == "view":
             answer = client.get(f"{path}/teaching")
