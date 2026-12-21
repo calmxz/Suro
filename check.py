@@ -30,8 +30,9 @@ STEPS = [
 # test step prints only its last line. Its full output is long, and it has the tracebacks
 # that the browser tests expect.
 TESTS = [
-    # Each worker has its own database: see prepare_test_database.
-    ("Behavior tests", SERVER, "uv run pytest -n auto"),
+    # Each worker has its own database: see prepare_test_database. Each holds up to 5 of the 100
+    # connections of Postgres, so the cap keeps room. More workers gave no gain.
+    ("Behavior tests", SERVER, "uv run pytest -n auto --maxprocesses=16"),
     ("Browser tests", WEB, "npm run test:browser"),
 ]
 

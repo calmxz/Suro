@@ -4,14 +4,14 @@ status: accepted
 
 # The behavior tests run on workers, and both test steps run at the same time
 
-`uv run check.py` runs the behavior tests with `pytest -n auto`, from `pytest-xdist`. Each worker has its own test databases. The behavior tests and the browser tests run at the same time, after the quick steps. We chose this because the two test steps took about 95% of the check, and a ticket runs the check two or three times.
+`uv run check.py` runs the behavior tests with `pytest -n auto --maxprocesses=16`, from `pytest-xdist`. Each worker has its own test databases. The behavior tests and the browser tests run at the same time, after the quick steps. We chose this because the two test steps took about 95% of the check, and a ticket runs the check two or three times.
 
 The agent decided this on 2026-12-21, in [Make the behavior tests faster, and run both test steps at the same time](https://github.com/calmxz/Suro/issues/133). The owner asked for a quicker check that stays safe, so the agent dropped a change to the disk settings of the database. That change also gave no gain.
 
 ## The decision
 
 1. **One database for each worker.** `prepare_test_database` puts the worker's name before `_test`, so `suro_behavior_test` becomes `suro_behavior_gw0_test`. The same rule covers the database of the connection test and of the migration test. Without workers, as in `uv run pytest <file>`, the names stay as they were.
-2. **Both test steps at the same time.** They already used their own databases and ports. `check.py` keeps the output of each step, and prints each one whole, under its own heading, after both have ended. A failed step prints all of its output. A passed step prints its last line.
+2. **Both test steps at the same time.** They already used their own databases and ports. `check.py` keeps the output of each step, and prints it under the step's own heading after both steps have ended, so the two outputs never mix. A failed step prints all of its output. A passed step prints its last line.
 3. **The quick steps still come first.** If one fails, the test steps do not run.
 4. **The check prints its full time** as the last line of the time table.
 
@@ -22,10 +22,10 @@ All times are from the owner's computer, with 16 logical cores, on 2026-12-21.
 | Step | Before | After |
 |---|---|---|
 | Behavior tests | 236 s, in one process | 49–65 s, on 16 workers |
-| Browser tests | 104 s | 117–118 s, beside the behavior tests |
-| The full check | 351 s | 128–131 s |
+| Browser tests | 104 s | 117–121 s, beside the behavior tests |
+| The full check | 351 s | 128–132 s |
 
-The behavior tests alone took 84 s on 4 workers, 63 s on 8, 46 s on 12, and 49 s on 16. The browser tests are now the longer step. They take about 13 s more than when they run alone, because both steps share the computer.
+The behavior tests alone took 84 s on 4 workers, 63 s on 8, 46 s on 12, and 49 s on 16. The browser tests are now the longer step. They take 13–17 s more than when they run alone, because both steps share the computer.
 
 ## Considered options
 
@@ -34,7 +34,7 @@ The behavior tests alone took 84 s on 4 workers, 63 s on 8, 46 s on 12, and 49 s
 
 ## Consequences
 
-- A check makes up to 16 more databases in Docker: 16 for the behavior tests, plus the connection and migration databases on the workers that run those tests. Each is deleted and made again by the next check.
-- `-n auto` follows the computer. CI gets as many workers as its runner has cores.
+- A check makes one behavior database for each worker in Docker, plus one connection database and one migration database on the workers that run those two tests. A later check with the same workers deletes and makes them again. A later check with fewer workers leaves the extra ones in Docker.
+- `-n auto` follows the computer, up to 16 workers. CI gets as many workers as its runner has cores. Each worker holds up to 5 connections, and Postgres allows 100, so the cap keeps the check under that limit on a larger computer.
 - Two tests that run at the same time on different workers share nothing but Docker and the computer. A test that needs a fixed port or a fixed file would break this. No test needs one today.
 - The open [ticket #128](https://github.com/calmxz/Suro/issues/128), about judge calls that still run when a test empties the database, is the same on workers. Each worker runs its tests one after the other, on its own database.
