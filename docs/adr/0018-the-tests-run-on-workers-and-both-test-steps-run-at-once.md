@@ -4,7 +4,7 @@ status: accepted
 
 # The behavior tests run on workers, and both test steps run at the same time
 
-`uv run check.py` runs the behavior tests with `pytest -n auto --maxprocesses=16`, from `pytest-xdist`. Each worker has its own test databases. The behavior tests and the browser tests run at the same time, after the quick steps. We chose this because the two test steps took about 95% of the check, and a ticket runs the check two or three times.
+`uv run check.py` runs the behavior tests with `pytest -n auto`, from `pytest-xdist`. `pytest.ini` caps the workers at 16. Each worker has its own test databases. The behavior tests and the browser tests run at the same time, after the quick steps. We chose this because the two test steps took about 95% of the check, and a ticket runs the check two or three times.
 
 The agent decided this on 2026-12-21, in [Make the behavior tests faster, and run both test steps at the same time](https://github.com/calmxz/Suro/issues/133). The owner asked for a quicker check that stays safe, so the agent dropped a change to the disk settings of the database. That change also gave no gain.
 
@@ -35,6 +35,6 @@ The behavior tests alone took 84 s on 4 workers, 63 s on 8, 46 s on 12, and 49 s
 ## Consequences
 
 - A check makes one behavior database for each worker in Docker, plus one connection database and one migration database on the workers that run those two tests. A later check with the same workers deletes and makes them again. A later check with fewer workers leaves the extra ones in Docker.
-- `-n auto` follows the computer, up to 16 workers. CI gets as many workers as its runner has cores. Each worker holds up to 5 connections, and Postgres allows 100, so the cap keeps the check under that limit on a larger computer.
+- `-n auto` follows the computer, up to 16 workers. CI gets as many workers as its runner has cores. Each worker holds up to 5 connections, and Postgres allows 100, so the cap keeps the check under that limit on a larger computer. The cap is in `pytest.ini` and not in `check.py`, so that it also covers `uv run pytest -n auto` by hand. Without `-n`, it does nothing.
 - Two tests that run at the same time on different workers share nothing but Docker and the computer. A test that needs a fixed port or a fixed file would break this. No test needs one today.
 - The open [ticket #128](https://github.com/calmxz/Suro/issues/128), about judge calls that still run when a test empties the database, is the same on workers. Each worker runs its tests one after the other, on its own database.

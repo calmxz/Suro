@@ -30,9 +30,8 @@ STEPS = [
 # test step prints only its last line. Its full output is long, and it has the tracebacks
 # that the browser tests expect.
 TESTS = [
-    # Each worker has its own database: see prepare_test_database. Each holds up to 5 of the 100
-    # connections of Postgres, so the cap keeps room. More workers gave no gain.
-    ("Behavior tests", SERVER, "uv run pytest -n auto --maxprocesses=16"),
+    # pytest.ini caps the workers.
+    ("Behavior tests", SERVER, "uv run pytest -n auto"),
     ("Browser tests", WEB, "npm run test:browser"),
 ]
 
@@ -93,16 +92,6 @@ def run_step(folder: Path, command: str, *, quiet: bool) -> tuple[bool, bytes, f
     return passed, output, time.monotonic() - start
 
 
-def run_tests() -> list[tuple[str, bool, bytes, float]]:
-    """Runs the test steps at the same time, and returns the name and the result of each."""
-    with ThreadPoolExecutor() as pool:
-        running = [
-            (name, pool.submit(run_step, folder, command, quiet=True))
-            for name, folder, command in TESTS
-        ]
-        return [(name, *future.result()) for name, future in running]
-
-
 def write(output: bytes) -> None:
     # Bytes, because the console cannot encode every character of the output.
     sys.stdout.buffer.write(output)
@@ -119,7 +108,6 @@ def main() -> int:
         print("\n[ERROR] Failed: File sizes. The later steps did not run.")
         return 1
     # The quick steps come first, so a failure costs seconds and not the time of the tests.
-    failed = None
     times = []
     for name, folder, command in STEPS:
         print(f"\n== {name}", flush=True)
@@ -129,19 +117,23 @@ def main() -> int:
         if not passed:
             if name in REPAIRS:
                 print(f"To repair it, run {REPAIRS[name]}")
-            failed = f"{name}. The later steps did not run"
-            break
-    else:
-        print(f"\n== {' and '.join(name for name, _, _ in TESTS)}, at the same time", flush=True)
-        failed_tests = []
-        for name, passed, output, seconds in run_tests():
-            print(f"\n== {name}", flush=True)
-            write(output)
-            times.append(f"{seconds:7.1f} s  {name}")
-            if not passed:
-                failed_tests.append(name)
-        failed = " and ".join(failed_tests) or None
+            return finish(start, times, f"{name}. The later steps did not run")
 
+    print(f"\n== {' and '.join(name for name, _, _ in TESTS)}, at the same time", flush=True)
+    with ThreadPoolExecutor() as pool:
+        results = list(pool.map(lambda test: run_step(*test[1:], quiet=True), TESTS))
+    failed = []
+    for (name, _, _), (passed, output, seconds) in zip(TESTS, results, strict=True):
+        print(f"\n== {name}", flush=True)
+        write(output)
+        times.append(f"{seconds:7.1f} s  {name}")
+        if not passed:
+            failed.append(name)
+    return finish(start, times, " and ".join(failed))
+
+
+def finish(start: float, times: list[str], failed: str) -> int:
+    """Prints the time of each step and the result. `failed` names what failed, or is empty."""
     times.append(f"{time.monotonic() - start:7.1f} s  In all")
     print("\n== Time of each step")
     print("\n".join(times))
