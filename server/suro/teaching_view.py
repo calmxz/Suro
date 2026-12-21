@@ -24,7 +24,7 @@ from suro.gap_rules import (
     gap_concepts,
     quiz_over,
 )
-from suro.judge import PLAIN_HINT, TRIES, holds_hidden_word, own_words
+from suro.judge import PLAIN_HINT, TRIES, hidden_words, holds_hidden_word, own_words
 from suro.judging import being_read, passage_of, readable_again
 from suro.materials import NO_MATERIAL
 from suro.models import (
@@ -178,17 +178,14 @@ def learner_text(hint: str | None, reason: str | None, own: set[str]) -> str | N
 def panel_concept(
     concept_id: int,
     name: str,
-    passage: str,
+    own: set[str],
     state: str | None,
     verdicts: list[LatestVerdict],
     unchecked_answers: int,
     tries: int,
     can_work: bool,
 ) -> PanelConcept:
-    """A concept as the panel shows it, from code's record.
-
-    The passage is needed only when a judge's text of the concept holds a hidden word.
-    """
+    """A concept as the panel shows it, from code's record."""
     checked = state is not None
     mastery = state == "mastery"
     shown = next((v for v in verdicts if v.verdict in NOT_MOVE_ON), None)
@@ -198,7 +195,7 @@ def panel_concept(
         state="not_asked" if not checked else "explained" if mastery else "not_yet",
         move_ons=sum(v.verdict == "move_on" for v in verdicts) if checked else 0,
         question_count=len(verdicts),
-        reason=learner_text(shown.hint, shown.reason, own_words(name, passage))
+        reason=learner_text(shown.hint, shown.reason, own)
         if shown and checked and not mastery
         else None,
         verdict_date=max((v.judged_at for v in verdicts if v.judged_at), default=None)
@@ -317,11 +314,11 @@ async def teaching_view(
         # A hidden word in a judge's text can be the concept's own word, which the passage holds.
         with_hidden_words = {
             concept_id
-            for concept_id, _, reason, hint, _ in questions
-            if holds_hidden_word(hint or reason or "", set())
+            for concept_id, verdict, reason, hint, _ in questions
+            if verdict in NOT_MOVE_ON and hidden_words(hint or reason or "")
         }
-        passages = {
-            concept.id: await passage_of(db, material_id, concept)
+        own = {
+            concept.id: own_words(concept.name, await passage_of(db, material_id, concept))
             for concept in await db.scalars(
                 select(Concept).where(Concept.id.in_(with_hidden_words))
             )
@@ -379,7 +376,7 @@ async def teaching_view(
                 panel_concept(
                     concept_id,
                     name,
-                    passages.get(concept_id, ""),
+                    own.get(concept_id, set()),
                     shown_state,
                     verdicts.get(concept_id, []),
                     unchecked[concept_id],

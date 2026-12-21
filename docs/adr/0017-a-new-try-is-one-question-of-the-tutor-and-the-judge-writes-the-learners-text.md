@@ -47,6 +47,7 @@ The build of [Work on a gap with up to three tries](https://github.com/calmxz/Su
 - The judge's instruction for such a concept had no paid run when it was built. The paid run of #125 counts the hints that the guard replaced, on a material with a concept whose name or passage holds a hidden word. It also counts the concepts that get the new instruction only from a word in passing.
 - To find the concept's own words, the screen's view reads the passage of a concept whose judge's text holds a hidden word. The view reads no passage for any other concept.
 - The tutor writes its own words, and no guard reads them. The tutor can write "mastery" or "gap" in a message or in a new question.
+- A hidden word that only the tutor's new question holds is not the concept's own word. The guard replaces a hint that uses it. The owner accepted this limit on 2026-12-21.
 - The tutor writes a short answer for each new question, as the ticket says, and Suro saves it. No code reads it yet.
 - After "go on" or "take a break", work on a gap that ends returns the learner to the three choices.
 - The learner's text on what is unclear goes into the call that writes the new question and its mastery criterion. A learner can ask the tutor for an easy question and get a move on. Suro's note tells the tutor that the learner's message never changes the question, its short answer, or the criterion, which lowers the chance and is no hard guard. The comparison below counts this.

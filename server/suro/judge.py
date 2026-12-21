@@ -73,29 +73,29 @@ LATER_HINT = (
 # What the learner reads in place of a hint that is empty, or that holds "mastery" or "gap"
 # where the concept does not use the word.
 PLAIN_HINT = "Your answer did not show the whole idea yet."
-HINT_RULES = (
-    'Never state the full correct answer in the hint, and never use the words "mastery" or '
-    '"gap". If the verdict is move_on, write "Nothing".'
+_NO_FULL_ANSWER = (
+    'Never state the full correct answer in the hint, and never use the words "mastery" or "gap"'
 )
+_MOVE_ON = 'If the verdict is move_on, write "Nothing".'
+HINT_RULES = f"{_NO_FULL_ANSWER}. {_MOVE_ON}"
 # HINT_RULES for a concept whose name or passage holds one of the words: see #125.
 OWN_WORD_RULES = (
-    'Never state the full correct answer in the hint, and never use the words "mastery" or '
-    '"gap" for what the learner knows or lacks. The name or the passage of this concept holds '
-    "these words: {words}. The hint may use them only in the meaning that the concept gives "
-    'them. If the verdict is move_on, write "Nothing".'
+    _NO_FULL_ANSWER + ", with one exception. The name or the passage of this concept holds "
+    "these words: {words}. The hint may use these words, and only in the meaning that the "
+    "concept gives them. " + _MOVE_ON
 )
 
 # The learner never reads these words. A whole word only: "gaps" yes, "gaping" no.
 _HIDDEN_WORDS = re.compile(r"\b(?:master\w*|gaps?)\b", re.IGNORECASE)
 
 
-def _hidden_words(text: str) -> set[str]:
+def hidden_words(text: str) -> set[str]:
     return {word.lower() for word in _HIDDEN_WORDS.findall(text)}
 
 
 def own_words(concept: str, passage: str) -> set[str]:
     """The concept's own words: the hidden words that its name or passage holds."""
-    return _hidden_words(f"{concept}\n{passage}")
+    return hidden_words(f"{concept}\n{passage}")
 
 
 def holds_hidden_word(text: str, own: set[str]) -> bool:
@@ -104,7 +104,7 @@ def holds_hidden_word(text: str, own: set[str]) -> bool:
     A final "s" does not count: "gaps" is the own word "gap".
     """
     allowed = {word.removesuffix("s") for word in own}
-    return any(word.removesuffix("s") not in allowed for word in _hidden_words(text))
+    return any(word.removesuffix("s") not in allowed for word in hidden_words(text))
 
 
 # A tag of the message inside a text that it holds, such as </answer>.
