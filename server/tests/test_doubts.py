@@ -1,4 +1,8 @@
+import asyncio
 import logging
+from collections.abc import AsyncGenerator
+from contextlib import asynccontextmanager
+from datetime import timedelta
 from decimal import Decimal
 from typing import Any
 
@@ -9,14 +13,20 @@ from sqlalchemy import update
 from suro import doubt_check, doubting
 from suro.database import Database
 from suro.models import Concept, DoubtCheck, DoubtedStatement, Objective
-from suro.outside import BROKEN_OFF, TOO_LONG, Attempt, CancelledWithReply
+from suro.outside import BROKEN_OFF, TOO_LONG, Attempt, CancelledWithReply, OutsideServices
+from suro.outside.storage import LocalStorage
 from tests.support import (
+    FixedClock,
+    HeldAi,
     ScriptedAi,
     ai_reply,
     check_reply,
+    check_tasks,
+    checks_ended,
     doubts_json,
     give_text,
     ledger_lines,
+    open_client,
     refuse,
 )
 from tests.teaching_support import (
@@ -29,20 +39,112 @@ from tests.teaching_support import (
     rows,
     rows_in,
     said,
+    start_ended,
     started,
 )
 
 
-async def test_the_check_runs_before_the_first_tutor_call_as_its_own_call_on_the_tutors_file(
+@asynccontextmanager
+async def held_client(
+    database: Database, clock: FixedClock, storage: LocalStorage
+) -> AsyncGenerator[tuple[httpx.AsyncClient, HeldAi]]:
+    """A client whose check replies only when the test lets it."""
+    held = HeldAi(doubt_check.JOB)
+    outside = OutsideServices(ai=held, clock=clock, storage=storage)
+    async with open_client(database, outside) as client:
+        try:
+            yield client, held
+        finally:
+            # A test that fails must not leave the check held.
+            held.release.set()
+
+
+async def start(client: httpx.AsyncClient, material_id: int) -> list[dict[str, Any]]:
+    """The events of a start. A start that waits for the held check fails, and does not hang."""
+    async with asyncio.timeout(5):
+        return events(await client.post(START.format(material_id)))
+
+
+async def test_the_check_and_the_first_tutor_call_both_read_the_tutors_file(
     client: httpx.AsyncClient, ai: ScriptedAi
 ) -> None:
     await started(client, ai)
 
-    assert ai.jobs()[-2:] == ["doubt_check", "tutor"]
-    check, first = ai.requests[-2:]
+    assert sorted(ai.jobs()[-2:]) == ["doubt_check", "tutor"]
+    [check] = [r for r in ai.requests if r.job == "doubt_check"]
+    [first] = [r for r in ai.requests if r.job == "tutor"]
     assert check.messages[0]["content"][0] == first.messages[0]["content"][0]
     # The upload of the material, and one upload of the pages of the objective.
     assert len(ai.uploads) == 2
+
+
+async def test_the_tutors_first_words_arrive_while_the_check_still_runs_and_it_saves_after(
+    empty_database: Database, clock: FixedClock, storage: LocalStorage
+) -> None:
+    async with held_client(empty_database, clock, storage) as (client, held):
+        held.scripts["doubt_check"] = [check_reply((2, "Cells make ice."))]
+        held.scripts["tutor"] = [said()]
+        material_id = await ready_material(client, held)
+
+        shown = await start(client, material_id)
+
+        assert shown[-1]["type"] == "replied"
+        assert any(event["type"] == "text" for event in shown)
+        assert held.jobs().count("doubt_check") == 1
+        assert len(check_tasks()) == 1
+        assert await rows(empty_database, DoubtCheck) == []
+
+        held.release.set()
+        await checks_ended()
+
+        [record] = await rows(empty_database, DoubtCheck)
+        assert record.failure is None
+        assert [s.statement for s in await rows(empty_database, DoubtedStatement)] == [
+            "Cells make ice."
+        ]
+
+
+async def test_a_failed_first_tutor_call_leaves_the_check_running_until_it_saves_its_record(
+    empty_database: Database, clock: FixedClock, storage: LocalStorage
+) -> None:
+    async with held_client(empty_database, clock, storage) as (client, held):
+        held.scripts["doubt_check"] = [check_reply((2, "Cells make ice."))]
+        held.scripts["tutor"] = [ai_reply("", stop_reason="refusal"), said()]
+        material_id = await ready_material(client, held)
+
+        failed = await start(client, material_id)
+        assert failed[-1]["type"] == "failed"
+        assert len(check_tasks()) == 1
+
+        held.release.set()
+        await checks_ended()
+        again = await start(client, material_id)
+        await checks_ended()
+
+        assert again[-1]["type"] == "replied"
+        assert held.jobs().count("doubt_check") == 1
+        assert len(await rows(empty_database, DoubtCheck)) == 1
+        assert len(await rows(empty_database, DoubtedStatement)) == 1
+
+
+async def test_a_start_while_the_check_of_its_objective_still_runs_makes_no_second_check(
+    empty_database: Database, clock: FixedClock, storage: LocalStorage
+) -> None:
+    async with held_client(empty_database, clock, storage) as (client, held):
+        held.scripts["tutor"] = [ai_reply("", stop_reason="refusal"), said()]
+        material_id = await ready_material(client, held)
+
+        await start(client, material_id)
+        again = await start(client, material_id)
+
+        assert again[-1]["type"] == "replied"
+        assert held.jobs().count("doubt_check") == 1
+        assert len(check_tasks()) == 1
+
+        held.release.set()
+        await checks_ended()
+
+        assert len(await rows(empty_database, DoubtCheck)) == 1
 
 
 async def test_the_check_request_has_its_settings_the_pages_to_check_and_its_schema(
@@ -60,6 +162,10 @@ async def test_the_check_request_has_its_settings_the_pages_to_check_and_its_sch
         "material, page 2 of the file is page 3 of the material, page 3 of the file is page 5"
     )
     assert "Check these pages of the material: 2, 3. Any other page" in text["text"]
+    assert check.time_limit == timedelta(minutes=10)
+    # The tutor's call keeps the limit of every other call.
+    [first] = [r for r in ai.requests if r.job == "tutor"]
+    assert first.time_limit is None
     assert check.output_schema is not None
     assert check.output_schema["required"] == ["doubted_statements"]
 
@@ -71,7 +177,7 @@ async def test_the_check_of_a_pasted_text_says_that_the_file_is_pasted_text(
     material_id = await give_text(client, " ".join(f"word{n}" for n in range(500 * 5)))
     ai.scripts["tutor"] = [said()]
 
-    await client.post(START.format(material_id))
+    await start_ended(client, material_id)
 
     [check] = [r for r in ai.requests if r.job == "doubt_check"]
     assert "The file is pasted text." in check.messages[0]["content"][1]["text"]
@@ -208,7 +314,7 @@ async def test_a_check_reply_that_code_failed_to_read_does_not_stop_the_teaching
     await started(client, ai)
 
 
-async def test_a_cancelled_check_fails_the_start_writes_its_cost_once_and_saves_no_check(
+async def test_a_cancelled_check_does_not_fail_the_start_writes_its_cost_once_and_saves_no_check(
     client: httpx.AsyncClient, empty_database: Database, ai: ScriptedAi
 ) -> None:
     # 2,000,000 input tokens at $2 for a million.
@@ -219,9 +325,9 @@ async def test_a_cancelled_check_fails_the_start_writes_its_cost_once_and_saves_
     ai.scripts["tutor"] = [said()]
     material_id = await ready_material(client, ai)
 
-    cancelled = events(await client.post(START.format(material_id)))
+    shown = await start_ended(client, material_id)
 
-    assert cancelled[-1]["type"] == "failed"
+    assert shown[-1]["type"] == "replied"
     lines = await ledger_lines(empty_database, "doubt_check")
     assert [(line.stop_reason, line.cost) for line in lines] == [(BROKEN_OFF, Decimal(4))]
     assert await rows(empty_database, DoubtCheck) == []
@@ -234,8 +340,8 @@ async def test_a_check_that_raised_runs_again_at_the_next_start(
     ai.scripts["tutor"] = [ai_reply("", stop_reason="refusal"), said()]
     material_id = await ready_material(client, ai)
 
-    failed = events(await client.post(START.format(material_id)))
-    again = events(await client.post(START.format(material_id)))
+    failed = await start_ended(client, material_id)
+    again = await start_ended(client, material_id)
 
     assert (failed[-1]["type"], again[-1]["type"]) == ("failed", "replied")
     assert ai.jobs().count("doubt_check") == 2
@@ -250,8 +356,8 @@ async def test_a_start_again_after_a_failed_tutor_call_makes_no_second_check(
     ai.scripts["tutor"] = [ai_reply("", stop_reason="refusal"), said()]
     material_id = await ready_material(client, ai)
 
-    await client.post(START.format(material_id))
-    again = events(await client.post(START.format(material_id)))
+    await start_ended(client, material_id)
+    again = await start_ended(client, material_id)
 
     assert again[-1]["type"] == "replied"
     assert ai.jobs().count("doubt_check") == 1
@@ -265,8 +371,8 @@ async def test_each_check_call_writes_one_ledger_line_also_one_that_raised(
     ai.scripts["tutor"] = [ai_reply("", stop_reason="refusal"), said()]
     material_id = await ready_material(client, ai)
 
-    await client.post(START.format(material_id))
-    await client.post(START.format(material_id))
+    await start_ended(client, material_id)
+    await start_ended(client, material_id)
 
     lines = await ledger_lines(empty_database, "doubt_check")
     assert [(line.material_id, line.effort) for line in lines] == [(material_id, "high")] * 2

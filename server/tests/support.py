@@ -20,6 +20,7 @@ from sqlalchemy import make_url, select, text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import create_async_engine
 
+from suro import doubt_check
 from suro.app import create_app
 from suro.database import Database, refuse_inside_a_transaction
 from suro.models import Learner, LedgerLine, Page
@@ -237,17 +238,22 @@ class ScriptedAi:
 
 
 class HeldAi(ScriptedAi):
-    """Replies only when the test lets it. `asked` is set at the first request."""
+    """Replies only when the test lets it. `asked` is set at the first held request.
 
-    def __init__(self) -> None:
+    A job holds only the replies of that job.
+    """
+
+    def __init__(self, job: str | None = None) -> None:
         super().__init__()
+        self.job = job
         self.asked = asyncio.Event()
         self.release = asyncio.Event()
 
     async def next_reply(self, request: AiRequest) -> Scripted:
         reply = await super().next_reply(request)
-        self.asked.set()
-        await self.release.wait()
+        if self.job in (None, request.job):
+            self.asked.set()
+            await self.release.wait()
         return reply
 
 
@@ -390,13 +396,24 @@ async def spend(database: Database, dollars: str, at: datetime) -> None:
         )
 
 
+def check_tasks() -> list[asyncio.Task]:
+    """The checks for doubted statements that run in the background of the server."""
+    return [task for task in asyncio.all_tasks() if task.get_name() == doubt_check.JOB]
+
+
+async def checks_ended() -> None:
+    """Waits for the checks that run beside the tutor's first call."""
+    async with asyncio.timeout(5):
+        await asyncio.gather(*check_tasks(), return_exceptions=True)
+
+
 @asynccontextmanager
 async def open_client(
     database: Database, outside: OutsideServices, tutor_form: TutorForm | None = None
 ) -> AsyncGenerator[httpx.AsyncClient]:
     """Sends requests to Suro's API, with no server process and no network.
 
-    A request returns after its background step has ended.
+    A request returns after its background step has ended. On close, it waits for the checks.
     """
     app = create_app(
         database,
@@ -407,7 +424,10 @@ async def open_client(
     )
     transport = httpx.ASGITransport(app=app)
     async with httpx.AsyncClient(transport=transport, base_url="http://suro.test") as client:
-        yield client
+        try:
+            yield client
+        finally:
+            await checks_ended()
 
 
 def alembic_config(url: str) -> Config:

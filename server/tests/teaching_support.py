@@ -17,6 +17,7 @@ from tests.support import (
     Scripted,
     ScriptedAi,
     ai_reply,
+    checks_ended,
     concept,
     doubt_list,
     give_pdf,
@@ -89,12 +90,19 @@ async def ready_material(client: httpx.AsyncClient, ai: ScriptedAi) -> int:
 
 
 async def started(client: httpx.AsyncClient, ai: ScriptedAi) -> int:
+    """Starts the first objective, and waits until its check for doubted statements ends."""
     material_id = await ready_material(client, ai)
     ai.scripts.setdefault("tutor", [said()])
     ai.scripts.setdefault("tutor_move", [said()])
-    response = await client.post(START.format(material_id))
-    assert events(response)[-1]["type"] == "replied"
+    assert (await start_ended(client, material_id))[-1]["type"] == "replied"
     return material_id
+
+
+async def start_ended(client: httpx.AsyncClient, material_id: int) -> list[dict[str, Any]]:
+    """The events of a start, after its check for doubted statements ended."""
+    shown = events(await client.post(START.format(material_id)))
+    await checks_ended()
+    return shown
 
 
 async def send(client: httpx.AsyncClient, material_id: int, text: str) -> list[dict[str, Any]]:

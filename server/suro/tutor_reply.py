@@ -118,6 +118,9 @@ class TutorReplies:
         # The replies in progress, with their material. A task with no reference can be
         # collected before it ends.
         self.running: dict[asyncio.Task[None], int] = {}
+        # The checks for doubted statements. A check is no reply: the learner's step does not
+        # wait for it.
+        self.checks = doubting.DoubtChecks(database, outside)
         # The words of the last reply on each material, if it failed.
         self.failed: dict[int, str] = {}
 
@@ -379,7 +382,8 @@ class TutorReplies:
             own,
             pasted_text=material.kind == "text",
         )
-        await doubting.check(self.database, self.outside, pages_to_check)
+        # The check runs beside the tutor's first call.
+        self.checks.start(pages_to_check)
         first = {
             "role": "user",
             "content": tutor.first_message(
