@@ -79,10 +79,10 @@ async def compare(
         )
     replies = TutorReplies(database, outside, TutorForm())
     claim = Claim(material.learner_id, material_id, outside.clock.now())
+    forms = [("one_call", False), ("two_calls", True)]
     for number, answer in enumerate(answers):
         # Each form goes first for half of the answers. The first call after a pause of five
         # minutes pays for a new stored copy.
-        forms = [("one_call", False), ("two_calls", True)]
         for form, two_calls in forms if number % 2 == 0 else reversed(forms):
             result: dict[str, Any] = {
                 "at": outside.clock.now().isoformat(),
@@ -127,17 +127,16 @@ async def compare(
                         .order_by(LedgerLine.id)
                     )
                 ).all()
-            result["jobs"] = [line.job for line in lines]
-            result["stop_reasons"] = [line.stop_reason for line in lines]
-            result["refusal_categories"] = [line.refusal_category for line in lines]
-            for tokens in (
-                "input_tokens",
-                "output_tokens",
-                "cache_write_tokens",
-                "cache_read_tokens",
-            ):
-                result[tokens] = sum(getattr(line, tokens) for line in lines)
-            result["cost"] = float(sum(line.cost for line in lines))
+            result |= {
+                "jobs": [line.job for line in lines],
+                "stop_reasons": [line.stop_reason for line in lines],
+                "refusal_categories": [line.refusal_category for line in lines],
+                "input_tokens": sum(line.input_tokens for line in lines),
+                "output_tokens": sum(line.output_tokens for line in lines),
+                "cache_write_tokens": sum(line.cache_write_tokens for line in lines),
+                "cache_read_tokens": sum(line.cache_read_tokens for line in lines),
+                "cost": float(sum(line.cost for line in lines)),
+            }
             yield result
 
 

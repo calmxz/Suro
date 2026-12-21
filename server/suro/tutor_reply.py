@@ -411,6 +411,7 @@ class TutorReplies:
                     .order_by(Concept.position)
                 )
             ).all()
+        rating: tutor.Rating
         if conversation.state == "ended":
             # The teaching has ended, so no concept is the current one. One call, also in the
             # two-call form.
@@ -418,16 +419,11 @@ class TutorReplies:
             asked = {"role": "user", "content": [said, tutor.note(tutor.ENDED_NOTE)]}
             reply, fields = await self.call(claim, conversation, [*history, asked], "tutor", emit)
             turns: list[Turn] = [(asked, text), (assistant(reply), fields.message)]
-            return await self.save_reply(
-                conversation.id,
-                len(history),
-                turns,
-                fields.doubted_statements,
-                recorded("none", fields, len(names)),
+            rating, doubts = "none", fields.doubted_statements
+        else:
+            turns, rating, fields, doubts = await self.exchange(
+                claim, conversation, history, names, text, emit, two_calls=conversation.two_calls
             )
-        turns, rating, fields, doubts = await self.exchange(
-            claim, conversation, history, names, text, emit, two_calls=conversation.two_calls
-        )
         rules = recorded(rating, fields, len(names))
         return await self.save_reply(conversation.id, len(history), turns, doubts, rules)
 
