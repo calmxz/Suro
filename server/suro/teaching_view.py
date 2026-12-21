@@ -4,7 +4,6 @@ The learner sees the verdicts of a quiz at its end, so until then nothing that a
 changed shows. A verdict on a new try after the quiz hides nothing.
 """
 
-import re
 from collections import Counter
 from dataclasses import dataclass
 from datetime import datetime
@@ -25,8 +24,8 @@ from suro.gap_rules import (
     gap_concepts,
     quiz_over,
 )
-from suro.judge import PLAIN_HINT, TRIES
-from suro.judging import being_read, readable_again
+from suro.judge import PLAIN_HINT, TRIES, holds_hidden_word, own_words
+from suro.judging import being_read, passage_of, readable_again
 from suro.materials import NO_MATERIAL
 from suro.models import (
     Concept,
@@ -49,9 +48,6 @@ from suro.tutor_reply import TutorReplies
 
 # The web app owns the words: "Explained", "Not yet", and "Not asked yet".
 ConceptState = Literal["explained", "not_yet", "not_asked"]
-
-# The learner never reads these words. A whole word only: "gaps" yes, "gaping" no.
-_HIDDEN_WORDS = re.compile(r"\b(?:master\w*|gaps?)\b", re.IGNORECASE)
 
 
 class TurnView(BaseModel):
@@ -168,24 +164,31 @@ class LatestVerdict:
     judged_at: datetime | None
 
 
-def learner_text(hint: str | None, reason: str | None) -> str | None:
-    """The judge's text that the learner reads: the hint, or the reason of an older answer."""
+def learner_text(hint: str | None, reason: str | None, own: set[str]) -> str | None:
+    """The judge's text that the learner reads: the hint, or the reason of an older answer.
+
+    A hidden word passes only as one of the concept's own words.
+    """
     text = hint or reason
     if text is None:
         return None
-    return PLAIN_HINT if _HIDDEN_WORDS.search(text) else text
+    return PLAIN_HINT if holds_hidden_word(text, own) else text
 
 
 def panel_concept(
     concept_id: int,
     name: str,
+    passage: str,
     state: str | None,
     verdicts: list[LatestVerdict],
     unchecked_answers: int,
     tries: int,
     can_work: bool,
 ) -> PanelConcept:
-    """A concept as the panel shows it, from code's record."""
+    """A concept as the panel shows it, from code's record.
+
+    The passage is needed only when a judge's text of the concept holds a hidden word.
+    """
     checked = state is not None
     mastery = state == "mastery"
     shown = next((v for v in verdicts if v.verdict in NOT_MOVE_ON), None)
@@ -195,7 +198,7 @@ def panel_concept(
         state="not_asked" if not checked else "explained" if mastery else "not_yet",
         move_ons=sum(v.verdict == "move_on" for v in verdicts) if checked else 0,
         question_count=len(verdicts),
-        reason=learner_text(shown.hint, shown.reason)
+        reason=learner_text(shown.hint, shown.reason, own_words(name, passage))
         if shown and checked and not mastery
         else None,
         verdict_date=max((v.judged_at for v in verdicts if v.judged_at), default=None)
@@ -311,6 +314,18 @@ async def teaching_view(
                 .order_by(QuizQuestion.concept_id, QuizQuestion.position)
             )
         ).all()
+        # A hidden word in a judge's text can be the concept's own word, which the passage holds.
+        with_hidden_words = {
+            concept_id
+            for concept_id, _, reason, hint, _ in questions
+            if holds_hidden_word(hint or reason or "", set())
+        }
+        passages = {
+            concept.id: await passage_of(db, material_id, concept)
+            for concept in await db.scalars(
+                select(Concept).where(Concept.id.in_(with_hidden_words))
+            )
+        }
     verdicts: dict[int, list[LatestVerdict]] = {}
     for concept_id, verdict, reason, hint, judged_at in questions:
         verdicts.setdefault(concept_id, []).append(LatestVerdict(verdict, reason, hint, judged_at))
@@ -364,6 +379,7 @@ async def teaching_view(
                 panel_concept(
                     concept_id,
                     name,
+                    passages.get(concept_id, ""),
                     shown_state,
                     verdicts.get(concept_id, []),
                     unchecked[concept_id],

@@ -8,7 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from suro import gap, teaching_view
 from suro.database import Database
 from suro.judge import PLAIN_HINT
-from suro.models import MasteryRecord, QuizAnswer
+from suro.models import Concept, MasteryRecord, Page, QuizAnswer
 from suro.outside import OutsideServices
 from suro.outside.storage import LocalStorage
 from tests.gap_support import (
@@ -108,6 +108,75 @@ async def test_an_old_answer_with_no_hint_shows_its_reason_with_the_same_guard(
 
     first, second, *_ = shown["quiz"]["results"]
     assert (first["reason"], second["reason"]) == ("It did not say from what.", PLAIN_HINT)
+
+
+async def test_a_hint_with_the_plural_of_an_own_word_of_the_concepts_name_is_shown(
+    client: httpx.AsyncClient, empty_database: Database, ai: ScriptedAi
+) -> None:
+    hint = "Your answer does not say what the Gaps of the junction let through."
+    material_id = await quizzed(client, ai, [judged("probe", "R.", hint=hint)] * 7)
+    async with empty_database.transaction() as db:
+        await db.execute(
+            update(Concept).where(Concept.name == "Concept C1").values(name="Gap junctions")
+        )
+
+    shown = await view(client, material_id)
+
+    assert shown["quiz"]["results"][0]["reason"] == hint
+
+
+@pytest.mark.parametrize(
+    ("page", "hint", "shown_text"),
+    [
+        (
+            "A gap junction joins two cells.",
+            "Your answer leaves out what passes through the gap.",
+            "Your answer leaves out what passes through the gap.",
+        ),
+        (
+            "A gap junction joins two cells.",
+            "Your answer does not show mastery of the gap.",
+            PLAIN_HINT,
+        ),
+        (
+            "A Master's degree takes two years.",
+            "Your answer does not show mastery of the master's degree.",
+            PLAIN_HINT,
+        ),
+    ],
+)
+async def test_only_the_own_words_of_the_concepts_passage_are_shown(
+    client: httpx.AsyncClient,
+    empty_database: Database,
+    ai: ScriptedAi,
+    page: str,
+    hint: str,
+    shown_text: str,
+) -> None:
+    material_id = await quizzed(client, ai, [judged("probe", "R.", hint=hint)] * 7)
+    # The passage of the concept C1 is its page 2.
+    async with empty_database.transaction() as db:
+        await db.execute(update(Page).where(Page.number == 2).values(text=page))
+
+    shown = await view(client, material_id)
+
+    assert shown["quiz"]["results"][0]["reason"] == shown_text
+
+
+async def test_an_old_answer_shows_its_reason_with_the_own_words_of_the_passage(
+    client: httpx.AsyncClient, empty_database: Database, ai: ScriptedAi
+) -> None:
+    reason = "Your answer named the gap. It did not say what passes through it."
+    material_id = await quizzed(client, ai, [judged("probe", reason)] * 7)
+    async with empty_database.transaction() as db:
+        await db.execute(update(QuizAnswer).values(hint=None))
+        await db.execute(
+            update(Page).where(Page.number == 2).values(text="A gap junction joins two cells.")
+        )
+
+    shown = await view(client, material_id)
+
+    assert shown["quiz"]["results"][0]["reason"] == reason
 
 
 async def test_a_word_that_only_starts_like_gap_is_shown(
