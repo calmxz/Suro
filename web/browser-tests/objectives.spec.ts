@@ -292,3 +292,53 @@ test('the last reply of a teaching stays when the screen cannot ask what comes n
   await expect(tutor(page)).toHaveCount(3);
   await expect(button(page, 'Start the quiz')).toBeEnabled();
 });
+
+test('the first reply on the next objective stays when the screen cannot ask what the server saved', async ({
+  page,
+}) => {
+  await startQuiz(page);
+  await answerAll(page, [fine, fine, fine]);
+  await expect(choices(page)).toBeVisible();
+  await page.route('**/teaching', (route) => route.abort());
+
+  await button(page, 'Go on').click();
+
+  await expect(page.getByRole('alert')).toHaveText('Suro did not answer. Reload the page later.');
+  await expect(tutor(page).last()).toHaveText(firstMessage);
+  await expect(messageBox(page)).toBeEditable();
+  await expect(choices(page)).toHaveCount(0);
+});
+
+test('a new explanation stays when the screen cannot ask what the server saved', async ({
+  page,
+}) => {
+  await startQuiz(page);
+  await answerAll(page, [close, fine, fine]);
+  await button(page, 'Work on Concept C1 now').click();
+  await expect(button(page, 'Skip this')).toBeVisible();
+  const before = await tutor(page).count();
+  await page.route('**/teaching', (route) => route.abort());
+
+  await button(page, 'Skip this').click();
+
+  await expect(page.getByRole('alert')).toHaveText('Suro did not answer. Reload the page later.');
+  await expect(tutor(page)).toHaveCount(before + 1);
+  await expect(answerBox(page)).toBeEditable();
+});
+
+test('after an objective with no quiz question, a message whose refresh fails keeps the next one on offer', async ({
+  page,
+}) => {
+  await startTeaching(page, 'Suro asks no quiz on the first. Cells make energy from food.');
+  await send(page, strong);
+  await send(page, strong);
+  await expect(choices(page)).toContainText('The next objective is “Objective O2”.');
+  await page.route('**/teaching', (route) => route.abort());
+
+  await send(page, 'One more question.');
+
+  await expect(page.getByRole('alert')).toHaveText('Suro did not answer. Reload the page later.');
+  await expect(learner(page).last()).toHaveText('One more question.');
+  await expect(choices(page)).toContainText('The next objective is “Objective O2”.');
+  await expect(button(page, 'Start the quiz')).toHaveCount(0);
+});

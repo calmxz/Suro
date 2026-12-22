@@ -1,5 +1,5 @@
-import { memo, useCallback, useEffect, useRef, useState } from 'react';
-import type { FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import type { FormEvent, SetStateAction } from 'react';
 import {
   answerGap,
   answerQuiz,
@@ -20,9 +20,10 @@ import {
   workOnGap,
 } from './api.ts';
 import type { Answer, ReplyEnd, Teaching as TeachingView } from './api.ts';
-import { boldParts } from './bold.ts';
 import { ConceptPanel } from './ConceptPanel.tsx';
 import { GapWork } from './Gap.tsx';
+import { Message } from './Message.tsx';
+import type { Turn } from './Message.tsx';
 import { isBetween, WhatNext } from './Next.tsx';
 import { OpenQuestion, QuizResults, QuizStart } from './Quiz.tsx';
 import './base.css';
@@ -44,7 +45,6 @@ const askFor = 10 * 60 * 1000;
 // The panel opens or closes when the width crosses this line.
 const wide = '(min-width: 48rem)';
 
-type Turn = TeachingView['turns'][number];
 /** A reply that streams: the learner's message that it answers, and the tutor's text so far. */
 type Pending = { said: string | null; text: string };
 /**
@@ -71,21 +71,6 @@ function boxFor(view: TeachingView | null): string {
   }
   return 'message';
 }
-
-// Memo: each piece of streamed text renders the conversation again, but not the earlier turns.
-const Message = memo(function Message({ turn }: { turn: Turn }) {
-  return (
-    <article className={`turn ${turn.role}`} aria-label={turn.role === 'tutor' ? 'Suro' : 'You'}>
-      <p>
-        {turn.role === 'tutor'
-          ? boldParts(turn.text).map((part, index) =>
-              index % 2 === 1 ? <strong key={index}>{part}</strong> : part,
-            )
-          : turn.text}
-      </p>
-    </article>
-  );
-});
 
 /** The conversation with the tutor on each objective in turn, with the concept panel. */
 export function Teaching({
@@ -201,8 +186,7 @@ export function Teaching({
 
   /**
    * Streams the tutor's reply to the learner's message, or the first reply on an objective when
-   * there is none. On an open idea, it streams the new explanation. After a first reply, an
-   * explanation, or the end of the teaching, the view of the server shows.
+   * there is none. On an open idea, it streams the new explanation.
    */
   async function reply(said: string | null, turnCount: number, onIdea = false) {
     setAlert(null);
@@ -232,25 +216,29 @@ export function Teaching({
         if (!answer.ok) {
           setAlert(answer.message);
           await refresh();
-        } else if (event?.type === 'replied' && (onIdea || said === null)) {
-          // The reply moved more than the turns, such as to the question of a try.
-          if ((await refresh()) === null) {
-            setAlert(unreachable);
+        } else if (event?.type === 'replied') {
+          // A first reply, an explanation, and the end of the teaching move more than the turns,
+          // and only the server knows what. The reply stays also when the server cannot be asked.
+          const movesMore = onIdea || said === null || event.state === 'ended';
+          if (!movesMore || (await refresh()) === null) {
+            const learner: Array<Turn> = said === null ? [] : [{ role: 'learner', text: said }];
+            const tutor: Turn = { role: 'tutor', text: event.message };
+            const { state: moved } = event;
+            // A reply that goes on with a teaching or an idea ends the choice of the next one.
+            show(
+              (now) =>
+                now && {
+                  ...now,
+                  state: moved,
+                  next: moved === 'ended' ? now.next : null,
+                  turns: [...now.turns, ...learner, tutor],
+                },
+            );
+            if (movesMore) {
+              setAlert(unreachable);
+            }
           }
           setText('');
-        } else if (event?.type === 'replied' && said !== null) {
-          acts.current += 1;
-          const learner: Turn = { role: 'learner', text: said };
-          const tutor: Turn = { role: 'tutor', text: event.message };
-          setTeaching(
-            (now) => now && { ...now, state: event.state, turns: [...now.turns, learner, tutor] },
-          );
-          setPending(null);
-          setText('');
-          // The end of the teaching: only the server knows whether the objective has a quiz.
-          if (event.state === 'ended' && (await refresh()) === null) {
-            setAlert(unreachable);
-          }
         } else if (event?.type === 'failed') {
           // Suro saved neither the message nor the reply. The message stays in the box.
           setAlert(event.detail);
@@ -275,14 +263,19 @@ export function Teaching({
     }
   }
 
+  /** Shows a view that an act of the learner brought. */
+  function show(view: SetStateAction<TeachingView | null>) {
+    acts.current += 1;
+    setTeaching(view);
+  }
+
   /** Shows what Suro saved. A refused request can mean that the screen is behind the server. */
   async function refresh(): Promise<TeachingView | null> {
     const now = await getTeaching(materialId).catch(() => null);
     if (now?.ok !== true) {
       return null;
     }
-    acts.current += 1;
-    setTeaching(now.value);
+    show(now.value);
     return now.value;
   }
 
@@ -387,8 +380,7 @@ export function Teaching({
       const result = await request();
       if (result.ok) {
         now = result.value;
-        acts.current += 1;
-        setTeaching(now);
+        show(now);
       } else {
         setAlert(result.message);
         now = await refresh();
