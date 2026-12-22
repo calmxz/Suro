@@ -9,7 +9,7 @@ from suro.database import Database
 from suro.models import DoubtCheck, MasteryRecord, TutorConversation
 from suro.outside import OutsideServices
 from suro.outside.storage import LocalStorage
-from tests.gap_support import EXPLAIN, WORK
+from tests.gap_support import explain, work
 from tests.quiz_support import answer, judged, settled, view
 from tests.review_support import KNOW, id_of, in_review, material, order, remove
 from tests.support import (
@@ -25,7 +25,7 @@ from tests.support import (
     spend,
     split_json,
 )
-from tests.teaching_support import START, events, note_of, rows, said, start_ended, tutor_requests
+from tests.teaching_support import START, note_of, rows, said, start_ended, tutor_requests
 
 
 async def know(client: httpx.AsyncClient, material_id: int, title: str) -> httpx.Response:
@@ -86,10 +86,9 @@ async def test_a_gap_after_a_skipped_teaching_gets_the_tutor_with_the_pages_of_t
     for text in ("First.", "Second.", "Third."):
         await answer(client, material_id, text)
         await settled(client, material_id)
-    concept_id = (await view(client, material_id))["quiz"]["results"][0]["id"]
 
-    await client.post(WORK.format(material_id), json={"concept_id": concept_id})
-    explained = events(await client.post(EXPLAIN.format(material_id), json={"text": None}))
+    await work(client, material_id, "Concept C1")
+    explained = await explain(client, material_id, None)
 
     assert explained[-1]["state"] == "gap_question"
     [request] = tutor_requests(ai)

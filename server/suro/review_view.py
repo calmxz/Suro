@@ -5,7 +5,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from suro.models import ChangeState, Concept, Material, Objective, QuizQuestion
-from suro.tutor_queries import ObjectiveConcepts, objectives_of
+from suro.tutor_queries import objectives_of
 
 
 class ConceptView(BaseModel):
@@ -44,14 +44,6 @@ def change_view(material: Material, *, expired: bool) -> ChangeView | None:
     )
 
 
-def titles_built_on(
-    entry: ObjectiveConcepts, others: list[Objective], *, removed: bool
-) -> list[str]:
-    """The titles of these objectives that hold a concept that the objective builds on."""
-    needed = {concept.objective_id for concept in entry.builds_on}
-    return [o.title for o in others if o.id in needed and o.removed == removed]
-
-
 async def review_objectives(db: AsyncSession, material_id: int) -> list[ObjectiveView]:
     entries = await objectives_of(db, material_id)
     with_question = set(
@@ -66,19 +58,19 @@ async def review_objectives(db: AsyncSession, material_id: int) -> list[Objectiv
     views = []
     for place, entry in enumerate(entries):
         objective = entry.objective
-        kept = not objective.removed
-        others = [o for o in objectives if o.id != objective.id]
+        # The objectives with a concept that this one builds on.
+        needed = set() if objective.removed else {c.objective_id for c in entry.builds_on}
         views.append(
             ObjectiveView(
                 id=objective.id,
                 title=objective.title,
                 removed=objective.removed,
                 concepts=[ConceptView(name=concept.name) for concept in entry.concepts],
-                builds_on_later=titles_built_on(entry, objectives[place + 1 :], removed=False)
-                if kept
-                else [],
-                builds_on_removed=titles_built_on(entry, others, removed=True) if kept else [],
-                can_quiz=kept and objective.id in with_question,
+                builds_on_later=[
+                    o.title for o in objectives[place + 1 :] if o.id in needed and not o.removed
+                ],
+                builds_on_removed=[o.title for o in objectives if o.id in needed and o.removed],
+                can_quiz=not objective.removed and objective.id in with_question,
             )
         )
     return views

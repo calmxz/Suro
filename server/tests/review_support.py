@@ -64,13 +64,7 @@ async def remove(
 
 def kept(objective_id: str, *concepts: str, builds_on: tuple[str, ...] = ()) -> dict[str, Any]:
     """An objective in the reply to a change, with the title that the split gave it."""
-    return {
-        "id": objective_id,
-        "title": f"Objective {objective_id}",
-        "from_material": False,
-        "builds_on": list(builds_on),
-        "concepts": list(concepts),
-    }
+    return objective(objective_id, list(concepts), builds_on=builds_on)
 
 
 # The objectives of REVIEW_SPLIT as they are.

@@ -5,15 +5,13 @@ there are none, and ends.
 """
 
 import logging
-from dataclasses import dataclass
-from datetime import datetime
 
 from sqlalchemy import select
 
 from suro import objective_change
 from suro.database import Database
 from suro.ledger import ask
-from suro.materials import end_step
+from suro.materials import Claim, end_step
 from suro.models import ChangeFailure, Concept, Material, Objective, Page, QuizQuestion
 from suro.objective_change import Changed, Declined
 from suro.objective_saving import save_change
@@ -24,20 +22,12 @@ from suro.tutor_queries import objectives_of
 log = logging.getLogger(__name__)
 
 
-@dataclass(frozen=True)
-class ChangeRequest:
-    learner_id: int
-    material_id: int
-    started_at: datetime
-    text: str
-
-
 async def _ask(
-    database: Database, outside: OutsideServices, request: ChangeRequest
+    database: Database, outside: OutsideServices, claim: Claim, text: str
 ) -> Changed | Declined | ChangeFailure:
     """The AI call. It raises when the call has no reply, or a reply that code cannot use."""
     async with database.transaction() as db:
-        material = await db.get_one(Material, request.material_id)
+        material = await db.get_one(Material, claim.material_id)
         entries = await objectives_of(db, material.id)
         questions: dict[int, list[QuizQuestion]] = {}
         for question in await db.scalars(
@@ -62,9 +52,9 @@ async def _ask(
         database,
         outside,
         objective_change.request(
-            material.file_id, current, request.text, pasted_text=material.kind == "text"
+            material.file_id, current, text, pasted_text=material.kind == "text"
         ),
-        learner_id=request.learner_id,
+        learner_id=claim.learner_id,
         material_id=material.id,
     )
     result = objective_change.read(reply)
@@ -73,29 +63,29 @@ async def _ask(
     return result
 
 
-async def run_change(database: Database, outside: OutsideServices, request: ChangeRequest) -> None:
-    """Runs the request, saves its result, and ends the step."""
+async def run_change(database: Database, outside: OutsideServices, claim: Claim, text: str) -> None:
+    """Runs the learner's request, saves its result, and ends the step."""
     result: Changed | Declined | ChangeFailure = "broken"
     try:
-        result = await _ask(database, outside, request)
+        result = await _ask(database, outside, claim, text)
     except Exception:
-        log.exception("Suro could not change the objectives of %d.", request.material_id)
+        log.exception("Suro could not change the objectives of %d.", claim.material_id)
     finally:
         # A change that the database refuses leaves the objectives as they were, and says so.
-        if not await _save(database, request, result) and isinstance(result, Changed):
-            await _save(database, request, "broken")
+        if not await _save(database, claim, result) and isinstance(result, Changed):
+            await _save(database, claim, "broken")
 
 
 async def _save(
-    database: Database, request: ChangeRequest, result: Changed | Declined | ChangeFailure
+    database: Database, claim: Claim, result: Changed | Declined | ChangeFailure
 ) -> bool:
     """Saves the result and ends the step in one transaction, and says whether it could."""
 
     async def write() -> None:
         async with database.transaction() as db:
             # The learner comes first in the order of the locks.
-            await end_step(db, request.learner_id, request.started_at)
-            material = await db.get_one(Material, request.material_id, with_for_update=True)
+            await end_step(db, claim.learner_id, claim.started_at)
+            material = await db.get_one(Material, claim.material_id, with_for_update=True)
             # A commit can succeed and still report a failure. Then the result is saved already.
             if material.change_state != "running":
                 return
@@ -112,6 +102,6 @@ async def _save(
         log,
         retry="Suro could not save a change of the objectives. It tries again in %d s.",
         lost="Suro lost a change of the objectives of the material %d.",
-        lost_args=(request.material_id,),
+        lost_args=(claim.material_id,),
     )
     return not isinstance(saved, Lost)

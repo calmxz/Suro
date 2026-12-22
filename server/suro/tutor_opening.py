@@ -3,27 +3,17 @@
 import asyncio
 import json
 from dataclasses import dataclass
-from datetime import datetime
 from typing import Any
 
 from sqlalchemy import select
 
 from suro import doubting, intake, text_layer, tutor
 from suro.database import Database
-from suro.materials import FILE_TYPES
+from suro.materials import FILE_TYPES, Claim
 from suro.models import Material, Page, TutorConversation
 from suro.outside import OutsideServices
 from suro.tutor_events import TurnFailed
 from suro.tutor_queries import conversation_of, index_of, objectives_of
-
-
-@dataclass(frozen=True)
-class Claim:
-    """A learner's step that a request claimed: one tutor reply, or one quiz with no teaching."""
-
-    learner_id: int
-    material_id: int
-    started_at: datetime
 
 
 @dataclass(frozen=True)
@@ -94,11 +84,9 @@ async def open_conversation(
                 .order_by(Page.number)
             )
         ).all()
-    # The first objective in the learner's order that has concepts, or the known one.
+    # The first objective in the learner's order that Suro can teach, or the known one.
     taught = next(
-        e
-        for e in objectives
-        if (e.concepts and not e.objective.removed) and known_objective_id in (None, e.objective.id)
+        e for e in objectives if e.teachable and known_objective_id in (None, e.objective.id)
     )
     objective, concepts = taught.objective, taught.concepts
     index = index_of(objectives, pages)

@@ -15,7 +15,7 @@ from pydantic import BaseModel, BeforeValidator
 from suro import replies, split
 from suro.intake import TEXT_PAGES
 from suro.judge import holds_hidden_word
-from suro.models import ChangeFailure, Concept, Objective, QuizQuestion
+from suro.models import ChangeFailure, Concept, QuizQuestion
 from suro.outside import TOO_LONG_STOP_REASONS, AiReply, AiRequest
 from suro.replies import Text, lowercase
 from suro.tutor_queries import ObjectiveConcepts
@@ -103,8 +103,7 @@ class ChangeReply(BaseModel):
 class CurrentObjectives:
     """The saved objectives and concepts, each by the ID that the call gives it."""
 
-    entries: list[ObjectiveConcepts]
-    objectives: dict[str, Objective]
+    objectives: dict[str, ObjectiveConcepts]
     concepts: dict[str, Concept]
     # The quiz questions of each concept, by the number of its row.
     questions: dict[int, list[QuizQuestion]]
@@ -115,8 +114,7 @@ def numbered(
 ) -> CurrentObjectives:
     """Gives the IDs O1, O2, ... and C1, C2, ... in the learner's order."""
     return CurrentObjectives(
-        entries,
-        {f"O{n}": entry.objective for n, entry in enumerate(entries, 1)},
+        {f"O{n}": entry for n, entry in enumerate(entries, 1)},
         {f"C{n}": c for n, c in enumerate((c for e in entries for c in e.concepts), 1)},
         questions,
     )
@@ -149,7 +147,7 @@ def _as_json(current: CurrentObjectives) -> str:
                     for c in entry.concepts
                 ],
             }
-            for objective_id, entry in zip(current.objectives, current.entries, strict=True)
+            for objective_id, entry in current.objectives.items()
         ]
     )
 
@@ -187,6 +185,7 @@ class Changed:
 
     split: split.Split
     broken_rules: list[str]
+    # With no concept that a new one with the same ID replaces.
     current: CurrentObjectives
 
 
@@ -238,7 +237,6 @@ def changed(
     }
     # A new concept with the ID of a saved one replaces it.
     concepts |= {concept.id: concept for concept in reply.new_concepts}
-    saved = dict(current.concepts)
     new_ids = Counter(concept.id for concept in reply.new_concepts)
     broken = [f"{i} is the id of {n} new concepts." for i, n in new_ids.items() if n > 1]
     used: set[str] = set()
@@ -271,16 +269,10 @@ def changed(
     result = split.Split(session_name="", objectives=objectives, conflicts=[])
     # The learner can put an objective before one that it builds on, or remove that one, so only
     # a link to no concept at all breaks a rule here.
-    links_to_nothing = [
-        o.model_copy(update={"builds_on": [i for i in o.builds_on if i not in concepts]})
-        for o in objectives
-    ]
-    in_any_order = result.model_copy(update={"objectives": links_to_nothing})
-    broken += split.broken_rules(in_any_order, page_count, left_out)
-    for concept_id in new_ids:
-        saved.pop(concept_id, None)
+    broken += split.broken_rules(result, page_count, left_out, in_any_order=concepts.keys())
+    still_saved = {i: c for i, c in current.concepts.items() if i not in new_ids}
     return Changed(
         split.without_left_out(result, page_count, left_out),
         broken,
-        replace(current, concepts=saved),
+        replace(current, concepts=still_saved),
     )

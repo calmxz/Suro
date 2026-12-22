@@ -12,9 +12,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from suro import tutor
 from suro.gap_rules import NOT_MOVE_ON, GapConcept, concept_in_work
 from suro.judge import TRIES
+from suro.materials import Claim
 from suro.models import TryQuestion, TutorConversation
 from suro.tutor_events import Emit, Failure, TurnFailed, TutorEvent, failure_detail
-from suro.tutor_opening import Claim
 from suro.tutor_queries import conversation_of
 from suro.tutor_reply import Rules, TutorReplies, assistant, history_of
 

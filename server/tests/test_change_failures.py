@@ -6,8 +6,9 @@ from typing import Any
 
 import httpx
 import pytest
+from sqlalchemy.exc import DBAPIError
 
-from suro import changing
+from suro import changing, materials
 from suro.database import Database
 from suro.materials import STEP_EXPIRY
 from suro.models import Concept, Material
@@ -19,6 +20,7 @@ from tests.review_support import (
     O3,
     ask_change,
     change_json,
+    declined,
     in_review,
     kept,
     material,
@@ -144,6 +146,22 @@ async def test_a_commit_that_reports_a_failure_saves_the_change_once(
     assert [c.name for c in await rows(empty_database, Concept)].count("New") == 1
 
 
+async def test_a_request_whose_reply_the_server_cannot_build_holds_no_step(
+    client: httpx.AsyncClient, ai: ScriptedAi, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    material_id = await in_review(client, ai)
+    with monkeypatch.context() as broken:
+        broken.setattr(materials, "review_objectives", refuse)
+        with pytest.raises(DBAPIError):
+            await client.post(CHANGE.format(material_id), json={"text": "Change."})
+
+    shown = await material(client, material_id)
+
+    assert shown["change"] is None
+    assert "objective_change" not in ai.jobs()
+    assert (await order(client, material_id, "O3", "O2", "O1")).status_code == 200
+
+
 async def test_a_change_that_a_server_stop_cut_off_ends_as_failed_after_the_step_expires(
     client: httpx.AsyncClient, empty_database: Database, ai: ScriptedAi, clock: FixedClock
 ) -> None:
@@ -205,11 +223,9 @@ async def test_a_nul_a_lone_surrogate_and_a_page_outside_the_material_do_not_los
     shown = await ask_change(
         client, ai, material_id, change_json(kept("O1", "C1", "N1"), new=(new,))
     )
-    declined = await ask_change(
-        client, ai, material_id, change_json(decision="decline", reason="Not\x00 there.")
-    )
+    refused = await ask_change(client, ai, material_id, declined("Not\x00 there."))
 
     assert shown["change"]["state"] == "changed"
     [saved] = [c for c in await rows(empty_database, Concept) if c.name.startswith("New")]
     assert (saved.name, saved.pages) == ("New", [1])
-    assert declined["change"] == {"state": "declined", "reason": "Not there."}
+    assert refused["change"] == {"state": "declined", "reason": "Not there."}

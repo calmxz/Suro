@@ -6,6 +6,7 @@ import pytest
 from suro.database import Database
 from suro.outside import OutsideServices
 from suro.outside.storage import LocalStorage
+from tests.quiz_support import view
 from tests.review_support import (
     CHANGE,
     KNOW,
@@ -29,7 +30,7 @@ from tests.support import (
     open_client,
     split_json,
 )
-from tests.teaching_support import START, TEACHING, said, start_ended, tutor_requests
+from tests.teaching_support import START, said, start_ended, tutor_requests
 
 
 def notices(shown: dict) -> dict[str, tuple[list[str], list[str]]]:
@@ -69,8 +70,12 @@ async def test_the_learners_order_stays_and_the_teaching_starts_with_its_first_o
     assert titles(changed.json()) == ["O3", "O1", "O2"]
     assert titles(await material(client, material_id)) == ["O3", "O1", "O2"]
     [request] = tutor_requests(ai)
-    assert 'the objective "Objective O3"' in request.messages[0]["content"][-1]["text"]
-    panel = (await client.get(TEACHING.format(material_id))).json()["objectives"]
+    instructions = request.messages[0]["content"][-1]["text"]
+    assert 'the objective "Objective O3"' in instructions
+    # It builds on a concept of O2, which now comes later.
+    assert "earlier concepts" not in instructions
+    assert "The learner may not know those concepts" in instructions
+    panel = (await view(client, material_id))["objectives"]
     assert [o["title"] for o in panel] == ["Objective O3", "Objective O1", "Objective O2"]
 
 
@@ -120,7 +125,7 @@ async def test_a_removed_objective_is_not_taught_and_its_concepts_are_skipped(
     assert notices(changed.json()) == {"Objective O2": ([], ["Objective O1"])}
     [request] = tutor_requests(ai)
     assert 'the objective "Objective O2"' in request.messages[0]["content"][-1]["text"]
-    panel = (await client.get(TEACHING.format(material_id))).json()["objectives"]
+    panel = (await view(client, material_id))["objectives"]
     assert [(o["removed"], {c["state"] for c in o["concepts"]}) for o in panel] == [
         (True, {"skipped"}),
         (False, {"not_asked"}),
@@ -137,7 +142,7 @@ async def test_a_removed_objective_can_come_back_to_its_place(
     back = await remove(client, material_id, "O1", removed=False)
 
     assert (titles(back.json()), titles(back.json(), removed=True)) == (["O1", "O2", "O3"], [])
-    panel = (await client.get(TEACHING.format(material_id))).json()["objectives"]
+    panel = (await view(client, material_id))["objectives"]
     assert {c["state"] for o in panel for c in o["concepts"]} == {"not_asked"}
 
 

@@ -2,23 +2,24 @@ import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import {
   askEvery,
+  askFailures,
   changeObjectives,
   getMaterial,
   getTeaching,
   knowObjective,
+  noAnswer,
   orderObjectives,
   preferQuestionTypes,
   removeObjective,
+  unreachable,
 } from './api.ts';
 import type { Answer, Material, PracticeType } from './api.ts';
+import './base.css';
 import './review.css';
 
 type Objective = Material['objectives'][number];
 type Change = NonNullable<Material['change']>;
 
-const noAnswer = 'Suro did not answer. Try again.';
-// Asking stops after this many failed requests in a row.
-const askFailures = 3;
 const emptyRequest = 'Write what Suro should change first.';
 
 const typeWords: Record<PracticeType, string> = {
@@ -60,6 +61,21 @@ function quoted(titles: Array<string>): string {
   return new Intl.ListFormat('en').format(titles.map((title) => `“${title}”`));
 }
 
+/** The IDs in the order after an objective changes its place with the kept one beside it. */
+function moved(material: Material, id: number, step: -1 | 1): Array<number> {
+  const kept = material.objectives.filter((objective) => !objective.removed).map((o) => o.id);
+  const other = kept.includes(id) ? kept[kept.indexOf(id) + step] : undefined;
+  return material.objectives.map((objective) => {
+    if (other === undefined) {
+      return objective.id;
+    }
+    if (objective.id === id) {
+      return other;
+    }
+    return objective.id === other ? id : objective.id;
+  });
+}
+
 function Notices({ objective }: { objective: Objective }) {
   const { builds_on_later: later, builds_on_removed: removed } = objective;
   return (
@@ -95,90 +111,140 @@ export function Review({
   const [material, setMaterial] = useState(first);
   const [alert, setAlert] = useState<string | null>(null);
   const [text, setText] = useState('');
-  // A ref, so that a click during a request does nothing. A button that turns off would lose
-  // the focus of the keyboard at each click.
-  const sending = useRef(false);
+  const [opening, setOpening] = useState(false);
+  // The newest objectives, for a click that waited for the request before it.
+  const latest = useRef(first);
+  // What the learner clicked, the running step first. A click during a request waits for its turn:
+  // a button that turns off would lose the focus of the keyboard at each click.
+  const steps = useRef<Array<() => Promise<boolean>>>([]);
   const running = material.change?.state === 'running';
   const kept = material.objectives.filter((objective) => !objective.removed);
   const removed = material.objectives.filter((objective) => objective.removed);
+
+  useEffect(
+    () => () => {
+      steps.current = [];
+    },
+    [],
+  );
 
   useEffect(() => {
     if (!running) {
       return undefined;
     }
+    // An answer can arrive after a later one that ended the wait.
+    let current = true;
     let failures = 0;
     const timer = setInterval(() => {
       void getMaterial(material.id)
         .catch(() => null)
         .then((answer) => {
+          if (!current) {
+            return;
+          }
           if (answer?.ok !== true) {
             failures += 1;
             if (failures === askFailures) {
               clearInterval(timer);
-              setAlert('Suro did not answer. Reload the page later.');
+              setAlert(unreachable);
             }
             return;
           }
           failures = 0;
           if (answer.value.change?.state !== 'running') {
-            setMaterial(answer.value);
+            show(answer.value);
             if (answer.value.change?.state === 'changed') {
               setText('');
             }
           }
         });
     }, askEvery);
-    return () => clearInterval(timer);
+    return () => {
+      current = false;
+      clearInterval(timer);
+    };
   }, [running, material.id]);
 
-  /** Sends one request, and shows its reply or the problem. */
-  async function act<T>(request: () => Promise<Answer<T>>, done: (value: T) => void) {
-    if (sending.current || running) {
+  /** Shows the objectives, and says whether they can change: not while Suro changes them. */
+  function show(now: Material): boolean {
+    latest.current = now;
+    setMaterial(now);
+    return now.change?.state !== 'running';
+  }
+
+  /** Runs what the learner clicked, one step after another. After a false, the rest is dropped. */
+  async function inTurn(step: () => Promise<boolean>) {
+    steps.current.push(step);
+    if (steps.current.length > 1) {
       return;
     }
-    sending.current = true;
-    setAlert(null);
-    try {
-      const answer = await request().catch(() => null);
-      if (answer?.ok === true) {
-        done(answer.value);
-        return;
+    while (steps.current[0] !== undefined) {
+      if (await steps.current[0]()) {
+        steps.current.shift();
+      } else {
+        steps.current = [];
       }
-      setAlert(answer === null ? noAnswer : answer.message);
+    }
+  }
+
+  /** Sends one request in its turn, and shows its reply or the problem. */
+  function act<T>(
+    request: (now: Material) => Promise<Answer<T>>,
+    done: (value: T) => boolean,
+  ): Promise<void> {
+    return inTurn(async () => {
+      setAlert(null);
+      const answer = await request(latest.current).catch(() => null);
+      if (answer?.ok === true) {
+        return done(answer.value);
+      }
       // The screen can be behind the server, such as after a change in another tab.
       const teaching = await getTeaching(material.id).catch(() => null);
       if (teaching?.ok === true && teaching.value.state !== 'not_started') {
         onStarted();
-        return;
+        return false;
       }
       const now = await getMaterial(material.id).catch(() => null);
       if (now?.ok === true) {
-        setMaterial(now.value);
+        show(now.value);
       }
-    } finally {
-      sending.current = false;
-    }
-  }
-
-  /** Changes the place of an objective with the kept one before it, or after it. */
-  function move(objective: Objective, other: Objective | undefined) {
-    if (other === undefined) {
-      return;
-    }
-    const ids = material.objectives.map(({ id }) => {
-      if (id === objective.id) {
-        return other.id;
-      }
-      return id === other.id ? objective.id : id;
+      // Last: a click after the learner reads this must not be dropped with the steps before it.
+      setAlert(answer === null ? noAnswer : answer.message);
+      return false;
     });
-    void act(() => orderObjectives(material.id, ids), setMaterial);
   }
 
-  function prefer(type: PracticeType, preferred: boolean) {
-    const types = practiceTypes.filter((other) =>
-      other === type ? preferred : material.question_types.includes(other),
+  function move(objective: Objective, step: -1 | 1) {
+    void act((now) => orderObjectives(now.id, moved(now, objective.id, step)), show);
+  }
+
+  function know(objective: Objective) {
+    void act(
+      (now) => {
+        setOpening(true);
+        return knowObjective(now.id, objective.id).finally(() => setOpening(false));
+      },
+      () => {
+        onStarted();
+        return false;
+      },
     );
-    void act(() => preferQuestionTypes(material.id, types), setMaterial);
+  }
+
+  function start() {
+    void inTurn(() => {
+      onStart();
+      return Promise.resolve(false);
+    });
+  }
+
+  function prefer(type: PracticeType) {
+    void act((now) => {
+      const types = practiceTypes.filter(
+        (other) => now.question_types.includes(other) !== (other === type),
+      );
+      return preferQuestionTypes(now.id, types);
+    }, show);
   }
 
   function ask(event: FormEvent<HTMLFormElement>) {
@@ -187,7 +253,7 @@ export function Review({
       setAlert(emptyRequest);
       return;
     }
-    void act(() => changeObjectives(material.id, text), setMaterial);
+    void act(() => changeObjectives(material.id, text), show);
   }
 
   return (
@@ -211,14 +277,14 @@ export function Review({
               <button
                 type="button"
                 disabled={running || place === 0}
-                onClick={() => move(objective, kept[place - 1])}
+                onClick={() => move(objective, -1)}
               >
                 Move up
               </button>
               <button
                 type="button"
                 disabled={running || place === kept.length - 1}
-                onClick={() => move(objective, kept[place + 1])}
+                onClick={() => move(objective, 1)}
               >
                 Move down
               </button>
@@ -226,19 +292,13 @@ export function Review({
                 type="button"
                 disabled={running}
                 onClick={() =>
-                  void act(() => removeObjective(material.id, objective.id, true), setMaterial)
+                  void act(() => removeObjective(material.id, objective.id, true), show)
                 }
               >
                 Remove
               </button>
               {objective.can_quiz && (
-                <button
-                  type="button"
-                  disabled={running}
-                  onClick={() =>
-                    void act(() => knowObjective(material.id, objective.id), onStarted)
-                  }
-                >
+                <button type="button" disabled={running} onClick={() => know(objective)}>
                   I know this. Go to its quiz
                 </button>
               )}
@@ -258,7 +318,7 @@ export function Review({
                   disabled={running}
                   aria-describedby={`objective-${objective.id}`}
                   onClick={() =>
-                    void act(() => removeObjective(material.id, objective.id, false), setMaterial)
+                    void act(() => removeObjective(material.id, objective.id, false), show)
                   }
                 >
                   Put back
@@ -297,7 +357,7 @@ export function Review({
             <input
               type="checkbox"
               checked={material.question_types.includes(type)}
-              onChange={(event) => prefer(type, event.target.checked)}
+              onChange={() => prefer(type)}
             />{' '}
             {typeWords[type]}
           </label>
@@ -305,7 +365,8 @@ export function Review({
       </fieldset>
       <div className="start">
         {alert !== null && <p role="alert">{alert}</p>}
-        <button type="button" disabled={running} onClick={onStart}>
+        <div aria-live="polite">{opening && <p>Suro is opening the quiz.</p>}</div>
+        <button type="button" disabled={running} onClick={start}>
           Start learning
         </button>
       </div>

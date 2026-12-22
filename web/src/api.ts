@@ -4,6 +4,11 @@ const serverUrl = import.meta.env.VITE_API_URL ?? 'http://localhost:8000';
 // The milliseconds between two requests while the app waits for the server's work. An empty value
 // or a value that is not a number gives 2 seconds too, because 0 would ask without a pause.
 export const askEvery = Number(import.meta.env.VITE_ASK_EVERY_MS) || 2000;
+// Asking stops after this many failed requests in a row.
+export const askFailures = 3;
+export const noAnswer = 'Suro did not answer. Try again.';
+// Not "Try again": the work can still run on the server, and a second request would pay twice.
+export const unreachable = 'Suro did not answer. Reload the page later.';
 // The tries of a concept that is not explained yet. `TRIES` in `server/suro/judge.py` is the source.
 export const TRIES = 3;
 

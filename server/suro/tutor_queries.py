@@ -19,6 +19,11 @@ class ObjectiveConcepts:
     concepts: list[Concept] = field(default_factory=list)
     builds_on: list[Concept] = field(default_factory=list)
 
+    @property
+    def teachable(self) -> bool:
+        """It has concepts, and the learner did not remove it."""
+        return bool(self.concepts) and not self.objective.removed
+
 
 async def conversation_of(
     db: AsyncSession, material_id: int, *, lock: bool = False

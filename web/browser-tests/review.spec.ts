@@ -17,6 +17,16 @@ function actions(page: Page, title: string) {
   return page.getByRole('group', { name: title });
 }
 
+/** Delays each request of the review to this path, as a slow connection does. */
+async function slow(page: Page, path: string) {
+  await page.route(`**/objectives/${path}`, async (route) => {
+    await new Promise((resolve) => {
+      setTimeout(resolve, 500);
+    });
+    await route.continue();
+  });
+}
+
 async function ask(page: Page, text: string) {
   await page.getByLabel('Ask Suro for a change').fill(text);
   await page.getByRole('button', { name: 'Ask for this change' }).click();
@@ -196,4 +206,111 @@ test('a reload during a start that then fails says why nothing started', async (
     'Suro could not start the teaching of this objective.',
   );
   await expect(page.getByRole('button', { name: 'Back to the objectives' })).toBeVisible();
+});
+
+test('a start right after a removal waits for it', async ({ page }) => {
+  await giveMaterial(page);
+  await slow(page, 'removed');
+
+  await actions(page, 'Objective O1').getByRole('button', { name: 'Remove' }).click();
+  await page.getByRole('button', { name: 'Start learning' }).click();
+
+  await expect(tutor(page)).toHaveCount(1);
+  await expect(panel(page).getByText('Skipped')).toHaveCount(2);
+});
+
+test('a start right after a refused removal shows the refusal and starts nothing', async ({
+  page,
+}) => {
+  await giveMaterial(page);
+  await actions(page, 'Objective O2').getByRole('button', { name: 'Remove' }).click();
+  await expect(titles(page)).toHaveText(['Objective O1']);
+  await slow(page, 'removed');
+
+  await actions(page, 'Objective O1').getByRole('button', { name: 'Remove' }).click();
+  await page.getByRole('button', { name: 'Start learning' }).click();
+
+  await expect(page.getByRole('alert')).toContainText('This is the last objective');
+  await expect(titles(page)).toHaveText(['Objective O1']);
+  await expect(tutor(page)).toHaveCount(0);
+});
+
+test('a start after the learner reads a refusal is not lost', async ({ page }) => {
+  await giveMaterial(page);
+  await actions(page, 'Objective O2').getByRole('button', { name: 'Remove' }).click();
+  await expect(titles(page)).toHaveText(['Objective O1']);
+  await page.route('**/teaching', async (route) => {
+    await new Promise((resolve) => {
+      setTimeout(resolve, 500);
+    });
+    await route.continue();
+  });
+
+  await actions(page, 'Objective O1').getByRole('button', { name: 'Remove' }).click();
+  await expect(page.getByRole('alert')).toContainText('This is the last objective');
+  await page.getByRole('button', { name: 'Start learning' }).click();
+
+  await expect(tutor(page)).toHaveCount(1);
+});
+
+test('two quick clicks on a slow connection both count', async ({ page }) => {
+  await giveMaterial(page);
+  await slow(page, 'question-types');
+
+  // Not check(): it fails when the box is not ticked at once.
+  await page.getByRole('checkbox', { name: 'Explain' }).click();
+  await page.getByRole('checkbox', { name: 'Compare' }).click();
+
+  await expect(page.getByRole('checkbox', { checked: true })).toHaveCount(2);
+  await page.reload();
+  await expect(page.getByRole('checkbox', { checked: true })).toHaveCount(2);
+});
+
+test('the screen says that the quiz opens while the learner waits for it', async ({ page }) => {
+  await giveMaterial(page);
+  await slow(page, 'know');
+
+  await actions(page, 'Objective O2').getByRole('button', { name: 'I know this' }).click();
+
+  await expect(page.getByText('Suro is opening the quiz.')).toBeVisible();
+  await expect(tutor(page)).toHaveText(['Question 1 on C3?']);
+});
+
+test('a late answer about a change does not erase the next request', async ({ page }) => {
+  await giveMaterial(page);
+  const held: Array<() => void> = [];
+  await page.route(/\/api\/materials\/\d+$/, async (route) => {
+    const response = await route.fetch();
+    if (held.length === 0 && (await response.text()).includes('"state":"changed"')) {
+      // The first answer with the new objectives arrives after the second one.
+      await new Promise<void>((resolve) => {
+        held.push(resolve);
+      });
+    }
+    await route.fulfill({ response });
+  });
+  await ask(page, 'Suro joins them, please.');
+  await expect(titles(page)).toHaveText(['Everything about cells']);
+  await page.getByLabel('Ask Suro for a change').fill('Another request.');
+
+  const arrived = page.waitForResponse(/\/api\/materials\/\d+$/);
+  held.forEach((release) => release());
+  await (await arrived).finished();
+
+  await page.evaluate('new Promise(requestAnimationFrame)');
+  await expect(page.getByLabel('Ask Suro for a change')).toHaveValue('Another request.');
+});
+
+test('a new material that is refused keeps the review as the learner left it', async ({ page }) => {
+  await giveMaterial(page);
+  await actions(page, 'Objective O2').getByRole('button', { name: 'Move up' }).click();
+  await expect(titles(page)).toHaveText(['Objective O2', 'Objective O1']);
+  await page.getByLabel('Ask Suro for a change').fill('Join them.');
+
+  await page.getByRole('button', { name: 'Give Suro this material' }).click();
+
+  await expect(page.getByRole('alert')).toBeVisible();
+  await expect(titles(page)).toHaveText(['Objective O2', 'Objective O1']);
+  await expect(page.getByLabel('Ask Suro for a change')).toHaveValue('Join them.');
+  await expect(page.getByRole('button', { name: 'Start learning' })).toBeEnabled();
 });

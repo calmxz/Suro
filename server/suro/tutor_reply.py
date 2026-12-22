@@ -18,10 +18,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from suro import doubting, tutor
 from suro.database import Database
 from suro.ledger import ask
-from suro.materials import end_step
+from suro.materials import Claim, end_step
 from suro.models import Concept, TutorConversation, TutorTurn
 from suro.outside import AiReply, OutsideServices
-from suro.quiz_queries import begin_quiz
+from suro.quiz_queries import add_turn, begin_quiz
 from suro.replies import MaterialTooLong, UnusableReply, parsed
 from suro.saving import Lost, save
 from suro.tutor_events import (
@@ -36,7 +36,7 @@ from suro.tutor_events import (
     failure_detail,
     opening_failure_detail,
 )
-from suro.tutor_opening import Claim, open_conversation
+from suro.tutor_opening import open_conversation
 from suro.tutor_queries import conversation_of
 
 log = logging.getLogger(__name__)
@@ -324,17 +324,7 @@ class TutorReplies:
             conversation = await db.get_one(
                 TutorConversation, opened.conversation.id, with_for_update=True
             )
-            db.add(
-                TutorTurn(
-                    conversation_id=conversation.id,
-                    position=0,
-                    role="user",
-                    content=json.dumps(opened.first["content"]),
-                    shown=None,
-                    created_at=now,
-                )
-            )
-            await db.flush()
+            await add_turn(db, conversation.id, opened.first["content"], None, now, position=0)
             conversation.ended_because = "known"
             if not await begin_quiz(db, conversation, now):
                 raise RuntimeError(f"The objective {objective_id} has no quiz question.")

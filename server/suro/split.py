@@ -5,6 +5,7 @@ The prompt and the schema are form a of the test of 2026-12-03 (issue #32), word
 
 import logging
 from collections import Counter
+from collections.abc import Collection
 from typing import Literal, get_args
 
 from pydantic import BaseModel
@@ -229,8 +230,17 @@ def without_left_out(result: Split, page_count: int, left_out: set[int]) -> Spli
     return result.model_copy(update={"objectives": objectives})
 
 
-def broken_rules(result: Split, page_count: int, left_out: set[int]) -> list[str]:
-    """The rules of the split that this reply breaks. Suro saves the split anyway."""
+def broken_rules(
+    result: Split,
+    page_count: int,
+    left_out: set[int],
+    *,
+    in_any_order: Collection[str] = (),
+) -> list[str]:
+    """The rules of the split that this reply breaks. Suro saves the split anyway.
+
+    An objective can build on the concepts in_any_order wherever they are.
+    """
     broken = []
     concepts = [c for o in result.objectives for c in o.concepts]
     if len(concepts) > 30:
@@ -242,6 +252,8 @@ def broken_rules(result: Split, page_count: int, left_out: set[int]) -> list[str
         if not 2 <= len(objective.concepts) <= 6:
             broken.append(f"{objective.id} has {len(objective.concepts)} concepts, not 2 to 6.")
         for concept_id in objective.builds_on:
+            if concept_id in in_any_order:
+                continue
             if concept_id not in ids:
                 broken.append(f"{objective.id} builds on {concept_id}, which no concept has.")
             elif concept_id not in earlier:

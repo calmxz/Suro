@@ -2,8 +2,7 @@
 
 The learner accepts Suro's order with the start of the teaching, or changes the order, removes an
 objective, asks Suro for a change, prefers some types of practice question, or goes straight to a
-quiz. The review closes at the first turn of a
-teaching or a quiz: see ADR 0020.
+quiz. The review closes at the first turn of a teaching or a quiz: see ADR 0020.
 """
 
 from typing import Any
@@ -12,26 +11,26 @@ from fastapi import BackgroundTasks, FastAPI, HTTPException
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from suro.changing import ChangeRequest, run_change
+from suro.changing import run_change
 from suro.database import Database
 from suro.materials import (
+    Claim,
     MaterialView,
     Problem,
     claim_step,
-    lock_learner,
     material_view,
+    material_view_in,
     step_held,
 )
 from suro.models import Learner, Material
 from suro.outside import OutsideServices
 from suro.quiz_queries import quiz_order
 from suro.replies import Text
-from suro.teaching import BUSY, NO_QUESTION, NOT_READY, check_text, events_of, turn_count
-from suro.teaching_view import TeachingView, owned_material, teaching_view
+from suro.teaching import BUSY, NO_QUESTION, before_teaching, check_text, events_of
+from suro.teaching_view import TeachingView, teaching_view
 from suro.tutor import PRACTICE_TYPE_WORDS, PracticeType
 from suro.tutor_events import Failed
-from suro.tutor_opening import Claim
-from suro.tutor_queries import ObjectiveConcepts, conversation_of, objectives_of
+from suro.tutor_queries import ObjectiveConcepts, objectives_of
 from suro.tutor_reply import TutorReplies
 
 CLOSED = "The teaching of this material has started, so its objectives cannot change any more."
@@ -69,12 +68,7 @@ async def open_review(
     db: AsyncSession, outside: OutsideServices, material_id: int
 ) -> tuple[Learner, Material]:
     """The learner, locked, and the material. Refuses when the review is not open."""
-    learner = await lock_learner(db)
-    material = await owned_material(db, learner, material_id)
-    if material.status != "ready":
-        raise HTTPException(409, NOT_READY)
-    if await turn_count(db, await conversation_of(db, material.id)):
-        raise HTTPException(409, CLOSED)
+    learner, material = await before_teaching(db, material_id, started=CLOSED)
     # A start or a change that runs reads the objectives as they were.
     if step_held(learner, outside.clock.now()):
         raise HTTPException(409, BUSY)
@@ -127,7 +121,7 @@ def add_review_routes(
             entry = with_id(entries, body.objective_id)
             entry.objective.removed = body.removed
             # The refusal rolls back the transaction, with the line above.
-            if not any(e.concepts and not e.objective.removed for e in entries):
+            if not any(e.teachable for e in entries):
                 raise HTTPException(409, LAST_OBJECTIVE)
         return await view(material_id)
 
@@ -161,9 +155,11 @@ def add_review_routes(
             await claim_step(db, learner, now, used_up=CHANGE_USED_UP, busy=BUSY)
             material.step_started_at = now
             material.change_state, material.change_reason = "running", None
-        request = ChangeRequest(learner.id, material_id, now, body.text)
-        tasks.add_task(run_change, database, outside, request)
-        return await view(material_id)
+            # Before the commit: after it, a read that fails would leave a step that nothing ends.
+            shown = await material_view_in(db, now, material_id)
+        claim = Claim(learner.id, material_id, now)
+        tasks.add_task(run_change, database, outside, claim, body.text)
+        return shown
 
     @app.post(
         "/api/materials/{material_id}/objectives/know",

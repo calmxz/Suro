@@ -89,7 +89,7 @@ SCHEMA = {
     "additionalProperties": False,
 }
 
-INSTRUCTIONS = """You teach the objective "{objective}" of this material to an adult learner, one concept at a time. The attached file holds the pages of this objective, and the pages of earlier concepts that it builds on. The index lists every page and every concept of the material. Teach only from the pages that you have.
+INSTRUCTIONS = """You teach the objective "{objective}" of this material to an adult learner, one concept at a time. The attached file holds the pages of this objective, and the pages of the concepts of other objectives that it builds on. The learner may not know those concepts: when you need one, explain it briefly first. The index lists every page and every concept of the material. Teach only from the pages that you have.
 
 The concepts of this objective, in order:
 {concepts}

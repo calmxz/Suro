@@ -1,6 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import { askEvery, continueMaterial, getMaterial, getTeaching, givePdf, giveText } from './api.ts';
+import {
+  askEvery,
+  askFailures,
+  continueMaterial,
+  getMaterial,
+  getTeaching,
+  givePdf,
+  giveText,
+  noAnswer,
+} from './api.ts';
 import type { Answer, Material, UnreadablePage } from './api.ts';
 import { Review } from './Review.tsx';
 import { Teaching } from './Teaching.tsx';
@@ -9,7 +18,8 @@ type View =
   | { name: 'start' }
   | { name: 'sending' }
   | { name: 'reading'; id: number; wait: number; failures: number }
-  | { name: 'ready'; material: Material }
+  // Giving is true while the learner gives another material. The message is why Suro refused it.
+  | { name: 'ready'; material: Material; giving?: boolean; message?: string }
   | { name: 'failed' }
   | { name: 'too_long' }
   | { name: 'unreadable' }
@@ -20,15 +30,12 @@ type View =
   // Start is true when the learner asked to start the teaching on this page.
   | { name: 'teaching'; id: number; start: boolean };
 
-// Polling stops after this many failed status requests in a row.
-const pollFailures = 3;
 // The server's limit and messages. The server is the real check: this one only answers fast.
 const sizeLimit = 25 * 1024 * 1024;
 const tooLargeFile = 'This file is larger than 25 MB. Choose a file of 25 MB or less.';
 const tooLongText = 'This text is larger than 25 MB. Paste a shorter text.';
 const notAPdfName =
   'The name of this file does not end in .pdf. Choose a PDF file, or paste the text.';
-const noAnswer = 'Suro did not answer. Try again.';
 const reasons: Record<UnreadablePage['reason'], string> = {
   picture: 'a picture with no text that Suro can read, such as a scan, a photo, or a drawing',
   broken_text: 'text that Suro cannot read',
@@ -96,7 +103,8 @@ export function App() {
   const [text, setText] = useState('');
   const fileInput = useRef<HTMLInputElement>(null);
   const words = countWords(text);
-  const busy = view.name === 'sending' || view.name === 'reading';
+  const giving = view.name === 'ready' && view.giving === true;
+  const busy = view.name === 'sending' || view.name === 'reading' || giving;
 
   useEffect(() => {
     if (view.name !== 'reading') {
@@ -116,7 +124,7 @@ export function App() {
           },
           () =>
             setView(
-              view.failures + 1 < pollFailures
+              view.failures + 1 < askFailures
                 ? { ...view, wait: askEvery, failures: view.failures + 1 }
                 : { name: 'unreachable' },
             ),
@@ -155,16 +163,27 @@ export function App() {
     event.preventDefault();
     const entry = new FormData(event.currentTarget).get('pdf');
     const file = typeof entry !== 'string' && entry !== null && entry.size > 0 ? entry : null;
-    // A list of pages that waits for the learner stays, with the problem beside it.
+    // What waits for the learner stays, with the problem beside it: a list of pages, or the
+    // review. The review also stays on the screen while the request runs, with its typed text.
     const before = view;
     const refuse = (message: string, otherwise: View) =>
-      setView(before.name === 'unreadable_pages' ? { ...before, message } : otherwise);
+      setView((now) => {
+        if (before.name === 'ready') {
+          // The learner can have started the teaching meanwhile.
+          return now.name === 'ready' ? { ...now, giving: false, message } : now;
+        }
+        return before.name === 'unreadable_pages' ? { ...before, message } : otherwise;
+      });
     const problem = problemOf(file, text);
     if (problem !== null) {
       refuse(problem, { name: 'refused', message: problem });
       return;
     }
-    setView({ name: 'sending' });
+    setView(
+      before.name === 'ready'
+        ? { name: 'ready', material: before.material, giving: true }
+        : { name: 'sending' },
+    );
     try {
       const answer = file === null ? await giveText(text) : await givePdf(file);
       if (answer.ok) {
@@ -231,7 +250,7 @@ export function App() {
       </form>
       <div role="status">
         {busy && <p>Suro is reading your material. This can take a few minutes.</p>}
-        {view.name === 'ready' && <p>Suro has read your material.</p>}
+        {view.name === 'ready' && !giving && <p>Suro has read your material.</p>}
       </div>
       {view.name === 'failed' && (
         <p role="alert">
@@ -274,6 +293,7 @@ export function App() {
       {view.name === 'unreachable' && <p role="alert">{noAnswer}</p>}
       {view.name === 'ready' && (
         <>
+          {view.message !== undefined && <p role="alert">{view.message}</p>}
           {view.material.unreadable_pages.length > 0 && (
             <p>
               Suro could not read {pageNames(view.material.unreadable_pages)}. It does not teach or

@@ -3,6 +3,7 @@
 import asyncio
 import logging
 from collections.abc import Awaitable, Callable
+from dataclasses import dataclass
 from datetime import datetime, timedelta
 from functools import partial
 from typing import Annotated, Any, Literal, cast
@@ -74,6 +75,15 @@ REFUSALS: dict[int | str, dict[str, Any]] = {
 }
 
 
+@dataclass(frozen=True)
+class Claim:
+    """A learner's step that a request claimed: a tutor reply, a known quiz, or a change."""
+
+    learner_id: int
+    material_id: int
+    started_at: datetime
+
+
 async def lock_learner(db: AsyncSession) -> Learner:
     # The lock makes a second request wait here until the first one has its step.
     learner = await db.scalar(select(Learner).where(Learner.spends_owner_budget).with_for_update())
@@ -124,25 +134,23 @@ async def end_step(db: AsyncSession, learner_id: int, started_at: datetime) -> N
     )
 
 
-async def material_view(database: Database, clock: Clock, material_id: int) -> MaterialView:
+async def material_view_in(db: AsyncSession, now: datetime, material_id: int) -> MaterialView:
     """The material with its objectives, as the screens before the teaching show it."""
-    now = clock.now()
-    async with database.transaction() as db:
-        material = await db.scalar(
-            select(Material)
-            .join(Learner, Learner.id == Material.learner_id)
-            .where(Material.id == material_id, Learner.spends_owner_budget)
+    material = await db.scalar(
+        select(Material)
+        .join(Learner, Learner.id == Material.learner_id)
+        .where(Material.id == material_id, Learner.spends_owner_budget)
+    )
+    if material is None:
+        raise HTTPException(404, NO_MATERIAL)
+    objectives = await review_objectives(db, material_id)
+    unreadable = (
+        await db.execute(
+            select(Page.number, Page.unreadable_reason)
+            .where(Page.material_id == material_id, Page.unreadable_reason.is_not(None))
+            .order_by(Page.number)
         )
-        if material is None:
-            raise HTTPException(404, NO_MATERIAL)
-        objectives = await review_objectives(db, material_id)
-        unreadable = (
-            await db.execute(
-                select(Page.number, Page.unreadable_reason)
-                .where(Page.material_id == material_id, Page.unreadable_reason.is_not(None))
-                .order_by(Page.number)
-            )
-        ).all()
+    ).all()
     state = cast("State", material.status)
     expired = now - material.step_started_at >= STEP_EXPIRY
     if state == "reading" and expired:
@@ -160,6 +168,13 @@ async def material_view(database: Database, clock: Clock, material_id: int) -> M
         question_types=cast("list[PracticeType]", material.question_types),
         change=change_view(material, expired=expired),
     )
+
+
+async def material_view(database: Database, clock: Clock, material_id: int) -> MaterialView:
+    """The view of the material, in its own transaction."""
+    now = clock.now()
+    async with database.transaction() as db:
+        return await material_view_in(db, now, material_id)
 
 
 def add_material_routes(app: FastAPI, database: Database, outside: OutsideServices) -> None:

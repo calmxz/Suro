@@ -11,6 +11,7 @@ from suro.database import Database
 from suro.models import BuildsOn, Concept, DoubtCheck, Material, QuizQuestion
 from suro.outside import OutsideServices
 from suro.outside.storage import LocalStorage
+from tests.quiz_support import view
 from tests.review_support import (
     CHANGE,
     O1,
@@ -42,7 +43,7 @@ from tests.support import (
     open_client,
     split_json,
 )
-from tests.teaching_support import START, TEACHING, rows, said, start_ended, tutor_requests
+from tests.teaching_support import START, rows, said, start_ended, tutor_requests
 
 
 def names(shown: dict) -> list[list[str]]:
@@ -87,7 +88,7 @@ async def test_a_change_replaces_only_the_concepts_that_it_writes_again(
     assert set(after) == {*unchanged, "A broader idea"}
     assert after["A broader idea"][1] == ["Question 1 on N1?", "Question 2 on N1?"]
     # A concept that changed is not checked.
-    panel = (await client.get(TEACHING.format(material_id))).json()["objectives"]
+    panel = (await view(client, material_id))["objectives"]
     assert {c["state"] for o in panel for c in o["concepts"]} == {"not_asked"}
 
 

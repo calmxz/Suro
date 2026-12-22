@@ -27,7 +27,7 @@ from suro.gap_rules import (
     quiz_over,
 )
 from suro.judging import JudgeClaim, QuizJudges
-from suro.materials import Problem, check_budget, claim_step, lock_learner, step_held
+from suro.materials import Claim, Problem, check_budget, claim_step, lock_learner, step_held
 from suro.models import Learner, Material, TutorConversation
 from suro.outside import OutsideServices
 from suro.quiz import USED_UP as JUDGE_USED_UP
@@ -36,7 +36,6 @@ from suro.replies import Text
 from suro.teaching import BUSY, USED_UP, check_text, events_of
 from suro.teaching_view import TeachingView, owned_material, teaching_view
 from suro.tutor_events import Events, TutorEvent, failure_detail
-from suro.tutor_opening import Claim
 from suro.tutor_queries import conversation_of
 from suro.tutor_reply import TutorReplies
 
