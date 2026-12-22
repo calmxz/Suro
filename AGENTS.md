@@ -13,20 +13,32 @@ These locations override any global rule.
 
 - Run every check and every test with `uv run check.py` from the repo root. Docker must be running.
 - Before `uv run check.py`, run the test files that the change touched, and fix what fails: `uv run pytest <files>` in `server/`, and `npm run test:browser -- <file>` in `web/`.
+- After a test passes, run it again only when the code changed. Do not benchmark or compare old and new code unless the ticket asks for it. For a bug that is hard to reproduce, or a risky change such as a migration, check as much as the risk needs.
+- When a ticket changes a screen, look at it before the review: take a screenshot at a wide and at a narrow width, with the scripted server of the browser tests. Fix what looks wrong, in two rounds at most, and tell the owner where the last screenshots are.
 - Add a Python package with `uv add` in `server/`, and an npm package with `npm install` in `web/`. Never edit a dependency in `pyproject.toml`, `package.json`, or a lockfile by hand.
 - After a change to the server's API, run `npm run types` in `web/`, and commit `src/api.gen.ts`.
 - Outside services and the clock live behind the folder `server/suro/outside/`. End the database transaction before you wait for one: see ADR 0010.
 
+## Start a ticket
+
+These rules are for a ticket with the label `ready-for-agent`.
+
+- Ask the owner every question before the first edit. If you have none, start.
+- After the first edit, work through step 2 of "Finish a ticket" without a stop. When something is unclear, choose the reading that fits the ticket best. List each choice at the end.
+- Stop only before a paid run, a push, or a step that is hard to undo and that the ticket does not name.
+- The three test places of ADR 0011 are agreed. Do not ask the owner to confirm a test seam at one of them.
+
 ## Finish a ticket
 
-1. Run `mattpocock-skills:code-review` before the full check, and fix the findings. Then run `uv run check.py` once.
+1. Run `mattpocock-skills:code-review` before the full check, with no word limit on its two reports, and fix the findings. Then run `uv run check.py` once.
+   - A finding is a claim. Confirm it in the code before you fix it, and reject a wrong one with a reason.
    - A fix that changes what the code does gets a test that fails without it.
-   - A finding that asks for more than the ticket says goes to the owner, or is accepted with a reason.
+   - A finding that asks for new behavior beyond the ticket goes to the owner, or is accepted with a reason.
 2. Overwrite `HANDOFF.md`, and suggest the commands for a fresh session, with the reason: `/simplify` first, then the reviews. Write each command on its own line, because the owner sends one command in one message.
    - Small change: `/code-review low`. Add `/security-review` if it touches user input, learner data, or access.
    - Big change: `/code-review medium` and `/security-review`.
    - Change that adds a new paid call or a new write of learner data: `/code-review high` and `/security-review`. Suggest `ultra` only when a mistake is costly or hard to undo.
-3. In the fresh session, run `/simplify`, and then the reviews. Fix each finding, then run `uv run check.py` once. `/code-review` hands back `(none)` when it finds nothing.
+3. In the fresh session, run `/simplify`, and then the reviews. Handle each finding as in step 1, then run `uv run check.py` once. `/code-review` hands back `(none)` when it finds nothing.
 4. If the ticket adds or changes a paid call, ask the owner for one paid run, after the last code change. See `docs/agents/paid-run.md`.
 
 ## Pull requests
@@ -47,3 +59,7 @@ The five default labels: `needs-triage`, `needs-info`, `ready-for-agent`, `ready
 ### Domain docs
 
 Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
+
+### Skills that only the owner starts
+
+Use `claude-mem:do`, `claude-mem:build`, and `claude-mem:handoff` only when the owner types the command. The first two give the work to subagents and push without asking. The third replaces `HANDOFF.md` with a longer format.
