@@ -36,8 +36,9 @@ from suro.replies import Text
 from suro.teaching import BUSY, USED_UP, check_text, events_of
 from suro.teaching_view import TeachingView, owned_material, teaching_view
 from suro.tutor_events import Events, TutorEvent, failure_detail
+from suro.tutor_opening import Claim
 from suro.tutor_queries import conversation_of
-from suro.tutor_reply import Claim, TutorReplies
+from suro.tutor_reply import TutorReplies
 
 NOT_OVER = "The quiz of this objective is not over yet."
 CHOSEN = "You made your choice after this quiz already."

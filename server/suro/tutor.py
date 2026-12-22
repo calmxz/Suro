@@ -15,6 +15,7 @@ from pydantic import BaseModel, BeforeValidator, ValidationError, field_validato
 
 from suro.outside import ADVISOR_TOOL_TYPE, AiRequest, Effort
 from suro.replies import Text, lowercase
+from suro.split import QuestionType
 from suro.text_layer import clean
 
 log = logging.getLogger(__name__)
@@ -40,6 +41,18 @@ SYSTEM = (
 )
 
 Rating = Literal["none", "weak", "strong"]
+
+# The types of practice question that a learner can prefer. A quiz never asks the last two.
+PracticeType = Literal[QuestionType, "multiple_choice", "identification"]
+PRACTICE_TYPE_WORDS: dict[PracticeType, str] = {
+    "explain": "explain an idea",
+    "apply": "apply an idea to a case",
+    "work_a_problem": "work a problem",
+    "compare": "compare ideas",
+    "choose_and_give_reason": "choose and give the reason",
+    "multiple_choice": "multiple choice",
+    "identification": "identification, which gives a description and asks for the term",
+}
 
 # A statement of the pages that a model doubts: the page of the material, and its exact words.
 DOUBTS_SCHEMA = {
@@ -95,7 +108,16 @@ The fields of your reply
 - doubted_statements: each statement of the pages that you believe is false, from your own knowledge. For each one, give the page of the material, and the statement in the exact words of the page. Name a statement only once in this conversation. Give an empty list if you doubt no statement. Do not warn the learner about such a statement in your message: teach the material as it is written.
 - new_try_question, short_answer, mastery_criterion: empty strings, unless Suro's note asks for a question for a new try. Then put the question alone in new_try_question, and not in message. In short_answer, give a short correct answer to it. In mastery_criterion, state what a full answer must show.
 
-Start now: explain the first concept, "{first}", and ask a practice question on it."""
+"""
+START_NOW = 'Start now: explain the first concept, "{first}", and ask a practice question on it.'
+KNOWN = (
+    "The learner says that they know this objective already, so Suro skipped the teaching and gives "
+    "the quiz now. You have not explained any concept yet. Suro's notes show each quiz question. "
+    "Reply when a note asks you to."
+)
+PREFERRED_TYPES = """The learner prefers these types of practice question: {types}. Use one of them whenever the concept allows it. This holds for your practice questions only, and never for new_try_question.
+
+"""
 
 PAGES_OF_THE_FILE = "The attached file holds pages of the material. {mapping}."
 TEXT_FILE = " The file is pasted text. A line [Page N] marks the start of page N of the file."
@@ -179,16 +201,22 @@ def first_message(
     index: str,
     objective: str,
     concepts: list[str],
+    question_types: list[str],
+    known: bool,
 ) -> list[dict[str, Any]]:
     """The pages, the index, then the instruction for the job. It never changes after the start.
 
+    With known, the learner skips the teaching, and the quiz comes first.
     The page numbers are those of the material, in the order of the pages in the file.
     """
     instructions = INSTRUCTIONS.format(
         objective=objective,
         concepts="\n".join(f"{n}. {name}" for n, name in enumerate(concepts, 1)),
-        first=concepts[0],
     )
+    if question_types:
+        words = "; ".join(w for t, w in PRACTICE_TYPE_WORDS.items() if t in question_types)
+        instructions += PREFERRED_TYPES.format(types=words)
+    instructions += KNOWN if known else START_NOW.format(first=concepts[0])
     return [
         {"type": "document", "source": {"type": "file", "file_id": file_id}},
         {

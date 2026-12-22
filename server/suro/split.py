@@ -86,6 +86,20 @@ _QUESTION = {
     "additionalProperties": False,
 }
 
+CONCEPT_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "id": {"type": "string"},
+        "name": {"type": "string"},
+        "kind": {"type": "string", "enum": KINDS},
+        "pages": {"type": "array", "items": {"type": "integer"}},
+        "quote": {"type": "string"},
+        "questions": {"type": "array", "items": _QUESTION},
+    },
+    "required": ["id", "name", "kind", "pages", "quote", "questions"],
+    "additionalProperties": False,
+}
+
 SCHEMA = {
     "type": "object",
     "properties": {
@@ -103,19 +117,7 @@ SCHEMA = {
                     "builds_on": {"type": "array", "items": {"type": "string"}},
                     "concepts": {
                         "type": "array",
-                        "items": {
-                            "type": "object",
-                            "properties": {
-                                "id": {"type": "string"},
-                                "name": {"type": "string"},
-                                "kind": {"type": "string", "enum": KINDS},
-                                "pages": {"type": "array", "items": {"type": "integer"}},
-                                "quote": {"type": "string"},
-                                "questions": {"type": "array", "items": _QUESTION},
-                            },
-                            "required": ["id", "name", "kind", "pages", "quote", "questions"],
-                            "additionalProperties": False,
-                        },
+                        "items": CONCEPT_SCHEMA,
                     },
                 },
                 "required": ["id", "title", "from_material", "builds_on", "concepts"],

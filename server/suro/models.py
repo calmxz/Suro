@@ -73,6 +73,15 @@ class Material(Base):
     session_name: Mapped[str | None]
     conflicts: Mapped[list[str]] = mapped_column(ARRAY(String), default=list)
     broken_rules: Mapped[list[str]] = mapped_column(ARRAY(String), default=list)
+    # The types of practice question that the learner prefers. Empty: Suro chooses.
+    question_types: Mapped[list[str]] = mapped_column(
+        ARRAY(String), default=list, server_default="{}"
+    )
+    # The learner's last request to change the objectives: "running", "changed", "declined", or
+    # the failure of its call: "broken", "refused", or "cut_off". None: no request yet.
+    change_state: Mapped[str | None]
+    # For "declined": the model's reason, for the learner.
+    change_reason: Mapped[str | None]
 
 
 class Page(Base):
@@ -102,6 +111,8 @@ class Objective(Base):
     position: Mapped[int]
     title: Mapped[str]
     from_material: Mapped[bool]
+    # The learner removed it at the review. Its concepts are skipped.
+    removed: Mapped[bool] = mapped_column(default=False, server_default=false())
 
 
 class Concept(Base):
@@ -195,7 +206,7 @@ class TutorConversation(Base):
     practice_open: Mapped[bool] = mapped_column(default=False)
     offered_quiz: Mapped[bool] = mapped_column(default=False)
     state: Mapped[ConversationState] = mapped_column(String, default="teaching")
-    # "offer_accepted" or "all_taught"
+    # "offer_accepted", "all_taught", or "known": the learner skipped the teaching.
     ended_because: Mapped[str | None]
     # The concept of a new try, in the states that start with "gap_".
     gap_concept_id: Mapped[int | None] = mapped_column(ForeignKey("concepts.id"))

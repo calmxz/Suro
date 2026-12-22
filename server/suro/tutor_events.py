@@ -70,3 +70,10 @@ def failure_detail(failure: Failure, *, first: bool) -> str:
             return "The pages of this objective are more than Suro can read at once."
         return "This conversation is too long for Suro to go on."
     return f"Suro's reply broke off. {again}"
+
+
+def opening_failure_detail(failure: Failure) -> str:
+    """Words when Suro could not open the quiz of an objective that the learner knows."""
+    if failure == "no_pages":
+        return failure_detail(failure, first=True)
+    return "Suro could not open this quiz. Try again."

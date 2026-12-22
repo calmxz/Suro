@@ -27,11 +27,17 @@ export function panel(page: Page) {
   return page.getByRole('complementary', { name: 'Concepts' });
 }
 
-/** Gives a material, starts the teaching, and waits for the tutor's first message. */
-export async function startTeaching(page: Page, material = 'Cells make energy from food.') {
+/** Gives a material, and waits until the learner can review its objectives. */
+export async function giveMaterial(page: Page, material = 'Cells make energy from food.') {
   await page.goto('/');
   await page.getByLabel('Or paste the text').fill(material);
   await page.getByRole('button', { name: 'Give Suro this material' }).click();
+  await expect(page.getByRole('button', { name: 'Start learning' })).toBeVisible();
+}
+
+/** Gives a material, starts the teaching, and waits for the tutor's first message. */
+export async function startTeaching(page: Page, material?: string) {
+  await giveMaterial(page, material);
   await page.getByRole('button', { name: 'Start learning' }).click();
   await expect(tutor(page)).toHaveCount(1);
   await expect(messageBox(page)).toBeVisible();

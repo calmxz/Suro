@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { askEvery, continueMaterial, getMaterial, getTeaching, givePdf, giveText } from './api.ts';
 import type { Answer, Material, UnreadablePage } from './api.ts';
+import { Review } from './Review.tsx';
 import { Teaching } from './Teaching.tsx';
 
 type View =
@@ -266,33 +267,20 @@ export function App() {
       {view.name === 'refused' && <p role="alert">{view.message}</p>}
       {view.name === 'unreachable' && <p role="alert">{noAnswer}</p>}
       {view.name === 'ready' && (
-        <section aria-labelledby="session-name">
-          <h2 id="session-name">{view.material.session_name}</h2>
+        <>
           {view.material.unreadable_pages.length > 0 && (
             <p>
               Suro could not read {pageNames(view.material.unreadable_pages)}. It does not teach or
               check {view.material.unreadable_pages.length === 1 ? 'that page' : 'those pages'}.
             </p>
           )}
-          <ol>
-            {view.material.objectives.map((objective, index) => (
-              <li key={index}>
-                <h3>{objective.title}</h3>
-                <ol>
-                  {objective.concepts.map((concept, position) => (
-                    <li key={position}>{concept.name}</li>
-                  ))}
-                </ol>
-              </li>
-            ))}
-          </ol>
-          <button
-            type="button"
-            onClick={() => setView({ name: 'teaching', id: view.material.id, start: true })}
-          >
-            Start learning
-          </button>
-        </section>
+          <Review
+            key={view.material.id}
+            first={view.material}
+            onStart={() => setView({ name: 'teaching', id: view.material.id, start: true })}
+            onStarted={() => setView({ name: 'teaching', id: view.material.id, start: false })}
+          />
+        </>
       )}
     </main>
   );

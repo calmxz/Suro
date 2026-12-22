@@ -13,7 +13,7 @@ from datetime import datetime
 from suro import doubt_check, tutor
 from suro.database import Database
 from suro.ledger import ask
-from suro.models import DoubtCheck, DoubtedStatement
+from suro.models import DoubtCheck, DoubtedStatement, Objective
 from suro.outside import BROKEN_OFF, OutsideServices
 from suro.saving import save
 
@@ -108,6 +108,9 @@ async def _save(
         async with database.transaction() as db:
             # A commit can succeed and still report a failure. Then the check is saved already.
             if await db.get(DoubtCheck, pages.objective_id) is not None:
+                return
+            # After a failed start, the learner can change the objectives while the check runs.
+            if await db.get(Objective, pages.objective_id, with_for_update=True) is None:
                 return
             db.add(DoubtCheck(objective_id=pages.objective_id, failure=failure, created_at=now))
             db.add_all(statements(pages.material_id, pages.objective_id, "check", own, now))

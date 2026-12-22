@@ -20,8 +20,9 @@ from suro.quiz_queries import begin_quiz
 from suro.replies import Text
 from suro.teaching_view import TeachingView, owned_material, teaching_view
 from suro.tutor_events import Events, TutorEvent
+from suro.tutor_opening import Claim
 from suro.tutor_queries import conversation_of
-from suro.tutor_reply import Claim, TutorReplies
+from suro.tutor_reply import TutorReplies
 
 MESSAGE_LIMIT = 5000
 TOO_LONG_MESSAGE = (

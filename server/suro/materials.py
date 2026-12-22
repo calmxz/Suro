@@ -10,15 +10,18 @@ from typing import Annotated, Any, Literal, cast
 from fastapi import BackgroundTasks, FastAPI, File, HTTPException, Request, UploadFile
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
-from sqlalchemy import Nullable, select, update
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from suro import intake, reading, replies, split, text_layer
 from suro.database import Database
 from suro.ledger import OWNER_BUDGET, next_reset, owner_spending
-from suro.models import BuildsOn, Concept, Learner, Material, Objective, Page, QuizQuestion
-from suro.outside import CALL_TIME_LIMIT, OutsideServices
+from suro.models import Learner, Material, Page
+from suro.objective_saving import save_split
+from suro.outside import CALL_TIME_LIMIT, Clock, OutsideServices
+from suro.review_view import ChangeView, ObjectiveView, change_view, review_objectives
 from suro.saving import save
+from suro.tutor import PracticeType
 
 log = logging.getLogger(__name__)
 
@@ -40,15 +43,6 @@ class MaterialStarted(BaseModel):
     id: int
 
 
-class ConceptView(BaseModel):
-    name: str
-
-
-class ObjectiveView(BaseModel):
-    title: str
-    concepts: list[ConceptView]
-
-
 State = Literal["reading", "failed", "too_long", "unreadable", "unreadable_pages", "ready"]
 
 
@@ -64,6 +58,10 @@ class MaterialView(BaseModel):
     objectives: list[ObjectiveView]
     # The pages that Suro could not read. It does not teach or check them.
     unreadable_pages: list[UnreadablePage]
+    # The types of practice question that the learner prefers. Empty: Suro chooses.
+    question_types: list[PracticeType]
+    # The learner's last request to change the objectives. None before the first one.
+    change: ChangeView | None
 
 
 NO_MATERIAL = "Suro has no material with this number."
@@ -74,55 +72,6 @@ FILE_TYPES = {"pdf": ("pdf", "application/pdf"), "text": ("txt", "text/plain")}
 REFUSALS: dict[int | str, dict[str, Any]] = {
     status: {"model": Problem} for status in (400, 409, 413, 429)
 }
-
-
-async def save_split(
-    db: AsyncSession, material_id: int, result: split.Split, broken: list[str]
-) -> None:
-    material = await db.get_one(Material, material_id)
-    material.session_name = result.session_name
-    material.conflicts = result.conflicts
-    material.broken_rules = broken
-    material.status = "ready"
-    # The ids O1 and C1 of the model only resolve the references.
-    concept_ids: dict[str, int] = {}
-    objectives = []
-    for position, o in enumerate(result.objectives):
-        objective = Objective(
-            material_id=material_id, position=position, title=o.title, from_material=o.from_material
-        )
-        db.add(objective)
-        await db.flush()
-        objectives.append(objective)
-        for concept_position, c in enumerate(o.concepts):
-            concept = Concept(
-                objective_id=objective.id,
-                position=concept_position,
-                name=c.name,
-                kind=c.kind,
-                pages=c.pages,
-                quote=c.quote,
-            )
-            db.add(concept)
-            await db.flush()
-            # A reference to an id that two concepts share goes to the first one.
-            concept_ids.setdefault(c.id, concept.id)
-            db.add_all(
-                QuizQuestion(
-                    concept_id=concept.id,
-                    position=question_position,
-                    type=q.type,
-                    question=q.question,
-                    short_answer=q.short_answer,
-                    mastery_criterion=q.mastery_criterion,
-                )
-                for question_position, q in enumerate(c.questions)
-            )
-    for objective, o in zip(objectives, result.objectives, strict=True):
-        db.add_all(
-            BuildsOn(objective_id=objective.id, concept_id=concept_ids[i])
-            for i in set(o.builds_on) & concept_ids.keys()
-        )
 
 
 async def lock_learner(db: AsyncSession) -> Learner:
@@ -172,6 +121,44 @@ async def end_step(db: AsyncSession, learner_id: int, started_at: datetime) -> N
         update(Learner)
         .where(Learner.id == learner_id, Learner.step_started_at == started_at)
         .values(step_started_at=None)
+    )
+
+
+async def material_view(database: Database, clock: Clock, material_id: int) -> MaterialView:
+    """The material with its objectives, as the screens before the teaching show it."""
+    now = clock.now()
+    async with database.transaction() as db:
+        material = await db.scalar(
+            select(Material)
+            .join(Learner, Learner.id == Material.learner_id)
+            .where(Material.id == material_id, Learner.spends_owner_budget)
+        )
+        if material is None:
+            raise HTTPException(404, NO_MATERIAL)
+        objectives = await review_objectives(db, material_id)
+        unreadable = (
+            await db.execute(
+                select(Page.number, Page.unreadable_reason)
+                .where(Page.material_id == material_id, Page.unreadable_reason.is_not(None))
+                .order_by(Page.number)
+            )
+        ).all()
+    state = cast("State", material.status)
+    expired = now - material.step_started_at >= STEP_EXPIRY
+    if state == "reading" and expired:
+        state = "failed"
+    return MaterialView(
+        id=material.id,
+        state=state,
+        session_name=material.session_name,
+        objectives=objectives,
+        unreadable_pages=[
+            UnreadablePage(number=number, reason=reason)
+            for number, reason in unreadable
+            if reason is not None
+        ],
+        question_types=cast("list[PracticeType]", material.question_types),
+        change=change_view(material, expired=expired),
     )
 
 
@@ -368,48 +355,4 @@ def add_material_routes(app: FastAPI, database: Database, outside: OutsideServic
         responses={404: {"model": Problem}},
     )
     async def get_material(material_id: int) -> MaterialView:
-        now = outside.clock.now()
-        async with database.transaction() as db:
-            material = await db.scalar(
-                select(Material)
-                .join(Learner, Learner.id == Material.learner_id)
-                .where(Material.id == material_id, Learner.spends_owner_budget)
-            )
-            if material is None:
-                raise HTTPException(404, NO_MATERIAL)
-            rows = (
-                await db.execute(
-                    select(Objective, Nullable(Concept.name))
-                    .outerjoin(Concept, Concept.objective_id == Objective.id)
-                    .where(Objective.material_id == material_id)
-                    .order_by(Objective.position, Concept.position)
-                )
-            ).all()
-            unreadable = (
-                await db.execute(
-                    select(Page.number, Page.unreadable_reason)
-                    .where(Page.material_id == material_id, Page.unreadable_reason.is_not(None))
-                    .order_by(Page.number)
-                )
-            ).all()
-        state = cast("State", material.status)
-        if state == "reading" and now - material.step_started_at >= STEP_EXPIRY:
-            state = "failed"
-        objectives: dict[int, ObjectiveView] = {}
-        for objective, concept_name in rows:
-            view = objectives.setdefault(
-                objective.id, ObjectiveView(title=objective.title, concepts=[])
-            )
-            if concept_name is not None:
-                view.concepts.append(ConceptView(name=concept_name))
-        return MaterialView(
-            id=material.id,
-            state=state,
-            session_name=material.session_name,
-            objectives=list(objectives.values()),
-            unreadable_pages=[
-                UnreadablePage(number=number, reason=reason)
-                for number, reason in unreadable
-                if reason is not None
-            ],
-        )
+        return await material_view(database, outside.clock, material_id)

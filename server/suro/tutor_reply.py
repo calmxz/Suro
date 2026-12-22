@@ -9,20 +9,19 @@ import asyncio
 import json
 import logging
 from collections.abc import Awaitable, Callable
-from dataclasses import dataclass
-from datetime import datetime
 from functools import partial
 from typing import Any
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from suro import doubting, intake, text_layer, tutor
+from suro import doubting, tutor
 from suro.database import Database
 from suro.ledger import ask
-from suro.materials import FILE_TYPES, end_step
-from suro.models import Concept, Material, Page, TutorConversation, TutorTurn
+from suro.materials import end_step
+from suro.models import Concept, TutorConversation, TutorTurn
 from suro.outside import AiReply, OutsideServices
+from suro.quiz_queries import begin_quiz
 from suro.replies import MaterialTooLong, UnusableReply, parsed
 from suro.saving import Lost, save
 from suro.tutor_events import (
@@ -35,23 +34,16 @@ from suro.tutor_events import (
     TurnFailed,
     TutorEvent,
     failure_detail,
+    opening_failure_detail,
 )
-from suro.tutor_queries import conversation_of, index_of, objectives_of
+from suro.tutor_opening import Claim, open_conversation
+from suro.tutor_queries import conversation_of
 
 log = logging.getLogger(__name__)
 
 # Strong practice answers in a row that bring the early offer of the quiz, once for each
 # objective. A trial rule: see the owner's decisions on #58.
 STRONG_IN_ROW = 2
-
-
-@dataclass(frozen=True)
-class Claim:
-    """A learner's step that a request claimed: one tutor reply."""
-
-    learner_id: int
-    material_id: int
-    started_at: datetime
 
 
 def record(conversation: TutorConversation, rating: tutor.Rating, asks: bool, count: int) -> None:
@@ -180,6 +172,12 @@ class TutorReplies:
             words=partial(failure_detail, first=False),
         )
 
+    def know(self, claim: Claim, objective_id: int) -> Events:
+        """Opens the quiz of an objective whose teaching the learner skips. No tutor call runs."""
+        return self.run(
+            claim, lambda _: self._know(claim, objective_id), words=opening_failure_detail
+        )
+
     async def call(
         self,
         claim: Claim,
@@ -305,100 +303,43 @@ class TutorReplies:
             raise TurnFailed("broken")
         return replied
 
-    async def _upload(self, material: Material, numbers: list[int]) -> str:
-        """Uploads the real pages that a conversation reads, cut from Suro's own copy."""
-        suffix, media_type = FILE_TYPES[material.kind]
-        if material.kind == "text":
-            # Only the text of the pages that the file holds, and the transaction ends first.
-            async with self.database.transaction() as db:
-                pages = (
-                    await db.scalars(
-                        select(Page.text)
-                        .where(Page.material_id == material.id, Page.number.in_(numbers))
-                        .order_by(Page.number)
-                    )
-                ).all()
-            data = (await asyncio.to_thread(intake.marked_pages, list(pages))).encode()
-        else:
-            if material.copy_path is None:
-                raise RuntimeError(f"The material {material.id} has no own copy.")
-            copy = await self.outside.storage.load(material.copy_path)
-            data = await text_layer.cut_pdf(copy, numbers)
-        name = f"material-{material.id}-pages.{suffix}"
-        return await self.outside.ai.upload(name, data, media_type)
-
     async def _start(self, claim: Claim, emit: Emit) -> TutorEvent:
-        async with self.database.transaction() as db:
-            material = await db.get_one(Material, claim.material_id)
-            conversation = await conversation_of(db, material.id)
-            objectives = await objectives_of(db, material.id)
-            pages = (
-                await db.execute(
-                    select(
-                        Page.number,
-                        Page.unreadable_reason,
-                        Page.line,
-                        Page.names,
-                        Page.terms,
-                        Page.dates,
-                        Page.numbers,
-                    )
-                    .where(Page.material_id == material.id)
-                    .order_by(Page.number)
-                )
-            ).all()
-        # The first objective that has concepts.
-        taught = next(entry for entry in objectives if entry.concepts)
-        objective, concepts = taught.objective, taught.concepts
-        index = index_of(objectives, pages)
-        readable = {page.number for page in pages if page.unreadable_reason is None}
-        numbers = sorted({n for c in [*concepts, *taught.builds_on] for n in c.pages} & readable)
-        if not numbers:
-            raise TurnFailed("no_pages")
-        if conversation is None:
-            file_id = await self._upload(material, numbers)
-            async with self.database.transaction() as db:
-                conversation = TutorConversation(
-                    material_id=material.id,
-                    objective_id=objective.id,
-                    created_at=self.outside.clock.now(),
-                    file_id=file_id,
-                    advisor=self.form.advisor,
-                    model=tutor.MODEL,
-                    effort=tutor.EFFORT,
-                    system=tutor.SYSTEM,
-                    tools=json.dumps([tutor.ADVISOR_TOOL] if self.form.advisor else []),
-                    reply_format=json.dumps(tutor.SCHEMA),
-                )
-                db.add(conversation)
-        own = sorted({n for c in concepts for n in c.pages} & readable)
-        pages_to_check = doubting.PagesToCheck(
-            claim.learner_id,
-            material.id,
-            objective.id,
-            conversation.file_id,
-            numbers,
-            own,
-            pasted_text=material.kind == "text",
-        )
+        opened = await open_conversation(self.database, self.outside, self.form, claim)
+        conversation, first = opened.conversation, opened.first
         # The check runs beside the tutor's first call.
-        self.checks.start(pages_to_check)
-        first = {
-            "role": "user",
-            "content": tutor.first_message(
-                conversation.file_id,
-                numbers,
-                pasted_text=material.kind == "text",
-                index=index,
-                objective=objective.title,
-                concepts=[concept.name for concept in concepts],
-            ),
-        }
+        self.checks.start(opened.pages_to_check)
         reply, fields = await self.call(claim, conversation, [first], "tutor", emit)
         turns = [(first, None), (assistant(reply), fields.message)]
         doubts = fields.doubted_statements
-        rules = recorded("none", fields, len(concepts))
+        rules = recorded("none", fields, opened.concept_count)
         return await self.save_reply(conversation.id, 0, turns, doubts, rules)
+
+    async def _know(self, claim: Claim, objective_id: int) -> TutorEvent:
+        """Saves the first message, so that the tutor has the pages when the learner has a gap."""
+        opened = await open_conversation(
+            self.database, self.outside, self.form, claim, known_objective_id=objective_id
+        )
+        now = self.outside.clock.now()
+        async with self.database.transaction() as db:
+            conversation = await db.get_one(
+                TutorConversation, opened.conversation.id, with_for_update=True
+            )
+            db.add(
+                TutorTurn(
+                    conversation_id=conversation.id,
+                    position=0,
+                    role="user",
+                    content=json.dumps(opened.first["content"]),
+                    shown=None,
+                    created_at=now,
+                )
+            )
+            await db.flush()
+            conversation.ended_because = "known"
+            if not await begin_quiz(db, conversation, now):
+                raise RuntimeError(f"The objective {objective_id} has no quiz question.")
+        self.checks.start(opened.pages_to_check)
+        return Replied(message="", state="quiz")
 
     async def _answer(self, claim: Claim, text: str, emit: Emit) -> TutorEvent:
         async with self.database.transaction() as db:

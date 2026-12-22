@@ -375,9 +375,9 @@ async def test_a_left_out_page_is_never_saved_with_a_concept_and_the_broken_rule
     await continue_material(client, material_id)
 
     shown = (await client.get(f"/api/materials/{material_id}")).json()
-    assert shown["objectives"] == [
-        {"title": "Objective O1", "concepts": [{"name": "Concept C1"}]},
-        {"title": "Objective O3", "concepts": [{"name": "Concept C5"}, {"name": "Concept C6"}]},
+    assert [(o["title"], o["concepts"]) for o in shown["objectives"]] == [
+        ("Objective O1", [{"name": "Concept C1"}]),
+        ("Objective O3", [{"name": "Concept C5"}, {"name": "Concept C6"}]),
     ]
     async with empty_database.transaction() as db:
         material = await db.get_one(Material, material_id)

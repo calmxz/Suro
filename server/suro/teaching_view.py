@@ -46,8 +46,8 @@ from suro.tutor_events import TeachingState
 from suro.tutor_queries import conversation_of
 from suro.tutor_reply import TutorReplies
 
-# The web app owns the words: "Explained", "Not yet", and "Not asked yet".
-ConceptState = Literal["explained", "not_yet", "not_asked"]
+# The web app owns the words: "Explained", "Not yet", "Not asked yet", and "Skipped".
+ConceptState = Literal["explained", "not_yet", "not_asked", "skipped"]
 
 
 class TurnView(BaseModel):
@@ -78,6 +78,8 @@ class PanelConcept(BaseModel):
 
 class PanelObjective(BaseModel):
     title: str
+    # The learner removed it at the review, so its concepts are skipped.
+    removed: bool
     # The count of the panel, such as 2 of 5: concepts at mastery.
     explained: int
     concept_count: int
@@ -284,8 +286,7 @@ async def teaching_view(
         rows = (
             await db.execute(
                 select(
-                    Objective.id,
-                    Objective.title,
+                    Objective,
                     Nullable(Concept.id),
                     Concept.name,
                     MasteryRecord.state,
@@ -373,23 +374,24 @@ async def teaching_view(
             suggestion=suggestion(gaps) if over else None,
         )
 
-    objectives: dict[int, tuple[str, list[PanelConcept]]] = {}
-    for objective_id, title, concept_id, name, record, tries in rows:
-        _, concepts = objectives.setdefault(objective_id, (title, []))
+    objectives: dict[int, tuple[Objective, list[PanelConcept]]] = {}
+    for objective, concept_id, name, record, tries in rows:
+        _, concepts = objectives.setdefault(objective.id, (objective, []))
         if concept_id is not None:
-            shown_state = None if objective_id == objective_with_hidden_results else record
-            concepts.append(
-                panel_concept(
-                    concept_id,
-                    name,
-                    own.get(concept_id, set()),
-                    shown_state,
-                    verdicts.get(concept_id, []),
-                    unchecked[concept_id],
-                    tries or 0,
-                    concept_id in workable,
-                )
+            shown_state = None if objective.id == objective_with_hidden_results else record
+            shown = panel_concept(
+                concept_id,
+                name,
+                own.get(concept_id, set()),
+                shown_state,
+                verdicts.get(concept_id, []),
+                unchecked[concept_id],
+                tries or 0,
+                concept_id in workable,
             )
+            if objective.removed:
+                shown.state = "skipped"
+            concepts.append(shown)
     gap = None
     if quiz is not None and quizzed is not None:
         _, results = objectives[quizzed.objective_id]
@@ -408,12 +410,13 @@ async def teaching_view(
         ],
         objectives=[
             PanelObjective(
-                title=title,
+                title=objective.title,
+                removed=objective.removed,
                 explained=sum(c.state == "explained" for c in concepts),
                 concept_count=len(concepts),
                 concepts=concepts,
             )
-            for title, concepts in objectives.values()
+            for objective, concepts in objectives.values()
         ],
         writing=writing,
         failure=failure,

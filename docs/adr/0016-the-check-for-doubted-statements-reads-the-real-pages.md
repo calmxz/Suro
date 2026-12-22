@@ -53,3 +53,4 @@ The owner decided points 12 to 14 on 2026-12-21, for the build of point 10.
 - In the form with two calls, a mark in the rating call is lost when the second call fails. The rating turn is lost in the same way.
 - A short quote of the tutor matches any doubt of the check on the same page that contains it.
 - A check that failed never runs again for its objective. [Act on a doubt of the judge or the tutor](https://github.com/calmxz/Suro/issues/104) decides what a failed check means for the quiz.
+- Since 2026-12-22, the check also runs when the learner skips the teaching and goes to the quiz of an objective, beside the quiz. The owner decided this: see ADR 0020. In point 5, such an objective has no next start, so a check with no reply does not run again.
