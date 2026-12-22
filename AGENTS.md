@@ -25,7 +25,7 @@ These locations override any global rule.
 These rules are for a ticket with the label `ready-for-agent`.
 
 - Ask the owner every question before the first edit. If you have none, start.
-- After the first edit, work through step 2 of "Finish a ticket" without a stop. When something is unclear, choose the reading that fits the ticket best. List each choice at the end.
+- After the first edit, work through step 2 of "Finish a ticket" without a stop. When something is unclear, choose the reading that fits the ticket best. List each choice at the end. A small choice that you list does not stop a commit or a push to the feature branch.
 - Stop only before a paid run or a step that is hard to undo and that the ticket does not name.
 - The three test places of ADR 0011 are agreed. Do not ask the owner to confirm a test seam at one of them.
 
