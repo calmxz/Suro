@@ -495,6 +495,10 @@ export interface components {
             can_skip: boolean;
             /** Answered */
             answered: boolean;
+            /** Reading */
+            reading: boolean;
+            /** Can Read Again */
+            can_read_again: boolean;
         };
         /** HTTPValidationError */
         HTTPValidationError: {

@@ -240,3 +240,21 @@ test('a hint of the judge with a hidden word never shows: a fixed sentence takes
   await expect(idea(page)).toContainText(`What was missing: ${fixed}`);
   await expect(page.locator('body')).not.toContainText(/\bgaps?\b|master/i);
 });
+
+test('a try whose answer Suro cannot read offers no "Read again" for the answer to another question', async ({
+  page,
+}) => {
+  await startQuiz(page);
+  await answerAll(page, [close, fine, 'Suro breaks this judge. Cells make energy.']);
+  await expect(results(page)).toContainText('Suro could not read 1 of your answers.');
+  await choices(page).getByRole('button', { name: 'Work on Concept C1 now' }).click();
+  await idea(page).getByRole('button', { name: 'Skip this' }).click();
+
+  await send(page, 'Suro refuses this judge. Cells make energy.', answerBox(page));
+
+  const question = page.getByRole('region', { name: 'New question on Concept C1' });
+  await expect(question).toContainText('Suro could not check your answer.');
+  await expect(question.getByRole('button', { name: 'Read again' })).toHaveCount(0);
+  await question.getByRole('button', { name: 'Come back to this later' }).click();
+  await expect(results(page).getByRole('button', { name: 'Read again' })).toBeVisible();
+});

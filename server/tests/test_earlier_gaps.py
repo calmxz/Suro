@@ -10,7 +10,7 @@ from suro.database import Database
 from suro.models import Learner
 from tests.gap_support import TRY_QUESTION, answer_try, explain, later, take_break, tried, work
 from tests.objective_support import know, quizzed_known, take_quiz
-from tests.quiz_support import READ_AGAIN, judged, settled, view
+from tests.quiz_support import READ_AGAIN, REFUSED, judged, settled, view
 from tests.review_support import in_review
 from tests.support import FixedClock, ScriptedAi, concept, objective, split_json
 from tests.teaching_support import note_of, rated, said, send, start_ended, tutor_requests
@@ -139,3 +139,40 @@ async def test_an_answer_of_an_earlier_quiz_that_suro_could_not_read_can_be_read
     assert again.json()["quiz"]["reading"]
     assert len(again.json()["quiz"]["results"]) == 2
     assert (after["quiz"]["unread"], after["objectives"][1]["explained"]) == (0, 2)
+
+
+async def test_the_card_of_a_try_tells_the_state_of_its_own_answer_and_of_no_other(
+    client: httpx.AsyncClient, ai: ScriptedAi
+) -> None:
+    material_id = await quizzed_known(client, ai, "probe")
+    # An answer of the second quiz breaks. It can be read again.
+    ai.scripts["judge"] = [ConnectionError("The network is down."), judged()]
+    await know(client, material_id, "O2")
+    await take_quiz(client, material_id)
+    ai.scripts |= {"tutor": [tried()], "judge": [REFUSED, judged()]}
+    await work(client, material_id, "Concept C1")
+    await explain(client, material_id, None)
+    await answer_try(client, material_id, "It makes less.")
+
+    refused = await settled(client, material_id)
+    other_read = (await client.post(READ_AGAIN.format(material_id))).json()
+    await settled(client, material_id)
+
+    assert (refused["gap"]["answered"], refused["quiz"]["unread"]) == (True, 1)
+    assert (refused["gap"]["reading"], refused["gap"]["can_read_again"]) == (False, False)
+    assert (other_read["quiz"]["reading"], other_read["gap"]["reading"]) == (True, False)
+
+
+async def test_the_card_of_a_try_offers_to_read_its_own_broken_answer_again(
+    client: httpx.AsyncClient, ai: ScriptedAi
+) -> None:
+    material_id = await quizzed_known(client, ai, "probe")
+    ai.scripts |= {"tutor": [tried()], "judge": [ConnectionError("Down."), judged()]}
+    await work(client, material_id, "Concept C1")
+    await explain(client, material_id, None)
+
+    first = (await answer_try(client, material_id, "It makes less.")).json()
+    broken = await settled(client, material_id)
+
+    assert (first["gap"]["reading"], first["gap"]["can_read_again"]) == (True, False)
+    assert (broken["gap"]["reading"], broken["gap"]["can_read_again"]) == (False, True)

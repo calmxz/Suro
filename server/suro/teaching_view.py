@@ -134,6 +134,10 @@ class GapView(BaseModel):
     can_skip: bool
     # The open question has an answer.
     answered: bool
+    # Suro reads that answer now. The fields of the quiz cover every other answer too.
+    reading: bool
+    # The learner can have that answer read again.
+    can_read_again: bool
 
 
 class TeachingView(BaseModel):
@@ -234,7 +238,10 @@ def suggestion(gaps: list[GapConcept]) -> Suggestion | None:
 
 
 def gap_view(
-    conversation: TutorConversation, gaps: list[GapConcept], missing: dict[int, str | None]
+    conversation: TutorConversation,
+    gaps: list[GapConcept],
+    missing: dict[int, str | None],
+    now: datetime,
 ) -> GapView | None:
     if conversation.state not in GAP_STATES:
         return None
@@ -244,13 +251,16 @@ def gap_view(
         try_number = TRIES
     elif concept.pending is not None:
         try_number = concept.pending.try_number
+    answer = concept.pending_answer if conversation.state == "gap_question" else None
     return GapView(
         concept_id=concept.id,
         concept=concept.name,
         try_number=try_number,
         missing=missing.get(concept.id),
         can_skip=conversation.state == "gap_unclear" and not concept.no_move_on_at_second_try,
-        answered=conversation.state == "gap_question" and concept.pending_answer is not None,
+        answered=answer is not None,
+        reading=answer is not None and being_read(answer, now),
+        can_read_again=answer is not None and readable_again(answer, now),
     )
 
 
@@ -423,7 +433,7 @@ async def teaching_view(
         _, results = objectives[quizzed.conversation.objective_id]
         if quizzed.over:
             quiz.results = results
-        gap = gap_view(quizzed.conversation, gaps, {c.id: c.reason for c in results})
+        gap = gap_view(quizzed.conversation, gaps, {c.id: c.reason for c in results}, now)
     return TeachingView(
         state=state,
         turns=turns,

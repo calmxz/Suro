@@ -88,6 +88,8 @@ async def test_work_on_a_gap_shows_what_was_missing_and_makes_no_ai_call(
         "missing": C1_HINT,
         "can_skip": True,
         "answered": False,
+        "reading": False,
+        "can_read_again": False,
     }
     assert {c["can_work"] for c in shown["quiz"]["results"]} == {False}
     assert len(ai.requests) == asked

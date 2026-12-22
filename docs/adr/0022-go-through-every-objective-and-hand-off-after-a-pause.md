@@ -24,7 +24,7 @@ The owner decided points 1 to 6 on 2026-12-22, at the start of the work on [Go t
 12. **The pause can lie between any two turns that the next request would send.** Code adds the turns of a quiz with no tutor call. So a quiz on the next day also brings the handoff, even if the last answer is a minute old.
 13. **The saved state "not_started" marks a conversation with no turn.** Each reader used to count the turns.
 14. **The learner is in the newest conversation that started, or in the one with a gap in work.** The conversations of all objectives show as one, in the order of time.
-15. **"Read again" covers every quiz of the material.** Otherwise, an answer that Suro could not read would be out of reach after "Go on".
+15. **"Read again" covers every quiz of the material.** Otherwise, an answer that Suro could not read would be out of reach after "Go on". The open question of a new try is the exception: it says that Suro reads, and offers "Read again", only for its own answer.
 
 ## Considered options
 

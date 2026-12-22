@@ -71,16 +71,16 @@ export function GapWork({
       <p>
         Try {gap.try_number} of {TRIES}
       </p>
-      {gap.answered && quiz.reading && (
+      {gap.reading && (
         <>
           <p>Suro is reading your answer.</p>
           <ReadAgainAt at={quiz.read_again_at} />
         </>
       )}
-      {gap.answered && !quiz.reading && (
+      {gap.answered && !gap.reading && (
         <p>
           Suro could not check your answer.{' '}
-          {quiz.unread > 0 && (
+          {gap.can_read_again && (
             <button type="button" disabled={busy} onClick={onReadAgain}>
               Read again
             </button>
