@@ -48,6 +48,8 @@ function changeWords(change: Change): string {
       return `Suro cannot make this change. ${stay} Ask for it in other words.`;
     case 'cut_off':
       return `This change is too large for Suro. ${stay} Ask for a smaller change.`;
+    case 'too_long':
+      return `Suro cannot change these objectives: the material is too long for that. ${stay} You can still change their order or remove one.`;
     case 'broken':
       return `Suro could not make this change. ${stay} Try again.`;
   }

@@ -5,6 +5,8 @@ and it names each other concept by its ID: see ADR 0020.
 """
 
 import json
+import logging
+from collections import Counter
 from dataclasses import dataclass, replace
 from typing import Annotated, Any, Literal
 
@@ -13,10 +15,12 @@ from pydantic import BaseModel, BeforeValidator
 from suro import replies, split
 from suro.intake import TEXT_PAGES
 from suro.judge import holds_hidden_word
-from suro.models import Concept, Objective, QuizQuestion
-from suro.outside import AiReply, AiRequest
-from suro.replies import Failure, Text, lowercase
+from suro.models import ChangeFailure, Concept, Objective, QuizQuestion
+from suro.outside import TOO_LONG_STOP_REASONS, AiReply, AiRequest
+from suro.replies import Text, lowercase
 from suro.tutor_queries import ObjectiveConcepts
+
+log = logging.getLogger(__name__)
 
 JOB = "objective_change"
 
@@ -49,7 +53,8 @@ For a change, make only the change that the request needs, by the rules above an
 - An objective that stays keeps its id. A new objective gets a new id: P1, P2, ...
 - In concepts, list the ids of the concepts of the objective, in order. A concept that stays as it is keeps its id, also in another objective.
 - For each concept that is new or that changes in any way, write the whole concept in new_concepts, with a new id: N1, N2, ... Leave its old id out.
-- In builds_on, list the ids of concepts, as the rules say."""
+- In builds_on, list the ids of the concepts that a learner needs before the objective. The learner chose the order, so here such a concept can come later, or be in an objective that the learner removed. An objective that stays keeps its builds_on, but for an id that you left out.
+- Leave out an objective that has no concepts left."""
 
 SCHEMA = {
     "type": "object",
@@ -117,13 +122,18 @@ def numbered(
     )
 
 
+def _in_a_tag(value: Any) -> str:
+    """JSON that cannot close a tag of the message, such as </objectives>."""
+    return json.dumps(value, ensure_ascii=False).replace("<", "\\u003c")
+
+
 def _as_json(current: CurrentObjectives) -> str:
     """The objectives for the call, with no quiz question and no criterion."""
     ids = {concept.id: concept_id for concept_id, concept in current.concepts.items()}
-    return json.dumps(
+    return _in_a_tag(
         [
             {
-                "id": f"O{n}",
+                "id": objective_id,
                 "title": entry.objective.title,
                 "from_material": entry.objective.from_material,
                 "removed_by_the_learner": entry.objective.removed,
@@ -139,9 +149,8 @@ def _as_json(current: CurrentObjectives) -> str:
                     for c in entry.concepts
                 ],
             }
-            for n, entry in enumerate(current.entries, 1)
-        ],
-        ensure_ascii=False,
+            for objective_id, entry in zip(current.objectives, current.entries, strict=True)
+        ]
     )
 
 
@@ -149,7 +158,7 @@ def request(file_id: str, current: CurrentObjectives, text: str, *, pasted_text:
     instructions = INSTRUCTIONS.format(
         rules=split.INSTRUCTIONS,
         objectives=_as_json(current),
-        request=json.dumps({"learner_request": text}, ensure_ascii=False),
+        request=_in_a_tag({"learner_request": text}),
     )
     content: list[dict[str, Any]] = [
         {"type": "document", "source": {"type": "file", "file_id": file_id}},
@@ -181,11 +190,19 @@ class Changed:
     current: CurrentObjectives
 
 
-def read(reply: AiReply) -> ChangeReply | Declined | Failure:
+def for_learner(reason: str) -> str | None:
+    """The model's reason, unless it is empty or holds a word that the learner never sees."""
+    hidden = holds_hidden_word(reason, set()) or "criteri" in reason.casefold()
+    return None if hidden else reason.strip() or None
+
+
+def read(reply: AiReply) -> ChangeReply | Declined | ChangeFailure:
+    # The material is most of the call, so a smaller request would not help.
+    if reply.stop_reason in TOO_LONG_STOP_REASONS:
+        return "too_long"
     result = replies.read(reply, JOB, ChangeReply)
     if isinstance(result, ChangeReply) and result.decision == "decline":
-        reason = result.reason.strip()
-        return Declined(None if not reason or holds_hidden_word(reason, set()) else reason)
+        return Declined(for_learner(result.reason))
     return result
 
 
@@ -222,7 +239,8 @@ def changed(
     # A new concept with the ID of a saved one replaces it.
     concepts |= {concept.id: concept for concept in reply.new_concepts}
     saved = dict(current.concepts)
-    broken: list[str] = []
+    new_ids = Counter(concept.id for concept in reply.new_concepts)
+    broken = [f"{i} is the id of {n} new concepts." for i, n in new_ids.items() if n > 1]
     used: set[str] = set()
     objectives = []
     for o in reply.objectives:
@@ -235,6 +253,9 @@ def changed(
             else:
                 used.add(concept_id)
                 held.append(concepts[concept_id])
+        # An objective whose concepts all went to another one goes too.
+        if not held:
+            continue
         objectives.append(
             split.Objective(
                 id=o.id,
@@ -244,10 +265,20 @@ def changed(
                 concepts=held,
             )
         )
+    broken += [f"{i} is a new concept in no objective." for i in new_ids if i not in used]
+    if broken:
+        log.warning("A change of the objectives breaks %d rules of its reply.", len(broken))
     result = split.Split(session_name="", objectives=objectives, conflicts=[])
-    broken += split.broken_rules(result, page_count, left_out)
-    for concept in reply.new_concepts:
-        saved.pop(concept.id, None)
+    # The learner can put an objective before one that it builds on, or remove that one, so only
+    # a link to no concept at all breaks a rule here.
+    links_to_nothing = [
+        o.model_copy(update={"builds_on": [i for i in o.builds_on if i not in concepts]})
+        for o in objectives
+    ]
+    in_any_order = result.model_copy(update={"objectives": links_to_nothing})
+    broken += split.broken_rules(in_any_order, page_count, left_out)
+    for concept_id in new_ids:
+        saved.pop(concept_id, None)
     return Changed(
         split.without_left_out(result, page_count, left_out),
         broken,

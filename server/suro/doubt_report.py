@@ -91,6 +91,8 @@ async def doubts(database: Database) -> list[MaterialDoubts]:
             await db.execute(
                 select(TutorConversation.material_id, Objective.id, Objective.title)
                 .join(Objective, Objective.id == TutorConversation.objective_id)
+                # A start that failed can leave a second conversation on an objective.
+                .group_by(TutorConversation.material_id, Objective.id)
                 .order_by(TutorConversation.material_id, Objective.position)
             )
         ).all()

@@ -164,6 +164,7 @@ async def test_two_clicks_at_once_open_one_quiz(
 
     assert sorted(r.status_code for r in replies) == [200, 409]
     assert len(held.uploads) == uploads + 1
+    assert held.jobs().count("doubt_check") == 1
     assert len(await rows(empty_database, TutorConversation)) == 1
 
 

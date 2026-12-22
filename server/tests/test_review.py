@@ -7,6 +7,8 @@ from suro.database import Database
 from suro.outside import OutsideServices
 from suro.outside.storage import LocalStorage
 from tests.review_support import (
+    CHANGE,
+    KNOW,
     ORDER,
     QUESTION_TYPES,
     REMOVED,
@@ -214,12 +216,20 @@ async def test_no_change_of_the_review_is_possible_while_the_teaching_starts(
         starting = asyncio.create_task(client.post(START.format(material_id)))
         async with asyncio.timeout(5):
             await held.asked.wait()
-        refused = await remove(client, material_id, "O1")
+        shown = await material(client, material_id)
+        first = {"objective_id": id_of(shown, "O1")}
+        refused = [
+            await order(client, material_id, "O3", "O2", "O1"),
+            await remove(client, material_id, "O1"),
+            await client.post(QUESTION_TYPES.format(material_id), json={"types": ["explain"]}),
+            await client.post(CHANGE.format(material_id), json={"text": "Change."}),
+            await client.post(KNOW.format(material_id), json=first),
+        ]
         held.release.set()
         await starting
 
-    assert refused.status_code == 409
-    assert "still working" in refused.json()["detail"]
+    assert [r.status_code for r in refused] == [409] * 5
+    assert {"still working" in r.json()["detail"] for r in refused} == {True}
 
 
 async def test_the_learner_changes_only_an_objective_of_the_material(
@@ -236,7 +246,7 @@ async def test_the_learner_changes_only_an_objective_of_the_material(
     assert titles(await material(client, first)) == ["O1", "O2", "O3"]
 
 
-async def test_the_preferred_question_types_reach_the_tutor_and_no_quiz_question(
+async def test_the_preferred_question_types_reach_the_tutor_for_practice_questions_only(
     client: httpx.AsyncClient, ai: ScriptedAi
 ) -> None:
     plain, preferring = await in_review(client, ai), await in_review(client, ai)

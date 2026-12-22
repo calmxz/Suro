@@ -179,7 +179,13 @@ export function App() {
   }
 
   if (view.name === 'teaching') {
-    return <Teaching materialId={view.id} start={view.start} />;
+    return (
+      <Teaching
+        materialId={view.id}
+        start={view.start}
+        onReview={() => setView({ name: 'reading', id: view.id, wait: 0, failures: 0 })}
+      />
+    );
   }
 
   return (

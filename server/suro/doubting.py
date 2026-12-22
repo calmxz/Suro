@@ -1,6 +1,7 @@
 """The check for doubted statements of an objective, and the save of every doubt.
 
-The check runs once for an objective, beside the tutor's first call. It decides nothing yet, so a
+The check runs once for an objective, beside the tutor's first call, or beside
+the quiz of an objective that the learner knows. It decides nothing yet, so a
 failed check never stops the teaching: see ADR 0016.
 """
 
@@ -13,7 +14,7 @@ from datetime import datetime
 from suro import doubt_check, tutor
 from suro.database import Database
 from suro.ledger import ask
-from suro.models import DoubtCheck, DoubtedStatement, Objective
+from suro.models import DoubtCheck, DoubtedStatement, Material, Objective
 from suro.outside import BROKEN_OFF, OutsideServices
 from suro.saving import save
 
@@ -55,12 +56,12 @@ async def check(database: Database, outside: OutsideServices, pages: PagesToChec
             material_id=pages.material_id,
         )
         if reply.stop_reason == BROKEN_OFF:
-            # A reply that broke off counts as no reply. The check runs again at the next start.
+            # A reply that broke off counts as no reply. The check runs again at the next start, if there is one.
             log.warning("The check of the objective %d broke off.", pages.objective_id)
             return
         result = doubt_check.read(reply)
     except Exception:
-        # The check runs again at the next start.
+        # The check runs again at the next start, if there is one.
         log.exception("The check of the objective %d failed.", pages.objective_id)
         return
     await _save(database, outside, pages, result)
@@ -109,8 +110,11 @@ async def _save(
             # A commit can succeed and still report a failure. Then the check is saved already.
             if await db.get(DoubtCheck, pages.objective_id) is not None:
                 return
-            # After a failed start, the learner can change the objectives while the check runs.
-            if await db.get(Objective, pages.objective_id, with_for_update=True) is None:
+            # After a failed start, the learner can change the objectives while the check runs. The
+            # material comes first in the order of the locks, as in the save of a change.
+            await db.get_one(Material, pages.material_id, with_for_update=True)
+            if await db.get(Objective, pages.objective_id) is None:
+                log.warning("A change replaced the objective %d of a check.", pages.objective_id)
                 return
             db.add(DoubtCheck(objective_id=pages.objective_id, failure=failure, created_at=now))
             db.add_all(statements(pages.material_id, pages.objective_id, "check", own, now))

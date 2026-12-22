@@ -178,6 +178,10 @@ class BrowserAi(ScriptedAi):
 
     async def next_reply(self, request: AiRequest) -> Scripted:
         if request.job.startswith("tutor"):
+            data, _ = self.document(request)
+            if len(request.messages) == 1 and b"Suro refuses the first start" in data:
+                await asyncio.sleep(2 if b"first start slowly" in data else 0)
+                return ai_reply("", stop_reason="refusal")
             return tutor_reply(request)
         if request.job == "judge":
             return await judge_reply(request, self.broken_judges)

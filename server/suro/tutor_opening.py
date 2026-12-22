@@ -19,7 +19,7 @@ from suro.tutor_queries import conversation_of, index_of, objectives_of
 
 @dataclass(frozen=True)
 class Claim:
-    """A learner's step that a request claimed: one tutor reply."""
+    """A learner's step that a request claimed: one tutor reply, or one quiz with no teaching."""
 
     learner_id: int
     material_id: int

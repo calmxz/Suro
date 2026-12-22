@@ -13,7 +13,7 @@ from suro.models import BuildsOn, Concept, Objective, TutorConversation
 
 @dataclass
 class ObjectiveConcepts:
-    """An objective, its concepts in order, and the earlier concepts that it builds on."""
+    """An objective, its concepts in order, and the concepts of others that it builds on."""
 
     objective: Objective
     concepts: list[Concept] = field(default_factory=list)

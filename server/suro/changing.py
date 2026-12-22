@@ -14,11 +14,10 @@ from suro import objective_change
 from suro.database import Database
 from suro.ledger import ask
 from suro.materials import end_step
-from suro.models import Concept, Material, Objective, Page, QuizQuestion
+from suro.models import ChangeFailure, Concept, Material, Objective, Page, QuizQuestion
 from suro.objective_change import Changed, Declined
 from suro.objective_saving import save_change
 from suro.outside import OutsideServices
-from suro.replies import Failure
 from suro.saving import Lost, save
 from suro.tutor_queries import objectives_of
 
@@ -35,7 +34,7 @@ class ChangeRequest:
 
 async def _ask(
     database: Database, outside: OutsideServices, request: ChangeRequest
-) -> Changed | Declined | Failure:
+) -> Changed | Declined | ChangeFailure:
     """The AI call. It raises when the call has no reply, or a reply that code cannot use."""
     async with database.transaction() as db:
         material = await db.get_one(Material, request.material_id)
@@ -76,7 +75,7 @@ async def _ask(
 
 async def run_change(database: Database, outside: OutsideServices, request: ChangeRequest) -> None:
     """Runs the request, saves its result, and ends the step."""
-    result: Changed | Declined | Failure = "broken"
+    result: Changed | Declined | ChangeFailure = "broken"
     try:
         result = await _ask(database, outside, request)
     except Exception:
@@ -88,7 +87,7 @@ async def run_change(database: Database, outside: OutsideServices, request: Chan
 
 
 async def _save(
-    database: Database, request: ChangeRequest, result: Changed | Declined | Failure
+    database: Database, request: ChangeRequest, result: Changed | Declined | ChangeFailure
 ) -> bool:
     """Saves the result and ends the step in one transaction, and says whether it could."""
 

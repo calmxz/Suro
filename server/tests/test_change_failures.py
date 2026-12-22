@@ -10,7 +10,7 @@ import pytest
 from suro import changing
 from suro.database import Database
 from suro.materials import STEP_EXPIRY
-from suro.models import Material
+from suro.models import Concept, Material
 from suro.outside import BROKEN_OFF, AiReply, Attempt, CancelledWithReply
 from tests.review_support import (
     CHANGE,
@@ -25,13 +25,17 @@ from tests.review_support import (
     order,
     titles,
 )
-from tests.support import FixedClock, ScriptedAi, ai_reply, ledger_lines, refuse, spend
-from tests.teaching_support import failing_after_commit, rows_in, said, start_ended
+from tests.support import FixedClock, ScriptedAi, ai_reply, concept, ledger_lines, refuse, spend
+from tests.teaching_support import failing_after_commit, rows, rows_in, said, start_ended
 
 FAILURES = {
     "refusal": (ai_reply(change_json(O1), stop_reason="refusal"), "refused"),
     "max_tokens": (ai_reply(change_json(O1), stop_reason="max_tokens"), "cut_off"),
-    "too long": (ai_reply(stop_reason="suro:too_long"), "cut_off"),
+    "too long": (ai_reply(stop_reason="suro:too_long"), "too_long"),
+    "too long for the model": (
+        ai_reply(stop_reason="model_context_window_exceeded"),
+        "too_long",
+    ),
     "broken off": (ai_reply(change_json(O1), stop_reason=BROKEN_OFF), "broken"),
     "invalid JSON": (ai_reply("{not json"), "broken"),
     "no objectives": (ai_reply(change_json()), "broken"),
@@ -130,11 +134,14 @@ async def test_a_commit_that_reports_a_failure_saves_the_change_once(
     transaction, reported = failing_after_commit(empty_database, saved)
     monkeypatch.setattr(empty_database, "transaction", transaction)
 
-    # O1 is not in the reply, so a second save would find no O1 to remove.
-    shown = await ask_change(client, ai, material_id, change_json(O2, O3))
+    # A second save would insert the new concept again.
+    new = concept("N1") | {"name": "New"}
+    reply = change_json(kept("O2", "C3", "N1"), O3, new=(new,))
+    shown = await ask_change(client, ai, material_id, reply)
 
     assert reported == [True]
     assert (shown["change"]["state"], titles(shown)) == ("changed", ["O2", "O3"])
+    assert [c.name for c in await rows(empty_database, Concept)].count("New") == 1
 
 
 async def test_a_change_that_a_server_stop_cut_off_ends_as_failed_after_the_step_expires(
@@ -187,3 +194,22 @@ async def test_a_change_after_the_teaching_started_is_refused(
     assert refused.status_code == 409
     assert "has started" in refused.json()["detail"]
     assert "objective_change" not in ai.jobs()
+
+
+async def test_a_nul_a_lone_surrogate_and_a_page_outside_the_material_do_not_lose_a_change(
+    client: httpx.AsyncClient, empty_database: Database, ai: ScriptedAi
+) -> None:
+    material_id = await in_review(client, ai)
+    new = concept("N1", pages=[1, 2**40]) | {"name": "New\x00", "quote": "Cells \ud800."}
+
+    shown = await ask_change(
+        client, ai, material_id, change_json(kept("O1", "C1", "N1"), new=(new,))
+    )
+    declined = await ask_change(
+        client, ai, material_id, change_json(decision="decline", reason="Not\x00 there.")
+    )
+
+    assert shown["change"]["state"] == "changed"
+    [saved] = [c for c in await rows(empty_database, Concept) if c.name.startswith("New")]
+    assert (saved.name, saved.pages) == ("New", [1])
+    assert declined["change"] == {"state": "declined", "reason": "Not there."}

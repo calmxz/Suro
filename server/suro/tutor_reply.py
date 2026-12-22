@@ -135,7 +135,7 @@ class TutorReplies:
             except TurnFailed as failed:
                 event = Failed(detail=words(failed.failure))
             except Exception:
-                log.exception("A tutor reply on the material %d failed.", claim.material_id)
+                log.exception("A tutor step on the material %d failed.", claim.material_id)
             finally:
 
                 async def write() -> None:

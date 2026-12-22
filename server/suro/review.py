@@ -1,7 +1,8 @@
 """The learner reviews the objectives before the teaching starts.
 
 The learner accepts Suro's order with the start of the teaching, or changes the order, removes an
-objective, or prefers some types of practice question. The review closes at the first turn of a
+objective, asks Suro for a change, prefers some types of practice question, or goes straight to a
+quiz. The review closes at the first turn of a
 teaching or a quiz: see ADR 0020.
 """
 

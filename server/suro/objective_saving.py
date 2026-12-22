@@ -78,8 +78,8 @@ async def save_change(db: AsyncSession, material_id: int, change: Changed) -> No
     """Saves the objectives after a change, before any teaching started.
 
     A concept that did not change keeps its row, and so its quiz questions. A changed concept is
-    a new row, so it is not checked. An objective keeps its row, and so its check for doubted
-    statements, only while it holds the same concepts.
+    a new row, so it is not checked. An objective keeps its check for doubted statements only
+    while it holds the same concepts.
     """
     # A start that failed leaves a conversation with no turn, on the pages of before the change.
     await db.execute(delete(TutorConversation).where(TutorConversation.material_id == material_id))
@@ -115,10 +115,19 @@ async def save_change(db: AsyncSession, material_id: int, change: Changed) -> No
             concept_ids.setdefault(c.id, concept.id)
     await db.flush()
 
-    # What the reply left out goes, but for an objective that the learner removed.
+    # What the reply left out goes, but for an objective that the learner removed. A removed one
+    # that the reply names came back, so its old row goes too.
+    named = {
+        old.id for o in change.split.objectives if (old := change.current.objectives.get(o.id))
+    }
     left = [e for e in entries if e.objective.id not in saved_ids]
     moved = set(concept_ids.values())
-    stay = [e for e in left if e.objective.removed and any(c.id not in moved for c in e.concepts)]
+    stay = [
+        e
+        for e in left
+        if (e.objective.removed and e.objective.id not in named)
+        and any(c.id not in moved for c in e.concepts)
+    ]
     for position, entry in enumerate(stay, len(saved)):
         (await db.get_one(Objective, entry.objective.id)).position = position
     gone = [e for e in left if e not in stay]
@@ -126,8 +135,10 @@ async def save_change(db: AsyncSession, material_id: int, change: Changed) -> No
     gone_concepts = [c.id for e in gone for c in e.concepts if c.id not in moved]
     await db.execute(delete(QuizQuestion).where(QuizQuestion.concept_id.in_(gone_concepts)))
     await db.execute(delete(Concept).where(Concept.id.in_(gone_concepts)))
-    await db.execute(delete(DoubtedStatement).where(DoubtedStatement.objective_id.in_(gone_ids)))
-    await db.execute(delete(DoubtCheck).where(DoubtCheck.objective_id.in_(gone_ids)))
+    # A removed objective that lost a concept keeps no check of the pages of that concept.
+    changed_ids = [e.objective.id for e in stay if any(c.id in moved for c in e.concepts)]
+    for model in (DoubtedStatement, DoubtCheck):
+        await db.execute(delete(model).where(model.objective_id.in_([*gone_ids, *changed_ids])))
     await db.execute(delete(Objective).where(Objective.id.in_(gone_ids)))
 
     names = concept_ids | {i: c.id for i, c in change.current.concepts.items()}

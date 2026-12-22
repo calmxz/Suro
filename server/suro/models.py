@@ -33,6 +33,12 @@ ConversationState = Literal[
 ]
 
 
+# How a call on a request to change the objectives failed.
+ChangeFailure = Literal["broken", "refused", "cut_off", "too_long"]
+# The learner's last request to change the objectives: still running, or its result.
+ChangeState = Literal["running", "changed", "declined", ChangeFailure]
+
+
 class Base(DeclarativeBase):
     # Fixed names, so that a later migration can refer to a constraint.
     metadata = MetaData(
@@ -66,7 +72,8 @@ class Material(Base):
     # "reading", "failed", "too_long", "unreadable", "unreadable_pages", or "ready"
     status: Mapped[str]
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
-    # The start of the material's current step. A continue starts a new one.
+    # The start of the material's current step. A continue starts a new one, and so does a
+    # request to change the objectives.
     step_started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     copy_path: Mapped[str | None]
     file_id: Mapped[str | None]
@@ -77,9 +84,8 @@ class Material(Base):
     question_types: Mapped[list[str]] = mapped_column(
         ARRAY(String), default=list, server_default="{}"
     )
-    # The learner's last request to change the objectives: "running", "changed", "declined", or
-    # the failure of its call: "broken", "refused", or "cut_off". None: no request yet.
-    change_state: Mapped[str | None]
+    # None: no request yet.
+    change_state: Mapped[ChangeState | None] = mapped_column(String)
     # For "declined": the model's reason, for the learner.
     change_reason: Mapped[str | None]
 
@@ -128,7 +134,10 @@ class Concept(Base):
 
 
 class BuildsOn(Base):
-    """An earlier concept that a learner needs before the objective."""
+    """A concept of another objective that a learner needs before this one.
+
+    The learner's order can put that objective later, and the learner can remove it.
+    """
 
     __tablename__ = "builds_on"
 

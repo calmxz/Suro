@@ -87,7 +87,16 @@ const Message = memo(function Message({ turn }: { turn: Turn }) {
 });
 
 /** The conversation with the tutor on the first objective, with the concept panel. */
-export function Teaching({ materialId, start }: { materialId: number; start: boolean }) {
+export function Teaching({
+  materialId,
+  start,
+  onReview,
+}: {
+  materialId: number;
+  start: boolean;
+  /** Back to the objectives, which stay open to a change until the teaching has started. */
+  onReview: () => void;
+}) {
   const [teaching, setTeaching] = useState<TeachingView | null>(null);
   const [pending, setPending] = useState<Pending | null>(null);
   const [busy, setBusy] = useState(false);
@@ -147,6 +156,9 @@ export function Teaching({ materialId, start }: { materialId: number; start: boo
               setAlert(stillWriting);
             } else if (lost?.status === 'unreachable') {
               setAlert(unreachable);
+            } else if (lost?.status === 'none' && turnCount === 0) {
+              // Nothing else on the screen says why the teaching or the quiz did not start.
+              setAlert(lost.failure);
             }
           });
         } else if (start && answer.value.state === 'not_started' && !started.current) {
@@ -456,6 +468,9 @@ export function Teaching({ materialId, start }: { materialId: number; start: boo
             <p className="next">
               <button type="button" onClick={() => void reply(null, turns.length)}>
                 Start learning
+              </button>{' '}
+              <button type="button" onClick={onReview}>
+                Back to the objectives
               </button>
             </p>
           )}

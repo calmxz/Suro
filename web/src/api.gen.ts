@@ -450,7 +450,7 @@ export interface components {
              * State
              * @enum {string}
              */
-            state: "running" | "changed" | "declined" | "broken" | "refused" | "cut_off";
+            state: "running" | "changed" | "declined" | "broken" | "refused" | "cut_off" | "too_long";
             /** Reason */
             reason: string | null;
         };

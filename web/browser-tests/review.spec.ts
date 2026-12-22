@@ -112,7 +112,8 @@ test('a request beyond the material is declined with the reason, and a broken on
   await ask(page, 'Suro breaks this change.');
   await expect(page.getByText('Suro could not make this change.')).toBeVisible();
   await expect(titles(page)).toHaveText(['Objective O1', 'Objective O2']);
-  await expect(page.getByRole('button', { name: 'Ask for this change' })).toBeEnabled();
+  await ask(page, 'Suro joins them, please.');
+  await expect(titles(page)).toHaveText(['Everything about cells']);
 });
 
 test('a reload during a change waits for it too', async ({ page }) => {
@@ -166,4 +167,33 @@ test('a review that another tab ended opens the teaching', async ({ page, contex
   await actions(page, 'Objective O1').getByRole('button', { name: 'Remove' }).click();
 
   await expect(tutor(page)).toHaveText(['Question 1 on C3?']);
+});
+
+test('after a start that failed, the learner goes back to the objectives and changes them', async ({
+  page,
+}) => {
+  await giveMaterial(page, 'Suro refuses the first start. Cells make energy from food.');
+  await page.getByRole('button', { name: 'Start learning' }).click();
+  await expect(page.getByRole('alert')).toHaveText(
+    'Suro could not start the teaching of this objective.',
+  );
+
+  await page.getByRole('button', { name: 'Back to the objectives' }).click();
+
+  await actions(page, 'Objective O1').getByRole('button', { name: 'Remove' }).click();
+  await expect(titles(page)).toHaveText(['Objective O2']);
+});
+
+test('a reload during a start that then fails says why nothing started', async ({ page }) => {
+  await giveMaterial(page, 'Suro refuses the first start slowly. Cells make energy from food.');
+  await page.getByRole('button', { name: 'Start learning' }).click();
+  await expect(page.getByText('Suro is writing.')).toBeVisible();
+
+  await page.reload();
+
+  await expect(page.getByText('Suro is writing.')).toBeVisible();
+  await expect(page.getByRole('alert')).toHaveText(
+    'Suro could not start the teaching of this objective.',
+  );
+  await expect(page.getByRole('button', { name: 'Back to the objectives' })).toBeVisible();
 });

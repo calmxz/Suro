@@ -1,13 +1,10 @@
 """The objectives as the learner reviews them before the teaching starts."""
 
-from typing import Literal
-
 from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from suro.models import Concept, Material, Objective, QuizQuestion
-from suro.replies import Failure
+from suro.models import ChangeState, Concept, Material, Objective, QuizQuestion
 from suro.tutor_queries import ObjectiveConcepts, objectives_of
 
 
@@ -32,7 +29,7 @@ class ObjectiveView(BaseModel):
 class ChangeView(BaseModel):
     """The learner's last request to change the objectives."""
 
-    state: Literal["running", "changed", "declined", Failure]
+    state: ChangeState
     # For "declined": why, in one sentence. None when Suro has no words for the learner.
     reason: str | None
 
@@ -42,8 +39,9 @@ def change_view(material: Material, *, expired: bool) -> ChangeView | None:
     if material.change_state is None:
         return None
     lost = expired and material.change_state == "running"
-    state = "broken" if lost else material.change_state
-    return ChangeView.model_validate({"state": state, "reason": material.change_reason})
+    return ChangeView(
+        state="broken" if lost else material.change_state, reason=material.change_reason
+    )
 
 
 def titles_built_on(
