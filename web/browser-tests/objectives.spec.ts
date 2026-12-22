@@ -1,0 +1,196 @@
+import { expect, test } from '@playwright/test';
+import type { Page } from '@playwright/test';
+import {
+  answerAll,
+  answerBox,
+  choices,
+  firstMessage,
+  learner,
+  messageBox,
+  panel,
+  results,
+  send,
+  startQuiz,
+  startTeaching,
+  strong,
+  tutor,
+} from './support.ts';
+
+// The tests share one server and one owner, who can have one step at a time, so they run in order.
+test.describe.configure({ mode: 'serial' });
+
+const close = 'Suro judges this probe. Cells make energy.';
+const fine = 'Cells make energy from food.';
+const buildsOn = 'Suro builds the second on the first. Cells make energy from food.';
+const stop = 'You can stop here. Suro keeps your answers.';
+
+function button(page: Page, name: string) {
+  return page.getByRole('button', { name, exact: true });
+}
+
+/** The words of the whole conversation, in order. */
+async function conversation(page: Page) {
+  return page.getByRole('log').getByRole('article').allInnerTexts();
+}
+
+/** A promise that the test ends with fire(). */
+function signal() {
+  const ends: Array<() => void> = [];
+  const fired = new Promise<void>((resolve) => {
+    ends.push(resolve);
+  });
+  return { fired, fire: () => ends.forEach((end) => end()) };
+}
+
+/** Closes the page, as a learner who closes the app, and opens the same address in a new one. */
+async function reopen(page: Page): Promise<Page> {
+  const address = page.url();
+  const context = page.context();
+  await page.close();
+  const opened = await context.newPage();
+  await opened.goto(address);
+  return opened;
+}
+
+test('the learner closes the app in a teaching, in a quiz, and between two objectives, and goes on with nothing lost', async ({
+  page: first,
+}) => {
+  await startTeaching(first);
+  await send(first, strong);
+  const taught = await conversation(first);
+
+  // In the teaching, with an open practice question.
+  let page = await reopen(first);
+  await expect.poll(() => conversation(page)).toEqual(taught);
+  await send(page, strong);
+  await button(page, 'Start the quiz').click();
+  await expect(page.getByText(stop)).toBeVisible();
+  await send(page, close, answerBox(page));
+  await expect(page.getByRole('heading', { name: 'Quiz on Concept C2' })).toBeVisible();
+  await expect(page.getByText(stop)).toBeVisible();
+  const quizzed = await conversation(page);
+
+  // Between two concepts of the quiz.
+  page = await reopen(page);
+  await expect(page.getByRole('heading', { name: 'Quiz on Concept C2' })).toBeVisible();
+  expect(await conversation(page)).toEqual(quizzed);
+  await send(page, fine, answerBox(page));
+  await expect(page.getByText('Question 2 of 2.')).toBeVisible();
+  // Not between the two questions of one concept.
+  await expect(page.getByText(stop)).toHaveCount(0);
+  await send(page, fine, answerBox(page));
+  await expect(results(page).locator('li').first()).toContainText('Concept C1 Not yet');
+  const over = await conversation(page);
+
+  // Between two objectives.
+  page = await reopen(page);
+  await expect(results(page).locator('li').first()).toContainText('Concept C1 Not yet');
+  await button(page, 'Go on').click();
+  await expect(messageBox(page)).toBeVisible();
+  expect(await conversation(page)).toEqual([...over, firstMessage]);
+  await expect(results(page)).toHaveCount(0);
+  await expect(panel(page).locator('.count')).toHaveText(['1 of 2 explained', '0 of 2 explained']);
+
+  // In the second objective.
+  page = await reopen(page);
+  await expect.poll(() => conversation(page)).toEqual([...over, firstMessage]);
+  await send(page, strong);
+  await expect(learner(page).last()).toHaveText(strong);
+});
+
+test('the choice to go on names the next objective, and says when it builds on an open idea', async ({
+  page,
+}) => {
+  await startQuiz(page, buildsOn);
+  await answerAll(page, [close, fine, fine]);
+
+  await expect(choices(page)).toContainText(
+    'The next objective is “Objective O2”. It builds on Concept C1, which is still an open idea.',
+  );
+  await expect(page.locator('body')).not.toContainText(/\bgaps?\b|master/i);
+});
+
+test('"I know this" goes to the quiz of the next objective, and after the last quiz an earlier open idea can still be worked on', async ({
+  page,
+}) => {
+  await startQuiz(page);
+  await answerAll(page, [close, fine, fine]);
+  await expect(choices(page)).toContainText('The next objective is “Objective O2”.');
+  await expect(choices(page)).not.toContainText('It builds on');
+
+  await button(page, 'I know this. Go to its quiz').click();
+
+  await expect(tutor(page).last()).toHaveText('Question 1 on C3?');
+  await expect(panel(page).getByRole('button', { name: 'Work on this now' })).toHaveCount(0);
+  for (let n = 0; n < 4; n += 1) {
+    await send(page, fine, answerBox(page));
+  }
+  await expect(choices(page)).toContainText('You took the quiz of every objective.');
+  await expect(choices(page)).toContainText('The open ideas wait under “Come back to these”');
+  await expect(choices(page).getByRole('button')).toHaveCount(0);
+  await panel(page).getByRole('button', { name: 'Work on this now' }).click();
+  await expect(page.getByRole('region', { name: 'Concept C1', exact: true })).toBeVisible();
+  await button(page, 'Come back to this later').click();
+  await expect(choices(page)).toContainText('You took the quiz of every objective.');
+});
+
+test('when the next objective does not open, the reason shows, and the choices stay', async ({
+  page,
+}) => {
+  await startQuiz(page);
+  await answerAll(page, [fine, fine, fine]);
+  await page.route('**/teaching/start', (route) =>
+    route.fulfill({
+      contentType: 'application/jsonl',
+      body: '{"type":"failed","detail":"Suro could not start the teaching of this objective."}\n',
+    }),
+  );
+
+  await button(page, 'Go on').click();
+
+  await expect(page.getByRole('alert')).toHaveText(
+    'Suro could not start the teaching of this objective.',
+  );
+  await expect(results(page)).toBeVisible();
+  await page.unroute('**/teaching/start');
+  await button(page, 'Go on').click();
+  await expect(messageBox(page)).toBeVisible();
+  await expect(page.getByRole('alert')).toHaveCount(0);
+});
+
+test('a late poll from before "Go on" does not bring the old results back', async ({ page }) => {
+  const brokenSlowly = 'Suro judges this slowly, and Suro breaks this judge. Cells make energy.';
+  await startQuiz(page);
+  await answerAll(page, [close, fine, fine]);
+  await button(page, 'Work on Concept C1 now').click();
+  await button(page, 'Skip this').click();
+  await send(page, brokenSlowly, answerBox(page));
+  await expect(page.getByText('Suro could not check your answer.')).toBeVisible();
+  await button(page, 'Come back to this later').click();
+  // The poll that says that Suro is done waits until the next objective is open.
+  const isCaught = signal();
+  const isReleased = signal();
+  let held = false;
+  await page.route('**/teaching', async (route) => {
+    const response = await route.fetch();
+    if (!held && (await response.text()).includes('"reading":false')) {
+      held = true;
+      isCaught.fire();
+      await isReleased.fired;
+    }
+    await route.fulfill({ response });
+  });
+  await button(page, 'Read again').click();
+  await isCaught.fired;
+
+  await button(page, 'Go on').click();
+  await expect(messageBox(page)).toBeVisible();
+  const late = page.waitForResponse('**/teaching');
+  isReleased.fire();
+  await late;
+
+  // Time for the screen to draw the late view, if it takes it.
+  await page.waitForTimeout(300);
+  await expect(messageBox(page)).toBeVisible();
+  await expect(results(page)).toHaveCount(0);
+});

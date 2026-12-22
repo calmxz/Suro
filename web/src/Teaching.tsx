@@ -6,22 +6,24 @@ import {
   answerQuizOffer,
   askEvery,
   askFailures,
-  chooseAfterQuiz,
   explainGap,
   getTeaching,
+  knowObjective,
   leaveGap,
   noAnswer,
   readQuizAgain,
   sendMessage,
   startQuiz,
   startTeaching,
+  takeBreak,
   unreachable,
   workOnGap,
 } from './api.ts';
 import type { Answer, ReplyEnd, Teaching as TeachingView } from './api.ts';
 import { boldParts } from './bold.ts';
 import { ConceptPanel } from './ConceptPanel.tsx';
-import { AfterChoice, GapWork, NextChoices } from './Gap.tsx';
+import { GapWork } from './Gap.tsx';
+import { isBetween, WhatNext } from './Next.tsx';
 import { OpenQuestion, QuizResults, QuizStart } from './Quiz.tsx';
 import './base.css';
 import './teaching.css';
@@ -85,7 +87,7 @@ const Message = memo(function Message({ turn }: { turn: Turn }) {
   );
 });
 
-/** The conversation with the tutor on the first objective, with the concept panel. */
+/** The conversation with the tutor on each objective in turn, with the concept panel. */
 export function Teaching({
   materialId,
   start,
@@ -106,6 +108,8 @@ export function Teaching({
   // The start runs once, also when React runs an effect twice in development.
   const started = useRef(false);
   const closed = useRef(false);
+  // The views that an act of the learner brought. A poll from before one of them is out of date.
+  const acts = useRef(0);
   const log = useRef<HTMLDivElement>(null);
   const turns = teaching?.turns ?? [];
   const state = teaching?.state;
@@ -114,7 +118,7 @@ export function Teaching({
   const gap = teaching?.gap ?? null;
   // Every question has an answer, and Suro still reads at least one. Or Suro reads the answer of
   // a try. Or Suro reads an answer again after the quiz.
-  const afterQuiz = state === 'results' || state === 'went_on' || state === 'on_break';
+  const afterQuiz = state === 'results' || state === 'on_break';
   const reading = (afterQuiz || state === 'gap_question') && quiz?.reading === true;
 
   useEffect(() => {
@@ -196,8 +200,9 @@ export function Teaching({
   }
 
   /**
-   * Streams the tutor's reply to the learner's message, or the first reply when there is none. On
-   * an open idea, it streams the new explanation, and the view of the server shows after it.
+   * Streams the tutor's reply to the learner's message, or the first reply on an objective when
+   * there is none. On an open idea, it streams the new explanation. After a first reply or an
+   * explanation, the view of the server shows.
    */
   async function reply(said: string | null, turnCount: number, onIdea = false) {
     setAlert(null);
@@ -227,18 +232,17 @@ export function Teaching({
         if (!answer.ok) {
           setAlert(answer.message);
           await refresh();
-        } else if (event?.type === 'replied' && onIdea) {
-          // The reply moved the work on the idea, such as to the question of the try.
+        } else if (event?.type === 'replied' && (onIdea || said === null)) {
+          // The reply moved more than the turns, such as to the question of a try.
           if ((await refresh()) === null) {
             setAlert(unreachable);
           }
           setText('');
-        } else if (event?.type === 'replied') {
-          const learner: Array<Turn> = said === null ? [] : [{ role: 'learner', text: said }];
+        } else if (event?.type === 'replied' && said !== null) {
+          const learner: Turn = { role: 'learner', text: said };
           const tutor: Turn = { role: 'tutor', text: event.message };
           setTeaching(
-            (now) =>
-              now && { ...now, state: event.state, turns: [...now.turns, ...learner, tutor] },
+            (now) => now && { ...now, state: event.state, turns: [...now.turns, learner, tutor] },
           );
           setText('');
         } else if (event?.type === 'failed') {
@@ -271,6 +275,7 @@ export function Teaching({
     if (now?.ok !== true) {
       return null;
     }
+    acts.current += 1;
     setTeaching(now.value);
     return now.value;
   }
@@ -310,9 +315,13 @@ export function Teaching({
     // The last view that the screen got from this wait. Only a changed view draws the screen again.
     let shown = '';
     for (;;) {
+      const before = acts.current;
       const answer = await getTeaching(materialId).catch(() => null);
       if (closed.current) {
         return undefined;
+      }
+      if (before !== acts.current) {
+        continue;
       }
       // A failed request says nothing about the work.
       if (answer?.ok !== true) {
@@ -372,6 +381,7 @@ export function Teaching({
       const result = await request();
       if (result.ok) {
         now = result.value;
+        acts.current += 1;
         setTeaching(now);
       } else {
         setAlert(result.message);
@@ -433,7 +443,7 @@ export function Teaching({
               <Message turn={{ role: 'tutor', text: pending.text }} />
             )}
             {pending !== null && pending.text === '' && <p className="writing">Suro is writing.</p>}
-            {afterQuiz && quiz !== null && (
+            {afterQuiz && quiz !== null && pending === null && (
               <QuizResults
                 quiz={quiz}
                 busy={busy}
@@ -441,16 +451,15 @@ export function Teaching({
               />
             )}
           </div>
-          {state === 'results' && quiz !== null && (
-            <NextChoices
-              quiz={quiz}
+          {isBetween(teaching) && pending === null && (
+            <WhatNext
+              teaching={teaching}
               busy={busy}
               onWork={workOn}
-              onChoose={(choice) => void act(() => chooseAfterQuiz(materialId, choice))}
+              onGoOn={() => void reply(null, turns.length)}
+              onKnow={(objectiveId) => void act(() => knowObjective(materialId, objectiveId))}
+              onBreak={() => void act(() => takeBreak(materialId))}
             />
-          )}
-          {(state === 'went_on' || state === 'on_break') && (
-            <AfterChoice wentOn={state === 'went_on'} />
           )}
           {gap !== null && quiz !== null && state !== undefined && (
             <GapWork
@@ -493,7 +502,7 @@ export function Teaching({
               </button>
             </section>
           )}
-          {state === 'ended' && (
+          {state === 'ended' && !isBetween(teaching) && (
             <QuizStart busy={busy} onStart={() => void act(() => startQuiz(materialId))} />
           )}
           {question !== null && <OpenQuestion question={question} />}

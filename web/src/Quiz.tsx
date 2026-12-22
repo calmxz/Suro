@@ -43,7 +43,8 @@ export function QuizStart({ busy, onStart }: { busy: boolean; onStart: () => voi
 
 /**
  * Which question is open, above the answer box. A concept with more questions says why, such as
- * "2 questions: explain, then apply". The question itself is the tutor's last turn.
+ * "2 questions: explain, then apply". The question itself is the tutor's last turn. The learner can
+ * stop before each new concept: the server keeps the answers, and the same question opens again.
  */
 export function OpenQuestion({ question }: { question: QuizQuestion }) {
   return (
@@ -55,6 +56,7 @@ export function OpenQuestion({ question }: { question: QuizQuestion }) {
           {question.types.map((type) => typeWords[type]).join(', then ')}.
         </p>
       )}
+      {question.number === 1 && <p>You can stop here. Suro keeps your answers.</p>}
     </section>
   );
 }
