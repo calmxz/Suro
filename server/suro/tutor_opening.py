@@ -13,7 +13,7 @@ from suro.materials import FILE_TYPES, Claim
 from suro.models import Material, Page, TutorConversation
 from suro.outside import OutsideServices
 from suro.tutor_events import TurnFailed
-from suro.tutor_queries import conversation_of, index_of, objectives_of
+from suro.tutor_queries import index_of, next_of, objectives_of
 
 
 @dataclass(frozen=True)
@@ -60,15 +60,25 @@ async def open_conversation(
     *,
     known_objective_id: int | None = None,
 ) -> Opened:
-    """Opens the conversation on the first objective in the learner's order.
+    """Opens the conversation on the next objective in the learner's order.
 
     With known_objective_id, it opens on that objective, whose teaching the learner skips. It
     raises TurnFailed.
     """
     async with database.transaction() as db:
         material = await db.get_one(Material, claim.material_id)
-        conversation = await conversation_of(db, material.id)
+        # A start that failed left the newest conversation with no turn.
+        conversation = await db.scalar(
+            select(TutorConversation)
+            .where(TutorConversation.material_id == material.id)
+            .order_by(TutorConversation.id.desc())
+            .limit(1)
+        )
         objectives = await objectives_of(db, material.id)
+        if known_objective_id is None:
+            taught = await next_of(db, material.id, objectives)
+        else:
+            taught = next(e for e in objectives if e.objective.id == known_objective_id)
         pages = (
             await db.execute(
                 select(
@@ -84,19 +94,21 @@ async def open_conversation(
                 .order_by(Page.number)
             )
         ).all()
-    # The first objective in the learner's order that Suro can teach, or the known one.
-    taught = next(
-        e for e in objectives if e.teachable and known_objective_id in (None, e.objective.id)
-    )
+    if taught is None:
+        raise RuntimeError(f"The material {material.id} has no objective to teach.")
     objective, concepts = taught.objective, taught.concepts
     index = index_of(objectives, pages)
     readable = {page.number for page in pages if page.unreadable_reason is None}
     numbers = sorted({n for c in [*concepts, *taught.builds_on] for n in c.pages} & readable)
     if not numbers:
         raise TurnFailed("no_pages")
-    # A start that failed can leave a conversation with no turn. It is for another objective
-    # if the learner changed the order since then.
-    if conversation is None or conversation.objective_id != objective.id:
+    # The conversation of a failed start is for another objective if the learner changed the
+    # order since then.
+    if (
+        conversation is None
+        or conversation.state != "not_started"
+        or conversation.objective_id != objective.id
+    ):
         file_id = await _upload(database, outside, material, numbers)
         async with database.transaction() as db:
             conversation = TutorConversation(

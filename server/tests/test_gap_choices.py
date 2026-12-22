@@ -13,13 +13,13 @@ from tests.gap_support import (
     TRY_QUESTION,
     WORK,
     at_try_question,
-    choose,
     concept_ids,
     conversation,
     explain,
     in_work,
     later,
     quizzed,
+    take_break,
     tried,
     work,
 )
@@ -28,17 +28,17 @@ from tests.support import FixedClock, ScriptedAi
 from tests.teaching_support import MESSAGES
 
 
-@pytest.mark.parametrize(("choice", "state"), [("go_on", "went_on"), ("break", "on_break")])
-async def test_after_a_quiz_with_gaps_the_learner_can_go_on_or_take_a_break(
-    client: httpx.AsyncClient, ai: ScriptedAi, choice: str, state: str
+async def test_after_a_quiz_with_gaps_the_learner_can_take_a_break(
+    client: httpx.AsyncClient, ai: ScriptedAi
 ) -> None:
     material_id = await quizzed(client, ai)
     asked = len(ai.requests)
 
-    chosen = await choose(client, material_id, choice)
+    chosen = await take_break(client, material_id)
 
     shown = chosen.json()
-    assert (chosen.status_code, shown["state"]) == (200, state)
+    assert (chosen.status_code, shown["state"]) == (200, "on_break")
+    assert shown["next"]["title"] == "Objective O2"
     assert [c["state"] for c in shown["quiz"]["results"]] == [
         "not_yet",
         "not_yet",
@@ -48,26 +48,26 @@ async def test_after_a_quiz_with_gaps_the_learner_can_go_on_or_take_a_break(
     assert len(ai.requests) == asked
 
 
-async def test_the_choice_after_the_quiz_is_refused_before_the_quiz_is_over(
+async def test_a_break_is_refused_before_the_quiz_is_over(
     client: httpx.AsyncClient, ai: ScriptedAi
 ) -> None:
     material_id = await in_quiz(client, ai)
     await answer(client, material_id, "Cells make energy.")
 
-    refused = await choose(client, material_id, "go_on")
+    refused = await take_break(client, material_id)
 
     assert (refused.status_code, refused.json()["detail"]) == (409, gap.NOT_OVER)
 
 
-async def test_the_choice_after_the_quiz_is_refused_when_every_concept_is_explained(
+async def test_the_learner_can_take_a_break_when_every_concept_is_explained(
     client: httpx.AsyncClient, ai: ScriptedAi
 ) -> None:
     material_id = await quizzed(client, ai, ALL_MOVE_ON)
 
-    refused = await choose(client, material_id, "break")
+    chosen = await take_break(client, material_id)
 
-    assert (refused.status_code, refused.json()["detail"]) == (409, gap.ALL_EXPLAINED)
-    assert (await view(client, material_id))["quiz"]["suggestion"] is None
+    assert (chosen.status_code, chosen.json()["state"]) == (200, "on_break")
+    assert chosen.json()["quiz"]["suggestion"] is None
 
 
 async def test_work_on_a_gap_shows_what_was_missing_and_makes_no_ai_call(
@@ -93,13 +93,11 @@ async def test_work_on_a_gap_shows_what_was_missing_and_makes_no_ai_call(
     assert len(ai.requests) == asked
 
 
-@pytest.mark.parametrize("state", ["went_on", "on_break"])
-async def test_the_learner_can_work_on_a_gap_after_going_on_or_a_break(
-    client: httpx.AsyncClient, ai: ScriptedAi, state: str
+async def test_the_learner_can_work_on_a_gap_after_a_break(
+    client: httpx.AsyncClient, ai: ScriptedAi
 ) -> None:
     material_id = await quizzed(client, ai)
-    choice = "go_on" if state == "went_on" else "break"
-    chosen = await choose(client, material_id, choice)
+    chosen = await take_break(client, material_id)
 
     worked = await work(client, material_id, "Concept C2")
 
@@ -211,13 +209,13 @@ async def test_later_while_a_tutor_reply_holds_the_step_is_refused(
     assert (busy.status_code, busy.json()["detail"]) == (409, teaching.BUSY)
 
 
-@pytest.mark.parametrize("state", ["gap_unclear", "gap_question", "went_on"])
+@pytest.mark.parametrize("state", ["gap_unclear", "gap_question", "on_break"])
 async def test_a_message_to_the_tutor_after_the_quiz_is_refused_with_words_for_the_state(
     client: httpx.AsyncClient, ai: ScriptedAi, state: ConversationState
 ) -> None:
     material_id = await quizzed(client, ai)
-    if state == "went_on":
-        await choose(client, material_id, "go_on")
+    if state == "on_break":
+        await take_break(client, material_id)
     else:
         await work(client, material_id, "Concept C1")
     if state == "gap_question":
@@ -257,16 +255,16 @@ async def test_an_answer_to_the_quiz_after_it_is_over_says_that_it_is_over(
     assert (refused.status_code, refused.json()["detail"]) == (409, quiz.QUIZ_OVER)
 
 
-@pytest.mark.parametrize("before", ["went_on", "gap_unclear"])
-async def test_a_second_choice_after_the_quiz_says_that_the_choice_is_made(
+@pytest.mark.parametrize("before", ["on_break", "gap_unclear"])
+async def test_a_break_during_a_break_or_the_work_on_a_concept_is_refused(
     client: httpx.AsyncClient, ai: ScriptedAi, before: str
 ) -> None:
     material_id = await quizzed(client, ai)
-    if before == "went_on":
-        await choose(client, material_id, "go_on")
+    if before == "on_break":
+        await take_break(client, material_id)
     else:
         await work(client, material_id, "Concept C1")
 
-    refused = await choose(client, material_id, "break")
+    refused = await take_break(client, material_id)
 
     assert (refused.status_code, refused.json()["detail"]) == (409, gap.CHOSEN)

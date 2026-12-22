@@ -2,7 +2,8 @@
 
 The learner accepts Suro's order with the start of the teaching, or changes the order, removes an
 objective, asks Suro for a change, prefers some types of practice question, or goes straight to a
-quiz. The review closes at the first turn of a teaching or a quiz: see ADR 0020.
+quiz. The review closes at the first turn of a teaching or a quiz: see ADR 0020. After it, the
+learner can still skip the teaching of the next objective: see ADR 0022.
 """
 
 from typing import Any
@@ -26,16 +27,24 @@ from suro.models import Learner, Material
 from suro.outside import OutsideServices
 from suro.quiz_queries import quiz_order
 from suro.replies import Text
-from suro.teaching import BUSY, NO_QUESTION, before_teaching, check_text, events_of
+from suro.teaching import (
+    BUSY,
+    NO_QUESTION,
+    check_text,
+    events_of,
+    objective_to_open,
+    ready_material,
+)
 from suro.teaching_view import TeachingView, teaching_view
 from suro.tutor import PRACTICE_TYPE_WORDS, PracticeType
 from suro.tutor_events import Failed
-from suro.tutor_queries import ObjectiveConcepts, objectives_of
+from suro.tutor_queries import ObjectiveConcepts, conversation_of, objectives_of
 from suro.tutor_reply import TutorReplies
 
 CLOSED = "The teaching of this material has started, so its objectives cannot change any more."
 OTHER_OBJECTIVES = "The objectives of this material changed meanwhile. Reload the page."
 LAST_OBJECTIVE = "This is the last objective that Suro can teach, so it cannot be removed."
+NOT_NEXT = "Suro can open the quiz of the next objective only."
 REMOVED = "You removed this objective. Put it back first."
 QUIZ_USED_UP = "It can open a quiz again on"
 CHANGE_USED_UP = "It can change the objectives again on"
@@ -68,7 +77,9 @@ async def open_review(
     db: AsyncSession, outside: OutsideServices, material_id: int
 ) -> tuple[Learner, Material]:
     """The learner, locked, and the material. Refuses when the review is not open."""
-    learner, material = await before_teaching(db, material_id, started=CLOSED)
+    learner, material = await ready_material(db, material_id)
+    if await conversation_of(db, material_id) is not None:
+        raise HTTPException(409, CLOSED)
     # A start or a change that runs reads the objectives as they were.
     if step_held(learner, outside.clock.now()):
         raise HTTPException(409, BUSY)
@@ -167,16 +178,21 @@ def add_review_routes(
         responses={status: {"model": Problem} for status in (404, 409, 429, 503)},
     )
     async def know_objective(material_id: int, body: KnownObjective) -> TeachingView:
-        """The learner knows an objective: its quiz opens with no teaching, wherever it is.
+        """The learner knows an objective: its quiz opens with no teaching.
 
-        It changes no record: only a verdict does.
+        At the review, this is any objective. Between two objectives, it is the next one. It changes no record: only a verdict does.
         """
         now = outside.clock.now()
         async with database.transaction() as db:
-            learner, _ = await open_review(db, outside, material_id)
+            learner, _ = await ready_material(db, material_id)
             entry = with_id(await objectives_of(db, material_id), body.objective_id)
             if entry.objective.removed:
                 raise HTTPException(409, REMOVED)
+            if (
+                await conversation_of(db, material_id) is not None
+                and (await objective_to_open(db, material_id, now)).id != body.objective_id
+            ):
+                raise HTTPException(409, NOT_NEXT)
             if not await quiz_order(db, body.objective_id):
                 raise HTTPException(409, NO_QUESTION)
             await claim_step(db, learner, now, used_up=QUIZ_USED_UP, busy=BUSY)

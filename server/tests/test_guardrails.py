@@ -8,6 +8,7 @@ import pytest
 from alembic import command
 
 from suro.database import Database
+from suro.gap_rules import QUIZ_STATES
 from suro.models import ConversationState
 from suro.outside.anthropic import AnthropicAi
 from suro.outside.storage import LocalStorage
@@ -47,6 +48,10 @@ async def test_the_migrations_build_what_the_models_describe() -> None:
 
 def test_each_state_of_a_conversation_takes_a_message_or_has_the_words_that_refuse_it() -> None:
     assert sorted([*MESSAGE_STATES, *NO_MESSAGE_NOW]) == sorted(get_args(ConversationState))
+
+
+def test_each_state_that_refuses_a_message_after_the_start_is_a_state_of_a_quiz() -> None:
+    assert set(NO_MESSAGE_NOW) - {"not_started"} == set(QUIZ_STATES)
 
 
 def test_no_test_can_reach_an_api_key() -> None:

@@ -51,6 +51,8 @@ def record(conversation: TutorConversation, rating: tutor.Rating, asks: bool, co
     # After the teaching, a reply changes nothing of code's record.
     if conversation.state == "ended":
         return
+    if conversation.state == "not_started":
+        conversation.state = "teaching"
     was_open = conversation.practice_open
     if not was_open:
         rating = "none"

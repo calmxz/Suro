@@ -47,12 +47,26 @@ async def quiz_order(db: AsyncSession, objective_id: int) -> list[QuizItem]:
     return items
 
 
-async def answers_of(
-    db: AsyncSession, conversation_id: int, *, lock: bool = False
-) -> list[QuizAnswer]:
+async def answers_of(db: AsyncSession, conversation_id: int) -> list[QuizAnswer]:
     query = (
         select(QuizAnswer)
         .where(QuizAnswer.conversation_id == conversation_id)
+        .order_by(QuizAnswer.id)
+    )
+    return list((await db.scalars(query)).all())
+
+
+async def answers_of_material(
+    db: AsyncSession, material_id: int, *, lock: bool = False
+) -> list[QuizAnswer]:
+    """The answers of every quiz and every new try of the material."""
+    query = (
+        select(QuizAnswer)
+        .where(
+            QuizAnswer.conversation_id.in_(
+                select(TutorConversation.id).where(TutorConversation.material_id == material_id)
+            )
+        )
         .order_by(QuizAnswer.id)
     )
     return list((await db.scalars(query.with_for_update() if lock else query)).all())

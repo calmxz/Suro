@@ -54,6 +54,7 @@ async def check(database: Database, outside: OutsideServices, pages: PagesToChec
             ),
             learner_id=pages.learner_id,
             material_id=pages.material_id,
+            objective_id=pages.objective_id,
         )
         if reply.stop_reason == BROKEN_OFF:
             # A reply that broke off counts as no reply. The check runs again at the next start, if there is one.

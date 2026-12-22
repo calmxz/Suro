@@ -5,7 +5,7 @@ import pytest
 from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from suro import gap, teaching_view
+from suro import gap, gap_rules
 from suro.database import Database
 from suro.judge import PLAIN_HINT
 from suro.judging import STUCK_AFTER
@@ -268,17 +268,17 @@ async def test_a_verdict_that_commits_while_the_view_reads_does_not_mix_into_it(
         await answer_try(client, material_id, "It stops.")
         async with asyncio.timeout(5):
             await held.asked.wait()
-        real = teaching_view.answers_of
+        real = gap_rules.answers_of
 
         async def after_the_verdict(db: AsyncSession, conversation_id: int) -> list[QuizAnswer]:
             # The view has read the conversation. The judge commits its probe on try 2 now.
-            monkeypatch.setattr(teaching_view, "answers_of", real)
+            monkeypatch.setattr(gap_rules, "answers_of", real)
             held.release.set()
             async with asyncio.timeout(5):
                 await asyncio.wait(judge_tasks())
             return await real(db, conversation_id)
 
-        monkeypatch.setattr(teaching_view, "answers_of", after_the_verdict)
+        monkeypatch.setattr(gap_rules, "answers_of", after_the_verdict)
         during = await view(client, material_id)
         after = await settled(client, material_id)
 
