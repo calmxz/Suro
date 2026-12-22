@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from suro import doubting, intake, text_layer, tutor
 from suro.database import Database
@@ -13,7 +14,64 @@ from suro.materials import FILE_TYPES, Claim
 from suro.models import Material, Page, TutorConversation
 from suro.outside import OutsideServices
 from suro.tutor_events import TurnFailed
-from suro.tutor_queries import index_of, next_of, objectives_of
+from suro.tutor_queries import ObjectiveConcepts, index_of, next_of, objectives_of
+
+
+@dataclass(frozen=True)
+class ToRead:
+    """What the tutor reads of the material to teach one objective."""
+
+    material: Material
+    taught: ObjectiveConcepts
+    index: str
+    # The pages of the objective and of the concepts that it builds on, in the order of the file.
+    numbers: list[int]
+    # The pages of the objective's own concepts.
+    own: list[int]
+
+    def first_message(self, file_id: str, now: str) -> dict[str, Any]:
+        """The user message with the pages, the index, and the instructions, which end with now."""
+        return {
+            "role": "user",
+            "content": tutor.first_message(
+                file_id,
+                self.numbers,
+                pasted_text=self.material.kind == "text",
+                index=self.index,
+                objective=self.taught.objective.title,
+                concepts=[concept.name for concept in self.taught.concepts],
+                question_types=self.material.question_types,
+                now=now,
+            ),
+        }
+
+
+async def to_read(
+    db: AsyncSession,
+    material: Material,
+    objectives: list[ObjectiveConcepts],
+    taught: ObjectiveConcepts,
+) -> ToRead:
+    """The pages and the index for this objective. They stay the same once the review is closed."""
+    pages = (
+        await db.execute(
+            select(
+                Page.number,
+                Page.unreadable_reason,
+                Page.line,
+                Page.names,
+                Page.terms,
+                Page.dates,
+                Page.numbers,
+            )
+            .where(Page.material_id == material.id)
+            .order_by(Page.number)
+        )
+    ).all()
+    readable = {page.number for page in pages if page.unreadable_reason is None}
+    own = {n for c in taught.concepts for n in c.pages} & readable
+    before = {n for c in taught.builds_on for n in c.pages} & readable
+    return ToRead(material, taught, index_of(objectives, pages), sorted(own | before), sorted(own))
 
 
 @dataclass(frozen=True)
@@ -79,28 +137,11 @@ async def open_conversation(
             taught = await next_of(db, material.id, objectives)
         else:
             taught = next(e for e in objectives if e.objective.id == known_objective_id)
-        pages = (
-            await db.execute(
-                select(
-                    Page.number,
-                    Page.unreadable_reason,
-                    Page.line,
-                    Page.names,
-                    Page.terms,
-                    Page.dates,
-                    Page.numbers,
-                )
-                .where(Page.material_id == material.id)
-                .order_by(Page.number)
-            )
-        ).all()
-    if taught is None:
-        raise RuntimeError(f"The material {material.id} has no objective to teach.")
+        if taught is None:
+            raise RuntimeError(f"The material {material.id} has no objective to teach.")
+        reading = await to_read(db, material, objectives, taught)
     objective, concepts = taught.objective, taught.concepts
-    index = index_of(objectives, pages)
-    readable = {page.number for page in pages if page.unreadable_reason is None}
-    numbers = sorted({n for c in [*concepts, *taught.builds_on] for n in c.pages} & readable)
-    if not numbers:
+    if not reading.numbers:
         raise TurnFailed("no_pages")
     # The conversation of a failed start is for another objective if the learner changed the
     # order since then.
@@ -109,7 +150,7 @@ async def open_conversation(
         or conversation.state != "not_started"
         or conversation.objective_id != objective.id
     ):
-        file_id = await _upload(database, outside, material, numbers)
+        file_id = await _upload(database, outside, material, reading.numbers)
         async with database.transaction() as db:
             conversation = TutorConversation(
                 material_id=material.id,
@@ -124,27 +165,17 @@ async def open_conversation(
                 reply_format=json.dumps(tutor.SCHEMA),
             )
             db.add(conversation)
-    own = sorted({n for c in concepts for n in c.pages} & readable)
     pages_to_check = doubting.PagesToCheck(
         claim.learner_id,
         material.id,
         objective.id,
         conversation.file_id,
-        numbers,
-        own,
+        reading.numbers,
+        reading.own,
         pasted_text=material.kind == "text",
     )
-    first = {
-        "role": "user",
-        "content": tutor.first_message(
-            conversation.file_id,
-            numbers,
-            pasted_text=material.kind == "text",
-            index=index,
-            objective=objective.title,
-            concepts=[concept.name for concept in concepts],
-            question_types=material.question_types,
-            known=known_objective_id is not None,
-        ),
-    }
+    now = tutor.START_NOW.format(first=concepts[0].name)
+    if known_objective_id is not None:
+        now = tutor.KNOWN
+    first = reading.first_message(conversation.file_id, now)
     return Opened(conversation, first, len(concepts), pages_to_check)

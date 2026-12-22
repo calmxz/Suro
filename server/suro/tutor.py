@@ -202,11 +202,11 @@ def first_message(
     objective: str,
     concepts: list[str],
     question_types: list[str],
-    known: bool,
+    now: str,
 ) -> list[dict[str, Any]]:
-    """The pages, the index, then the instruction for the job. It never changes after the start.
+    """The pages, the index, then the instruction for the job. It never changes once it is saved.
 
-    With known, the learner skips the teaching, and the quiz comes first.
+    Now is the end of the instruction: what the tutor does first, or the handoff after a pause.
     The page numbers are those of the material, in the order of the pages in the file.
     """
     instructions = INSTRUCTIONS.format(
@@ -216,7 +216,7 @@ def first_message(
     if question_types:
         words = "; ".join(w for t, w in PRACTICE_TYPE_WORDS.items() if t in question_types)
         instructions += PREFERRED_TYPES.format(types=words)
-    instructions += KNOWN if known else START_NOW.format(first=concepts[0])
+    instructions += now
     return [
         {"type": "document", "source": {"type": "file", "file_id": file_id}},
         {
