@@ -14,7 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from suro.database import Database
 from suro.materials import Problem, claim_step, lock_learner, step_held
-from suro.models import TutorConversation, TutorTurn
+from suro.models import ConversationState, TutorConversation, TutorTurn
 from suro.outside import OutsideServices
 from suro.quiz_queries import begin_quiz
 from suro.replies import Text
@@ -33,8 +33,10 @@ NOT_READY = "Suro has not finished reading this material."
 STARTED = "The teaching of this material has started already."
 NOT_STARTED = "The teaching of this material has not started yet."
 QUIZ_STARTED = "The quiz of this objective has started. Answer the question of the quiz."
-# The words for a message to the tutor in each state after the quiz started.
-NO_MESSAGE_NOW = {
+# The states that take a message to the tutor.
+MESSAGE_STATES: tuple[ConversationState, ...] = ("teaching", "offer_open", "ended")
+# The words that refuse a message to the tutor in each other state.
+NO_MESSAGE_NOW: dict[ConversationState, str] = {
     "quiz": QUIZ_STARTED,
     "gap_unclear": "Suro is waiting for what is unclear about this concept. Write it there.",
     "gap_question": "Answer the new question on this concept first, or come back to it later.",
@@ -105,7 +107,7 @@ def add_teaching_routes(
             conversation = await conversation_of(db, material.id)
             if not await turn_count(db, conversation):
                 raise HTTPException(409, NOT_STARTED)
-            if conversation is not None and conversation.state in NO_MESSAGE_NOW:
+            if conversation is not None and conversation.state not in MESSAGE_STATES:
                 raise HTTPException(409, NO_MESSAGE_NOW[conversation.state])
             await claim_step(db, learner, now, used_up=USED_UP, busy=BUSY)
         return replies.answer(Claim(learner.id, material_id, now), message.text)

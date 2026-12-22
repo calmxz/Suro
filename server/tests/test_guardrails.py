@@ -2,13 +2,16 @@ import asyncio
 import os
 from collections.abc import Awaitable, Callable
 from pathlib import Path
+from typing import get_args
 
 import pytest
 from alembic import command
 
 from suro.database import Database
+from suro.models import ConversationState
 from suro.outside.anthropic import AnthropicAi
 from suro.outside.storage import LocalStorage
+from suro.teaching import MESSAGE_STATES, NO_MESSAGE_NOW
 from tests.support import ScriptedAi, alembic_config, prepare_test_database, split_request
 
 BOUNDARY_CALLS: dict[str, Callable[[Path], Awaitable[object]]] = {
@@ -40,6 +43,10 @@ async def test_the_real_ai_with_no_key_says_that_the_key_is_not_set() -> None:
 async def test_the_migrations_build_what_the_models_describe() -> None:
     url = await prepare_test_database("suro_migrations_test")
     await asyncio.to_thread(command.check, alembic_config(url))
+
+
+def test_each_state_of_a_conversation_takes_a_message_or_has_the_words_of_its_refusal() -> None:
+    assert sorted([*MESSAGE_STATES, *NO_MESSAGE_NOW]) == sorted(get_args(ConversationState))
 
 
 def test_no_test_can_reach_an_api_key() -> None:

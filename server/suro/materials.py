@@ -400,7 +400,8 @@ def add_material_routes(app: FastAPI, database: Database, outside: OutsideServic
             view = objectives.setdefault(
                 objective.id, ObjectiveView(title=objective.title, concepts=[])
             )
-            if concept is not None:
+            # None from the outer join.
+            if concept is not None:  # ty: ignore[redundant-condition-strict]
                 view.concepts.append(ConceptView(name=concept.name))
         return MaterialView(
             id=material.id,

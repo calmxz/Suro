@@ -45,7 +45,8 @@ async def objectives_of(db: AsyncSession, material_id: int) -> list[ObjectiveCon
     objectives: dict[int, ObjectiveConcepts] = {}
     for objective, concept in rows:
         entry = objectives.setdefault(objective.id, ObjectiveConcepts(objective))
-        if concept is not None:
+        # None from the outer join.
+        if concept is not None:  # ty: ignore[redundant-condition-strict]
             entry.concepts.append(concept)
     links = (
         await db.execute(

@@ -6,21 +6,12 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field
 
-# The database keeps "quiz". The screen says "results" once every question has an answer. The
-# states from "gap_unclear" on come after the quiz: see gap_rules.
-TeachingState = Literal[
-    "not_started",
-    "teaching",
-    "offer_open",
-    "ended",
-    "quiz",
-    "results",
-    "gap_unclear",
-    "gap_question",
-    "gap_last",
-    "went_on",
-    "on_break",
-]
+from suro.models import ConversationState
+
+# What the screen shows: the states of the database, and two that it never keeps. "not_started" is
+# a material with no conversation yet. The database keeps "quiz", and the screen says "results"
+# once every question has an answer.
+TeachingState = Literal["not_started", "results", ConversationState]
 Failure = Literal["broken", "cut_off", "no_pages", "refused", "too_long"]
 
 START_AGAIN = "Start again."

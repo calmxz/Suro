@@ -1,2 +1,7 @@
+[rules]
+# Refuses a comparison with a name that is not in the list of a Literal, such as a wrong state of a
+# conversation. The types of an outer join do not say None, so a check for it needs an ignore.
+redundant-condition-strict = "error"
+
 [terminal]
 error-on-warning = true

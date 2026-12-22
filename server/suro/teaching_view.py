@@ -338,7 +338,7 @@ async def teaching_view(
     # The concepts that the learner can start to work on now.
     workable: set[int] = set()
     if conversation is not None and turns:
-        state = cast("TeachingState", conversation.state)
+        state = conversation.state
     if quizzed is not None:
         item = open_item(items, answers)
         if quizzed.state == "quiz":
@@ -376,7 +376,8 @@ async def teaching_view(
     objectives: dict[int, tuple[str, list[PanelConcept]]] = {}
     for objective_id, title, concept_id, name, record, tries in rows:
         _, concepts = objectives.setdefault(objective_id, (title, []))
-        if concept_id is not None:
+        # None from the outer join.
+        if concept_id is not None:  # ty: ignore[redundant-condition-strict]
             shown_state = None if objective_id == objective_with_hidden_results else record
             concepts.append(
                 panel_concept(

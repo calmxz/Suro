@@ -17,6 +17,7 @@ from suro.database import Database
 from suro.gap_reply import explain, failure_with_no_text
 from suro.gap_rules import (
     AFTER_QUIZ,
+    EXPLAIN_STATES,
     GAP_STATES,
     WORK_STATES,
     GapConcept,
@@ -164,7 +165,7 @@ def add_gap_routes(
         now = outside.clock.now()
         async with database.transaction() as db:
             learner, _, conversation = await locked(db, material_id, NOT_WAITING)
-            if conversation.state not in ("gap_unclear", "gap_last"):
+            if conversation.state not in EXPLAIN_STATES:
                 raise HTTPException(409, NOT_WAITING)
             if conversation.state == "gap_last" and body.text is not None:
                 raise HTTPException(409, NO_MESSAGE)
