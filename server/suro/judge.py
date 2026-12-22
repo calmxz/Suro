@@ -78,6 +78,12 @@ _NO_FULL_ANSWER = (
 )
 _MOVE_ON = 'If the verdict is move_on, write "Nothing".'
 HINT_RULES = f"{_NO_FULL_ANSWER}. {_MOVE_ON}"
+# See ADR 0021.
+HINT_LANGUAGE = (
+    "Write the hint in the language of the learner's answer, whatever language that is: an English "
+    "answer gets an English hint, and an answer that mixes languages gets the same mix. If the "
+    "answer shows no language, such as a number, use the language of the question."
+)
 # HINT_RULES for a concept whose name or passage holds one of the words: see #125.
 OWN_WORD_RULES = (
     _NO_FULL_ANSWER + ", with one exception. The name or the passage of this concept holds "
@@ -147,7 +153,7 @@ def message(answer: AnswerToJudge) -> str:
         answer=_TAG.sub("< ", answer.answer),
         try_number=answer.try_number,
         tries=TRIES,
-        hint=(FIRST_HINT if answer.try_number == 1 else LATER_HINT) + " " + rules,
+        hint=" ".join((FIRST_HINT if answer.try_number == 1 else LATER_HINT, HINT_LANGUAGE, rules)),
     )
 
 

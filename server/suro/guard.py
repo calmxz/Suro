@@ -16,6 +16,12 @@ BODY_LIMITS = {
 }
 # The paths that hold a material's number, by their end.
 BODY_LIMITS_BY_END = {
+    "/objectives/change": (6 * teaching.MESSAGE_LIMIT + 1024, teaching.TOO_LONG_MESSAGE),
+    # The numbers of the objectives.
+    "/objectives/order": (16 * 1024, teaching.TOO_LONG_MESSAGE),
+    "/objectives/removed": (1024, teaching.TOO_LONG_MESSAGE),
+    "/objectives/know": (1024, teaching.TOO_LONG_MESSAGE),
+    "/objectives/question-types": (1024, teaching.TOO_LONG_MESSAGE),
     "/teaching/messages": (6 * teaching.MESSAGE_LIMIT + 1024, teaching.TOO_LONG_MESSAGE),
     "/teaching/offer": (1024, teaching.TOO_LONG_MESSAGE),
     "/quiz/answers": (6 * teaching.MESSAGE_LIMIT + 1024, teaching.TOO_LONG_MESSAGE),

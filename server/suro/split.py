@@ -1,10 +1,12 @@
 """The split: one AI call that turns a material into objectives, concepts, and quiz questions.
 
-The prompt and the schema are form a of the test of 2026-12-03 (issue #32), word for word.
+The prompt and the schema are form a of the test of 2026-12-03 (issue #32), word for word, but for
+the rule on the language: see ADR 0021.
 """
 
 import logging
 from collections import Counter
+from collections.abc import Collection
 from typing import Literal, get_args
 
 from pydantic import BaseModel
@@ -35,6 +37,8 @@ SYSTEM = (
 INSTRUCTIONS = """You prepare a study material for a tutor of adult learners. Read the attached material and split it into objectives and concepts. The tutor teaches one concept at a time. A quiz then asks the questions that you write, word for word, and a judge checks each learner answer against the mastery criterion of that one question.
 
 Use only the material. Ignore reference lists, navigation text, review questions, and exercises.
+
+Write every text in the language of the material, whatever language that is. If the material mixes languages, mix them in the same way.
 
 Session name
 - In session_name, write a name of 2 to 6 words that tells the learner what this material is about.
@@ -86,6 +90,20 @@ _QUESTION = {
     "additionalProperties": False,
 }
 
+CONCEPT_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "id": {"type": "string"},
+        "name": {"type": "string"},
+        "kind": {"type": "string", "enum": KINDS},
+        "pages": {"type": "array", "items": {"type": "integer"}},
+        "quote": {"type": "string"},
+        "questions": {"type": "array", "items": _QUESTION},
+    },
+    "required": ["id", "name", "kind", "pages", "quote", "questions"],
+    "additionalProperties": False,
+}
+
 SCHEMA = {
     "type": "object",
     "properties": {
@@ -103,19 +121,7 @@ SCHEMA = {
                     "builds_on": {"type": "array", "items": {"type": "string"}},
                     "concepts": {
                         "type": "array",
-                        "items": {
-                            "type": "object",
-                            "properties": {
-                                "id": {"type": "string"},
-                                "name": {"type": "string"},
-                                "kind": {"type": "string", "enum": KINDS},
-                                "pages": {"type": "array", "items": {"type": "integer"}},
-                                "quote": {"type": "string"},
-                                "questions": {"type": "array", "items": _QUESTION},
-                            },
-                            "required": ["id", "name", "kind", "pages", "quote", "questions"],
-                            "additionalProperties": False,
-                        },
+                        "items": CONCEPT_SCHEMA,
                     },
                 },
                 "required": ["id", "title", "from_material", "builds_on", "concepts"],
@@ -227,8 +233,17 @@ def without_left_out(result: Split, page_count: int, left_out: set[int]) -> Spli
     return result.model_copy(update={"objectives": objectives})
 
 
-def broken_rules(result: Split, page_count: int, left_out: set[int]) -> list[str]:
-    """The rules of the split that this reply breaks. Suro saves the split anyway."""
+def broken_rules(
+    result: Split,
+    page_count: int,
+    left_out: set[int],
+    *,
+    in_any_order: Collection[str] = (),
+) -> list[str]:
+    """The rules of the split that this reply breaks. Suro saves the split anyway.
+
+    An objective can build on the concepts in_any_order wherever they are.
+    """
     broken = []
     concepts = [c for o in result.objectives for c in o.concepts]
     if len(concepts) > 30:
@@ -240,6 +255,8 @@ def broken_rules(result: Split, page_count: int, left_out: set[int]) -> list[str
         if not 2 <= len(objective.concepts) <= 6:
             broken.append(f"{objective.id} has {len(objective.concepts)} concepts, not 2 to 6.")
         for concept_id in objective.builds_on:
+            if concept_id in in_any_order:
+                continue
             if concept_id not in ids:
                 broken.append(f"{objective.id} builds on {concept_id}, which no concept has.")
             elif concept_id not in earlier:

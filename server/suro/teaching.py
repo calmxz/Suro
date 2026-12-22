@@ -13,15 +13,15 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from suro.database import Database
-from suro.materials import Problem, claim_step, lock_learner, step_held
-from suro.models import ConversationState, TutorConversation, TutorTurn
+from suro.materials import Claim, Problem, claim_step, lock_learner, step_held
+from suro.models import ConversationState, Learner, Material, TutorConversation, TutorTurn
 from suro.outside import OutsideServices
 from suro.quiz_queries import begin_quiz
 from suro.replies import Text
 from suro.teaching_view import TeachingView, owned_material, teaching_view
 from suro.tutor_events import Events, TutorEvent
 from suro.tutor_queries import conversation_of
-from suro.tutor_reply import Claim, TutorReplies
+from suro.tutor_reply import TutorReplies
 
 MESSAGE_LIMIT = 5000
 TOO_LONG_MESSAGE = (
@@ -76,6 +76,19 @@ async def turn_count(db: AsyncSession, conversation: TutorConversation | None) -
     return count or 0
 
 
+async def before_teaching(
+    db: AsyncSession, material_id: int, *, started: str
+) -> tuple[Learner, Material]:
+    """The learner, locked, and the material. Refuses after the first turn, with these words."""
+    learner = await lock_learner(db)
+    material = await owned_material(db, learner, material_id)
+    if material.status != "ready":
+        raise HTTPException(409, NOT_READY)
+    if await turn_count(db, await conversation_of(db, material.id)):
+        raise HTTPException(409, started)
+    return learner, material
+
+
 async def events_of(events: Events) -> AsyncIterator[TutorEvent]:
     while (event := await events.get()) is not None:
         yield event
@@ -87,12 +100,7 @@ def add_teaching_routes(
     async def claim_start(material_id: int) -> Events:
         now = outside.clock.now()
         async with database.transaction() as db:
-            learner = await lock_learner(db)
-            material = await owned_material(db, learner, material_id)
-            if material.status != "ready":
-                raise HTTPException(409, NOT_READY)
-            if await turn_count(db, await conversation_of(db, material.id)):
-                raise HTTPException(409, STARTED)
+            learner, _ = await before_teaching(db, material_id, started=STARTED)
             await claim_step(db, learner, now, used_up=USED_UP, busy=BUSY)
         # After the transaction: the task of the reply must not start inside it.
         return replies.start(Claim(learner.id, material_id, now))

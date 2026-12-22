@@ -5,14 +5,17 @@ import {
   answerQuiz,
   answerQuizOffer,
   askEvery,
+  askFailures,
   chooseAfterQuiz,
   explainGap,
   getTeaching,
   leaveGap,
+  noAnswer,
   readQuizAgain,
   sendMessage,
   startQuiz,
   startTeaching,
+  unreachable,
   workOnGap,
 } from './api.ts';
 import type { Answer, ReplyEnd, Teaching as TeachingView } from './api.ts';
@@ -20,6 +23,7 @@ import { boldParts } from './bold.ts';
 import { ConceptPanel } from './ConceptPanel.tsx';
 import { AfterChoice, GapWork, NextChoices } from './Gap.tsx';
 import { OpenQuestion, QuizResults, QuizStart } from './Quiz.tsx';
+import './base.css';
 import './teaching.css';
 
 // The server's limit and messages. The server is the real check: this one only answers fast.
@@ -27,17 +31,12 @@ import './teaching.css';
 const messageLimit = 5000;
 const emptyMessage = 'The message is empty. Write a message first.';
 const tooLongMessage = 'This message is longer than 5,000 characters. Write a shorter message.';
-const noAnswer = 'Suro did not answer. Try again.';
 const stillWriting = 'Suro is still writing its reply. Reload the page later to see it.';
-// Not "Try again": a reply can still run on the server, and a second message would pay twice.
-const unreachable = 'Suro did not answer. Reload the page later.';
 const stillReading =
   'Suro is still reading your answers. Reload the page later to see the results.';
 // While Suro writes a reply that the screen did not get, or reads the answers of a quiz, the
 // screen asks the server every askEvery milliseconds. It stops asking after askFor milliseconds.
 const askFor = 10 * 60 * 1000;
-// Asking stops after this many failed requests in a row.
-const askFailures = 3;
 // From this width on, the panel is a column beside the conversation, and it starts open.
 // Below it, the panel starts closed, and it slides over the conversation. 48rem is 768 px.
 // The panel opens or closes when the width crosses this line.
@@ -87,7 +86,16 @@ const Message = memo(function Message({ turn }: { turn: Turn }) {
 });
 
 /** The conversation with the tutor on the first objective, with the concept panel. */
-export function Teaching({ materialId, start }: { materialId: number; start: boolean }) {
+export function Teaching({
+  materialId,
+  start,
+  onReview,
+}: {
+  materialId: number;
+  start: boolean;
+  /** Back to the objectives, which stay open to a change until the teaching has started. */
+  onReview: () => void;
+}) {
   const [teaching, setTeaching] = useState<TeachingView | null>(null);
   const [pending, setPending] = useState<Pending | null>(null);
   const [busy, setBusy] = useState(false);
@@ -147,6 +155,9 @@ export function Teaching({ materialId, start }: { materialId: number; start: boo
               setAlert(stillWriting);
             } else if (lost?.status === 'unreachable') {
               setAlert(unreachable);
+            } else if (lost?.status === 'none' && turnCount === 0) {
+              // Nothing else on the screen says why the teaching or the quiz did not start.
+              setAlert(lost.failure);
             }
           });
         } else if (start && answer.value.state === 'not_started' && !started.current) {
@@ -456,6 +467,9 @@ export function Teaching({ materialId, start }: { materialId: number; start: boo
             <p className="next">
               <button type="button" onClick={() => void reply(null, turns.length)}>
                 Start learning
+              </button>{' '}
+              <button type="button" onClick={onReview}>
+                Back to the objectives
               </button>
             </p>
           )}

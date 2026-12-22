@@ -6,6 +6,7 @@ const stateWords: Record<PanelConcept['state'], string> = {
   explained: 'Explained',
   not_yet: 'Not yet',
   not_asked: 'Not asked yet',
+  skipped: 'Skipped',
 };
 
 const dateFormat = new Intl.DateTimeFormat('en-GB', {
@@ -137,9 +138,11 @@ export const ConceptPanel = memo(function ConceptPanel({
         {objectives.map((objective, index) => (
           <li key={index}>
             <h3>{objective.title}</h3>
-            <p className="count">
-              {objective.explained} of {objective.concept_count} explained
-            </p>
+            {!objective.removed && (
+              <p className="count">
+                {objective.explained} of {objective.concept_count} explained
+              </p>
+            )}
             <ul className="concepts">
               {objective.concepts.map((concept, position) => (
                 <li key={position}>

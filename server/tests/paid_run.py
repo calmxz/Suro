@@ -4,6 +4,11 @@ Run it in server/: uv run python -m tests.paid_run <action> ...
   give <text file>                       gives a material
   material <id>                          shows the material and its state
   wait <id>                              waits until Suro has read the material
+  change <id>                            sends the request on stdin to change the objectives
+  order <id> <objective id> ...          puts the objectives in this order
+  remove <id> <objective id> [back]      removes an objective, or puts it back
+  types <id> [type ...]                  prefers these types of practice question
+  know <id> <objective id>               goes to the quiz of the objective, with no teaching
   start <id>                             starts the teaching
   say <id>                               sends the message on stdin to the tutor
   view <id> [full]                       shows the teaching view
@@ -116,7 +121,31 @@ def main() -> None:
             stream(client, action, f"{path}/gap/explain", {"text": text})
             return
         body: dict[str, Any] | None
-        if action == "offer":
+        review = f"{path}/objectives"
+        if action in ("change", "order", "remove", "types"):
+            if action == "change":
+                url, body = f"{review}/change", {"text": sys.stdin.read().strip()}
+            elif action == "order":
+                url, body = f"{review}/order", {"objective_ids": [int(i) for i in sys.argv[3:]]}
+            elif action == "remove":
+                removed = sys.argv[4:] != ["back"]
+                url, body = (
+                    f"{review}/removed",
+                    {"objective_id": int(sys.argv[3]), "removed": removed},
+                )
+            else:
+                url, body = f"{review}/question-types", {"types": sys.argv[3:]}
+            answer = client.post(url, json=body)
+            got = answer.json()
+            while (got.get("change") or {}).get("state") == "running":
+                time.sleep(2)
+                got = client.get(path).json()
+            log(action, body, answer.status_code, got)
+            print(answer.status_code, json.dumps(got, indent=1, ensure_ascii=False))
+            return
+        if action == "know":
+            url, body = f"{review}/know", {"objective_id": int(sys.argv[3])}
+        elif action == "offer":
             url, body = f"{path}/teaching/offer", {"accept": sys.argv[3] == "accept"}
         elif action == "quiz-start":
             url, body = f"{path}/quiz/start", None

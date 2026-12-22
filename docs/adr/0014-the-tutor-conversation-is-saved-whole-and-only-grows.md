@@ -85,3 +85,5 @@ Each form ran once, on its own material of the same lesson, with the same learne
 - A scripted reply cannot show that the tutor ignores a line of the learner that copies a note. The paid run showed it, once for each form. A change of the instructions needs a new paid check.
 - A tutor reply holds the learner's step while it runs. If the server stops during a reply, the learner waits until the step expires: see ADR 0013.
 - A change of the system text, of the instructions, or of the reply format applies only to a new conversation. An old conversation keeps what it started with.
+- Since 2026-12-22, the learner can change the order of the objectives after a first reply that failed. The next start then opens a new conversation on the new first objective, and the row of the old one stays with no turn. Suro reads the newest conversation. See ADR 0020.
+- Since 2026-12-22, a conversation can start with a quiz and no teaching. Its first message then says that the teaching was skipped, and no reply of the tutor follows it until the learner works on a gap. See ADR 0020.

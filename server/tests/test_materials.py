@@ -129,22 +129,40 @@ async def test_a_full_split_is_saved_and_returned_in_suros_order(
     material_id = await give_pdf(client)
     response = await client.get(f"/api/materials/{material_id}")
 
-    assert response.json() == {
-        "id": material_id,
-        "state": "ready",
-        "session_name": "How cells make energy",
-        "objectives": [
-            {"title": "Objective O1", "concepts": [{"name": "Concept C1"}, {"name": "Concept C2"}]},
-            {"title": "Objective O2", "concepts": [{"name": "Concept C3"}, {"name": "Concept C4"}]},
-        ],
-        "unreadable_pages": [],
-    }
     async with empty_database.transaction() as db:
         material = await db.get_one(Material, material_id)
         objectives = (await db.scalars(select(Objective).order_by(Objective.position))).all()
         concepts = (await db.scalars(select(Concept).order_by(Concept.id))).all()
         questions = (await db.scalars(select(QuizQuestion).order_by(QuizQuestion.id))).all()
         builds_on = (await db.scalars(select(BuildsOn))).all()
+    assert response.json() == {
+        "id": material_id,
+        "state": "ready",
+        "session_name": "How cells make energy",
+        "objectives": [
+            {
+                "id": objectives[0].id,
+                "title": "Objective O1",
+                "removed": False,
+                "concepts": [{"name": "Concept C1"}, {"name": "Concept C2"}],
+                "builds_on_later": [],
+                "builds_on_removed": [],
+                "can_quiz": True,
+            },
+            {
+                "id": objectives[1].id,
+                "title": "Objective O2",
+                "removed": False,
+                "concepts": [{"name": "Concept C3"}, {"name": "Concept C4"}],
+                "builds_on_later": [],
+                "builds_on_removed": [],
+                "can_quiz": True,
+            },
+        ],
+        "unreadable_pages": [],
+        "question_types": [],
+        "change": None,
+    }
     assert material.conflicts == ["Page 1 and page 3 give two dates."]
     assert material.broken_rules == []
     assert [(o.position, o.title, o.from_material) for o in objectives] == [

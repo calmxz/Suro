@@ -33,6 +33,12 @@ ConversationState = Literal[
 ]
 
 
+# How a call on a request to change the objectives failed.
+ChangeFailure = Literal["broken", "refused", "cut_off", "too_long"]
+# The learner's last request to change the objectives: still running, or its result.
+ChangeState = Literal["running", "changed", "declined", ChangeFailure]
+
+
 class Base(DeclarativeBase):
     # Fixed names, so that a later migration can refer to a constraint.
     metadata = MetaData(
@@ -66,13 +72,22 @@ class Material(Base):
     # "reading", "failed", "too_long", "unreadable", "unreadable_pages", or "ready"
     status: Mapped[str]
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
-    # The start of the material's current step. A continue starts a new one.
+    # The start of the material's current step. A continue starts a new one, and so does a
+    # request to change the objectives.
     step_started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     copy_path: Mapped[str | None]
     file_id: Mapped[str | None]
     session_name: Mapped[str | None]
     conflicts: Mapped[list[str]] = mapped_column(ARRAY(String), default=list)
     broken_rules: Mapped[list[str]] = mapped_column(ARRAY(String), default=list)
+    # The types of practice question that the learner prefers. Empty: Suro chooses.
+    question_types: Mapped[list[str]] = mapped_column(
+        ARRAY(String), default=list, server_default="{}"
+    )
+    # None: no request yet.
+    change_state: Mapped[ChangeState | None] = mapped_column(String)
+    # For "declined": the model's reason, for the learner.
+    change_reason: Mapped[str | None]
 
 
 class Page(Base):
@@ -102,6 +117,8 @@ class Objective(Base):
     position: Mapped[int]
     title: Mapped[str]
     from_material: Mapped[bool]
+    # The learner removed it at the review. Its concepts are skipped.
+    removed: Mapped[bool] = mapped_column(default=False, server_default=false())
 
 
 class Concept(Base):
@@ -117,7 +134,10 @@ class Concept(Base):
 
 
 class BuildsOn(Base):
-    """An earlier concept that a learner needs before the objective."""
+    """A concept of another objective that a learner needs before this one.
+
+    The learner's order can put that objective later, and the learner can remove it.
+    """
 
     __tablename__ = "builds_on"
 
@@ -195,7 +215,7 @@ class TutorConversation(Base):
     practice_open: Mapped[bool] = mapped_column(default=False)
     offered_quiz: Mapped[bool] = mapped_column(default=False)
     state: Mapped[ConversationState] = mapped_column(String, default="teaching")
-    # "offer_accepted" or "all_taught"
+    # "offer_accepted", "all_taught", or "known": the learner skipped the teaching.
     ended_because: Mapped[str | None]
     # The concept of a new try, in the states that start with "gap_".
     gap_concept_id: Mapped[int | None] = mapped_column(ForeignKey("concepts.id"))

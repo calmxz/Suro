@@ -72,7 +72,7 @@ def concept(
 
 
 def objective(
-    objective_id: str, concepts: list[dict[str, Any]], *, builds_on: tuple[str, ...] = ()
+    objective_id: str, concepts: list[Any], *, builds_on: tuple[str, ...] = ()
 ) -> dict[str, Any]:
     return {
         "id": objective_id,

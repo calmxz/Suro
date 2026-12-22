@@ -15,6 +15,7 @@ from suro.database import Database
 from suro.gap_reply import ASKS_NO_QUESTION, NEW_QUESTION
 from suro.outside import BROKEN_OFF, TOO_LONG, AiReply, AiRequest, OutsideServices
 from suro.outside.storage import LocalStorage
+from tests.review_support import change_json, declined
 from tests.support import (
     FixedClock,
     Scripted,
@@ -32,6 +33,8 @@ from tests.teaching_support import learner_words, note_of, tutor_json
 # The first objective of a material with these words has four concepts, so that two strong
 # answers bring the offer of the quiz before every concept is taught.
 FOUR_CONCEPTS = b"Suro splits this in four"
+# The second objective of a material with these words builds on the first one.
+BUILDS_ON = b"Suro builds the second on the first"
 FIRST_MESSAGE = "Cells make energy from food.\nWhat do cells make?"
 PARTIAL = "Suro starts a reply that breaks"
 # The judge's hint on an answer with the words "Suro hints", for the first try and for a later one.
@@ -132,6 +135,35 @@ async def judge_reply(request: AiRequest, broken: set[str]) -> Scripted:
     return ai_reply(json.dumps({"reason": reason, "verdict": verdict, "hint": hint}))
 
 
+def change_reply(request: AiRequest) -> Scripted:
+    """The reply to a request to change the objectives, from the words of the request.
+
+    "Suro joins them" joins every concept in the first objective, and writes C1 again. "Suro
+    declines this" and "Suro breaks this change" do what they say. Any other request changes
+    nothing.
+    """
+    text = request.messages[0]["content"][-1]["text"]
+    words = json.loads(text.split('{"learner_request": ', 1)[1].split("}\n", 1)[0])
+    if "Suro declines this" in words:
+        return ai_reply(declined("The material says nothing about nuclear fusion."))
+    if "Suro breaks this change" in words:
+        return ai_reply("", stop_reason=BROKEN_OFF)
+    current = json.loads(text.split("<objectives>\n", 1)[1].split("\n</objectives>", 1)[0])
+    kept = [
+        {k: o[k] for k in ("id", "title", "from_material", "builds_on")}
+        | {"concepts": [c["id"] for c in o["concepts"]]}
+        for o in current
+    ]
+    if "Suro joins them" not in words:
+        return ai_reply(change_json(*kept))
+    joined = kept[0] | {
+        "title": "Everything about cells",
+        "builds_on": [],
+        "concepts": ["N1", *[c for o in kept for c in o["concepts"]][1:]],
+    }
+    return ai_reply(change_json(joined, new=(concept("N1") | {"name": "A broader idea"},)))
+
+
 class BrowserAi(ScriptedAi):
     """Refuses the split of a material that holds the words "Suro fails this split".
 
@@ -146,9 +178,16 @@ class BrowserAi(ScriptedAi):
 
     async def next_reply(self, request: AiRequest) -> Scripted:
         if request.job.startswith("tutor"):
+            data, _ = self.document(request)
+            if len(request.messages) == 1 and b"Suro refuses the first start" in data:
+                await asyncio.sleep(2 if b"first start slowly" in data else 0)
+                return ai_reply("", stop_reason="refusal")
             return tutor_reply(request)
         if request.job == "judge":
             return await judge_reply(request, self.broken_judges)
+        if request.job == "objective_change":
+            await asyncio.sleep(0.3)
+            return change_reply(request)
         return await super().next_reply(request)
 
     async def send(
@@ -167,6 +206,10 @@ class BrowserAi(ScriptedAi):
         if request.job == "split" and FOUR_CONCEPTS in data:
             first = objective("O1", [concept(f"C{n}") for n in range(1, 5)])
             return ai_reply(split_json([first, objective("O2", [concept("C5"), concept("C6")])]))
+        if request.job == "split" and BUILDS_ON in data:
+            first = objective("O1", [concept("C1", "fact_or_definition"), concept("C2")])
+            second = objective("O2", [concept("C3"), concept("C4")], builds_on=("C1",))
+            return ai_reply(split_json([first, second]))
         return await super().send(request, on_text)
 
 

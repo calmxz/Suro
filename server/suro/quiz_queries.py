@@ -68,7 +68,7 @@ async def add_turn(
     db: AsyncSession,
     conversation_id: int,
     content: list[dict[str, Any]],
-    shown: str,
+    shown: str | None,
     now: datetime,
     *,
     shown_as: str | None = None,

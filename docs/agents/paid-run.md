@@ -30,7 +30,8 @@ Run a query with `docker compose exec -T database psql -U suro -d suro -c "<quer
 
 - The test materials of earlier runs are in `server/materials/`. Git ignores that folder.
 - To try a setting, put it before the command of step 3: `SURO_TUTOR_ADVISOR=on uv run ...`. A conversation keeps the setting of its start.
-- A material has one tutor conversation, and nothing starts it again. Each run needs its own material.
+- A material has one tutor conversation with turns, and nothing starts it again. Each run needs its own material. A start that failed can leave a conversation with no turn.
+- A request to change the objectives deletes a conversation with no turn. Note its `file_id` first with the last query above, because the file stays at Anthropic.
 - To give a material, send it to `POST /api/materials/text` or `POST /api/materials/pdf`. Then run the action `wait <id>` of `paid_run.py`, which ends when Suro has read the material.
 - The file `server/tests/paid_run.py` lists its actions. It writes each request and each reply to `suro-paid-run/requests.jsonl` in the temporary folder of the system. If the ticket needs a new request, add an action.
 - A long material does not give a long objective. The split gave a text of 26 pages six objectives of 5 pages or fewer. Read the pages of each objective before you start the teaching.

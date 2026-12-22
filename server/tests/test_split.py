@@ -194,9 +194,9 @@ async def test_an_objective_with_no_concepts_is_shown_in_its_order(
     material_id = await give_pdf(client)
 
     shown = (await client.get(f"/api/materials/{material_id}")).json()
-    assert shown["objectives"] == [
-        {"title": "Objective O1", "concepts": []},
-        {"title": "Objective O2", "concepts": [{"name": "Concept C1"}, {"name": "Concept C2"}]},
+    assert [(o["title"], o["concepts"], o["can_quiz"]) for o in shown["objectives"]] == [
+        ("Objective O1", [], False),
+        ("Objective O2", [{"name": "Concept C1"}, {"name": "Concept C2"}], True),
     ]
 
 

@@ -75,6 +75,108 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/materials/{material_id}/objectives/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Order Objectives
+         * @description The learner's order. Suro allows an objective before one that it builds on.
+         */
+        post: operations["orderObjectives"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/materials/{material_id}/objectives/removed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Remove Objective
+         * @description The learner removes an objective, or puts it back.
+         */
+        post: operations["removeObjective"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/materials/{material_id}/objectives/question-types": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Prefer Question Types
+         * @description The types of practice question that the learner prefers. No quiz question changes.
+         */
+        post: operations["preferQuestionTypes"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/materials/{material_id}/objectives/change": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Change Objectives
+         * @description Suro writes the objectives again by the learner's request, only from the material.
+         */
+        post: operations["changeObjectives"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/materials/{material_id}/objectives/know": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Know Objective
+         * @description The learner knows an objective: its quiz opens with no teaching, wherever it is.
+         *
+         *     It changes no record: only a verdict does.
+         */
+        post: operations["knowObjective"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/materials/{material_id}/teaching": {
         parameters: {
             query?: never;
@@ -339,6 +441,19 @@ export interface components {
              */
             file: string;
         };
+        /**
+         * ChangeView
+         * @description The learner's last request to change the objectives.
+         */
+        ChangeView: {
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "running" | "changed" | "declined" | "broken" | "refused" | "cut_off" | "too_long";
+            /** Reason */
+            reason: string | null;
+        };
         /** ConceptView */
         ConceptView: {
             /** Name */
@@ -390,6 +505,11 @@ export interface components {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
+        /** KnownObjective */
+        KnownObjective: {
+            /** Objective Id */
+            objective_id: number;
+        };
         /** LearnerMessage */
         LearnerMessage: {
             /** Text */
@@ -415,13 +535,31 @@ export interface components {
             objectives: components["schemas"]["ObjectiveView"][];
             /** Unreadable Pages */
             unreadable_pages: components["schemas"]["UnreadablePage"][];
+            /** Question Types */
+            question_types: ("explain" | "apply" | "work_a_problem" | "compare" | "choose_and_give_reason" | "multiple_choice" | "identification")[];
+            change: components["schemas"]["ChangeView"] | null;
+        };
+        /** ObjectiveOrder */
+        ObjectiveOrder: {
+            /** Objective Ids */
+            objective_ids: number[];
         };
         /** ObjectiveView */
         ObjectiveView: {
+            /** Id */
+            id: number;
             /** Title */
             title: string;
+            /** Removed */
+            removed: boolean;
             /** Concepts */
             concepts: components["schemas"]["ConceptView"][];
+            /** Builds On Later */
+            builds_on_later: string[];
+            /** Builds On Removed */
+            builds_on_removed: string[];
+            /** Can Quiz */
+            can_quiz: boolean;
         };
         /** OfferAnswer */
         OfferAnswer: {
@@ -438,7 +576,7 @@ export interface components {
              * State
              * @enum {string}
              */
-            state: "explained" | "not_yet" | "not_asked";
+            state: "explained" | "not_yet" | "not_asked" | "skipped";
             /** Move Ons */
             move_ons: number;
             /** Question Count */
@@ -458,6 +596,8 @@ export interface components {
         PanelObjective: {
             /** Title */
             title: string;
+            /** Removed */
+            removed: boolean;
             /** Explained */
             explained: number;
             /** Concept Count */
@@ -469,6 +609,11 @@ export interface components {
         PastedText: {
             /** Text */
             text: string;
+        };
+        /** PreferredTypes */
+        PreferredTypes: {
+            /** Types */
+            types: ("explain" | "apply" | "work_a_problem" | "compare" | "choose_and_give_reason" | "multiple_choice" | "identification")[];
         };
         /** Problem */
         Problem: {
@@ -506,6 +651,13 @@ export interface components {
             results: components["schemas"]["PanelConcept"][];
             suggestion: components["schemas"]["Suggestion"] | null;
         };
+        /** RemovedObjective */
+        RemovedObjective: {
+            /** Objective Id */
+            objective_id: number;
+            /** Removed */
+            removed: boolean;
+        };
         /**
          * Replied
          * @description The reply is saved. The message is the whole message, cleaned.
@@ -523,6 +675,11 @@ export interface components {
              * @enum {string}
              */
             state: "not_started" | "results" | "teaching" | "offer_open" | "ended" | "quiz" | "gap_unclear" | "gap_question" | "gap_last" | "went_on" | "on_break";
+        };
+        /** RequestedChange */
+        RequestedChange: {
+            /** Text */
+            text: string;
         };
         /** Suggestion */
         Suggestion: {
@@ -844,6 +1001,316 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    orderObjectives: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                material_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ObjectiveOrder"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MaterialView"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    removeObjective: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                material_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RemovedObjective"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MaterialView"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preferQuestionTypes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                material_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PreferredTypes"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MaterialView"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    changeObjectives: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                material_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RequestedChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MaterialView"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Content Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    knowObjective: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                material_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KnownObjective"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeachingView"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
                 };
             };
         };

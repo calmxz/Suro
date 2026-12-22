@@ -1,0 +1,122 @@
+/* The review of the objectives. Every color pair passes WCAG AA for normal text. */
+.review {
+  max-width: 44rem;
+}
+
+/* The start, and a problem, stay in view beside a long list. */
+.review .start {
+  position: sticky;
+  bottom: 0;
+  padding: 0.75rem 0;
+  border-top: 1px solid var(--line);
+  background: #fff;
+}
+
+.review .start p {
+  margin: 0 0 0.5rem;
+}
+
+.review .start [role='alert'] {
+  color: var(--problem);
+}
+
+.review .start button:enabled {
+  background: var(--accent);
+  color: #fff;
+}
+
+.review .kept {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.review .kept > li {
+  margin-bottom: 0.75rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.review h3 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.review .kept ol {
+  margin: 0.25rem 0 0.75rem;
+  padding-left: 1.5rem;
+}
+
+.review .notice {
+  margin: 0 0 0.75rem;
+  color: #8a4b00;
+}
+
+.review .actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.review .removed ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.review .removed li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.review .ask,
+.review fieldset {
+  margin: 1.5rem 0;
+}
+
+.review .ask label,
+.review legend {
+  font-weight: 600;
+}
+
+.review .ask p,
+.review fieldset p {
+  margin: 0 0 0.5rem;
+  color: var(--muted);
+}
+
+.review .ask .change {
+  margin: 0.5rem 0 0;
+  color: var(--ink);
+}
+
+.review textarea {
+  display: block;
+  width: 100%;
+  margin-bottom: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid #8a93a3;
+  border-radius: 8px;
+  color: var(--ink);
+  font: inherit;
+  resize: vertical;
+}
+
+.review fieldset {
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.review fieldset label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+}

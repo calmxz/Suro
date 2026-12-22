@@ -7,6 +7,7 @@ from suro.database import Database
 from suro.doubt_report import Mark, MaterialDoubts, ObjectiveDoubts, doubts, lines
 from suro.models import LedgerLine
 from suro.outside import BROKEN_OFF, AiReply, Attempt
+from tests.review_support import in_review, order
 from tests.support import ScriptedAi, ai_reply, check_reply
 from tests.teaching_support import rated, ready_material, said, send, start_ended
 
@@ -202,3 +203,24 @@ async def test_the_report_prints_the_totals_of_each_material(
         "did not read: 1, marks that the check did not name: 1" in printed
     )
     assert '    Not named by the check: page 3: "Hot."' in printed
+
+
+async def test_an_objective_with_two_conversations_counts_once(
+    client: httpx.AsyncClient, empty_database: Database, ai: ScriptedAi
+) -> None:
+    ai.scripts["tutor"] = [
+        ai_reply(stop_reason="refusal"),
+        ai_reply(stop_reason="refusal"),
+        said(),
+    ]
+    material_id = await in_review(client, ai)
+    # Each start on another objective than the one before it opens a new conversation.
+    await start_ended(client, material_id)
+    await order(client, material_id, "O3", "O1", "O2")
+    await start_ended(client, material_id)
+    await order(client, material_id, "O1", "O2", "O3")
+    await start_ended(client, material_id)
+
+    [material] = await doubts(empty_database)
+
+    assert [o.title for o in material.objectives] == ["Objective O1", "Objective O3"]

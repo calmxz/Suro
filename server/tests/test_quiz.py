@@ -232,7 +232,11 @@ async def test_the_judge_gets_the_question_the_criterion_the_answer_and_the_conc
         "The learner answered:\n<answer>\nEnergy from food.\n</answer>\n\n"
         "This is try 1 of 3 on this concept.\n\n"
         "Last, write the hint: one sentence to the learner that says where the answer falls "
-        "short, and does not say what fills it. Never state the full correct answer in the hint, "
+        "short, and does not say what fills it. Write the hint in the language of the "
+        "learner's answer, whatever language that is: an English answer gets an English hint, and "
+        "an answer that mixes languages gets the same mix. If the answer shows no language, such "
+        "as a number, use the language of the question. Never state the full correct answer in "
+        "the hint, "
         'and never use the words "mastery" or "gap". If the verdict is move_on, write "Nothing".'
     )
 

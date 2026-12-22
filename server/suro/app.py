@@ -11,6 +11,7 @@ from suro.guard import RequestGuard
 from suro.materials import add_material_routes
 from suro.outside import OutsideServices
 from suro.quiz import add_quiz_routes
+from suro.review import add_review_routes
 from suro.teaching import add_teaching_routes
 from suro.tutor import TutorForm
 from suro.tutor_reply import TutorReplies
@@ -39,6 +40,7 @@ def create_app(
     )
     add_material_routes(app, database, outside)
     replies = TutorReplies(database, outside, tutor_form or TutorForm())
+    add_review_routes(app, database, outside, replies)
     add_teaching_routes(app, database, outside, replies)
     add_quiz_routes(app, database, outside, replies)
     add_gap_routes(app, database, outside, replies)

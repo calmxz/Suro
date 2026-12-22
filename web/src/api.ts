@@ -4,12 +4,18 @@ const serverUrl = import.meta.env.VITE_API_URL ?? 'http://localhost:8000';
 // The milliseconds between two requests while the app waits for the server's work. An empty value
 // or a value that is not a number gives 2 seconds too, because 0 would ask without a pause.
 export const askEvery = Number(import.meta.env.VITE_ASK_EVERY_MS) || 2000;
+// Asking stops after this many failed requests in a row.
+export const askFailures = 3;
+export const noAnswer = 'Suro did not answer. Try again.';
+// Not "Try again": the work can still run on the server, and a second request would pay twice.
+export const unreachable = 'Suro did not answer. Reload the page later.';
 // The tries of a concept that is not explained yet. `TRIES` in `server/suro/judge.py` is the source.
 export const TRIES = 3;
 
 export type Material = components['schemas']['MaterialView'];
 export type UnreadablePage = components['schemas']['UnreadablePage'];
 export type Teaching = components['schemas']['TeachingView'];
+export type PracticeType = Material['question_types'][number];
 export type PanelConcept = components['schemas']['PanelConcept'];
 export type QuizQuestion = components['schemas']['QuizQuestionView'];
 type TutorEvent = operations['sendMessage']['responses'][200]['itemContent']['application/jsonl'];
@@ -24,6 +30,7 @@ type Path =
   | keyof paths
   | `/api/materials/${number}`
   | `/api/materials/${number}/continue`
+  | `/api/materials/${number}/objectives/${'order' | 'removed' | 'question-types' | 'change' | 'know'}`
   | `/api/materials/${number}/teaching`
   | `/api/materials/${number}/teaching/${'start' | 'messages' | 'offer'}`
   | `/api/materials/${number}/quiz/${'start' | 'answers' | 'read-again' | 'choice'}`
@@ -115,6 +122,51 @@ export async function continueMaterial(id: number): Promise<Answer<Started>> {
 
 export async function getMaterial(id: number): Promise<Answer<Material>> {
   return send(`/api/materials/${id}`);
+}
+
+async function post<T>(path: Path, value: object): Promise<Answer<T>> {
+  const headers = { 'Content-Type': 'application/json' };
+  return send(path, { method: 'POST', body: JSON.stringify(value), headers });
+}
+
+/** The learner's order: every objective of the material once, also the removed ones. */
+export async function orderObjectives(id: number, ids: Array<number>): Promise<Answer<Material>> {
+  const body = { objective_ids: ids } satisfies components['schemas']['ObjectiveOrder'];
+  return post(`/api/materials/${id}/objectives/order`, body);
+}
+
+/** Removes an objective, or puts it back. */
+export async function removeObjective(
+  id: number,
+  objectiveId: number,
+  removed: boolean,
+): Promise<Answer<Material>> {
+  const body = {
+    objective_id: objectiveId,
+    removed,
+  } satisfies components['schemas']['RemovedObjective'];
+  return post(`/api/materials/${id}/objectives/removed`, body);
+}
+
+/** The types of practice question that the learner prefers. */
+export async function preferQuestionTypes(
+  id: number,
+  types: Array<PracticeType>,
+): Promise<Answer<Material>> {
+  const body = { types } satisfies components['schemas']['PreferredTypes'];
+  return post(`/api/materials/${id}/objectives/question-types`, body);
+}
+
+/** Asks Suro to change the objectives. Suro works on it after the reply. */
+export async function changeObjectives(id: number, text: string): Promise<Answer<Material>> {
+  const body = { text } satisfies components['schemas']['RequestedChange'];
+  return post(`/api/materials/${id}/objectives/change`, body);
+}
+
+/** Opens the quiz of an objective with no teaching. */
+export async function knowObjective(id: number, objectiveId: number): Promise<Answer<Teaching>> {
+  const body = { objective_id: objectiveId } satisfies components['schemas']['KnownObjective'];
+  return post(`/api/materials/${id}/objectives/know`, body);
 }
 
 export async function getTeaching(id: number): Promise<Answer<Teaching>> {
