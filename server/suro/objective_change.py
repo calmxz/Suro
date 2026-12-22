@@ -44,7 +44,7 @@ First decide, in the field decision.
 - change: the request asks for other objectives or concepts, and the material holds everything that the change needs.
 - decline: a part of the request needs something that the material does not state. Or the request asks to see, to write, or to make easier a quiz question, a short answer, or a mastery criterion. Or it does not ask for a change of the objectives.
 
-In reason, write one sentence to the learner for a decline: say what the request needs that this material does not hold, or that Suro cannot change that. Write it in the language of the request. Do not use the words "mastery", "criterion", or "gap". For a change, leave reason empty.
+In reason, write one sentence to the learner for a decline: say what the request needs that this material does not hold, or that Suro cannot change that. Write it in the language that the learner's request is written in: English, Filipino, or both mixed as the learner mixes them. Do not use the words "mastery", "criterion", or "gap". For a change, leave reason empty.
 
 For a decline, leave objectives and new_concepts empty.
 
