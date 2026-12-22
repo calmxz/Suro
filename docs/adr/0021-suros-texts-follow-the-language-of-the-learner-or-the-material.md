@@ -13,7 +13,8 @@ The paid run of [Review the objectives before the teaching starts](https://githu
 1. **The reason for a declined change follows the learner's request.** If the language of the request is not clear, the reason is in English.
 2. **The hint after a quiz answer follows the learner's answer.** If the answer shows no language, such as a number, the hint is in the language of the question. The rule is in the instruction of the hint, at the end of the judge's message. The judge's system text does not change: see ADR 0004 and ADR 0017.
 3. **The split follows the material:** the name of the session, the objectives, the concepts, the quiz questions, the short answers, and the mastery criteria. A change of the objectives gets the rules of the split, so its new texts follow the material too.
-4. **Each rule on the learner's text names English as an example.** "The language of the request" alone was the instruction that gave the reason in German.
+4. **The tutor follows the learner's messages.** Before the learner writes, it uses the language of the material. A conversation keeps the instruction of its start: see ADR 0014.
+5. **The rules of points 1 and 2 name English as an example.** "The language of the request" alone was the instruction that gave the reason in German.
 
 ## Considered options
 
@@ -23,11 +24,11 @@ The paid run of [Review the objectives before the teaching starts](https://githu
 
 ## Consequences
 
-- A paid run on 2026-12-22 showed each rule on a few texts: 22 reasons, 14 hints, one split in Filipino, one in English, and one change. Every text was in the right language. The learner's texts were in English, Filipino, both mixed, Chinese, Japanese, Spanish, and German.
+- A paid run on 2026-12-22 showed each rule on a few texts: 22 reasons, 14 hints, one split in Filipino, one in English, and one change. Every text was in the right language. The learner's texts were in English, Filipino, both mixed, Chinese, Japanese, Spanish, and German. In a second run, the tutor started in the language of the material, and then followed a learner who wrote in Chinese, in Filipino, in both mixed, and in English.
+- An answer can be in another language than its question and its criterion. The judge gave a move on to six of six correct answers of that kind.
 - We do not know the cause of the reason in German. A rule makes a wrong language less likely, and it cannot rule it out. No test covers it, because the tests script the model.
 - The prompt of the split is no longer word for word the one of the test of 2026-12-03.
 - A learner who writes in Filipino about an English material gets quiz questions in English, and hints in Filipino.
 - The fixed sentences of Suro, such as the one in place of an empty hint, stay in English.
 - The guard of the hidden words knows only the English words. A text in another language can hold a word that means "criterion".
-- The tutor's instruction still names English, Filipino, or both mixed. This ticket does not change it.
 - v1 still accepts a material in English, in Filipino, or in both mixed. Code does not check it.
