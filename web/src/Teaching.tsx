@@ -20,12 +20,13 @@ import {
   workOnGap,
 } from './api.ts';
 import type { Answer, ReplyEnd, Teaching as TeachingView } from './api.ts';
+import { boxFor } from './box.ts';
 import { ConceptPanel } from './ConceptPanel.tsx';
 import { GapWork } from './Gap.tsx';
 import { Message } from './Message.tsx';
 import type { Turn } from './Message.tsx';
 import { isBetween, WhatNext } from './Next.tsx';
-import { OpenQuestion, QuizResults, QuizStart } from './Quiz.tsx';
+import { OpenQuestion, QuizOffer, QuizResults, QuizStart } from './Quiz.tsx';
 import './base.css';
 import './teaching.css';
 
@@ -58,20 +59,6 @@ type LostReply = {
 // One empty list, so that the panel keeps the same props while the teaching loads.
 const noObjectives: TeachingView['objectives'] = [];
 
-/**
- * What the text box is for: the open quiz question, the question of a try or what is unclear, or
- * a message. When it changes, the box empties.
- */
-function boxFor(view: TeachingView | null): string {
-  if (view?.quiz?.question) {
-    return `quiz ${view.quiz.question.id}`;
-  }
-  if (view?.gap) {
-    return `${view.state} ${view.gap.try_number} ${view.gap.answered}`;
-  }
-  return 'message';
-}
-
 /** The conversation with the tutor on each objective in turn, with the concept panel. */
 export function Teaching({
   materialId,
@@ -93,8 +80,11 @@ export function Teaching({
   // The start runs once, also when React runs an effect twice in development.
   const started = useRef(false);
   const closed = useRef(false);
-  // The views that an act of the learner brought. A poll from before one of them is out of date.
+  // The views that an act of the learner or the end of a wait brought. A poll from before one of
+  // them is out of date.
   const acts = useRef(0);
+  // The waits for Suro to read answers. A newer one takes the place of the one before it.
+  const readWaits = useRef(0);
   const log = useRef<HTMLDivElement>(null);
   const turns = teaching?.turns ?? [];
   const state = teaching?.state;
@@ -166,15 +156,21 @@ export function Teaching({
     if (!reading) {
       return;
     }
-    void waitFor((now) => now.quiz?.reading !== true).then((end) => {
+    readWaits.current += 1;
+    const mine = readWaits.current;
+    void waitFor(
+      (now) => now.quiz?.reading !== true,
+      () => mine === readWaits.current,
+    ).then((end) => {
       if (end === 'unreachable') {
         setAlert(unreachable);
       } else if (end === 'timeout') {
         setAlert(stillReading);
       }
     });
+    // The time changes when Suro starts to read one more answer, also while it reads another one.
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- The wait runs once each time Suro starts to read.
-  }, [reading]);
+  }, [reading, quiz?.read_again_at]);
 
   useEffect(() => {
     log.current?.scrollTo({ top: log.current.scrollHeight });
@@ -231,6 +227,7 @@ export function Teaching({
                   ...now,
                   state: moved,
                   next: moved === 'ended' ? now.next : null,
+                  gap: moved.startsWith('gap_') ? now.gap : null,
                   turns: [...now.turns, ...learner, tutor],
                 },
             );
@@ -263,7 +260,7 @@ export function Teaching({
     }
   }
 
-  /** Shows a view that an act of the learner brought. */
+  /** Shows a view that makes each poll from before it out of date. */
   function show(view: SetStateAction<TeachingView | null>) {
     acts.current += 1;
     setTeaching(view);
@@ -304,10 +301,11 @@ export function Teaching({
   /**
    * Shows what Suro saved until it is done, as the server tells. It gives the last view, or tells
    * that the server could not be reached, or that the wait timed out. It tells nothing when the
-   * screen closed.
+   * screen closed, or when the wait is not needed any more.
    */
   async function waitFor(
     done: (now: TeachingView) => boolean,
+    isNeeded = () => true,
   ): Promise<TeachingView | 'unreachable' | 'timeout' | undefined> {
     const end = Date.now() + askFor;
     let failures = 0;
@@ -316,7 +314,7 @@ export function Teaching({
     for (;;) {
       const before = acts.current;
       const answer = await getTeaching(materialId).catch(() => null);
-      if (closed.current) {
+      if (closed.current || !isNeeded()) {
         return undefined;
       }
       if (before !== acts.current) {
@@ -332,7 +330,7 @@ export function Teaching({
         failures = 0;
         const now = answer.value;
         if (done(now)) {
-          setTeaching(now);
+          show(now);
           return now;
         }
         const view = JSON.stringify(now);
@@ -386,15 +384,27 @@ export function Teaching({
         now = await refresh();
       }
     } catch {
-      // The request can have reached Suro, and only its reply was lost.
-      now = await refresh();
-      if (
-        now === null ||
-        (now.state === state &&
-          now.turns.length === turns.length &&
-          now.quiz?.reading === quiz?.reading)
-      ) {
+      // The request can have reached Suro, and only its reply was lost. Suro can still open the
+      // quiz of an objective that the learner knows.
+      let opening = false;
+      const end = await waitFor((view) => {
+        opening ||= view.writing;
+        return !view.writing;
+      });
+      if (end === 'timeout') {
+        setAlert(stillWriting);
+      } else if (end === 'unreachable') {
         setAlert(noAnswer);
+      } else if (end !== undefined) {
+        now = end;
+        // A request that reached Suro moves the state, adds a turn, or leaves fewer unread answers.
+        if (
+          end.state === state &&
+          (opening ||
+            (end.turns.length === turns.length && (end.quiz?.unread ?? 0) >= (quiz?.unread ?? 0)))
+        ) {
+          setAlert((opening ? end.failure : null) ?? noAnswer);
+        }
       }
     } finally {
       setBusy(false);
@@ -481,24 +491,10 @@ export function Teaching({
             </p>
           )}
           {state === 'offer_open' && (
-            <section className="next offer" aria-labelledby="offer-title">
-              <h2 id="offer-title">The quiz</h2>
-              <p>You can take the quiz on this objective now, or go on learning first.</p>
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => void act(() => answerQuizOffer(materialId, true))}
-              >
-                Take the quiz now
-              </button>
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => void act(() => answerQuizOffer(materialId, false))}
-              >
-                Go on learning
-              </button>
-            </section>
+            <QuizOffer
+              busy={busy}
+              onAnswer={(accept) => void act(() => answerQuizOffer(materialId, accept))}
+            />
           )}
           {state === 'ended' && !isBetween(teaching) && (
             <QuizStart busy={busy} onStart={() => void act(() => startQuiz(materialId))} />

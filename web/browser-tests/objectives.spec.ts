@@ -342,3 +342,189 @@ test('after an objective with no quiz question, a message whose refresh fails ke
   await expect(choices(page)).toContainText('The next objective is “Objective O2”.');
   await expect(button(page, 'Start the quiz')).toHaveCount(0);
 });
+
+test('after the last explanation, no empty question shows when the screen cannot ask what the server saved', async ({
+  page,
+}) => {
+  await startQuiz(page);
+  await answerAll(page, [close, fine, fine]);
+  await button(page, 'Work on Concept C1 now').click();
+  await button(page, 'Skip this').click();
+  await send(page, close, answerBox(page));
+  await send(page, 'Where does it come from?', page.getByLabel('What is unclear to you'));
+  await send(page, close, answerBox(page));
+  await expect(button(page, 'Explain it again in full')).toBeEnabled();
+  await page.route('**/teaching', (route) => route.abort());
+
+  await button(page, 'Explain it again in full').click();
+
+  await expect(page.getByRole('alert')).toHaveText('Suro did not answer. Reload the page later.');
+  await expect(page.getByRole('heading', { name: 'New question on Concept C1' })).toHaveCount(0);
+});
+
+test('a verdict on a try shows also when the screen gave up its wait for an older answer', async ({
+  page,
+}) => {
+  await startQuiz(page);
+  await answerAll(page, [close, fine, fine]);
+  await button(page, 'Work on Concept C1 now').click();
+  // From here on, the server also waits for an answer whose judge call was lost.
+  let isDown = true;
+  let polls = 0;
+  await page.route(/\/(teaching|gap\/answers)$/, async (route) => {
+    const isPoll = route.request().method() === 'GET';
+    const response = await route.fetch();
+    const view = await response.json();
+    if (!view.quiz.reading) {
+      view.quiz.reading = true;
+      view.quiz.read_again_at = '2026-01-01T00:00:00Z';
+    }
+    // The first view after the explanation arrives, and then the server is down for a while.
+    if (isPoll && isDown && polls > 0) {
+      await route.abort();
+      return;
+    }
+    polls += isPoll ? 1 : 0;
+    await route.fulfill({ response, json: view });
+  });
+  await button(page, 'Skip this').click();
+  await expect(page.getByRole('alert')).toHaveText('Suro did not answer. Reload the page later.', {
+    timeout: 20_000,
+  });
+  isDown = false;
+
+  await send(page, close, answerBox(page));
+
+  await expect(page.getByLabel('What is unclear to you')).toBeVisible({ timeout: 10_000 });
+  // The page still asks, because the lost answer never ends here.
+  await page.unrouteAll({ behavior: 'ignoreErrors' });
+});
+
+test('when the connection drops while the quiz of a known objective opens, the screen waits for it', async ({
+  page,
+}) => {
+  await startQuiz(page);
+  await answerAll(page, [fine, fine, fine]);
+  await expect(choices(page)).toBeVisible();
+  let known: { url: string; body: string } | null = null;
+  await page.route('**/objectives/know', async (route) => {
+    known = { url: route.request().url(), body: route.request().postData() ?? '' };
+    await route.abort();
+  });
+  let looks = 0;
+  await page.route('**/teaching', async (route) => {
+    looks += 1;
+    if (looks === 1) {
+      // The network is still down.
+      await route.abort();
+      return;
+    }
+    if (looks === 2) {
+      // Suro still opens the quiz.
+      const response = await route.fetch();
+      await route.fulfill({ response, json: { ...(await response.json()), writing: true } });
+      return;
+    }
+    if (known !== null) {
+      const { url, body } = known;
+      known = null;
+      const headers = { 'Content-Type': 'application/json' };
+      await page.request.post(url, { data: body, headers });
+    }
+    await route.continue();
+  });
+
+  await button(page, 'I know this. Go to its quiz').click();
+
+  await expect(tutor(page).last()).toHaveText('Question 1 on C3?');
+  await expect(page.getByRole('alert')).toHaveCount(0);
+});
+
+test('when the quiz of a known objective does not open after a lost connection, the reason shows, also when Suro read an answer meanwhile', async ({
+  page,
+}) => {
+  const failure = 'Suro could not open this quiz. Try again.';
+  await startQuiz(page);
+  await answerAll(page, [fine, fine, fine]);
+  await expect(choices(page)).toBeVisible();
+  let looksAfter = -1;
+  await page.route('**/objectives/know', async (route) => {
+    looksAfter = 0;
+    await route.abort();
+  });
+  await page.route('**/teaching', async (route) => {
+    const response = await route.fetch();
+    const view = await response.json();
+    looksAfter += looksAfter < 0 ? 0 : 1;
+    const isDone = looksAfter > 4;
+    view.writing = looksAfter > 0 && !isDone;
+    view.failure = isDone ? failure : null;
+    view.quiz.reading = !isDone;
+    view.quiz.read_again_at = isDone ? null : '2026-01-01T00:00:00Z';
+    await route.fulfill({ response, json: view });
+  });
+  await page.reload();
+  await expect(results(page)).toContainText('Suro is reading one of your answers.');
+
+  await button(page, 'I know this. Go to its quiz').click();
+
+  await expect(page.getByRole('alert')).toHaveText(failure);
+  await expect(button(page, 'Go on')).toBeEnabled();
+});
+
+test('a late poll from before a lost connection does not hide the quiz that opened', async ({
+  page,
+}) => {
+  await startQuiz(page);
+  await answerAll(page, [fine, fine, fine]);
+  await expect(choices(page)).toBeVisible();
+  const isCaught = signal();
+  const isReleased = signal();
+  let phase: 'reading' | 'hold' | 'opening' | 'done' = 'reading';
+  let old = {};
+  await page.route('**/teaching', async (route) => {
+    const now = phase;
+    if (now === 'hold') {
+      phase = 'opening';
+    } else if (now === 'opening') {
+      phase = 'done';
+    }
+    const response = await route.fetch();
+    let view = await response.json();
+    if (now === 'opening') {
+      // The first look after the click: Suro still opens the quiz.
+      view = { ...old, writing: true };
+    }
+    if (now === 'reading') {
+      view.quiz.reading = true;
+      view.quiz.read_again_at = '2026-01-01T00:00:00Z';
+    }
+    if (now === 'hold') {
+      // The poll that says that Suro is done reading.
+      old = view;
+      isCaught.fire();
+      await isReleased.fired;
+    }
+    await route.fulfill({ response, json: view });
+  });
+  await page.route('**/objectives/know', async (route) => {
+    // Suro opens the quiz, and only its reply is lost.
+    await route.fetch();
+    await route.abort();
+  });
+  await page.reload();
+  await expect(results(page)).toContainText('Suro is reading one of your answers.');
+  phase = 'hold';
+  await isCaught.fired;
+  await button(page, 'I know this. Go to its quiz').click();
+  await expect(tutor(page).last()).toHaveText('Question 1 on C3?');
+
+  const late = page.waitForResponse('**/teaching');
+  isReleased.fire();
+  await late;
+
+  // Time for the screen to draw the late view, if it takes it.
+  await page.waitForTimeout(300);
+  await expect(answerBox(page)).toBeVisible();
+  await expect(choices(page)).toHaveCount(0);
+});

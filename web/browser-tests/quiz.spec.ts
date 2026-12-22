@@ -193,3 +193,23 @@ test('an empty answer shows the problem and sends nothing', async ({ page }) => 
   await expect(learner(page)).toHaveCount(2);
   await expect(tutor(page).last()).toHaveText('Question 1 on C1?');
 });
+
+test('an answer that a short outage lost stays in the box, and the screen says so', async ({
+  page,
+}) => {
+  await startQuiz(page);
+  // The screen does not see that Suro is done with this answer: it does not ask during a quiz.
+  await send(page, 'Cells make energy from food.', answerBox(page));
+  await expect(tutor(page).last()).toHaveText('Question 1 on C2?');
+  await page.route('**/quiz/answers', (route) => route.abort());
+  let looks = 0;
+  await page.route('**/teaching', (route) => {
+    looks += 1;
+    return looks === 1 ? route.abort() : route.continue();
+  });
+
+  await send(page, 'My lost answer.', answerBox(page));
+
+  await expect(page.getByRole('alert')).toHaveText('Suro did not answer. Try again.');
+  await expect(answerBox(page)).toHaveValue('My lost answer.');
+});
