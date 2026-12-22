@@ -40,4 +40,4 @@ The owner decided points 1 to 4 on 2026-12-22, at the start of the work on [Revi
 - A change can replace a concept that a removed objective builds on. The link is then lost. If the learner puts that objective back, Suro gives no notice about the concept, and the tutor does not get its pages.
 - Two tabs can show two orders. "Start learning" takes the saved order, and not the one on the screen.
 - A learner can ask for many changes, and each one is paid. The budget is the only limit.
-- After a quiz of a known objective, Suro cannot go on to another objective until the ticket on every objective is built.
+- Since 2026-12-22, the learner can also say "I know this" about the next objective after a quiz. The review itself stays closed. See ADR 0022.
