@@ -79,7 +79,7 @@ Each form ran once, on its own material of the same lesson, with the same learne
 - If the row of a new conversation cannot be saved after the upload, the uploaded file stays at Anthropic with no record of it.
 - After a first reply that fails because the pages are too many for the model, the screen still offers the start. A new try then fails in the same way. The page limit of a material makes this case unlikely.
 - Code checks a reply against the fields of the current code, and not against the reply format that the conversation saved. The first ticket that adds a field must check a reply of an old conversation against its own format.
-- An objective has one tutor conversation, and nothing starts it again. So each form of point 7 needs its own material in a paid run.
+- An objective has one tutor conversation, and nothing starts it again. To compare the forms of point 7 on the same objective, a paid run needs one material for each form.
 - A fair comparison of the forms of point 7 needs one paid session for each form. The owner sets the number of runs and a spending ceiling first.
 - A scripted reply cannot show that the tutor replies in the learner's language, or that a second explanation is different. The paid run showed both, once for each form.
 - A scripted reply cannot show that the tutor ignores a line of the learner that copies a note. The paid run showed it, once for each form. A change of the instructions needs a new paid check.

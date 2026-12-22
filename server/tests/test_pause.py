@@ -270,6 +270,8 @@ async def test_the_handoff_says_which_concepts_the_learner_was_not_taught_before
     text = handoff(tutor_requests(ai)[-1])
     assert 'You taught these concepts: "Concept C1"; "Concept C2".' in text
     assert 'before you finished these: "Concept C3"; "Concept C4".' in text
+    # The practice question from before the quiz is not open any more, so four messages do.
+    assert len([line for line in text.splitlines() if line.startswith('{"')]) == 4
 
 
 async def test_the_handoff_says_when_suro_could_not_check_an_answer(

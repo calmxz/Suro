@@ -160,7 +160,7 @@ export function Teaching({
             } else if (lost?.status === 'unreachable') {
               setAlert(unreachable);
             } else if (lost?.status === 'none' && (turnCount === 0 || isBetween(answer.value))) {
-              // Nothing else on the screen says why the objective or its quiz did not open.
+              // Nothing else on the screen says what failed, such as the start of an objective.
               setAlert(lost.failure);
             }
           });
@@ -232,8 +232,12 @@ export function Teaching({
         if (!answer.ok) {
           setAlert(answer.message);
           await refresh();
-        } else if (event?.type === 'replied' && (onIdea || said === null)) {
-          // The reply moved more than the turns, such as to the question of a try.
+        } else if (
+          event?.type === 'replied' &&
+          (onIdea || said === null || event.state === 'ended')
+        ) {
+          // The reply moved more than the turns, such as to the question of a try or to what comes
+          // after the teaching.
           if ((await refresh()) === null) {
             setAlert(unreachable);
           }
@@ -246,10 +250,6 @@ export function Teaching({
             (now) => now && { ...now, state: event.state, turns: [...now.turns, learner, tutor] },
           );
           setText('');
-          if (event.state === 'ended') {
-            // The quiz is next, or the next objective if this one has no quiz question.
-            await refresh();
-          }
         } else if (event?.type === 'failed') {
           // Suro saved neither the message nor the reply. The message stays in the box.
           setAlert(event.detail);

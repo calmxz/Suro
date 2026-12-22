@@ -109,7 +109,7 @@ def _place(conversation: TutorConversation, names: list[str]) -> str:
     place = f"You teach the concept {_quoted(names[position])} now."
     if taught:
         place += f" You taught these before it: {taught}."
-    if conversation.practice_open:
+    if _question_open(conversation):
         place += (
             " Your latest practice question is on it, and the learner has not answered it yet: see "
             "the last messages below."
@@ -165,7 +165,7 @@ async def _last_messages(db: AsyncSession, conversation: TutorConversation) -> s
         )
     ).all()
     count = LAST_MESSAGES
-    if conversation.practice_open:
+    if _question_open(conversation):
         # The newest message that asks a practice question holds the open one.
         count = max(count, next((n for n, turn in enumerate(shown, 1) if _asks(turn)), 0))
     turns = shown[:count]
@@ -180,6 +180,11 @@ async def _last_messages(db: AsyncSession, conversation: TutorConversation) -> s
         )
         for turn in reversed(turns)
     )
+
+
+def _question_open(conversation: TutorConversation) -> bool:
+    """The learner can still answer a practice question. The end of the teaching leaves the mark."""
+    return conversation.practice_open and conversation.state in ("teaching", "offer_open")
 
 
 def _asks(turn: TutorTurn) -> bool:

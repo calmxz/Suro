@@ -249,3 +249,30 @@ test('after an objective with no quiz question, the next one is offered and no q
   await expect(choices(page)).toContainText('The next objective is “Objective O2”.');
   await expect(button(page, 'Start the quiz')).toHaveCount(0);
 });
+
+test('the last reply of a teaching shows once, also while the screen asks what comes next', async ({
+  page,
+}) => {
+  await startTeaching(page);
+  await send(page, strong);
+  const isAsked = signal();
+  const isReleased = signal();
+  await page.route('**/teaching', async (route) => {
+    isAsked.fire();
+    await isReleased.fired;
+    await route.continue();
+  });
+
+  await messageBox(page).fill('Suro rates this strong: the last answer.');
+  await button(page, 'Send').click();
+  await isAsked.fired;
+
+  await expect(page.getByText('You wrote: Suro rates this strong: the last answer.')).toHaveCount(
+    1,
+  );
+  isReleased.fire();
+  await expect(button(page, 'Start the quiz')).toBeEnabled();
+  await expect(page.getByText('You wrote: Suro rates this strong: the last answer.')).toHaveCount(
+    1,
+  );
+});
