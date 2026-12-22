@@ -1,6 +1,7 @@
 import asyncio
 import base64
 import copy
+import inspect
 import io
 import json
 import os
@@ -407,13 +408,36 @@ async def checks_ended() -> None:
         await asyncio.gather(*check_tasks(), return_exceptions=True)
 
 
+# Seconds that the close of a client gives to the background tasks of the app.
+CLOSE_TIME_LIMIT = 5
+
+
+def app_tasks() -> list[asyncio.Task]:
+    """The tasks that run code of the server, whichever part of the app started them."""
+    return [
+        task
+        for task in asyncio.all_tasks()
+        if inspect.iscoroutine(coro := task.get_coro())
+        and Path(coro.cr_code.co_filename).is_relative_to(SERVER_FOLDER / "suro")
+    ]
+
+
+async def app_tasks_ended() -> None:
+    """Waits for the tasks of the app. After the time limit, it cancels them and fails."""
+    async with asyncio.timeout(CLOSE_TIME_LIMIT):
+        # A tutor reply that ends can leave a check that it started.
+        while tasks := app_tasks():
+            await asyncio.gather(*tasks, return_exceptions=True)
+
+
 @asynccontextmanager
 async def open_client(
     database: Database, outside: OutsideServices, tutor_form: TutorForm | None = None
 ) -> AsyncGenerator[httpx.AsyncClient]:
     """Sends requests to Suro's API, with no server process and no network.
 
-    A request returns after its background step has ended. On close, it waits for the checks.
+    A request returns after its background step has ended. On close, it waits for every task
+    that the app still runs, so that none of them saves into the next test.
     """
     app = create_app(
         database,
@@ -427,7 +451,7 @@ async def open_client(
         try:
             yield client
         finally:
-            await checks_ended()
+            await app_tasks_ended()
 
 
 def alembic_config(url: str) -> Config:
