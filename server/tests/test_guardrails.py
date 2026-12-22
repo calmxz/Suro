@@ -45,7 +45,7 @@ async def test_the_migrations_build_what_the_models_describe() -> None:
     await asyncio.to_thread(command.check, alembic_config(url))
 
 
-def test_each_state_of_a_conversation_takes_a_message_or_has_the_words_of_its_refusal() -> None:
+def test_each_state_of_a_conversation_takes_a_message_or_has_the_words_that_refuse_it() -> None:
     assert sorted([*MESSAGE_STATES, *NO_MESSAGE_NOW]) == sorted(get_args(ConversationState))
 
 
