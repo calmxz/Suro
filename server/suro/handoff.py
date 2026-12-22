@@ -23,6 +23,7 @@ from suro.models import (
     QuestionVerdict,
     QuizAnswer,
     QuizQuestion,
+    TryQuestion,
     TutorConversation,
     TutorTurn,
 )
@@ -34,6 +35,8 @@ from suro.tutor_queries import objectives_of, speaker
 PAUSE = timedelta(hours=1)
 # The messages of the learner and the tutor that the handoff quotes, word for word. An open
 # practice question brings more, back to the question, because the tutor rates the answer to it.
+# Work on a gap also brings more, back to the first new explanation of the concept, because the
+# tutor must explain it in another way.
 LAST_MESSAGES = 4
 
 HANDOFF = """The learner comes back after a pause. The learner still sees the conversation from before it, and you do not have it. This is Suro's record of where the learner is.
@@ -169,6 +172,20 @@ async def _last_messages(db: AsyncSession, conversation: TutorConversation) -> s
     if question_open(conversation):
         # The newest message that asks a practice question holds the open one.
         count = max(count, next((n for n, turn in enumerate(shown, 1) if _asks(turn)), 0))
+    if conversation.gap_concept_id is not None:
+        first = await db.scalar(
+            select(TryQuestion.question)
+            .where(
+                TryQuestion.conversation_id == conversation.id,
+                TryQuestion.concept_id == conversation.gap_concept_id,
+            )
+            .order_by(TryQuestion.try_number)
+            .limit(1)
+        )
+        if first is not None:
+            # The tutor can ask the same question again, so the oldest match is the first one.
+            asked = (n for n, turn in enumerate(shown, 1) if _asks_new_try(turn, first))
+            count = max([count, *asked])
     turns = shown[:count]
     return "\n".join(
         json.dumps({f"{speaker(turn.role, turn.shown_as)}_message": turn.shown}, ensure_ascii=False)
@@ -186,6 +203,11 @@ def _asks(turn: TutorTurn) -> bool:
     if turn.role != "assistant":
         return False
     return json.loads(text_of(json.loads(turn.content)))["asks_practice_question"]
+
+
+def _asks_new_try(turn: TutorTurn, question: str) -> bool:
+    """The turn is a new explanation of the tutor that ends with this question: see gap_reply."""
+    return turn.role == "assistant" and (turn.shown or "").endswith(f"\n\n{question}")
 
 
 def _quoted(text: str) -> str:

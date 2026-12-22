@@ -1,6 +1,8 @@
 import json
+from datetime import timedelta
 
 import httpx
+import pytest
 
 from suro import gap
 from suro.database import Database
@@ -11,13 +13,14 @@ from tests.gap_support import (
     answer_try,
     at_try_question,
     explain,
+    in_work,
     later,
     tried,
     try_questions,
     work,
 )
 from tests.quiz_support import judged, settled, view
-from tests.support import ScriptedAi
+from tests.support import FixedClock, ScriptedAi
 from tests.teaching_support import note_of, said, tutor_requests
 
 THIRD_QUESTION = "Why does a cell need food?"
@@ -52,6 +55,46 @@ async def test_the_note_of_a_new_try_names_the_question_that_the_latest_answer_a
     note = note_of(tutor_requests(ai)[asked])
     assert json.dumps(TRY_QUESTION) in note
     assert "Question 1 on C1?" not in note
+
+
+async def test_after_a_pause_the_handoff_quotes_every_new_explanation_of_the_concept(
+    client: httpx.AsyncClient, ai: ScriptedAi, clock: FixedClock
+) -> None:
+    material_id = await at_last(client, ai)
+    clock.time += timedelta(hours=1)
+
+    await explain(client, material_id, None)
+
+    text = tutor_requests(ai)[-1].messages[0]["content"][-1]["text"]
+    quoted = [json.loads(line) for line in text.splitlines() if line.startswith('{"')]
+    # From the first new explanation, and no message before it.
+    assert quoted == [
+        {"tutor_message": f"Think of food as fuel.\n\n{TRY_QUESTION}"},
+        {"learner_message": "It stops."},
+        {"learner_message": "Why food?"},
+        {"tutor_message": f"Think of food as fuel.\n\n{THIRD_QUESTION}"},
+        {"learner_message": "Light."},
+    ]
+
+
+# The second one has a NUL, which Suro takes out before it saves the question.
+@pytest.mark.parametrize("question", [TRY_QUESTION, "Why does\x00 a cell need food?"])
+async def test_the_handoff_goes_back_to_the_first_of_two_explanations_with_the_same_question(
+    client: httpx.AsyncClient, ai: ScriptedAi, clock: FixedClock, question: str
+) -> None:
+    material_id = await in_work(client, ai)
+    ai.scripts["judge"] = [judged("reteach", "Wrong.")]
+    ai.scripts["tutor"] = [tried("The first way.", question), tried("The second way.", question)]
+    for _ in range(2):
+        await explain(client, material_id, "Why food?")
+        await answer_try(client, material_id, "Light.")
+        await settled(client, material_id)
+    clock.time += timedelta(hours=1)
+
+    await explain(client, material_id, None)
+
+    text = tutor_requests(ai)[-1].messages[0]["content"][-1]["text"]
+    assert "The first way." in text
 
 
 async def test_after_a_third_try_with_no_move_on_the_tutor_teaches_the_concept_again_in_full(
