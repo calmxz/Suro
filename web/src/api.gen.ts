@@ -680,7 +680,7 @@ export interface components {
              * State
              * @enum {string}
              */
-            state: "not_started" | "results" | "teaching" | "offer_open" | "ended" | "quiz" | "gap_unclear" | "gap_question" | "gap_last" | "on_break";
+            state: "results" | "not_started" | "teaching" | "offer_open" | "ended" | "quiz" | "gap_unclear" | "gap_question" | "gap_last" | "on_break";
         };
         /** RequestedChange */
         RequestedChange: {
@@ -703,7 +703,7 @@ export interface components {
              * State
              * @enum {string}
              */
-            state: "not_started" | "results" | "teaching" | "offer_open" | "ended" | "quiz" | "gap_unclear" | "gap_question" | "gap_last" | "on_break";
+            state: "results" | "not_started" | "teaching" | "offer_open" | "ended" | "quiz" | "gap_unclear" | "gap_question" | "gap_last" | "on_break";
             /** Turns */
             turns: components["schemas"]["TurnView"][];
             /** Objectives */
@@ -715,8 +715,8 @@ export interface components {
             quiz: components["schemas"]["QuizView"] | null;
             gap: components["schemas"]["GapView"] | null;
             next: components["schemas"]["NextObjective"] | null;
-            /** Every Quiz Taken */
-            every_quiz_taken: boolean;
+            /** Every Objective Done */
+            every_objective_done: boolean;
         };
         /**
          * TextPiece

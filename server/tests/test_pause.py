@@ -7,14 +7,18 @@ import httpx
 import pytest
 
 from suro.database import Database
+from suro.models import TutorTurn
 from tests.gap_support import explain, tried, work
 from tests.objective_support import know, quizzed_known, take_quiz
-from tests.quiz_support import answer, judged, settled, view
+from tests.quiz_support import REFUSED, answer, in_quiz, judged, settled, view
 from tests.review_support import in_review
 from tests.support import FixedClock, ScriptedAi, ai_reply
 from tests.teaching_support import (
+    Transaction,
+    failing_after_commit,
     note_of,
     rated,
+    rows_in,
     said,
     saved_turns,
     send,
@@ -231,3 +235,86 @@ async def test_a_gap_after_a_pause_gets_the_records_of_every_quiz(
     # O3 has no verdict yet.
     assert "Concept C5" not in text
     assert "The learner chose not to say what is unclear." in note_of(request)
+
+
+async def test_an_open_practice_question_is_in_the_handoff_also_after_other_messages(
+    client: httpx.AsyncClient, ai: ScriptedAi, clock: FixedClock
+) -> None:
+    ai.scripts["tutor"] = [said("What do cells make?")]
+    ai.scripts["tutor_rating"] = rated("none")
+    ai.scripts["tutor_move"] = [said("A side answer.", asks=False)]
+    material_id = await started(client, ai)
+    for n in range(3):
+        await send(client, material_id, f"Side question {n}.")
+    clock.time += HOUR
+
+    await send(client, material_id, "They make energy.")
+
+    text = handoff(tutor_requests(ai)[-1])
+    assert "has not answered it yet" in text
+    assert '{"tutor_message": "What do cells make?"}' in text
+
+
+async def test_the_handoff_says_which_concepts_the_learner_was_not_taught_before_an_early_quiz(
+    client: httpx.AsyncClient, ai: ScriptedAi, clock: FixedClock
+) -> None:
+    ai.scripts["judge"] = [judged("probe", "It is vague.")]
+    material_id = await in_quiz(client, ai)
+    await take_quiz(client, material_id)
+    clock.time += DAY
+    ai.scripts["tutor"] = [tried()]
+    await work(client, material_id, "Concept C4")
+
+    await explain(client, material_id, None)
+
+    text = handoff(tutor_requests(ai)[-1])
+    assert 'You taught these concepts: "Concept C1"; "Concept C2".' in text
+    assert 'before you finished these: "Concept C3"; "Concept C4".' in text
+
+
+async def test_the_handoff_says_when_suro_could_not_check_an_answer(
+    client: httpx.AsyncClient, ai: ScriptedAi, clock: FixedClock
+) -> None:
+    # C1 gets the probe. Of the two answers on C2, the second one is refused.
+    ai.scripts["judge"] = [judged("probe", "It is vague."), judged(), REFUSED]
+    material_id = await in_review(client, ai)
+    await know(client, material_id, "O1")
+    await take_quiz(client, material_id)
+    clock.time += DAY
+    ai.scripts["tutor"] = [tried()]
+    await work(client, material_id, "Concept C1")
+
+    await explain(client, material_id, None)
+
+    text = handoff(tutor_requests(ai)[-1])
+    assert (
+        '- "Concept C2" of "Objective O1": not explained yet, after 1 try. '
+        "Suro could not check an answer on it." in text
+    )
+
+
+async def test_a_reply_after_a_pause_saves_once_when_the_commit_reports_a_failure(
+    client: httpx.AsyncClient,
+    empty_database: Database,
+    ai: ScriptedAi,
+    clock: FixedClock,
+    monkeypatch: pytest.MonkeyPatch,
+    fast_retries: None,
+) -> None:
+    material_id = await after_three_answers(client, ai)
+    before = len(await saved_turns(empty_database))
+    clock.time += HOUR
+
+    async def saved(real: Transaction) -> bool:
+        return len(await rows_in(real, TutorTurn)) > before
+
+    transaction, reported = failing_after_commit(empty_database, saved)
+    monkeypatch.setattr(empty_database, "transaction", transaction)
+    replied = await send(client, material_id, "I am back.")
+    monkeypatch.undo()
+    await send(client, material_id, "And on.")
+
+    assert (replied[-1]["type"], reported) == ("replied", [True])
+    # The new first message, the answer, the rating, the note, and the reply.
+    assert len(await saved_turns(empty_database)) == before + 5 + 4
+    assert len(tutor_requests(ai)[-2].messages) == 6

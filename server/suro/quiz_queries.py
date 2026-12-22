@@ -56,10 +56,8 @@ async def answers_of(db: AsyncSession, conversation_id: int) -> list[QuizAnswer]
     return list((await db.scalars(query)).all())
 
 
-async def answers_of_material(
-    db: AsyncSession, material_id: int, *, lock: bool = False
-) -> list[QuizAnswer]:
-    """The answers of every quiz and every new try of the material."""
+async def lock_answers(db: AsyncSession, material_id: int) -> list[QuizAnswer]:
+    """The answers of every quiz and every new try of the material, locked."""
     query = (
         select(QuizAnswer)
         .where(
@@ -68,8 +66,9 @@ async def answers_of_material(
             )
         )
         .order_by(QuizAnswer.id)
+        .with_for_update()
     )
-    return list((await db.scalars(query.with_for_update() if lock else query)).all())
+    return list((await db.scalars(query)).all())
 
 
 def open_item(items: list[QuizItem], answers: list[QuizAnswer]) -> QuizItem | None:

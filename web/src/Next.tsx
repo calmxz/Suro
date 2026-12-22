@@ -15,7 +15,7 @@ const listFormat = new Intl.ListFormat('en');
 
 /** The learner is between two objectives: the quiz of one is over, and the next can open. */
 export function isBetween(teaching: Teaching | null): teaching is Teaching {
-  return teaching !== null && (teaching.next !== null || teaching.every_quiz_taken);
+  return teaching !== null && (teaching.next !== null || teaching.every_objective_done);
 }
 
 /**
@@ -58,7 +58,7 @@ export function WhatNext({
         <p>Suro suggests: go on, {because[suggestion.because]}.</p>
       )}
       {next === null ? (
-        <p>You took the quiz of every objective.</p>
+        <p>You went through every objective.</p>
       ) : (
         <p>
           The next objective is &ldquo;{next.title}&rdquo;.

@@ -3,13 +3,17 @@
 from datetime import timedelta
 
 import httpx
+from sqlalchemy import select
 
-from suro import gap
+from suro import gap, teaching
+from suro.database import Database
+from suro.models import Learner
 from tests.gap_support import TRY_QUESTION, answer_try, explain, later, take_break, tried, work
 from tests.objective_support import know, quizzed_known, take_quiz
 from tests.quiz_support import READ_AGAIN, judged, settled, view
-from tests.support import FixedClock, ScriptedAi
-from tests.teaching_support import note_of, said, send, start_ended, tutor_requests
+from tests.review_support import in_review
+from tests.support import FixedClock, ScriptedAi, concept, objective, split_json
+from tests.teaching_support import note_of, rated, said, send, start_ended, tutor_requests
 
 
 def workable(shown: dict) -> list[str]:
@@ -80,6 +84,40 @@ async def test_during_a_later_objective_no_gap_can_start(
     assert (refused.status_code, refused.json()["detail"]) == (409, gap.NOT_NOW)
     assert (await send(client, material_id, "Go on."))[-1]["type"] == "replied"
     assert "Concept C3" in note_of(tutor_requests(ai)[-1])
+
+
+async def test_after_an_objective_with_no_quiz_question_an_earlier_gap_can_be_worked_on(
+    client: httpx.AsyncClient, ai: ScriptedAi
+) -> None:
+    bare = [concept("C3") | {"questions": []}, concept("C4") | {"questions": []}]
+    split = split_json([objective("O1", [concept("C1"), concept("C2")]), objective("O2", bare)])
+    material_id = await in_review(client, ai, split)
+    ai.scripts |= {"judge": [judged("probe", "It is vague."), judged()], "tutor": [said()]}
+    ai.scripts |= {"tutor_rating": rated("strong"), "tutor_move": [said()]}
+    await know(client, material_id, "O1")
+    await take_quiz(client, material_id)
+    await start_ended(client, material_id)
+    for _ in range(2):
+        await send(client, material_id, "Strong.")
+    ended = await view(client, material_id)
+
+    worked = await work(client, material_id, "Concept C1")
+
+    assert (ended["state"], ended["every_objective_done"]) == ("ended", True)
+    assert workable(ended) == ["Concept C1"]
+    assert (worked.status_code, worked.json()["state"]) == (200, "gap_unclear")
+
+
+async def test_no_gap_can_start_while_the_next_objective_opens(
+    client: httpx.AsyncClient, empty_database: Database, ai: ScriptedAi, clock: FixedClock
+) -> None:
+    material_id = await quizzed_known(client, ai, "probe")
+    async with empty_database.transaction() as db:
+        (await db.scalars(select(Learner))).one().step_started_at = clock.now()
+
+    refused = await work(client, material_id, "Concept C1")
+
+    assert (refused.status_code, refused.json()["detail"]) == (409, teaching.BUSY)
 
 
 async def test_an_answer_of_an_earlier_quiz_that_suro_could_not_read_can_be_read_again(

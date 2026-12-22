@@ -106,7 +106,7 @@ async def test_the_learner_can_work_on_a_gap_after_a_break(
 
 
 @pytest.mark.parametrize("name", ["Concept C3", "Concept C5"])
-async def test_work_on_a_concept_that_is_explained_or_of_another_objective_is_refused(
+async def test_work_on_a_concept_that_is_explained_or_of_an_objective_not_started_is_refused(
     client: httpx.AsyncClient, ai: ScriptedAi, name: str
 ) -> None:
     material_id = await quizzed(client, ai)

@@ -1,7 +1,8 @@
 """The tutor's model call: its text, its reply format, and what each request holds.
 
-Every call of one conversation has the same system text, tools, and first message, and the
-conversation only grows at its end. A thinking block is tied to everything before it.
+Every call of one conversation has the same system text and tools. The first message stays the same
+too, until a pause brings a new one with none of the turns before it: see handoff. A thinking block
+is tied to everything before it.
 """
 
 import json
@@ -202,11 +203,11 @@ def first_message(
     objective: str,
     concepts: list[str],
     question_types: list[str],
-    now: str,
+    ending: str,
 ) -> list[dict[str, Any]]:
     """The pages, the index, then the instruction for the job. It never changes once it is saved.
 
-    Now is the end of the instruction: what the tutor does first, or the handoff after a pause.
+    The ending of the instruction says what the tutor does first, or it is the handoff after a pause.
     The page numbers are those of the material, in the order of the pages in the file.
     """
     instructions = INSTRUCTIONS.format(
@@ -216,7 +217,7 @@ def first_message(
     if question_types:
         words = "; ".join(w for t, w in PRACTICE_TYPE_WORDS.items() if t in question_types)
         instructions += PREFERRED_TYPES.format(types=words)
-    instructions += now
+    instructions += ending
     return [
         {"type": "document", "source": {"type": "file", "file_id": file_id}},
         {

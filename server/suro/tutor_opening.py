@@ -18,7 +18,7 @@ from suro.tutor_queries import ObjectiveConcepts, index_of, next_of, objectives_
 
 
 @dataclass(frozen=True)
-class ToRead:
+class Reading:
     """What the tutor reads of the material to teach one objective."""
 
     material: Material
@@ -29,8 +29,8 @@ class ToRead:
     # The pages of the objective's own concepts.
     own: list[int]
 
-    def first_message(self, file_id: str, now: str) -> dict[str, Any]:
-        """The user message with the pages, the index, and the instructions, which end with now."""
+    def first_message(self, file_id: str, ending: str) -> dict[str, Any]:
+        """The user message with the pages, the index, and the instructions with their ending."""
         return {
             "role": "user",
             "content": tutor.first_message(
@@ -41,17 +41,17 @@ class ToRead:
                 objective=self.taught.objective.title,
                 concepts=[concept.name for concept in self.taught.concepts],
                 question_types=self.material.question_types,
-                now=now,
+                ending=ending,
             ),
         }
 
 
-async def to_read(
+async def reading_of(
     db: AsyncSession,
     material: Material,
     objectives: list[ObjectiveConcepts],
     taught: ObjectiveConcepts,
-) -> ToRead:
+) -> Reading:
     """The pages and the index for this objective. They stay the same once the review is closed."""
     pages = (
         await db.execute(
@@ -71,7 +71,7 @@ async def to_read(
     readable = {page.number for page in pages if page.unreadable_reason is None}
     own = {n for c in taught.concepts for n in c.pages} & readable
     before = {n for c in taught.builds_on for n in c.pages} & readable
-    return ToRead(material, taught, index_of(objectives, pages), sorted(own | before), sorted(own))
+    return Reading(material, taught, index_of(objectives, pages), sorted(own | before), sorted(own))
 
 
 @dataclass(frozen=True)
@@ -139,7 +139,7 @@ async def open_conversation(
             taught = next(e for e in objectives if e.objective.id == known_objective_id)
         if taught is None:
             raise RuntimeError(f"The material {material.id} has no objective to teach.")
-        reading = await to_read(db, material, objectives, taught)
+        reading = await reading_of(db, material, objectives, taught)
     objective, concepts = taught.objective, taught.concepts
     if not reading.numbers:
         raise TurnFailed("no_pages")
@@ -174,8 +174,8 @@ async def open_conversation(
         reading.own,
         pasted_text=material.kind == "text",
     )
-    now = tutor.START_NOW.format(first=concepts[0].name)
+    ending = tutor.START_NOW.format(first=concepts[0].name)
     if known_objective_id is not None:
-        now = tutor.KNOWN
-    first = reading.first_message(conversation.file_id, now)
+        ending = tutor.KNOWN
+    first = reading.first_message(conversation.file_id, ending)
     return Opened(conversation, first, len(concepts), pages_to_check)

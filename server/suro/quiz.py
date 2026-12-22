@@ -14,8 +14,8 @@ from suro.materials import Problem, check_budget, lock_learner, step_held
 from suro.outside import OutsideServices
 from suro.quiz_queries import (
     answers_of,
-    answers_of_material,
     begin_quiz,
+    lock_answers,
     open_item,
     quiz_order,
     save_answer,
@@ -121,11 +121,7 @@ def add_quiz_routes(
             learner = await lock_learner(db)
             material = await owned_material(db, learner, material_id)
             await check_budget(db, now, used_up=USED_UP)
-            answers = [
-                a
-                for a in await answers_of_material(db, material.id, lock=True)
-                if readable_again(a, now)
-            ]
+            answers = [a for a in await lock_answers(db, material.id) if readable_again(a, now)]
             if not answers:
                 raise HTTPException(409, NOTHING_TO_READ)
             for answer in answers:

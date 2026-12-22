@@ -15,7 +15,7 @@ The owner decided points 1 to 6 on 2026-12-22, at the start of the work on [Go t
 3. **"I know this. Go to its quiz" shows again beside "Go on",** for the next objective only.
 4. **The learner can work on a gap of an earlier objective between two objectives:** after a quiz, and before the next objective opens. During a teaching or a quiz, the panel lists the gap with no button, because the work on it would interrupt an open question.
 5. **The learner can stop at each new concept of a quiz.** One line says so. No button is needed, because Suro saves each answer.
-6. **Plain code writes the handoff.** This keeps point 8 of ADR 0004. It holds where the learner is, each concept that has a verdict with its tries and the judge's reasons, and the last four messages word for word. The tutor needs the last messages because the learner can come back to an open practice question.
+6. **Plain code writes the handoff.** This keeps point 8 of ADR 0004. It holds where the learner is, each concept that has a verdict with its tries and the judge's reasons, and the last four messages word for word. The tutor needs the last messages because the learner can come back to an open practice question. If that question is older than the last four messages, the handoff quotes every message back to it. This last part is the agent's choice.
 7. **The next objective is the first one in the learner's order that is not removed and has not started.** This also holds after "I know this" on a later objective.
 8. **"Go on" opens the next objective at once.** The state "went on" is gone. This replaces point 4 of ADR 0017. "Take a break" still saves its state, and the learner goes on from there.
 9. **An objective with no quiz question does not hold the next one.** The next one opens when the teaching has ended.
@@ -43,5 +43,6 @@ The owner decided points 1 to 6 on 2026-12-22, at the start of the work on [Go t
 - The doubted statements that the tutor named before the pause are not in the handoff, so the tutor can name one again. The report counts each one once: see ADR 0016.
 - A conversation from before the fields of a new try keeps its old reply format, also after a pause. It still cannot work on a gap.
 - The learner sees only the results of the latest quiz as a card. The panel keeps the state of every concept.
-- After the last quiz, the screen says that every objective had its quiz. [Take the final assessment](https://github.com/calmxz/Suro/issues/67) adds what comes then.
+- An objective with no page that Suro can read cannot open, and it then holds every later one. The review is closed by then, so the learner cannot remove it. Only a split that breaks its rules can bring one, and none did so far. The owner decides whether Suro skips it.
+- After the last objective, the screen says that the learner went through every objective. [Take the final assessment](https://github.com/calmxz/Suro/issues/67) adds what comes then.
 - A scripted reply cannot show that the real tutor continues well from the handoff. A paid run must show it.

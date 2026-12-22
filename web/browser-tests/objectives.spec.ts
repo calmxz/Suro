@@ -12,6 +12,7 @@ import {
   send,
   startQuiz,
   startTeaching,
+  giveMaterial,
   strong,
   tutor,
 } from './support.ts';
@@ -125,13 +126,13 @@ test('"I know this" goes to the quiz of the next objective, and after the last q
   for (let n = 0; n < 4; n += 1) {
     await send(page, fine, answerBox(page));
   }
-  await expect(choices(page)).toContainText('You took the quiz of every objective.');
+  await expect(choices(page)).toContainText('You went through every objective.');
   await expect(choices(page)).toContainText('The open ideas wait under “Come back to these”');
   await expect(choices(page).getByRole('button')).toHaveCount(0);
   await panel(page).getByRole('button', { name: 'Work on this now' }).click();
   await expect(page.getByRole('region', { name: 'Concept C1', exact: true })).toBeVisible();
   await button(page, 'Come back to this later').click();
-  await expect(choices(page)).toContainText('You took the quiz of every objective.');
+  await expect(choices(page)).toContainText('You went through every objective.');
 });
 
 test('when the next objective does not open, the reason shows, and the choices stay', async ({
@@ -193,4 +194,58 @@ test('a late poll from before "Go on" does not bring the old results back', asyn
   await page.waitForTimeout(300);
   await expect(messageBox(page)).toBeVisible();
   await expect(results(page)).toHaveCount(0);
+});
+
+test('a double click on "Go on" starts the next objective once, and a tab from before it shows where the learner is', async ({
+  page,
+  context,
+}) => {
+  await startQuiz(page);
+  await answerAll(page, [fine, fine, fine]);
+  await expect(choices(page)).toBeVisible();
+  const behind = await context.newPage();
+  await behind.goto(page.url());
+  await expect(choices(behind)).toBeVisible();
+  let starts = 0;
+  await page.route('**/teaching/start', (route) => {
+    starts += 1;
+    return route.continue();
+  });
+
+  await button(page, 'Go on').dblclick();
+  await expect(messageBox(page)).toBeVisible();
+  await button(behind, 'Go on').click();
+
+  await expect(behind.getByRole('alert')).toContainText('The next one opens after its quiz.');
+  await expect(messageBox(behind)).toBeVisible();
+  expect(await conversation(behind)).toEqual(await conversation(page));
+  expect(starts).toBe(1);
+});
+
+test('a reload while the next objective opens and then fails says why', async ({ page }) => {
+  await giveMaterial(page, 'Suro refuses the first start slowly. Cells make energy from food.');
+  await button(page, 'I know this. Go to its quiz').first().click();
+  for (let n = 0; n < 3; n += 1) {
+    await send(page, fine, answerBox(page));
+  }
+  await button(page, 'Go on').click();
+  await expect(page.getByText('Suro is writing.')).toBeVisible();
+
+  await page.reload();
+
+  await expect(page.getByRole('alert')).toHaveText(
+    'Suro could not start the teaching of this objective.',
+  );
+  await expect(button(page, 'Go on')).toBeVisible();
+});
+
+test('after an objective with no quiz question, the next one is offered and no quiz is', async ({
+  page,
+}) => {
+  await startTeaching(page, 'Suro asks no quiz on the first. Cells make energy from food.');
+  await send(page, strong);
+  await send(page, strong);
+
+  await expect(choices(page)).toContainText('The next objective is “Objective O2”.');
+  await expect(button(page, 'Start the quiz')).toHaveCount(0);
 });

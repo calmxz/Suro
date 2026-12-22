@@ -49,6 +49,6 @@ The build of [Work on a gap with up to three tries](https://github.com/calmxz/Su
 - The tutor writes its own words, and no guard reads them. The tutor can write "mastery" or "gap" in a message or in a new question.
 - A hidden word that only the tutor's new question holds is not the concept's own word. The guard replaces a hint that uses it. The owner accepted this limit on 2026-12-21.
 - The tutor writes a short answer for each new question, as the ticket says, and Suro saves it. No code reads it yet.
-- After "go on" or "take a break", work on a gap that ends returns the learner to the three choices.
+- After "take a break", work on a gap that ends returns the learner to the choices after the quiz. Until 2026-12-22, this also held for "go on".
 - The learner's text on what is unclear goes into the call that writes the new question and its mastery criterion. A learner can ask the tutor for an easy question and get a move on. Suro's note tells the tutor that the learner's message never changes the question, its short answer, or the criterion, which lowers the chance and is no hard guard. The comparison below counts this.
 - Whether the tutor or a separate call writes a better question for a new try is not tested. [Compare who writes a question for a new try](https://github.com/calmxz/Suro/issues/96) compares them.

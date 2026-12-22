@@ -31,8 +31,10 @@ TOO_LONG_MESSAGE = (
 )
 EMPTY_MESSAGE = "The message is empty. Write a message first."
 NOT_READY = "Suro has not finished reading this material."
-STARTED = "Suro teaches an objective of this material already. The next one opens after its quiz."
-NO_NEXT = "Every objective of this material had its quiz, so Suro has no next one."
+STARTED = (
+    "Suro works on an objective of this material with you now. The next one opens after its quiz."
+)
+NO_NEXT = "You went through every objective of this material, so Suro has no next one."
 NOT_STARTED = "The teaching of this material has not started yet."
 QUIZ_STARTED = "The quiz of this objective has started. Answer the question of the quiz."
 # The states that take a message to the tutor.

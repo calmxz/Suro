@@ -21,7 +21,7 @@ from suro.text_layer import Reason
 # Every state that the database keeps for a tutor conversation, and the only list of them. The
 # states after "quiz" come after the end of the quiz: see gap_rules.
 ConversationState = Literal[
-    # No turn yet: the start runs, or it failed. No reader but the next start sees such a row.
+    # No turn yet: the start runs, or it failed. The learner is not in such a conversation.
     "not_started",
     "teaching",
     "offer_open",

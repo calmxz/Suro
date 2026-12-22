@@ -228,13 +228,13 @@ class TutorReplies:
     ) -> Replied:
         """Adds the turns at the end of the conversation, the tutor's marks, and code's rules.
 
-        The opening of the history comes first, if it is not saved yet.
+        A new first message of the history is saved before them.
         The rules run in the same transaction. The learner gets the shown text of the last turn. It tries again when the database fails, so that a paid
         reply that the learner has read stays. It raises TurnFailed.
         """
         start = history.position
-        if history.opening is not None:
-            turns = [(history.opening, None), *turns]
+        if history.opens:
+            turns = [(history.messages[0], None), *turns]
         try:
             # The SDK sends a request as UTF-8, which cannot hold a lone surrogate.
             for message, _ in turns:
@@ -278,7 +278,7 @@ class TutorReplies:
                             now,
                         )
                     )
-                    if history.opening is not None:
+                    if history.opens:
                         conversation.start_position = start
                     await rules(db, conversation)
                 state = conversation.state
@@ -308,7 +308,7 @@ class TutorReplies:
         doubts = fields.doubted_statements
         rules = recorded("none", fields, opened.concept_count)
         return await self.save_reply(
-            conversation.id, History([first], 0, opening=first), turns, doubts, rules
+            conversation.id, History([first], 0, opens=True), turns, doubts, rules
         )
 
     async def _know(self, claim: Claim, objective_id: int) -> TutorEvent:

@@ -151,8 +151,8 @@ class TeachingView(BaseModel):
     # The objective that opens when the learner goes on. None before the quiz of the current one is
     # over, and after the last one.
     next: NextObjective | None
-    # The last objective had its quiz.
-    every_quiz_taken: bool
+    # The learner is after the last objective.
+    every_objective_done: bool
 
 
 async def owned_material(db: AsyncSession, learner: Learner, material_id: int) -> Material:
@@ -449,5 +449,5 @@ async def teaching_view(
         quiz=quiz,
         gap=gap,
         next=following,
-        every_quiz_taken=between and following is None,
+        every_objective_done=between and following is None,
     )

@@ -70,14 +70,14 @@ async def test_the_view_names_the_next_objective_only_once_the_quiz_is_over(
 
     after = await take_quiz(client, material_id)
 
-    assert (during["next"], during["every_quiz_taken"]) == (None, False)
+    assert (during["next"], during["every_objective_done"]) == (None, False)
     assert after["next"] == {
         "id": id_of(await material(client, material_id), "O2"),
         "title": "Objective O2",
         "builds_on_open": [],
         "can_quiz": True,
     }
-    assert after["every_quiz_taken"] is False
+    assert after["every_objective_done"] is False
 
 
 async def test_a_gap_does_not_hold_the_next_objective_and_the_choice_names_the_gap_it_builds_on(
@@ -135,7 +135,7 @@ async def test_after_the_last_quiz_no_objective_is_next_and_the_view_says_that_a
     shown = await view(client, material_id)
     refused = await client.post(START.format(material_id))
 
-    assert (shown["next"], shown["every_quiz_taken"]) == (None, True)
+    assert (shown["next"], shown["every_objective_done"]) == (None, True)
     assert (refused.status_code, refused.json()["detail"]) == (409, teaching.NO_NEXT)
     assert len(ai.requests) == asked
 

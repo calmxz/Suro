@@ -25,6 +25,7 @@ from suro.gap_rules import (
     can_ask_new_tries,
     concept_in_work,
     gap_concepts,
+    objective_over,
     quiz_over,
 )
 from suro.judging import JudgeClaim, QuizJudges
@@ -145,10 +146,15 @@ def add_gap_routes(
         """
         now = outside.clock.now()
         async with database.transaction() as db:
-            _, _, conversation = await locked(db, material_id, NOT_OVER)
-            if conversation.state not in WORK_STATES:
+            learner, _, conversation = await locked(db, material_id, NOT_OVER)
+            # The next objective can be opening now.
+            if step_held(learner, now):
+                raise HTTPException(409, BUSY)
+            # An objective with no quiz question is over in the state "ended".
+            if conversation.state not in (*WORK_STATES, "ended"):
                 raise HTTPException(409, NOT_NOW)
-            await after_quiz(db, conversation)
+            if not await objective_over(db, conversation, now):
+                raise HTTPException(409, NOT_OVER)
             conversation = await conversation_on(db, conversation, body.concept_id)
             gaps = await after_quiz(db, conversation)
             if not can_ask_new_tries(conversation):

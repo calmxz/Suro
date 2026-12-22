@@ -35,6 +35,8 @@ from tests.teaching_support import learner_words, note_of, tutor_json
 FOUR_CONCEPTS = b"Suro splits this in four"
 # The second objective of a material with these words builds on the first one.
 BUILDS_ON = b"Suro builds the second on the first"
+# The first objective of a material with these words has no quiz question.
+NO_QUIZ = b"Suro asks no quiz on the first"
 FIRST_MESSAGE = "Cells make energy from food.\nWhat do cells make?"
 PARTIAL = "Suro starts a reply that breaks"
 # The judge's hint on an answer with the words "Suro hints", for the first try and for a later one.
@@ -210,6 +212,10 @@ class BrowserAi(ScriptedAi):
             first = objective("O1", [concept("C1", "fact_or_definition"), concept("C2")])
             second = objective("O2", [concept("C3"), concept("C4")], builds_on=("C1",))
             return ai_reply(split_json([first, second]))
+        if request.job == "split" and NO_QUIZ in data:
+            bare = [concept(name) | {"questions": []} for name in ("C1", "C2")]
+            second = objective("O2", [concept("C3"), concept("C4")])
+            return ai_reply(split_json([objective("O1", bare), second]))
         return await super().send(request, on_text)
 
 

@@ -159,8 +159,8 @@ export function Teaching({
               setAlert(stillWriting);
             } else if (lost?.status === 'unreachable') {
               setAlert(unreachable);
-            } else if (lost?.status === 'none' && turnCount === 0) {
-              // Nothing else on the screen says why the teaching or the quiz did not start.
+            } else if (lost?.status === 'none' && (turnCount === 0 || isBetween(answer.value))) {
+              // Nothing else on the screen says why the objective or its quiz did not open.
               setAlert(lost.failure);
             }
           });
@@ -239,12 +239,17 @@ export function Teaching({
           }
           setText('');
         } else if (event?.type === 'replied' && said !== null) {
+          acts.current += 1;
           const learner: Turn = { role: 'learner', text: said };
           const tutor: Turn = { role: 'tutor', text: event.message };
           setTeaching(
             (now) => now && { ...now, state: event.state, turns: [...now.turns, learner, tutor] },
           );
           setText('');
+          if (event.state === 'ended') {
+            // The quiz is next, or the next objective if this one has no quiz question.
+            await refresh();
+          }
         } else if (event?.type === 'failed') {
           // Suro saved neither the message nor the reply. The message stays in the box.
           setAlert(event.detail);
