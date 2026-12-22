@@ -23,7 +23,7 @@ from tests.gap_support import (
     tried,
     work,
 )
-from tests.quiz_support import QUIZ_ANSWERS, QUIZ_START, answer, in_quiz, settled, view
+from tests.quiz_support import QUIZ_ANSWERS, QUIZ_START, answer, in_quiz, view
 from tests.support import FixedClock, ScriptedAi
 from tests.teaching_support import MESSAGES
 
@@ -57,8 +57,6 @@ async def test_the_choice_after_the_quiz_is_refused_before_the_quiz_is_over(
     refused = await choose(client, material_id, "go_on")
 
     assert (refused.status_code, refused.json()["detail"]) == (409, gap.NOT_OVER)
-    # The judge still reads the answer, and its verdict must not land in the next test.
-    await settled(client, material_id)
 
 
 async def test_the_choice_after_the_quiz_is_refused_when_every_concept_is_explained(

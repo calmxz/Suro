@@ -124,7 +124,6 @@ async def test_an_answer_for_a_question_that_is_not_open_is_refused(
     )
 
     assert (again.status_code, again.json()["detail"]) == (409, quiz.NOT_OPEN)
-    await settled(client, material_id)
 
 
 async def test_two_read_agains_at_once_make_one_call(
