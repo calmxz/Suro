@@ -10,7 +10,7 @@ from typing import Annotated, Any, Literal, cast
 from fastapi import BackgroundTasks, FastAPI, File, HTTPException, Request, UploadFile
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
-from sqlalchemy import select, update
+from sqlalchemy import Nullable, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from suro import intake, reading, replies, split, text_layer
@@ -379,7 +379,7 @@ def add_material_routes(app: FastAPI, database: Database, outside: OutsideServic
                 raise HTTPException(404, NO_MATERIAL)
             rows = (
                 await db.execute(
-                    select(Objective, Concept)
+                    select(Objective, Nullable(Concept.name))
                     .outerjoin(Concept, Concept.objective_id == Objective.id)
                     .where(Objective.material_id == material_id)
                     .order_by(Objective.position, Concept.position)
@@ -396,13 +396,12 @@ def add_material_routes(app: FastAPI, database: Database, outside: OutsideServic
         if state == "reading" and now - material.step_started_at >= STEP_EXPIRY:
             state = "failed"
         objectives: dict[int, ObjectiveView] = {}
-        for objective, concept in rows:
+        for objective, concept_name in rows:
             view = objectives.setdefault(
                 objective.id, ObjectiveView(title=objective.title, concepts=[])
             )
-            # None from the outer join.
-            if concept is not None:  # ty: ignore[redundant-condition-strict]
-                view.concepts.append(ConceptView(name=concept.name))
+            if concept_name is not None:
+                view.concepts.append(ConceptView(name=concept_name))
         return MaterialView(
             id=material.id,
             state=state,

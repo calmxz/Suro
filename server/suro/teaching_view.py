@@ -11,7 +11,7 @@ from typing import Literal, cast
 
 from fastapi import HTTPException
 from pydantic import BaseModel
-from sqlalchemy import select
+from sqlalchemy import Nullable, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from suro.database import Database
@@ -286,7 +286,7 @@ async def teaching_view(
                 select(
                     Objective.id,
                     Objective.title,
-                    Concept.id,
+                    Nullable(Concept.id),
                     Concept.name,
                     MasteryRecord.state,
                     MasteryRecord.tries,
@@ -376,8 +376,7 @@ async def teaching_view(
     objectives: dict[int, tuple[str, list[PanelConcept]]] = {}
     for objective_id, title, concept_id, name, record, tries in rows:
         _, concepts = objectives.setdefault(objective_id, (title, []))
-        # None from the outer join.
-        if concept_id is not None:  # ty: ignore[redundant-condition-strict]
+        if concept_id is not None:
             shown_state = None if objective_id == objective_with_hidden_results else record
             concepts.append(
                 panel_concept(

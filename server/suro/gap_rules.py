@@ -26,18 +26,11 @@ from suro.models import (
 )
 from suro.quiz_queries import QuizItem, answers_of, open_item
 
+GAP_STATES: tuple[ConversationState, ...] = ("gap_unclear", "gap_question", "gap_last")
 # The states of a conversation whose quiz started. Each one after "quiz" comes after its end.
-QUIZ_STATES: tuple[ConversationState, ...] = (
-    "quiz",
-    "gap_unclear",
-    "gap_question",
-    "gap_last",
-    "went_on",
-    "on_break",
-)
+QUIZ_STATES: tuple[ConversationState, ...] = ("quiz", *GAP_STATES, "went_on", "on_break")
 # The states that come after the end of the quiz.
 AFTER_QUIZ = QUIZ_STATES[1:]
-GAP_STATES: tuple[ConversationState, ...] = ("gap_unclear", "gap_question", "gap_last")
 # The states in which the tutor explains the concept next.
 EXPLAIN_STATES: tuple[ConversationState, ...] = ("gap_unclear", "gap_last")
 # The states from which the learner can start to work on a gap. "quiz" only once it is over.
