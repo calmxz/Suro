@@ -276,3 +276,19 @@ test('the last reply of a teaching shows once, also while the screen asks what c
     1,
   );
 });
+
+test('the last reply of a teaching stays when the screen cannot ask what comes next', async ({
+  page,
+}) => {
+  await startTeaching(page);
+  await send(page, strong);
+  await page.route('**/teaching', (route) => route.abort());
+
+  await send(page, 'Suro rates this strong: the last answer.');
+
+  await expect(page.getByRole('alert')).toHaveText('Suro did not answer. Reload the page later.');
+  await expect(learner(page).last()).toHaveText('Suro rates this strong: the last answer.');
+  await expect(tutor(page).last()).toContainText('You wrote: Suro rates this strong');
+  await expect(tutor(page)).toHaveCount(3);
+  await expect(button(page, 'Start the quiz')).toBeEnabled();
+});

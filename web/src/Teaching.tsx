@@ -201,8 +201,8 @@ export function Teaching({
 
   /**
    * Streams the tutor's reply to the learner's message, or the first reply on an objective when
-   * there is none. On an open idea, it streams the new explanation. After a first reply or an
-   * explanation, the view of the server shows.
+   * there is none. On an open idea, it streams the new explanation. After a first reply, an
+   * explanation, or the end of the teaching, the view of the server shows.
    */
   async function reply(said: string | null, turnCount: number, onIdea = false) {
     setAlert(null);
@@ -232,12 +232,8 @@ export function Teaching({
         if (!answer.ok) {
           setAlert(answer.message);
           await refresh();
-        } else if (
-          event?.type === 'replied' &&
-          (onIdea || said === null || event.state === 'ended')
-        ) {
-          // The reply moved more than the turns, such as to the question of a try or to what comes
-          // after the teaching.
+        } else if (event?.type === 'replied' && (onIdea || said === null)) {
+          // The reply moved more than the turns, such as to the question of a try.
           if ((await refresh()) === null) {
             setAlert(unreachable);
           }
@@ -249,7 +245,12 @@ export function Teaching({
           setTeaching(
             (now) => now && { ...now, state: event.state, turns: [...now.turns, learner, tutor] },
           );
+          setPending(null);
           setText('');
+          // The end of the teaching: only the server knows whether the objective has a quiz.
+          if (event.state === 'ended' && (await refresh()) === null) {
+            setAlert(unreachable);
+          }
         } else if (event?.type === 'failed') {
           // Suro saved neither the message nor the reply. The message stays in the box.
           setAlert(event.detail);
