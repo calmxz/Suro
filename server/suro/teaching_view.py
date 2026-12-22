@@ -43,7 +43,7 @@ from suro.outside import Clock
 from suro.quiz_queries import open_item
 from suro.split import QuestionType
 from suro.tutor_events import TeachingState
-from suro.tutor_queries import conversation_of
+from suro.tutor_queries import conversation_of, speaker
 from suro.tutor_reply import TutorReplies
 
 # The web app owns the words: "Explained", "Not yet", "Not asked yet", and "Skipped".
@@ -270,10 +270,7 @@ async def shown_turns(db: AsyncSession, material_id: int) -> list[TurnView]:
         .order_by(time, TutorTurn.conversation_id, TutorTurn.position)
     )
     return [
-        TurnView(
-            role="tutor" if turn.shown_as == "tutor" or turn.role != "user" else "learner",
-            text=turn.shown,
-        )
+        TurnView(role=speaker(turn.role, turn.shown_as), text=turn.shown)
         for turn in turns
         if turn.shown is not None
     ]
@@ -295,32 +292,11 @@ async def teaching_view(
         turns = await shown_turns(db, material_id)
         quizzes = await quizzes_of(db, material_id, now)
         # The quiz of the current objective, if it started.
-        quizzed = next(
-            (
-                q
-                for q in quizzes
-                if conversation is not None and q.conversation.id == conversation.id
-            ),
-            None,
-        )
+        quizzed = next((q for q in quizzes if q.conversation is conversation), None)
         gaps = []
         # The results and the suggestion after the quiz, or the concept of a try.
         if quizzed is not None and (quizzed.over or quizzed.conversation.state in GAP_STATES):
             gaps = await gap_concepts(db, quizzed.conversation, quizzed.answers)
-        # The concepts that the learner can start to work on now, also of an earlier objective.
-        workable: set[int] = set()
-        following = None
-        between = conversation is not None and await objective_over(db, conversation, now)
-        if between:
-            following = await next_objective(db, material_id)
-            for quiz_state in quizzes:
-                if quiz_state.over:
-                    mine = (
-                        gaps
-                        if quiz_state is quizzed
-                        else await gap_concepts(db, quiz_state.conversation, quiz_state.answers)
-                    )
-                    workable |= {gap.id for gap in mine if gap.workable()}
         rows = (
             await db.execute(
                 select(
@@ -336,6 +312,23 @@ async def teaching_view(
                 .order_by(Objective.position, Concept.position)
             )
         ).all()
+        # The concepts that the learner can start to work on now, also of an earlier objective.
+        workable: set[int] = set()
+        following = None
+        if quizzed is not None:
+            between = quizzed.next_can_open()
+        else:
+            between = conversation is not None and await objective_over(db, conversation, now)
+        if between:
+            following = await next_objective(db, material_id)
+            with_gap = {objective.id for objective, _, _, record, _ in rows if record == "gap"}
+            earlier = [
+                gap
+                for q in quizzes
+                if q.over and q is not quizzed and q.conversation.objective_id in with_gap
+                for gap in await gap_concepts(db, q.conversation, q.answers)
+            ]
+            workable = {gap.id for gap in [*gaps, *earlier] if gap.workable()}
         questions = (
             await db.execute(
                 select(
@@ -374,13 +367,13 @@ async def teaching_view(
     # The objectives whose quiz is not over: they show nothing that a verdict changed.
     hidden = {q.conversation.objective_id for q in quizzes if not q.over}
     # Each answer that Suro does not read now and that has no verdict is unchecked.
+    concept_of = {i.question.id: i.question.concept_id for q in quizzes for i in q.items}
     unchecked = Counter(
-        item.question.concept_id
+        concept_of[a.quiz_question_id]
         for q in quizzes
         if q.over
-        for item in q.items
         for a in q.answers
-        if a.quiz_question_id == item.question.id and a.verdict is None and not being_read(a, now)
+        if a.verdict is None and not being_read(a, now)
     )
     if conversation is not None:
         state = conversation.state

@@ -21,19 +21,18 @@ from suro.gap_rules import (
     EXPLAIN_STATES,
     GAP_STATES,
     WORK_STATES,
-    GapConcept,
     can_ask_new_tries,
     concept_in_work,
     gap_concepts,
     objective_over,
-    quiz_over,
+    quiz_state,
 )
 from suro.judging import JudgeClaim, QuizJudges
 from suro.materials import Claim, Problem, check_budget, claim_step, lock_learner, step_held
 from suro.models import Concept, Learner, Material, TutorConversation
 from suro.outside import OutsideServices
 from suro.quiz import USED_UP as JUDGE_USED_UP
-from suro.quiz_queries import add_turn, answers_of, quiz_order, save_answer
+from suro.quiz_queries import add_turn, save_answer
 from suro.replies import Text
 from suro.teaching import BUSY, USED_UP, check_text, events_of
 from suro.teaching_view import TeachingView, owned_material, teaching_view
@@ -76,16 +75,8 @@ def add_gap_routes(
     async def view(material_id: int) -> TeachingView:
         return await teaching_view(database, replies, outside.clock, material_id)
 
-    async def after_quiz(db: AsyncSession, conversation: TutorConversation) -> list[GapConcept]:
-        """The concepts of the quizzed objective. Refuses while the quiz is not over."""
-        answers = await answers_of(db, conversation.id)
-        items = await quiz_order(db, conversation.objective_id)
-        if not quiz_over(items, answers, outside.clock.now()):
-            raise HTTPException(409, NOT_OVER)
-        return await gap_concepts(db, conversation, answers)
-
     async def conversation_on(
-        db: AsyncSession, now_in: TutorConversation, concept_id: int
+        db: AsyncSession, material_id: int, concept_id: int
     ) -> TutorConversation:
         """The conversation on the objective of the concept, locked. Refuses if none started."""
         found = await db.scalar(
@@ -93,7 +84,7 @@ def add_gap_routes(
             .join(Concept, Concept.objective_id == TutorConversation.objective_id)
             .where(
                 Concept.id == concept_id,
-                TutorConversation.material_id == now_in.material_id,
+                TutorConversation.material_id == material_id,
                 TutorConversation.state.in_(WORK_STATES),
             )
             .with_for_update(of=TutorConversation)
@@ -127,9 +118,11 @@ def add_gap_routes(
             _, _, conversation = await locked(db, material_id, NOT_OVER)
             if conversation.state in AFTER_QUIZ:
                 raise HTTPException(409, CHOSEN)
-            if conversation.state != "quiz":
+            # An objective with no quiz question is over with no quiz, and has no break.
+            if conversation.state != "quiz" or not await objective_over(
+                db, conversation, outside.clock.now()
+            ):
                 raise HTTPException(409, NOT_OVER)
-            await after_quiz(db, conversation)
             conversation.state = "on_break"
         return await view(material_id)
 
@@ -155,8 +148,11 @@ def add_gap_routes(
                 raise HTTPException(409, NOT_NOW)
             if not await objective_over(db, conversation, now):
                 raise HTTPException(409, NOT_OVER)
-            conversation = await conversation_on(db, conversation, body.concept_id)
-            gaps = await after_quiz(db, conversation)
+            conversation = await conversation_on(db, material_id, body.concept_id)
+            quiz = await quiz_state(db, conversation, now)
+            if not quiz.over:
+                raise HTTPException(409, NOT_OVER)
+            gaps = await gap_concepts(db, conversation, quiz.answers)
             if not can_ask_new_tries(conversation):
                 raise HTTPException(409, OLD_CONVERSATION)
             concept = next((gap for gap in gaps if gap.id == body.concept_id), None)

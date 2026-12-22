@@ -14,7 +14,7 @@ from suro.materials import FILE_TYPES, Claim
 from suro.models import Material, Page, TutorConversation
 from suro.outside import OutsideServices
 from suro.tutor_events import TurnFailed
-from suro.tutor_queries import ObjectiveConcepts, index_of, next_of, objectives_of
+from suro.tutor_queries import ObjectiveConcepts, index_of, objectives_of
 
 
 @dataclass(frozen=True)
@@ -115,13 +115,13 @@ async def open_conversation(
     outside: OutsideServices,
     form: tutor.TutorForm,
     claim: Claim,
+    objective_id: int,
     *,
-    known_objective_id: int | None = None,
+    known: bool = False,
 ) -> Opened:
-    """Opens the conversation on the next objective in the learner's order.
+    """Opens the conversation on the objective, which the route chose with the claim.
 
-    With known_objective_id, it opens on that objective, whose teaching the learner skips. It
-    raises TurnFailed.
+    Known means that the learner skips its teaching. It raises TurnFailed.
     """
     async with database.transaction() as db:
         material = await db.get_one(Material, claim.material_id)
@@ -133,12 +133,7 @@ async def open_conversation(
             .limit(1)
         )
         objectives = await objectives_of(db, material.id)
-        if known_objective_id is None:
-            taught = await next_of(db, material.id, objectives)
-        else:
-            taught = next(e for e in objectives if e.objective.id == known_objective_id)
-        if taught is None:
-            raise RuntimeError(f"The material {material.id} has no objective to teach.")
+        taught = next(e for e in objectives if e.objective.id == objective_id)
         reading = await reading_of(db, material, objectives, taught)
     objective, concepts = taught.objective, taught.concepts
     if not reading.numbers:
@@ -174,8 +169,6 @@ async def open_conversation(
         reading.own,
         pasted_text=material.kind == "text",
     )
-    ending = tutor.START_NOW.format(first=concepts[0].name)
-    if known_objective_id is not None:
-        ending = tutor.KNOWN
+    ending = tutor.KNOWN if known else tutor.START_NOW.format(first=concepts[0].name)
     first = reading.first_message(conversation.file_id, ending)
     return Opened(conversation, first, len(concepts), pages_to_check)

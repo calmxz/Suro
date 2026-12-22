@@ -180,7 +180,8 @@ def add_review_routes(
     async def know_objective(material_id: int, body: KnownObjective) -> TeachingView:
         """The learner knows an objective: its quiz opens with no teaching.
 
-        At the review, this is any objective. Between two objectives, it is the next one. It changes no record: only a verdict does.
+        At the review, this is any objective. Between two objectives, it is the next one. It
+        changes no record: only a verdict does.
         """
         now = outside.clock.now()
         async with database.transaction() as db:

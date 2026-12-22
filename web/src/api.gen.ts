@@ -168,7 +168,8 @@ export interface paths {
          * Know Objective
          * @description The learner knows an objective: its quiz opens with no teaching.
          *
-         *     At the review, this is any objective. Between two objectives, it is the next one. It changes no record: only a verdict does.
+         *     At the review, this is any objective. Between two objectives, it is the next one. It
+         *     changes no record: only a verdict does.
          */
         post: operations["knowObjective"];
         delete?: never;

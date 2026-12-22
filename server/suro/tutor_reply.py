@@ -17,7 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from suro import doubting, tutor
 from suro.database import Database
-from suro.handoff import History, history_of
+from suro.handoff import History, history_of, question_open
 from suro.ledger import ask
 from suro.materials import Claim, end_step
 from suro.models import Concept, TutorConversation, TutorTurn
@@ -149,9 +149,11 @@ class TutorReplies:
         task.add_done_callback(self.running.pop)
         return events
 
-    def start(self, claim: Claim) -> Events:
+    def start(self, claim: Claim, objective_id: int) -> Events:
         return self.run(
-            claim, lambda emit: self._start(claim, emit), words=partial(failure_detail, first=True)
+            claim,
+            lambda emit: self._start(claim, objective_id, emit),
+            words=partial(failure_detail, first=True),
         )
 
     def answer(self, claim: Claim, text: str) -> Events:
@@ -229,8 +231,9 @@ class TutorReplies:
         """Adds the turns at the end of the conversation, the tutor's marks, and code's rules.
 
         A new first message of the history is saved before them.
-        The rules run in the same transaction. The learner gets the shown text of the last turn. It tries again when the database fails, so that a paid
-        reply that the learner has read stays. It raises TurnFailed.
+        The rules run in the same transaction. The learner gets the shown text of the last turn.
+        It tries again when the database fails, so that a paid reply that the learner has read
+        stays. It raises TurnFailed.
         """
         start = history.position
         if history.opens:
@@ -298,8 +301,10 @@ class TutorReplies:
             raise TurnFailed("broken")
         return replied
 
-    async def _start(self, claim: Claim, emit: Emit) -> TutorEvent:
-        opened = await open_conversation(self.database, self.outside, self.form, claim)
+    async def _start(self, claim: Claim, objective_id: int, emit: Emit) -> TutorEvent:
+        opened = await open_conversation(
+            self.database, self.outside, self.form, claim, objective_id
+        )
         conversation, first = opened.conversation, opened.first
         # The check runs beside the tutor's first call.
         self.checks.start(opened.pages_to_check)
@@ -314,7 +319,7 @@ class TutorReplies:
     async def _know(self, claim: Claim, objective_id: int) -> TutorEvent:
         """Saves the first message, so that the tutor has the pages when the learner has a gap."""
         opened = await open_conversation(
-            self.database, self.outside, self.form, claim, known_objective_id=objective_id
+            self.database, self.outside, self.form, claim, objective_id, known=True
         )
         now = self.outside.clock.now()
         async with self.database.transaction() as db:
@@ -347,7 +352,7 @@ class TutorReplies:
         # Only the rating call rates.
         rating: tutor.Rating = "none"
         turns: list[Turn]
-        if conversation.practice_open and not ended:
+        if question_open(conversation):
             # One call rates the answer, code chooses the move, and one call writes it.
             current = names[position]
             following = names[position + 1] if position + 1 < len(names) else None

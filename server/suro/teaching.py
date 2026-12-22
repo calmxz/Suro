@@ -103,10 +103,10 @@ def add_teaching_routes(
         now = outside.clock.now()
         async with database.transaction() as db:
             learner, _ = await ready_material(db, material_id)
-            await objective_to_open(db, material_id, now)
+            objective = await objective_to_open(db, material_id, now)
             await claim_step(db, learner, now, used_up=USED_UP, busy=BUSY)
         # After the transaction: the task of the reply must not start inside it.
-        return replies.start(Claim(learner.id, material_id, now))
+        return replies.start(Claim(learner.id, material_id, now), objective.id)
 
     async def claim_answer(material_id: int, message: LearnerMessage) -> Events:
         # Before any AI call, and before the database.
@@ -116,10 +116,9 @@ def add_teaching_routes(
             learner = await lock_learner(db)
             material = await owned_material(db, learner, material_id)
             conversation = await conversation_of(db, material.id)
-            if conversation is None:
-                raise HTTPException(409, NOT_STARTED)
-            if conversation.state not in MESSAGE_STATES:
-                raise HTTPException(409, NO_MESSAGE_NOW[conversation.state])
+            state = "not_started" if conversation is None else conversation.state
+            if state not in MESSAGE_STATES:
+                raise HTTPException(409, NO_MESSAGE_NOW[state])
             await claim_step(db, learner, now, used_up=USED_UP, busy=BUSY)
         return replies.answer(Claim(learner.id, material_id, now), message.text)
 

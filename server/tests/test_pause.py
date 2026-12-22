@@ -10,7 +10,7 @@ from suro.database import Database
 from suro.models import TutorTurn
 from tests.gap_support import explain, tried, work
 from tests.objective_support import know, quizzed_known, take_quiz
-from tests.quiz_support import REFUSED, answer, in_quiz, judged, settled, view
+from tests.quiz_support import REFUSED, answer, in_quiz, judged, settled, taught, view
 from tests.review_support import in_review
 from tests.support import FixedClock, ScriptedAi, ai_reply
 from tests.teaching_support import (
@@ -168,15 +168,7 @@ async def test_a_failed_reply_after_a_pause_adds_nothing_and_the_next_one_gets_t
 async def test_after_the_teaching_has_ended_the_handoff_says_that_the_quiz_is_next(
     client: httpx.AsyncClient, ai: ScriptedAi, clock: FixedClock
 ) -> None:
-    ai.scripts["tutor_rating"] = rated("weak", "strong")
-    material_id = await started(client, ai)
-    await send(client, material_id, "Weak.")
-    for _ in range(4):
-        await send(client, material_id, "Strong.")
-        if (await view(client, material_id))["state"] == "offer_open":
-            await client.post(
-                f"/api/materials/{material_id}/teaching/offer", json={"accept": False}
-            )
+    material_id = await taught(client, ai)
     clock.time += HOUR
 
     await send(client, material_id, "One more question.")

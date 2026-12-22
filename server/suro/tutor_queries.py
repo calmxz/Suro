@@ -2,7 +2,7 @@
 
 from collections.abc import Sequence
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, Literal
 
 from sqlalchemy import Nullable, Row, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -23,6 +23,11 @@ class ObjectiveConcepts:
     def teachable(self) -> bool:
         """It has concepts, and the learner did not remove it."""
         return bool(self.concepts) and not self.objective.removed
+
+
+def speaker(role: str, shown_as: str | None) -> Literal["learner", "tutor"]:
+    """Whose words the learner sees in a turn. Code also adds user turns, shown as the tutor's."""
+    return "learner" if role == "user" and shown_as != "tutor" else "tutor"
 
 
 async def conversation_of(

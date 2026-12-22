@@ -26,8 +26,9 @@ from suro.models import (
     TutorConversation,
     TutorTurn,
 )
+from suro.outside import text_of
 from suro.tutor_opening import reading_of
-from suro.tutor_queries import objectives_of
+from suro.tutor_queries import objectives_of, speaker
 
 # A pause is this time with no new turn. A trial rule: see the owner's decisions on #64.
 PAUSE = timedelta(hours=1)
@@ -109,7 +110,7 @@ def _place(conversation: TutorConversation, names: list[str]) -> str:
     place = f"You teach the concept {_quoted(names[position])} now."
     if taught:
         place += f" You taught these before it: {taught}."
-    if _question_open(conversation):
+    if question_open(conversation):
         place += (
             " Your latest practice question is on it, and the learner has not answered it yet: see "
             "the last messages below."
@@ -165,24 +166,17 @@ async def _last_messages(db: AsyncSession, conversation: TutorConversation) -> s
         )
     ).all()
     count = LAST_MESSAGES
-    if _question_open(conversation):
+    if question_open(conversation):
         # The newest message that asks a practice question holds the open one.
         count = max(count, next((n for n, turn in enumerate(shown, 1) if _asks(turn)), 0))
     turns = shown[:count]
     return "\n".join(
-        json.dumps(
-            {
-                "learner_message"
-                if turn.role == "user" and turn.shown_as != "tutor"
-                else "tutor_message": turn.shown
-            },
-            ensure_ascii=False,
-        )
+        json.dumps({f"{speaker(turn.role, turn.shown_as)}_message": turn.shown}, ensure_ascii=False)
         for turn in reversed(turns)
     )
 
 
-def _question_open(conversation: TutorConversation) -> bool:
+def question_open(conversation: TutorConversation) -> bool:
     """The learner can still answer a practice question. The end of the teaching leaves the mark."""
     return conversation.practice_open and conversation.state in ("teaching", "offer_open")
 
@@ -191,8 +185,7 @@ def _asks(turn: TutorTurn) -> bool:
     """The turn is a reply of the tutor that asks a practice question."""
     if turn.role != "assistant":
         return False
-    text = "".join(b["text"] for b in json.loads(turn.content) if b["type"] == "text")
-    return json.loads(text)["asks_practice_question"]
+    return json.loads(text_of(json.loads(turn.content)))["asks_practice_question"]
 
 
 def _quoted(text: str) -> str:
