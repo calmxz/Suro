@@ -374,14 +374,17 @@ async def teaching_view(
 
     state: TeachingState = "not_started"
     quiz = None
-    # The objectives whose quiz is not over: they show nothing that a verdict changed.
-    hidden = {q.conversation.objective_id for q in quizzes if not q.over}
+    # An objective whose quiz is not over shows nothing that a verdict changed. An earlier quiz has
+    # been over, also while Suro reads one of its answers again.
+    hidden = None
+    if quizzed is not None and not quizzed.over:
+        hidden = quizzed.conversation.objective_id
     # Each answer that Suro does not read now and that has no verdict is unchecked.
     concept_of = {i.question.id: i.question.concept_id for q in quizzes for i in q.items}
     unchecked = Counter(
         concept_of[a.quiz_question_id]
         for q in quizzes
-        if q.over
+        if q.conversation.objective_id != hidden
         for a in q.answers
         if a.verdict is None and not being_read(a, now)
     )
@@ -414,7 +417,7 @@ async def teaching_view(
     for objective, concept_id, name, record, tries in rows:
         _, concepts = objectives.setdefault(objective.id, (objective, []))
         if concept_id is not None:
-            shown_state = None if objective.id in hidden else record
+            shown_state = None if objective.id == hidden else record
             shown = panel_concept(
                 concept_id,
                 name,

@@ -138,6 +138,8 @@ async def test_an_answer_of_an_earlier_quiz_that_suro_could_not_read_can_be_read
     # The results of the last quiz stay while Suro reads an answer of an earlier one.
     assert again.json()["quiz"]["reading"]
     assert len(again.json()["quiz"]["results"]) == 2
+    # The earlier objective keeps what the learner already saw of it.
+    assert again.json()["objectives"][1]["explained"] == 1
     assert (after["quiz"]["unread"], after["objectives"][1]["explained"]) == (0, 2)
 
 
