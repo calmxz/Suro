@@ -15,14 +15,18 @@ Run it in server/: uv run python -m tests.paid_run <action> ...
   offer <id> accept|refuse               answers the offer of the quiz
   quiz-start <id>                        starts the quiz
   answer <id> <question id>              sends the answer on stdin
+  answers <id> <json file>               answers the whole quiz: {question id: answer}
   choice <id> go_on|break                chooses after a quiz with gaps
   gap-work <id> <concept id>             works on a gap
   gap-explain <id> [skip]                sends what is unclear on stdin, or skips it
   gap-answer <id>                        sends the answer of the new try on stdin
   gap-later <id>                         comes back to the gap later
+  cost <since id>                        shows the AI calls after this line of the ledger
 """
 
+import io
 import json
+import subprocess
 import sys
 import tempfile
 import time
@@ -33,6 +37,8 @@ from typing import Any
 import httpx
 
 BASE = "http://127.0.0.1:8000/api/materials"
+# Seconds to wait for the judge after the last answer.
+READING_LIMIT = 120
 # Outside the repo: the log holds each request and each reply.
 LOG = Path(tempfile.gettempdir()) / "suro-paid-run" / "requests.jsonl"
 
@@ -81,10 +87,56 @@ def stream(client: httpx.Client, action: str, url: str, body: dict[str, Any] | N
     log(action, body, 200, events)
 
 
+def cost(since: int) -> None:
+    """Prints each AI call after this line of the ledger, and what they cost together."""
+    calls = (
+        "select id, material_id, job, model_served, input_tokens, output_tokens, "
+        "cache_write_tokens, cache_read_tokens, round(cost, 4) as cost, stop_reason "
+        f"from ledger_lines where id > {since} order by id"
+    )
+    total = (
+        f"select max(id) as last_id, round(sum(cost) filter (where id > {since}), 4) as total "
+        "from ledger_lines"
+    )
+    psql = "docker compose exec -T database psql -U suro -d suro"
+    subprocess.run([*psql.split(), "-c", calls, "-c", total], check=True)
+
+
+def answer_all(client: httpx.Client, path: str, answers: dict[str, str]) -> None:
+    """Answers each open question of the quiz, and waits until the judge has read them all."""
+    view = client.get(f"{path}/teaching").json()
+    while question := (view.get("quiz") or {}).get("question"):
+        text = answers.get(str(question["id"]))
+        if text is None:
+            print("NO ANSWER in the file for this question:", json.dumps(question))
+            return
+        body = {"question_id": question["id"], "text": text}
+        answer = client.post(f"{path}/quiz/answers", json=body)
+        view = answer.json()
+        log("answers", body, answer.status_code, view)
+        if answer.status_code != 200:
+            print("REFUSED", answer.status_code, answer.text)
+            return
+    # A lost call of the judge never ends the reading.
+    end = time.monotonic() + READING_LIMIT
+    while (view.get("quiz") or {}).get("reading") and time.monotonic() < end:
+        time.sleep(2)
+        view = client.get(f"{path}/teaching").json()
+    log("answers", None, 200, view)
+    show(view)
+
+
 def main() -> None:
     if len(sys.argv) < 3:
         sys.exit(__doc__)
+    # The console of Windows does not use UTF-8, and a learner can write in any language.
+    for stream_of_text in (sys.stdin, sys.stdout):
+        if isinstance(stream_of_text, io.TextIOWrapper):
+            stream_of_text.reconfigure(encoding="utf-8")
     action = sys.argv[1]
+    if action == "cost":
+        cost(int(sys.argv[2]))
+        return
     with httpx.Client(timeout=1500) as client:
         if action == "give":
             text = Path(sys.argv[2]).read_text(encoding="utf-8")
@@ -109,6 +161,10 @@ def main() -> None:
                 print(json.dumps(answer.json(), indent=1, ensure_ascii=False))
             else:
                 show(answer.json())
+            return
+        if action == "answers":
+            file = Path(sys.argv[3])
+            answer_all(client, path, json.loads(file.read_text(encoding="utf-8")))
             return
         if action == "start":
             stream(client, action, f"{path}/teaching/start", None)
