@@ -24,17 +24,17 @@ from suro.models import (
     TryQuestion,
     TutorConversation,
 )
-from suro.quiz_queries import QuizItem, answers_of, open_item
+from suro.quiz_queries import QuizItem, answers_of, open_item, quiz_order
 
 GAP_STATES: tuple[ConversationState, ...] = ("gap_unclear", "gap_question", "gap_last")
 # The states of a conversation whose quiz started. Each one after "quiz" comes after its end.
-QUIZ_STATES: tuple[ConversationState, ...] = ("quiz", *GAP_STATES, "went_on", "on_break")
+QUIZ_STATES: tuple[ConversationState, ...] = ("quiz", *GAP_STATES, "on_break")
 # The states that come after the end of the quiz.
 AFTER_QUIZ = QUIZ_STATES[1:]
 # The states in which the tutor explains the concept next.
 EXPLAIN_STATES: tuple[ConversationState, ...] = ("gap_unclear", "gap_last")
 # The states from which the learner can start to work on a gap. "quiz" only once it is over.
-WORK_STATES: tuple[ConversationState, ...] = ("quiz", "went_on", "on_break")
+WORK_STATES: tuple[ConversationState, ...] = ("quiz", "on_break")
 # The fields of the tutor's reply that a question for a new try needs.
 TRY_FIELDS = ("new_try_question", "short_answer", "mastery_criterion")
 NOT_MOVE_ON = ("probe", "reteach")
@@ -112,6 +112,52 @@ def quiz_over(items: list[QuizItem], answers: list[QuizAnswer], now: datetime) -
     return open_item(items, answers) is None and not any(
         a.try_question_id is None and being_read(a, now) for a in answers
     )
+
+
+@dataclass(frozen=True)
+class QuizState:
+    """A quiz of the material that started, with its answers so far."""
+
+    conversation: TutorConversation
+    items: list[QuizItem]
+    answers: list[QuizAnswer]
+    over: bool
+
+    def next_can_open(self) -> bool:
+        """The learner is between two objectives. A gap that waits does not hold the next one."""
+        return self.over and self.conversation.state in WORK_STATES
+
+
+async def quiz_state(db: AsyncSession, conversation: TutorConversation, now: datetime) -> QuizState:
+    items = await quiz_order(db, conversation.objective_id)
+    answers = await answers_of(db, conversation.id)
+    return QuizState(conversation, items, answers, quiz_over(items, answers, now))
+
+
+async def objective_over(db: AsyncSession, conversation: TutorConversation, now: datetime) -> bool:
+    """The learner is between two objectives, so the next one can open.
+
+    An objective with no quiz question has no quiz to wait for.
+    """
+    if conversation.state == "ended":
+        return not await quiz_order(db, conversation.objective_id)
+    if conversation.state not in WORK_STATES:
+        return False
+    return (await quiz_state(db, conversation, now)).next_can_open()
+
+
+async def quizzes_of(db: AsyncSession, material_id: int, now: datetime) -> list[QuizState]:
+    conversations = (
+        await db.scalars(
+            select(TutorConversation)
+            .where(
+                TutorConversation.material_id == material_id,
+                TutorConversation.state.in_(QUIZ_STATES),
+            )
+            .order_by(TutorConversation.id)
+        )
+    ).all()
+    return [await quiz_state(db, conversation, now) for conversation in conversations]
 
 
 def can_ask_new_tries(conversation: TutorConversation) -> bool:

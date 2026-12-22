@@ -25,6 +25,28 @@ const typeWords: Record<QuizQuestion['types'][number], string> = {
   choose_and_give_reason: 'choose and give the reason',
 };
 
+/** The early offer of the quiz, after strong answers. */
+export function QuizOffer({
+  busy,
+  onAnswer,
+}: {
+  busy: boolean;
+  onAnswer: (accept: boolean) => void;
+}) {
+  return (
+    <section className="next offer" aria-labelledby="offer-title">
+      <h2 id="offer-title">The quiz</h2>
+      <p>You can take the quiz on this objective now, or go on learning first.</p>
+      <button type="button" disabled={busy} onClick={() => onAnswer(true)}>
+        Take the quiz now
+      </button>
+      <button type="button" disabled={busy} onClick={() => onAnswer(false)}>
+        Go on learning
+      </button>
+    </section>
+  );
+}
+
 /** The teaching of the objective has ended: the learner starts the quiz, or asks more first. */
 export function QuizStart({ busy, onStart }: { busy: boolean; onStart: () => void }) {
   return (
@@ -43,7 +65,8 @@ export function QuizStart({ busy, onStart }: { busy: boolean; onStart: () => voi
 
 /**
  * Which question is open, above the answer box. A concept with more questions says why, such as
- * "2 questions: explain, then apply". The question itself is the tutor's last turn.
+ * "2 questions: explain, then apply". The question itself is the tutor's last turn. The learner can
+ * stop before each new concept: the server keeps the answers, and the same question opens again.
  */
 export function OpenQuestion({ question }: { question: QuizQuestion }) {
   return (
@@ -55,6 +78,7 @@ export function OpenQuestion({ question }: { question: QuizQuestion }) {
           {question.types.map((type) => typeWords[type]).join(', then ')}.
         </p>
       )}
+      {question.number === 1 && <p>You can stop here. Suro keeps your answers.</p>}
     </section>
   );
 }

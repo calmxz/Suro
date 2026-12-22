@@ -166,9 +166,10 @@ export interface paths {
         put?: never;
         /**
          * Know Objective
-         * @description The learner knows an objective: its quiz opens with no teaching, wherever it is.
+         * @description The learner knows an objective: its quiz opens with no teaching.
          *
-         *     It changes no record: only a verdict does.
+         *     At the review, this is any objective. Between two objectives, it is the next one. It
+         *     changes no record: only a verdict does.
          */
         post: operations["knowObjective"];
         delete?: never;
@@ -208,7 +209,9 @@ export interface paths {
         put?: never;
         /**
          * Start Teaching
-         * @description Streams the tutor's first reply, as newline-delimited JSON.
+         * @description Starts the first objective, or the next one after a quiz.
+         *
+         *     Streams the tutor's first reply on it, as newline-delimited JSON.
          */
         post: operations["startTeaching"];
         delete?: never;
@@ -308,7 +311,7 @@ export interface paths {
         put?: never;
         /**
          * Read Quiz Again
-         * @description The judge reads again each answer whose call broke off or was lost.
+         * @description The judge reads again each answer whose call broke off or was lost, in every quiz.
          */
         post: operations["readQuizAgain"];
         delete?: never;
@@ -317,7 +320,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/materials/{material_id}/quiz/choice": {
+    "/api/materials/{material_id}/quiz/break": {
         parameters: {
             query?: never;
             header?: never;
@@ -327,10 +330,10 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Choose After Quiz
-         * @description The learner goes on, or takes a break, after a quiz with a concept not explained.
+         * Take Break
+         * @description The learner takes a break after a quiz. To go on, they start the next objective.
          */
-        post: operations["chooseAfterQuiz"];
+        post: operations["takeBreak"];
         delete?: never;
         options?: never;
         head?: never;
@@ -350,7 +353,8 @@ export interface paths {
          * Work On Gap
          * @description The learner works on a concept: Suro asks what is unclear, or shows its open question.
          *
-         *     A concept with no try left gets the tutor's full teaching again.
+         *     A concept with no try left gets the tutor's full teaching again. The concept can be of an
+         *     earlier objective: its own conversation then goes on, until the learner leaves the concept.
          */
         post: operations["workOnGap"];
         delete?: never;
@@ -425,14 +429,6 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        /** AfterQuizChoice */
-        AfterQuizChoice: {
-            /**
-             * Choice
-             * @enum {string}
-             */
-            choice: "go_on" | "break";
-        };
         /** Body_givePdf */
         Body_givePdf: {
             /**
@@ -499,6 +495,10 @@ export interface components {
             can_skip: boolean;
             /** Answered */
             answered: boolean;
+            /** Reading */
+            reading: boolean;
+            /** Can Read Again */
+            can_read_again: boolean;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -538,6 +538,17 @@ export interface components {
             /** Question Types */
             question_types: ("explain" | "apply" | "work_a_problem" | "compare" | "choose_and_give_reason" | "multiple_choice" | "identification")[];
             change: components["schemas"]["ChangeView"] | null;
+        };
+        /** NextObjective */
+        NextObjective: {
+            /** Id */
+            id: number;
+            /** Title */
+            title: string;
+            /** Builds On Open */
+            builds_on_open: string[];
+            /** Can Quiz */
+            can_quiz: boolean;
         };
         /** ObjectiveOrder */
         ObjectiveOrder: {
@@ -674,7 +685,7 @@ export interface components {
              * State
              * @enum {string}
              */
-            state: "not_started" | "results" | "teaching" | "offer_open" | "ended" | "quiz" | "gap_unclear" | "gap_question" | "gap_last" | "went_on" | "on_break";
+            state: "results" | "not_started" | "teaching" | "offer_open" | "ended" | "quiz" | "gap_unclear" | "gap_question" | "gap_last" | "on_break";
         };
         /** RequestedChange */
         RequestedChange: {
@@ -697,7 +708,7 @@ export interface components {
              * State
              * @enum {string}
              */
-            state: "not_started" | "results" | "teaching" | "offer_open" | "ended" | "quiz" | "gap_unclear" | "gap_question" | "gap_last" | "went_on" | "on_break";
+            state: "results" | "not_started" | "teaching" | "offer_open" | "ended" | "quiz" | "gap_unclear" | "gap_question" | "gap_last" | "on_break";
             /** Turns */
             turns: components["schemas"]["TurnView"][];
             /** Objectives */
@@ -708,6 +719,9 @@ export interface components {
             failure: string | null;
             quiz: components["schemas"]["QuizView"] | null;
             gap: components["schemas"]["GapView"] | null;
+            next: components["schemas"]["NextObjective"] | null;
+            /** Every Objective Done */
+            every_objective_done: boolean;
         };
         /**
          * TextPiece
@@ -1739,7 +1753,7 @@ export interface operations {
             };
         };
     };
-    chooseAfterQuiz: {
+    takeBreak: {
         parameters: {
             query?: never;
             header?: never;
@@ -1748,11 +1762,7 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["AfterQuizChoice"];
-            };
-        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             200: {

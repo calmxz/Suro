@@ -15,6 +15,7 @@ from suro.outside import OutsideServices
 from suro.quiz_queries import (
     answers_of,
     begin_quiz,
+    lock_answers,
     open_item,
     quiz_order,
     save_answer,
@@ -31,7 +32,7 @@ STARTED = "The quiz of this objective has started already."
 NO_QUIZ = "The quiz of this objective has not started."
 QUIZ_OVER = "The quiz of this objective is over, so it takes no more answers."
 NOT_OPEN = "This question has an answer already, or it is not the open question of the quiz."
-NOTHING_TO_READ = "Suro has no answer of this quiz to read again."
+NOTHING_TO_READ = "Suro has no answer to read again."
 USED_UP = "It can read your answers again on"
 # The first try on each concept. The later tries come after the quiz: see gap.
 FIRST_TRY = 1
@@ -114,22 +115,13 @@ def add_quiz_routes(
         responses={status: {"model": Problem} for status in (404, 409, 429)},
     )
     async def read_quiz_again(material_id: int) -> TeachingView:
-        """The judge reads again each answer whose call broke off or was lost."""
+        """The judge reads again each answer whose call broke off or was lost, in every quiz."""
         now = outside.clock.now()
         async with database.transaction() as db:
             learner = await lock_learner(db)
             material = await owned_material(db, learner, material_id)
             await check_budget(db, now, used_up=USED_UP)
-            conversation = await conversation_of(db, material.id)
-            answers = (
-                []
-                if conversation is None
-                else [
-                    a
-                    for a in await answers_of(db, conversation.id, lock=True)
-                    if readable_again(a, now)
-                ]
-            )
+            answers = [a for a in await lock_answers(db, material.id) if readable_again(a, now)]
             if not answers:
                 raise HTTPException(409, NOTHING_TO_READ)
             for answer in answers:

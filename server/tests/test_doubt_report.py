@@ -7,7 +7,8 @@ from suro.database import Database
 from suro.doubt_report import Mark, MaterialDoubts, ObjectiveDoubts, doubts, lines
 from suro.models import LedgerLine
 from suro.outside import BROKEN_OFF, AiReply, Attempt
-from tests.review_support import in_review, order
+from tests.objective_support import know, quizzed_known, take_quiz
+from tests.review_support import id_of, in_review, material, order
 from tests.support import ScriptedAi, ai_reply, check_reply
 from tests.teaching_support import rated, ready_material, said, send, start_ended
 
@@ -47,9 +48,9 @@ async def test_the_report_counts_each_distinct_mark_and_lists_the_marks_the_chec
         (2, "..."),
     )
 
-    [material] = await doubts(empty_database)
+    [found] = await doubts(empty_database)
 
-    [objective] = material.objectives
+    [objective] = found.objectives
     assert objective.title == "Objective O1"
     assert len(objective.tutor_marks) == 4
     assert objective.not_named == [
@@ -67,9 +68,9 @@ async def test_the_report_counts_each_distinct_doubt_of_the_check_once(
     )
     await taught(client, ai, check)
 
-    [material] = await doubts(empty_database)
+    [found] = await doubts(empty_database)
 
-    [objective] = material.objectives
+    [objective] = found.objectives
     assert objective.check_doubts == [
         Mark(2, "Cells make ice."),
         Mark(3, "Cells make ice."),
@@ -83,9 +84,9 @@ async def test_the_report_counts_a_mark_on_a_page_that_the_check_did_not_read_ap
     # Page 5 is of a concept that the objective builds on, so the check does not read it.
     await taught(client, ai, check_reply(), (5, "Built on."), (2, "Own."))
 
-    [material] = await doubts(empty_database)
+    [found] = await doubts(empty_database)
 
-    [objective] = material.objectives
+    [objective] = found.objectives
     assert objective.not_read == [Mark(5, "Built on.")]
     assert objective.not_named == [Mark(2, "Own.")]
     assert len(objective.tutor_marks) == 2
@@ -205,6 +206,31 @@ async def test_the_report_prints_the_totals_of_each_material(
     assert '    Not named by the check: page 3: "Hot."' in printed
 
 
+async def test_a_failed_check_counts_for_its_own_objective_only(
+    client: httpx.AsyncClient, empty_database: Database, ai: ScriptedAi
+) -> None:
+    ai.scripts["doubt_check"] = [
+        ConnectionError("The network is down."),
+        ai_reply("", stop_reason=BROKEN_OFF),
+        ConnectionError("The network is down."),
+    ]
+    material_id = await quizzed_known(client, ai)
+    for title in ("O2", "O3"):
+        await know(client, material_id, title)
+        await take_quiz(client, material_id)
+    third = id_of(await material(client, material_id), "O3")
+    async with empty_database.transaction() as db:
+        await db.execute(delete(LedgerLine).where(LedgerLine.objective_id == third))
+
+    [report] = await doubts(empty_database)
+
+    assert [o.check for o in report.objectives] == [
+        "failed (suro:no_reply)",
+        "failed (suro:broken_off)",
+        "not run",
+    ]
+
+
 async def test_an_objective_with_two_conversations_counts_once(
     client: httpx.AsyncClient, empty_database: Database, ai: ScriptedAi
 ) -> None:
@@ -221,6 +247,6 @@ async def test_an_objective_with_two_conversations_counts_once(
     await order(client, material_id, "O1", "O2", "O3")
     await start_ended(client, material_id)
 
-    [material] = await doubts(empty_database)
+    [found] = await doubts(empty_database)
 
-    assert [o.title for o in material.objectives] == ["Objective O1", "Objective O3"]
+    assert [o.title for o in found.objectives] == ["Objective O1", "Objective O3"]

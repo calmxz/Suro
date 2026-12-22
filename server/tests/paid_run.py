@@ -9,14 +9,14 @@ Run it in server/: uv run python -m tests.paid_run <action> ...
   remove <id> <objective id> [back]      removes an objective, or puts it back
   types <id> [type ...]                  prefers these types of practice question
   know <id> <objective id>               goes to the quiz of the objective, with no teaching
-  start <id>                             starts the teaching
+  start <id>                             starts the first or the next objective
   say <id>                               sends the message on stdin to the tutor
   view <id> [full]                       shows the teaching view
   offer <id> accept|refuse               answers the offer of the quiz
   quiz-start <id>                        starts the quiz
   answer <id> <question id>              sends the answer on stdin
   answers <id> <json file>               answers the whole quiz: {question id: answer}
-  choice <id> go_on|break                chooses after a quiz with gaps
+  break <id>                             takes a break after a quiz
   gap-work <id> <concept id>             works on a gap
   gap-explain <id> [skip]                sends what is unclear on stdin, or skips it
   gap-answer <id>                        sends the answer of the new try on stdin
@@ -55,6 +55,7 @@ def show(view: dict[str, Any]) -> None:
     print("state:", view.get("state"), "| writing:", view.get("writing"))
     print("quiz:", json.dumps(view.get("quiz"), indent=1, ensure_ascii=False))
     print("gap:", json.dumps(view.get("gap"), ensure_ascii=False))
+    print("next:", json.dumps(view.get("next"), ensure_ascii=False))
     turns = view.get("turns") or []
     if turns:
         print("last turn:", json.dumps(turns[-1], ensure_ascii=False)[:1500])
@@ -208,8 +209,8 @@ def main() -> None:
         elif action == "answer":
             body = {"question_id": int(sys.argv[3]), "text": sys.stdin.read().strip()}
             url = f"{path}/quiz/answers"
-        elif action == "choice":
-            url, body = f"{path}/quiz/choice", {"choice": sys.argv[3]}
+        elif action == "break":
+            url, body = f"{path}/quiz/break", None
         elif action == "gap-work":
             url, body = f"{path}/gap/work", {"concept_id": int(sys.argv[3])}
         elif action == "gap-answer":

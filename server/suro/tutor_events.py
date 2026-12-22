@@ -8,10 +8,10 @@ from pydantic import BaseModel, Field
 
 from suro.models import ConversationState
 
-# What the screen shows: the states of the database, and two that it never keeps. The screen says
-# "not_started" until the conversation has a turn. The database keeps "quiz", and the screen says
-# "results" once every question has an answer.
-TeachingState = Literal["not_started", "results", ConversationState]
+# What the screen shows: the states of the database, and one that it never keeps. The database keeps
+# "quiz", and the screen says "results" once every question has an answer. The screen says
+# "not_started" until a conversation of the material has a turn.
+TeachingState = Literal["results", ConversationState]
 Failure = Literal["broken", "cut_off", "no_pages", "refused", "too_long"]
 
 START_AGAIN = "Start again."

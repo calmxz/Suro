@@ -17,6 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from suro import doubting, tutor
 from suro.database import Database
+from suro.handoff import History, history_of, question_open
 from suro.ledger import ask
 from suro.materials import Claim, end_step
 from suro.models import Concept, TutorConversation, TutorTurn
@@ -51,6 +52,8 @@ def record(conversation: TutorConversation, rating: tutor.Rating, asks: bool, co
     # After the teaching, a reply changes nothing of code's record.
     if conversation.state == "ended":
         return
+    if conversation.state == "not_started":
+        conversation.state = "teaching"
     was_open = conversation.practice_open
     if not was_open:
         rating = "none"
@@ -69,20 +72,6 @@ def record(conversation: TutorConversation, rating: tutor.Rating, asks: bool, co
 
 def assistant(reply: AiReply) -> dict[str, Any]:
     return {"role": "assistant", "content": reply.content}
-
-
-async def history_of(db: AsyncSession, conversation_id: int) -> list[dict[str, Any]]:
-    """The messages of the conversation so far, as the next request sends them."""
-    return [
-        {"role": role, "content": json.loads(content)}
-        for role, content in (
-            await db.execute(
-                select(TutorTurn.role, TutorTurn.content)
-                .where(TutorTurn.conversation_id == conversation_id)
-                .order_by(TutorTurn.position)
-            )
-        ).all()
-    ]
 
 
 # A message of the conversation, with what the learner sees of it.
@@ -160,9 +149,11 @@ class TutorReplies:
         task.add_done_callback(self.running.pop)
         return events
 
-    def start(self, claim: Claim) -> Events:
+    def start(self, claim: Claim, objective_id: int) -> Events:
         return self.run(
-            claim, lambda emit: self._start(claim, emit), words=partial(failure_detail, first=True)
+            claim,
+            lambda emit: self._start(claim, objective_id, emit),
+            words=partial(failure_detail, first=True),
         )
 
     def answer(self, claim: Claim, text: str) -> Events:
@@ -232,16 +223,21 @@ class TutorReplies:
     async def save_reply(
         self,
         conversation_id: int,
-        start: int,
+        history: History,
         turns: list[Turn],
         doubts: list[tutor.Doubt],
         rules: Rules,
     ) -> Replied:
         """Adds the turns at the end of the conversation, the tutor's marks, and code's rules.
 
-        The rules run in the same transaction. The learner gets the shown text of the last turn. It tries again when the database fails, so that a paid
-        reply that the learner has read stays. It raises TurnFailed.
+        A new first message of the history is saved before them.
+        The rules run in the same transaction. The learner gets the shown text of the last turn.
+        It tries again when the database fails, so that a paid reply that the learner has read
+        stays. It raises TurnFailed.
         """
+        start = history.position
+        if history.opens:
+            turns = [(history.messages[0], None), *turns]
         try:
             # The SDK sends a request as UTF-8, which cannot hold a lone surrogate.
             for message, _ in turns:
@@ -285,6 +281,8 @@ class TutorReplies:
                             now,
                         )
                     )
+                    if history.opens:
+                        conversation.start_position = start
                     await rules(db, conversation)
                 state = conversation.state
             # A reply lands in the quiz only after it is over: the reply after the last try.
@@ -303,21 +301,25 @@ class TutorReplies:
             raise TurnFailed("broken")
         return replied
 
-    async def _start(self, claim: Claim, emit: Emit) -> TutorEvent:
-        opened = await open_conversation(self.database, self.outside, self.form, claim)
+    async def _start(self, claim: Claim, objective_id: int, emit: Emit) -> TutorEvent:
+        opened = await open_conversation(
+            self.database, self.outside, self.form, claim, objective_id
+        )
         conversation, first = opened.conversation, opened.first
         # The check runs beside the tutor's first call.
         self.checks.start(opened.pages_to_check)
         reply, fields = await self.call(claim, conversation, [first], "tutor", emit)
-        turns = [(first, None), (assistant(reply), fields.message)]
+        turns: list[Turn] = [(assistant(reply), fields.message)]
         doubts = fields.doubted_statements
         rules = recorded("none", fields, opened.concept_count)
-        return await self.save_reply(conversation.id, 0, turns, doubts, rules)
+        return await self.save_reply(
+            conversation.id, History([first], 0, opens=True), turns, doubts, rules
+        )
 
     async def _know(self, claim: Claim, objective_id: int) -> TutorEvent:
         """Saves the first message, so that the tutor has the pages when the learner has a gap."""
         opened = await open_conversation(
-            self.database, self.outside, self.form, claim, known_objective_id=objective_id
+            self.database, self.outside, self.form, claim, objective_id, known=True
         )
         now = self.outside.clock.now()
         async with self.database.transaction() as db:
@@ -336,7 +338,7 @@ class TutorReplies:
             conversation = await conversation_of(db, claim.material_id)
             if conversation is None:
                 raise RuntimeError(f"The material {claim.material_id} has no conversation.")
-            history = await history_of(db, conversation.id)
+            history = await history_of(db, conversation, claim.started_at)
             names = (
                 await db.scalars(
                     select(Concept.name)
@@ -350,20 +352,20 @@ class TutorReplies:
         # Only the rating call rates.
         rating: tutor.Rating = "none"
         turns: list[Turn]
-        if conversation.practice_open and not ended:
+        if question_open(conversation):
             # One call rates the answer, code chooses the move, and one call writes it.
             current = names[position]
             following = names[position + 1] if position + 1 < len(names) else None
             asked = {"role": "user", "content": [said, tutor.note(tutor.rating_note(current))]}
             rated, rating_fields = await self.call(
-                claim, conversation, [*history, asked], "tutor_rating", None
+                claim, conversation, [*history.messages, asked], "tutor_rating", None
             )
             rating = rating_fields.rating
             moved = {
                 "role": "user",
                 "content": [tutor.note(tutor.move_note(rating, current, following))],
             }
-            messages = [*history, asked, assistant(rated), moved]
+            messages = [*history.messages, asked, assistant(rated), moved]
             reply, fields = await self.call(claim, conversation, messages, "tutor_move", emit)
             turns = [(asked, text), (assistant(rated), None), (moved, None)]
             doubts = [*rating_fields.doubted_statements, *fields.doubted_statements]
@@ -371,9 +373,11 @@ class TutorReplies:
             # After the teaching has ended, no concept is the current one.
             note = tutor.ENDED_NOTE if ended else tutor.no_question_note(names[position])
             asked = {"role": "user", "content": [said, tutor.note(note)]}
-            reply, fields = await self.call(claim, conversation, [*history, asked], "tutor", emit)
+            reply, fields = await self.call(
+                claim, conversation, [*history.messages, asked], "tutor", emit
+            )
             turns = [(asked, text)]
             doubts = fields.doubted_statements
         turns.append((assistant(reply), fields.message))
         rules = recorded(rating, fields, len(names))
-        return await self.save_reply(conversation.id, len(history), turns, doubts, rules)
+        return await self.save_reply(conversation.id, history, turns, doubts, rules)

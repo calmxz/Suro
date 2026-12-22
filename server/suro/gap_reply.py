@@ -11,12 +11,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from suro import tutor
 from suro.gap_rules import NOT_MOVE_ON, GapConcept, concept_in_work
+from suro.handoff import history_of
 from suro.judge import TRIES
 from suro.materials import Claim
 from suro.models import TryQuestion, TutorConversation
 from suro.tutor_events import Emit, Failure, TurnFailed, TutorEvent, failure_detail
 from suro.tutor_queries import conversation_of
-from suro.tutor_reply import Rules, TutorReplies, assistant, history_of
+from suro.tutor_reply import Rules, TutorReplies, assistant
 
 # The fields of the tutor's reply stay as they are. A rating means nothing here.
 _NO_RATING = 'Set rating to "none" and asks_practice_question to false.'
@@ -109,7 +110,7 @@ async def explain(replies: TutorReplies, claim: Claim, text: str | None, emit: E
         conversation = await conversation_of(db, claim.material_id)
         if conversation is None:
             raise RuntimeError(f"The material {claim.material_id} has no conversation.")
-        history = await history_of(db, conversation.id)
+        history = await history_of(db, conversation, claim.started_at)
         concept = await concept_in_work(db, conversation)
     state = conversation.state
     counted = concept.counted()
@@ -125,7 +126,9 @@ async def explain(replies: TutorReplies, claim: Claim, text: str | None, emit: E
         note = try_note(concept, try_number, said=text is not None)
     said = [] if text is None else [tutor.learner_said(text)]
     asked = {"role": "user", "content": [*said, tutor.note(note)]}
-    reply, fields = await replies.call(claim, conversation, [*history, asked], "tutor", emit)
+    reply, fields = await replies.call(
+        claim, conversation, [*history.messages, asked], "tutor", emit
+    )
 
     def unchanged(now: TutorConversation) -> bool:
         # The step that this reply holds keeps the learner from leaving the concept meanwhile.
@@ -165,4 +168,4 @@ async def explain(replies: TutorReplies, claim: Claim, text: str | None, emit: E
 
     turns = [(asked, text), (assistant(reply), shown)]
     doubts = fields.doubted_statements
-    return await replies.save_reply(conversation.id, len(history), turns, doubts, rules)
+    return await replies.save_reply(conversation.id, history, turns, doubts, rules)

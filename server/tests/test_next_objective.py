@@ -1,0 +1,238 @@
+"""After the quiz of an objective, the next one opens in the learner's order."""
+
+import asyncio
+
+import httpx
+import pytest
+
+from suro import teaching
+from suro.database import Database
+from suro.models import TutorConversation
+from suro.outside import OutsideServices
+from suro.outside.storage import LocalStorage
+from tests.objective_support import know, quizzed_known, take_quiz
+from tests.quiz_support import in_quiz, view
+from tests.review_support import id_of, in_review, material, order, remove
+from tests.support import (
+    FixedClock,
+    HeldAi,
+    ScriptedAi,
+    ai_reply,
+    concept,
+    objective,
+    open_client,
+    split_json,
+)
+from tests.teaching_support import (
+    START,
+    events,
+    rated,
+    rows,
+    said,
+    send,
+    start_ended,
+    started,
+    tutor_requests,
+)
+
+
+def taught_objective(ai: ScriptedAi) -> str:
+    """The words of the last tutor request that name the objective that it teaches."""
+    return tutor_requests(ai)[-1].messages[0]["content"][-1]["text"].split(" of this material")[0]
+
+
+async def test_after_the_quiz_the_next_objective_opens_and_the_whole_conversation_stays(
+    client: httpx.AsyncClient, ai: ScriptedAi
+) -> None:
+    material_id = await quizzed_known(client, ai)
+    before = await view(client, material_id)
+    ai.scripts["tutor"] = [said("Now the second objective.")]
+
+    opened = await start_ended(client, material_id)
+
+    shown = await view(client, material_id)
+    assert (opened[-1]["type"], opened[-1]["state"]) == ("replied", "teaching")
+    assert (shown["state"], shown["quiz"], shown["next"]) == ("teaching", None, None)
+    assert shown["turns"] == [
+        *before["turns"],
+        {"role": "tutor", "text": "Now the second objective."},
+    ]
+    assert taught_objective(ai) == 'You teach the objective "Objective O2"'
+    # O2 is on page 3, and it builds on C1 of page 1.
+    assert ai.page_count(tutor_requests(ai)[-1]) == 2
+
+
+async def test_the_view_names_the_next_objective_only_once_the_quiz_is_over(
+    client: httpx.AsyncClient, ai: ScriptedAi
+) -> None:
+    material_id = await in_review(client, ai)
+    during = (await know(client, material_id, "O1")).json()
+
+    after = await take_quiz(client, material_id)
+
+    assert (during["next"], during["every_objective_done"]) == (None, False)
+    assert after["next"] == {
+        "id": id_of(await material(client, material_id), "O2"),
+        "title": "Objective O2",
+        "builds_on_open": [],
+        "can_quiz": True,
+    }
+    assert after["every_objective_done"] is False
+
+
+async def test_a_gap_does_not_hold_the_next_objective_and_the_choice_names_the_gap_it_builds_on(
+    client: httpx.AsyncClient, ai: ScriptedAi
+) -> None:
+    # C1 gets the probe. O2 builds on it, and O3 does not.
+    material_id = await quizzed_known(client, ai, "probe")
+
+    second = (await view(client, material_id))["next"]
+    opened = await know(client, material_id, "O2")
+    third = (await take_quiz(client, material_id))["next"]
+
+    assert (second["title"], second["builds_on_open"]) == ("Objective O2", ["Concept C1"])
+    assert opened.status_code == 200
+    assert (third["title"], third["builds_on_open"]) == ("Objective O3", [])
+
+
+async def test_the_next_objective_follows_the_order_of_the_learner_and_leaves_out_a_removed_one(
+    client: httpx.AsyncClient, ai: ScriptedAi
+) -> None:
+    ai.scripts["tutor"] = [said()]
+    material_id = await in_review(client, ai)
+    await order(client, material_id, "O3", "O2", "O1")
+    await remove(client, material_id, "O2")
+    await know(client, material_id, "O3")
+
+    shown = await take_quiz(client, material_id)
+    await start_ended(client, material_id)
+
+    assert shown["next"]["title"] == "Objective O1"
+    assert taught_objective(ai) == 'You teach the objective "Objective O1"'
+
+
+async def test_after_the_quiz_of_a_later_known_objective_the_first_one_with_no_quiz_is_next(
+    client: httpx.AsyncClient, ai: ScriptedAi
+) -> None:
+    material_id = await quizzed_known(client, ai, title="O2")
+
+    after_second = (await view(client, material_id))["next"]["title"]
+    await know(client, material_id, "O1")
+    after_first = (await take_quiz(client, material_id))["next"]["title"]
+
+    assert (after_second, after_first) == ("Objective O1", "Objective O3")
+
+
+async def test_after_the_last_quiz_no_objective_is_next_and_the_view_says_that_all_are_done(
+    client: httpx.AsyncClient, ai: ScriptedAi
+) -> None:
+    material_id = await quizzed_known(client, ai)
+    for title in ("O2", "O3"):
+        await know(client, material_id, title)
+        await take_quiz(client, material_id)
+    asked = len(ai.requests)
+
+    shown = await view(client, material_id)
+    refused = await client.post(START.format(material_id))
+
+    assert (shown["next"], shown["every_objective_done"]) == (None, True)
+    assert (refused.status_code, refused.json()["detail"]) == (409, teaching.NO_NEXT)
+    assert len(ai.requests) == asked
+
+
+async def test_the_next_objective_does_not_open_during_a_teaching_or_a_quiz(
+    client: httpx.AsyncClient, ai: ScriptedAi
+) -> None:
+    in_teaching = await started(client, ai)
+    ai.scripts.clear()
+    quizzing = await in_quiz(client, ai)
+
+    refused = [await client.post(START.format(m)) for m in (in_teaching, quizzing)]
+    known = [await know(client, m, "O2") for m in (in_teaching, quizzing)]
+
+    assert [r.status_code for r in (*refused, *known)] == [409] * 4
+    assert {r.json()["detail"] for r in refused} == {teaching.STARTED}
+
+
+async def test_after_a_quiz_only_the_next_objective_can_be_known(
+    client: httpx.AsyncClient, ai: ScriptedAi
+) -> None:
+    material_id = await quizzed_known(client, ai)
+
+    refused = [await know(client, material_id, title) for title in ("O1", "O3")]
+    known = await know(client, material_id, "O2")
+
+    assert [r.status_code for r in refused] == [409, 409]
+    assert (known.status_code, known.json()["state"]) == (200, "quiz")
+    assert known.json()["turns"][-1] == {"role": "tutor", "text": "Question 1 on C3?"}
+
+
+async def test_a_failed_start_of_the_next_objective_keeps_the_results_and_its_upload(
+    client: httpx.AsyncClient, ai: ScriptedAi
+) -> None:
+    material_id = await quizzed_known(client, ai)
+    before = await view(client, material_id)
+    ai.scripts["tutor"] = [ai_reply(stop_reason="refusal"), said()]
+
+    failed = await start_ended(client, material_id)
+    after = await view(client, material_id)
+    uploads = len(ai.uploads)
+    again = await start_ended(client, material_id)
+
+    assert (failed[-1]["type"], again[-1]["type"]) == ("failed", "replied")
+    assert after == before | {"failure": failed[-1]["detail"]}
+    assert len(ai.uploads) == uploads
+
+
+async def test_two_starts_of_the_next_objective_at_once_make_one_tutor_call(
+    empty_database: Database, clock: FixedClock, storage: LocalStorage
+) -> None:
+    held = HeldAi("tutor")
+    outside = OutsideServices(ai=held, clock=clock, storage=storage)
+    async with open_client(empty_database, outside) as client:
+        material_id = await quizzed_known(client, held)
+        clicks = [asyncio.create_task(client.post(START.format(material_id))) for _ in range(2)]
+        async with asyncio.timeout(5):
+            await held.asked.wait()
+            [refused], _ = await asyncio.wait(clicks, return_when=asyncio.FIRST_COMPLETED)
+        held.release.set()
+        replies = await asyncio.gather(*clicks)
+
+    assert refused.result().status_code == 409
+    assert sorted(r.status_code for r in replies) == [200, 409]
+    assert held.jobs().count("tutor") == 1
+    assert len(await rows(empty_database, TutorConversation)) == 2
+
+
+async def test_an_objective_with_no_quiz_question_does_not_hold_the_next_one(
+    client: httpx.AsyncClient, ai: ScriptedAi
+) -> None:
+    bare = [concept("C1") | {"questions": []}, concept("C2") | {"questions": []}]
+    split = split_json([objective("O1", bare), objective("O2", [concept("C3"), concept("C4")])])
+    material_id = await in_review(client, ai, split)
+    ai.scripts |= {"tutor": [said()], "tutor_move": [said()]}
+    ai.scripts["tutor_rating"] = rated("strong")
+    await start_ended(client, material_id)
+    await send(client, material_id, "Strong.")
+    during = await view(client, material_id)
+    await send(client, material_id, "Strong.")
+
+    ended = await view(client, material_id)
+    opened = events(await client.post(START.format(material_id)))
+
+    assert during["next"] is None
+    assert (ended["state"], ended["next"]["title"]) == ("ended", "Objective O2")
+    assert opened[-1]["state"] == "teaching"
+
+
+@pytest.mark.parametrize("title", ["O1", "O3"])
+async def test_the_panel_keeps_the_state_of_each_quizzed_concept_during_a_later_objective(
+    client: httpx.AsyncClient, ai: ScriptedAi, title: str
+) -> None:
+    material_id = await quizzed_known(client, ai, "probe", title=title)
+
+    await start_ended(client, material_id)
+
+    shown = await view(client, material_id)
+    panel = {o["title"]: [c["state"] for c in o["concepts"]] for o in shown["objectives"]}
+    assert panel[f"Objective {title}"] == ["not_yet", "explained"]

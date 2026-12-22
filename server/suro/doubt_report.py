@@ -109,12 +109,11 @@ async def doubts(database: Database) -> list[MaterialDoubts]:
                 .group_by(LedgerLine.material_id)
             )
         }
-        # The stop reason of the last check call of each material. A ledger line has a material
-        # and no objective: see ADR 0016, point 7.
+        # The stop reason of the last check call of each objective: see ADR 0016, point 7.
         calls = dict(
             (
                 await db.execute(
-                    select(LedgerLine.material_id, LedgerLine.stop_reason)
+                    select(LedgerLine.objective_id, LedgerLine.stop_reason)
                     .where(LedgerLine.job == doubt_check.JOB)
                     .order_by(LedgerLine.id)
                 )
@@ -133,9 +132,9 @@ async def doubts(database: Database) -> list[MaterialDoubts]:
         record = checks.get(objective_id)
         if record is not None:
             state = record.failure or "done"
-        elif material_id in calls:
+        elif objective_id in calls:
             # A check call with no record: it reached its time limit, or it had no reply.
-            state = f"failed ({calls[material_id]})"
+            state = f"failed ({calls[objective_id]})"
         else:
             state = "not run"
         materials.setdefault(material_id, []).append(

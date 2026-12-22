@@ -1,4 +1,4 @@
-"""After a quiz: the learner works on a concept that is not explained yet, goes on, or takes a break.
+"""After a quiz: the learner works on a concept that is not explained yet, or takes a break.
 
 Plain code applies the rules of the tries: see gap_rules. The tutor explains the concept again
 and writes the question of each new try, and the judge reads its answer, as in the quiz.
@@ -6,10 +6,11 @@ and writes the question of each new try, and the judge reads its answer, as in t
 
 from collections.abc import AsyncIterator
 from functools import partial
-from typing import Annotated, Literal
+from typing import Annotated
 
 from fastapi import Depends, FastAPI, HTTPException
 from pydantic import BaseModel
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from suro import tutor
@@ -20,18 +21,18 @@ from suro.gap_rules import (
     EXPLAIN_STATES,
     GAP_STATES,
     WORK_STATES,
-    GapConcept,
     can_ask_new_tries,
     concept_in_work,
     gap_concepts,
-    quiz_over,
+    objective_over,
+    quiz_state,
 )
 from suro.judging import JudgeClaim, QuizJudges
 from suro.materials import Claim, Problem, check_budget, claim_step, lock_learner, step_held
-from suro.models import Learner, Material, TutorConversation
+from suro.models import Concept, Learner, Material, TutorConversation
 from suro.outside import OutsideServices
 from suro.quiz import USED_UP as JUDGE_USED_UP
-from suro.quiz_queries import add_turn, answers_of, quiz_order, save_answer
+from suro.quiz_queries import add_turn, save_answer
 from suro.replies import Text
 from suro.teaching import BUSY, USED_UP, check_text, events_of
 from suro.teaching_view import TeachingView, owned_material, teaching_view
@@ -40,8 +41,7 @@ from suro.tutor_queries import conversation_of
 from suro.tutor_reply import TutorReplies
 
 NOT_OVER = "The quiz of this objective is not over yet."
-CHOSEN = "You made your choice after this quiz already."
-ALL_EXPLAINED = "Every concept of this quiz is explained, so Suro has nothing to offer here."
+CHOSEN = "You are on a break already, or you work on a concept now."
 NOT_NOW = "Suro can start a new try only after the quiz, and not during another try."
 CANNOT_TRY = "This concept cannot get a new try now."
 OLD_CONVERSATION = (
@@ -52,10 +52,6 @@ NO_SKIP = "Tell Suro what is still unclear. After a second try, this cannot be s
 NO_MESSAGE = "Suro now teaches this concept again in full, and takes no message here."
 NO_OPEN_QUESTION = "Suro has no open question of a new try."
 NOT_IN_A_TRY = "Suro is not working on a concept with you now."
-
-
-class AfterQuizChoice(BaseModel):
-    choice: Literal["go_on", "break"]
 
 
 class GapChoice(BaseModel):
@@ -79,13 +75,23 @@ def add_gap_routes(
     async def view(material_id: int) -> TeachingView:
         return await teaching_view(database, replies, outside.clock, material_id)
 
-    async def after_quiz(db: AsyncSession, conversation: TutorConversation) -> list[GapConcept]:
-        """The concepts of the quizzed objective. Refuses while the quiz is not over."""
-        answers = await answers_of(db, conversation.id)
-        items = await quiz_order(db, conversation.objective_id)
-        if not quiz_over(items, answers, outside.clock.now()):
-            raise HTTPException(409, NOT_OVER)
-        return await gap_concepts(db, conversation, answers)
+    async def conversation_on(
+        db: AsyncSession, material_id: int, concept_id: int
+    ) -> TutorConversation:
+        """The conversation on the objective of the concept, locked. Refuses if none started."""
+        found = await db.scalar(
+            select(TutorConversation)
+            .join(Concept, Concept.objective_id == TutorConversation.objective_id)
+            .where(
+                Concept.id == concept_id,
+                TutorConversation.material_id == material_id,
+                TutorConversation.state.in_(WORK_STATES),
+            )
+            .with_for_update(of=TutorConversation)
+        )
+        if found is None:
+            raise HTTPException(409, CANNOT_TRY)
+        return found
 
     async def locked(
         db: AsyncSession, material_id: int, refusal: str
@@ -102,22 +108,22 @@ def add_gap_routes(
         return learner, material, conversation
 
     @app.post(
-        "/api/materials/{material_id}/quiz/choice",
-        operation_id="chooseAfterQuiz",
+        "/api/materials/{material_id}/quiz/break",
+        operation_id="takeBreak",
         responses={status: {"model": Problem} for status in (404, 409)},
     )
-    async def choose_after_quiz(material_id: int, body: AfterQuizChoice) -> TeachingView:
-        """The learner goes on, or takes a break, after a quiz with a concept not explained."""
+    async def take_break(material_id: int) -> TeachingView:
+        """The learner takes a break after a quiz. To go on, they start the next objective."""
         async with database.transaction() as db:
             _, _, conversation = await locked(db, material_id, NOT_OVER)
             if conversation.state in AFTER_QUIZ:
                 raise HTTPException(409, CHOSEN)
-            if conversation.state != "quiz":
+            # An objective with no quiz question is over with no quiz, and has no break.
+            if conversation.state != "quiz" or not await objective_over(
+                db, conversation, outside.clock.now()
+            ):
                 raise HTTPException(409, NOT_OVER)
-            gaps = await after_quiz(db, conversation)
-            if not any(gap.state == "gap" for gap in gaps):
-                raise HTTPException(409, ALL_EXPLAINED)
-            conversation.state = "went_on" if body.choice == "go_on" else "on_break"
+            conversation.state = "on_break"
         return await view(material_id)
 
     @app.post(
@@ -128,14 +134,25 @@ def add_gap_routes(
     async def work_on_gap(material_id: int, body: GapChoice) -> TeachingView:
         """The learner works on a concept: Suro asks what is unclear, or shows its open question.
 
-        A concept with no try left gets the tutor's full teaching again.
+        A concept with no try left gets the tutor's full teaching again. The concept can be of an
+        earlier objective: its own conversation then goes on, until the learner leaves the concept.
         """
         now = outside.clock.now()
         async with database.transaction() as db:
-            _, _, conversation = await locked(db, material_id, NOT_OVER)
-            if conversation.state not in WORK_STATES:
+            learner, _, conversation = await locked(db, material_id, NOT_OVER)
+            # The next objective can be opening now.
+            if step_held(learner, now):
+                raise HTTPException(409, BUSY)
+            # An objective with no quiz question is over in the state "ended".
+            if conversation.state not in (*WORK_STATES, "ended"):
                 raise HTTPException(409, NOT_NOW)
-            gaps = await after_quiz(db, conversation)
+            if not await objective_over(db, conversation, now):
+                raise HTTPException(409, NOT_OVER)
+            conversation = await conversation_on(db, material_id, body.concept_id)
+            quiz = await quiz_state(db, conversation, now)
+            if not quiz.over:
+                raise HTTPException(409, NOT_OVER)
+            gaps = await gap_concepts(db, conversation, quiz.answers)
             if not can_ask_new_tries(conversation):
                 raise HTTPException(409, OLD_CONVERSATION)
             concept = next((gap for gap in gaps if gap.id == body.concept_id), None)

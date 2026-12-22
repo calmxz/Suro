@@ -10,6 +10,7 @@ from suro.models import DoubtCheck, MasteryRecord, TutorConversation
 from suro.outside import OutsideServices
 from suro.outside.storage import LocalStorage
 from tests.gap_support import explain, work
+from tests.objective_support import know
 from tests.quiz_support import answer, judged, settled, view
 from tests.review_support import KNOW, id_of, in_review, material, order, remove
 from tests.support import (
@@ -17,7 +18,6 @@ from tests.support import (
     HeldAi,
     ScriptedAi,
     ai_reply,
-    checks_ended,
     concept,
     objective,
     open_client,
@@ -26,13 +26,6 @@ from tests.support import (
     split_json,
 )
 from tests.teaching_support import START, note_of, rows, said, start_ended, tutor_requests
-
-
-async def know(client: httpx.AsyncClient, material_id: int, title: str) -> httpx.Response:
-    objective_id = id_of(await material(client, material_id), title)
-    known = await client.post(KNOW.format(material_id), json={"objective_id": objective_id})
-    await checks_ended()
-    return known
 
 
 @pytest.mark.parametrize(

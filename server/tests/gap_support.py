@@ -12,7 +12,7 @@ from tests.quiz_support import answer, in_quiz, judged, settled, view
 from tests.support import ScriptedAi
 from tests.teaching_support import events, said
 
-CHOICE = "/api/materials/{}/quiz/choice"
+BREAK = "/api/materials/{}/quiz/break"
 WORK = "/api/materials/{}/gap/work"
 EXPLAIN = "/api/materials/{}/gap/explain"
 GAP_ANSWERS = "/api/materials/{}/gap/answers"
@@ -65,8 +65,8 @@ async def concept_ids(client: httpx.AsyncClient, material_id: int) -> dict[str, 
     return {c["name"]: c["id"] for o in shown["objectives"] for c in o["concepts"]}
 
 
-async def choose(client: httpx.AsyncClient, material_id: int, choice: str) -> httpx.Response:
-    return await client.post(CHOICE.format(material_id), json={"choice": choice})
+async def take_break(client: httpx.AsyncClient, material_id: int) -> httpx.Response:
+    return await client.post(BREAK.format(material_id))
 
 
 async def work(client: httpx.AsyncClient, material_id: int, name: str) -> httpx.Response:

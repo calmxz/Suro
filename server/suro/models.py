@@ -21,6 +21,8 @@ from suro.text_layer import Reason
 # Every state that the database keeps for a tutor conversation, and the only list of them. The
 # states after "quiz" come after the end of the quiz: see gap_rules.
 ConversationState = Literal[
+    # No turn yet: the start runs, or it failed. The learner is not in such a conversation.
+    "not_started",
     "teaching",
     "offer_open",
     "ended",
@@ -28,7 +30,6 @@ ConversationState = Literal[
     "gap_unclear",
     "gap_question",
     "gap_last",
-    "went_on",
     "on_break",
 ]
 
@@ -168,6 +169,10 @@ class LedgerLine(Base):
     call_key: Mapped[str | None] = mapped_column(unique=True)
     learner_id: Mapped[int] = mapped_column(ForeignKey("learners.id"))
     material_id: Mapped[int | None] = mapped_column(ForeignKey("materials.id"))
+    # Only a check for doubted statements has one. None too after a change replaced the objective.
+    objective_id: Mapped[int | None] = mapped_column(
+        ForeignKey("objectives.id", ondelete="SET NULL")
+    )
     job: Mapped[str]
     model_asked: Mapped[str]
     model_served: Mapped[str | None]
@@ -208,13 +213,16 @@ class TutorConversation(Base):
     tools: Mapped[str]
     # The JSON schema of the reply format.
     reply_format: Mapped[str]
+    # The position of the turn that the next request starts with. A pause moves it to a new first
+    # message, so that the tutor does not get the turns before it. The learner still sees them.
+    start_position: Mapped[int] = mapped_column(default=0, server_default="0")
     # Code's record: the concept that the tutor teaches, by its position in the objective.
     concept_position: Mapped[int] = mapped_column(default=0)
     strong_in_row: Mapped[int] = mapped_column(default=0)
     # The tutor's latest message asked a practice question that has no answer yet.
     practice_open: Mapped[bool] = mapped_column(default=False)
     offered_quiz: Mapped[bool] = mapped_column(default=False)
-    state: Mapped[ConversationState] = mapped_column(String, default="teaching")
+    state: Mapped[ConversationState] = mapped_column(String, default="not_started")
     # "offer_accepted", "all_taught", or "known": the learner skipped the teaching.
     ended_because: Mapped[str | None]
     # The concept of a new try, in the states that start with "gap_".

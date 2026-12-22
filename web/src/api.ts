@@ -33,7 +33,7 @@ type Path =
   | `/api/materials/${number}/objectives/${'order' | 'removed' | 'question-types' | 'change' | 'know'}`
   | `/api/materials/${number}/teaching`
   | `/api/materials/${number}/teaching/${'start' | 'messages' | 'offer'}`
-  | `/api/materials/${number}/quiz/${'start' | 'answers' | 'read-again' | 'choice'}`
+  | `/api/materials/${number}/quiz/${'start' | 'answers' | 'read-again' | 'break'}`
   | `/api/materials/${number}/gap/${'work' | 'explain' | 'answers' | 'later'}`;
 
 /** The server's message about why it refused the request. It throws for any other failure. */
@@ -173,7 +173,7 @@ export async function getTeaching(id: number): Promise<Answer<Teaching>> {
   return send(`/api/materials/${id}/teaching`);
 }
 
-/** Streams the tutor's first reply. */
+/** Starts the first objective, or the next one after a quiz. Streams the tutor's first reply. */
 export async function startTeaching(
   id: number,
   onText: (text: string) => void,
@@ -231,14 +231,9 @@ export async function readQuizAgain(id: number): Promise<Answer<Teaching>> {
   return send(`/api/materials/${id}/quiz/read-again`, { method: 'POST' });
 }
 
-/** The learner goes on, or takes a break, after a quiz with a concept that is not explained. */
-export async function chooseAfterQuiz(
-  id: number,
-  choice: components['schemas']['AfterQuizChoice']['choice'],
-): Promise<Answer<Teaching>> {
-  const body = JSON.stringify({ choice } satisfies components['schemas']['AfterQuizChoice']);
-  const headers = { 'Content-Type': 'application/json' };
-  return send(`/api/materials/${id}/quiz/choice`, { method: 'POST', body, headers });
+/** The learner takes a break after a quiz. To go on, they start the next objective. */
+export async function takeBreak(id: number): Promise<Answer<Teaching>> {
+  return send(`/api/materials/${id}/quiz/break`, { method: 'POST' });
 }
 
 /** The learner works on a concept that is not explained yet. */

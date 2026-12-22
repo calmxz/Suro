@@ -1,26 +1,27 @@
-"""The tutor teaches the first objective in a conversation. Plain code keeps the record.
+"""The tutor teaches each objective in a conversation. Plain code keeps the record.
 
 The routes check the limits and claim the learner's step. Each reply then runs in its own task:
 see tutor_reply.
 """
 
 from collections.abc import AsyncIterator
+from datetime import datetime
 from typing import Annotated
 
 from fastapi import Depends, FastAPI, HTTPException
 from pydantic import BaseModel
-from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from suro.database import Database
+from suro.gap_rules import objective_over
 from suro.materials import Claim, Problem, claim_step, lock_learner, step_held
-from suro.models import ConversationState, Learner, Material, TutorConversation, TutorTurn
+from suro.models import ConversationState, Learner, Material, Objective
 from suro.outside import OutsideServices
 from suro.quiz_queries import begin_quiz
 from suro.replies import Text
 from suro.teaching_view import TeachingView, owned_material, teaching_view
 from suro.tutor_events import Events, TutorEvent
-from suro.tutor_queries import conversation_of
+from suro.tutor_queries import conversation_of, next_of, objectives_of
 from suro.tutor_reply import TutorReplies
 
 MESSAGE_LIMIT = 5000
@@ -30,19 +31,22 @@ TOO_LONG_MESSAGE = (
 )
 EMPTY_MESSAGE = "The message is empty. Write a message first."
 NOT_READY = "Suro has not finished reading this material."
-STARTED = "The teaching of this material has started already."
+STARTED = (
+    "Suro works on an objective of this material with you now. The next one opens after its quiz."
+)
+NO_NEXT = "You went through every objective of this material, so Suro has no next one."
 NOT_STARTED = "The teaching of this material has not started yet."
 QUIZ_STARTED = "The quiz of this objective has started. Answer the question of the quiz."
 # The states that take a message to the tutor.
 MESSAGE_STATES: tuple[ConversationState, ...] = ("teaching", "offer_open", "ended")
 # The words that refuse a message to the tutor in each other state.
 NO_MESSAGE_NOW: dict[ConversationState, str] = {
+    "not_started": NOT_STARTED,
     "quiz": QUIZ_STARTED,
     "gap_unclear": "Suro is waiting for what is unclear about this concept. Write it there.",
     "gap_question": "Answer the new question on this concept first, or come back to it later.",
     "gap_last": "Suro is about to teach this concept again. Let it do that first.",
-    "went_on": "You chose to go on. Suro cannot teach the next objective yet.",
-    "on_break": "You are on a break. Suro cannot teach the next objective yet.",
+    "on_break": "You are on a break. Go on to the next objective, or work on an open idea.",
 }
 NO_OFFER = "Suro has no open offer of the quiz."
 # Here and not in quiz, which imports this module.
@@ -67,26 +71,24 @@ def check_text(text: str) -> None:
         raise HTTPException(*TOO_LONG_MESSAGE)
 
 
-async def turn_count(db: AsyncSession, conversation: TutorConversation | None) -> int:
-    if conversation is None:
-        return 0
-    count = await db.scalar(
-        select(func.count()).where(TutorTurn.conversation_id == conversation.id)
-    )
-    return count or 0
-
-
-async def before_teaching(
-    db: AsyncSession, material_id: int, *, started: str
-) -> tuple[Learner, Material]:
-    """The learner, locked, and the material. Refuses after the first turn, with these words."""
+async def ready_material(db: AsyncSession, material_id: int) -> tuple[Learner, Material]:
+    """The learner, locked, and the material, which Suro has read."""
     learner = await lock_learner(db)
     material = await owned_material(db, learner, material_id)
     if material.status != "ready":
         raise HTTPException(409, NOT_READY)
-    if await turn_count(db, await conversation_of(db, material.id)):
-        raise HTTPException(409, started)
     return learner, material
+
+
+async def objective_to_open(db: AsyncSession, material_id: int, now: datetime) -> Objective:
+    """The first objective, or the next one. Refuses before the quiz of the current one is over."""
+    conversation = await conversation_of(db, material_id)
+    if conversation is not None and not await objective_over(db, conversation, now):
+        raise HTTPException(409, STARTED)
+    entry = await next_of(db, material_id, await objectives_of(db, material_id))
+    if entry is None:
+        raise HTTPException(409, NO_NEXT)
+    return entry.objective
 
 
 async def events_of(events: Events) -> AsyncIterator[TutorEvent]:
@@ -100,10 +102,11 @@ def add_teaching_routes(
     async def claim_start(material_id: int) -> Events:
         now = outside.clock.now()
         async with database.transaction() as db:
-            learner, _ = await before_teaching(db, material_id, started=STARTED)
+            learner, _ = await ready_material(db, material_id)
+            objective = await objective_to_open(db, material_id, now)
             await claim_step(db, learner, now, used_up=USED_UP, busy=BUSY)
         # After the transaction: the task of the reply must not start inside it.
-        return replies.start(Claim(learner.id, material_id, now))
+        return replies.start(Claim(learner.id, material_id, now), objective.id)
 
     async def claim_answer(material_id: int, message: LearnerMessage) -> Events:
         # Before any AI call, and before the database.
@@ -113,10 +116,9 @@ def add_teaching_routes(
             learner = await lock_learner(db)
             material = await owned_material(db, learner, material_id)
             conversation = await conversation_of(db, material.id)
-            if not await turn_count(db, conversation):
-                raise HTTPException(409, NOT_STARTED)
-            if conversation is not None and conversation.state not in MESSAGE_STATES:
-                raise HTTPException(409, NO_MESSAGE_NOW[conversation.state])
+            state = "not_started" if conversation is None else conversation.state
+            if state not in MESSAGE_STATES:
+                raise HTTPException(409, NO_MESSAGE_NOW[state])
             await claim_step(db, learner, now, used_up=USED_UP, busy=BUSY)
         return replies.answer(Claim(learner.id, material_id, now), message.text)
 
@@ -140,7 +142,10 @@ def add_teaching_routes(
     async def start_teaching(
         events: Annotated[Events, Depends(claim_start)],
     ) -> AsyncIterator[TutorEvent]:
-        """Streams the tutor's first reply, as newline-delimited JSON."""
+        """Starts the first objective, or the next one after a quiz.
+
+        Streams the tutor's first reply on it, as newline-delimited JSON.
+        """
         async for event in events_of(events):
             yield event
 

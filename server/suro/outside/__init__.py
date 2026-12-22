@@ -53,6 +53,12 @@ class Attempt:
     cache_read_tokens: int
 
 
+def text_of(content: list[dict[str, Any]]) -> str:
+    """The text of a reply, from its content blocks."""
+    # After a fallback, the next model continues the text of the one before it.
+    return "".join(block["text"] for block in content if block["type"] == "text")
+
+
 @dataclass(frozen=True)
 class AiReply:
     content: list[dict[str, Any]]
@@ -64,8 +70,7 @@ class AiReply:
     output_estimated: bool = False
 
     def text(self) -> str:
-        # After a fallback, the next model continues the text of the one before it.
-        return "".join(block["text"] for block in self.content if block["type"] == "text")
+        return text_of(self.content)
 
 
 class CancelledWithReply(asyncio.CancelledError):

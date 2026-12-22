@@ -12,7 +12,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from suro.database import Database
-from suro.models import Learner, LedgerLine
+from suro.models import Learner, LedgerLine, Objective
 from suro.outside import (
     NO_REPLY,
     AiReply,
@@ -68,9 +68,13 @@ async def ask(
     *,
     learner_id: int,
     material_id: int | None,
+    objective_id: int | None = None,
     on_text: Callable[[str], None] | None = None,
 ) -> AiReply:
-    """Calls the AI. With on_text, the reply streams: each piece of its text goes to on_text."""
+    """Calls the AI. With on_text, the reply streams: each piece of its text goes to on_text.
+
+    The objective is for a call whose failure a report must match to its objective.
+    """
     reply = AiReply([], NO_REPLY, None, None, None, [])
     try:
         reply = await outside.ai.send(request, on_text)
@@ -85,6 +89,7 @@ async def ask(
             {
                 "learner_id": learner_id,
                 "material_id": material_id,
+                "objective_id": objective_id,
                 "job": request.job,
                 "model_asked": request.model,
                 "model_served": reply.model,
@@ -107,8 +112,12 @@ async def _write_line(database: Database, line: dict[str, Any]) -> None:
     """Writes a ledger line, and tries again when the database fails. It never raises."""
     # A commit can succeed and still report a failure. The key keeps the retry from a second line.
     line = {**line, "call_key": uuid.uuid4().hex}
+    # A change can replace the objective during the call. The line must not fail for that.
+    objective = select(Objective.id).where(Objective.id == line["objective_id"]).scalar_subquery()
     insert_once = (
-        insert(LedgerLine).values(line).on_conflict_do_nothing(index_elements=["call_key"])
+        insert(LedgerLine)
+        .values({**line, "objective_id": objective})
+        .on_conflict_do_nothing(index_elements=["call_key"])
     )
 
     async def write() -> None:

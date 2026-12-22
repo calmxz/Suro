@@ -2,7 +2,7 @@
 
 from collections.abc import Sequence
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, Literal
 
 from sqlalchemy import Nullable, Row, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -25,13 +25,25 @@ class ObjectiveConcepts:
         return bool(self.concepts) and not self.objective.removed
 
 
+def speaker(role: str, shown_as: str | None) -> Literal["learner", "tutor"]:
+    """Whose words the learner sees in a turn. Code also adds user turns, shown as the tutor's."""
+    return "learner" if role == "user" and shown_as != "tutor" else "tutor"
+
+
 async def conversation_of(
     db: AsyncSession, material_id: int, *, lock: bool = False
 ) -> TutorConversation | None:
+    """The conversation that the learner is in: the newest one that started.
+
+    While the learner works on a gap, it is the conversation of that gap, which can be of an
+    earlier objective.
+    """
     query = (
         select(TutorConversation)
-        .where(TutorConversation.material_id == material_id)
-        .order_by(TutorConversation.id.desc())
+        .where(
+            TutorConversation.material_id == material_id, TutorConversation.state != "not_started"
+        )
+        .order_by(TutorConversation.gap_concept_id.is_not(None).desc(), TutorConversation.id.desc())
         .limit(1)
     )
     return await db.scalar(query.with_for_update() if lock else query)
@@ -64,6 +76,24 @@ async def objectives_of(db: AsyncSession, material_id: int) -> list[ObjectiveCon
     for objective_id, concept in links:
         objectives[objective_id].builds_on.append(concept)
     return list(objectives.values())
+
+
+async def next_of(
+    db: AsyncSession, material_id: int, objectives: list[ObjectiveConcepts]
+) -> ObjectiveConcepts | None:
+    """The first objective in the learner's order that Suro can teach and that did not start.
+
+    Between two objectives, each one that started has had its quiz: see objective_over.
+    """
+    started = set(
+        await db.scalars(
+            select(TutorConversation.objective_id).where(
+                TutorConversation.material_id == material_id,
+                TutorConversation.state != "not_started",
+            )
+        )
+    )
+    return next((e for e in objectives if e.teachable and e.objective.id not in started), None)
 
 
 def index_of(objectives: list[ObjectiveConcepts], pages: Sequence[Row[*tuple[Any, ...]]]) -> str:

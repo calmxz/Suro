@@ -414,6 +414,9 @@ async def test_a_check_that_ends_after_a_change_replaced_its_objective_saves_not
 
     assert await rows(empty_database, DoubtCheck) == []
     assert "replaced the objective" in caplog.text
+    # The cost of the check stays in the ledger.
+    [line] = await ledger_lines(empty_database, "doubt_check")
+    assert (line.cost > 0, line.objective_id) == (True, None)
     assert "Suro lost the check" not in caplog.text
 
 
