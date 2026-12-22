@@ -11,6 +11,7 @@ These locations override any global rule.
 
 ## Checks and tests
 
+- Before you write or review code, read `CODING_STANDARDS.md`. It holds the rules that no check covers.
 - Run every check and every test with `uv run check.py` from the repo root. Docker must be running. Make it the whole command, with no pipe or redirect and nothing after it, so that its exit code is the result.
 - Before `uv run check.py`, run the test files that the change touched, and fix what fails: `uv run pytest <files>` in `server/`, and `npm run test:browser -- <file>` in `web/`.
 - After a test passes, run it again only when the code changed. Do not benchmark or compare old and new code unless the ticket asks for it. For a bug that is hard to reproduce, or a risky change such as a migration, check as much as the risk needs.
@@ -25,7 +26,7 @@ These rules are for a ticket with the label `ready-for-agent`.
 
 - Ask the owner every question before the first edit. If you have none, start.
 - After the first edit, work through step 2 of "Finish a ticket" without a stop. When something is unclear, choose the reading that fits the ticket best. List each choice at the end.
-- Stop only before a paid run, a push, or a step that is hard to undo and that the ticket does not name.
+- Stop only before a paid run or a step that is hard to undo and that the ticket does not name.
 - The three test places of ADR 0011 are agreed. Do not ask the owner to confirm a test seam at one of them.
 
 ## Finish a ticket
@@ -33,6 +34,8 @@ These rules are for a ticket with the label `ready-for-agent`.
 1. Run `mattpocock-skills:code-review` before the full check, with no word limit on its two reports, and fix the findings. Then run `uv run check.py` once.
    - A finding is a claim. Confirm it in the code before you fix it, and reject a wrong one with a reason.
    - A fix that changes what the code does gets a test that fails without it.
+   - After you confirm a finding, look for the same fault in the rest of the change.
+   - Run a review again only when a fix changed what the code does, and only on what the fixes changed. Stop after two rounds of the same review. Run a third only when the second confirmed a bug. If the third confirms one too, stop and tell the owner, because the approach may be wrong.
    - A finding that asks for new behavior beyond the ticket goes to the owner, or is accepted with a reason.
 2. Overwrite `HANDOFF.md`, and suggest the commands for a fresh session, with the reason: `/simplify` first, then the reviews. Write each command on its own line, because the owner sends one command in one message.
    - Small change: `/code-review low`. Add `/security-review` if it touches user input, learner data, or access.
