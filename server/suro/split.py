@@ -1,6 +1,7 @@
 """The split: one AI call that turns a material into objectives, concepts, and quiz questions.
 
-The prompt and the schema are form a of the test of 2026-12-03 (issue #32), word for word.
+The prompt and the schema are form a of the test of 2026-12-03 (issue #32), word for word, but for
+the rule on the language: see ADR 0021.
 """
 
 import logging
@@ -36,6 +37,8 @@ SYSTEM = (
 INSTRUCTIONS = """You prepare a study material for a tutor of adult learners. Read the attached material and split it into objectives and concepts. The tutor teaches one concept at a time. A quiz then asks the questions that you write, word for word, and a judge checks each learner answer against the mastery criterion of that one question.
 
 Use only the material. Ignore reference lists, navigation text, review questions, and exercises.
+
+Write every text in the language of the material, whatever language that is. If the material mixes languages, mix them in the same way.
 
 Session name
 - In session_name, write a name of 2 to 6 words that tells the learner what this material is about.

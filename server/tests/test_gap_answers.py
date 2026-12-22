@@ -59,7 +59,8 @@ def test_the_judge_asks_for_a_stronger_hint_after_the_first_try(try_number: int,
     to_judge = judge.AnswerToJudge("C", "P", "Q?", "K.", "A.", try_number)
 
     assert judge.message(to_judge).endswith(
-        f"This is try {try_number} of 3 on this concept.\n\n{hint} {judge.HINT_RULES}"
+        f"This is try {try_number} of 3 on this concept.\n\n"
+        f"{hint} {judge.HINT_LANGUAGE} {judge.HINT_RULES}"
     )
 
 
@@ -69,7 +70,10 @@ def test_the_words_of_the_later_hint_are_the_decided_ones() -> None:
     assert third.endswith(
         "This is try 3 of 3 on this concept.\n\n"
         "Last, write the hint: one sentence to the learner with a stronger hint that names the "
-        "missing part. Never state the full correct answer in the hint, and never use the words "
+        "missing part. Write the hint in the language of the learner's answer, whatever language "
+        "that is: an English answer gets an English hint, and an answer that mixes languages gets "
+        "the same mix. If the answer shows no language, such as a number, use the language of the "
+        "question. Never state the full correct answer in the hint, and never use the words "
         '"mastery" or "gap". If the verdict is move_on, write "Nothing".'
     )
 
@@ -81,7 +85,11 @@ def test_the_judge_can_use_the_concepts_own_words_in_the_concepts_meaning() -> N
     assert first.endswith(
         "This is try 1 of 3 on this concept.\n\n"
         "Last, write the hint: one sentence to the learner that says where the answer falls "
-        "short, and does not say what fills it. Never state the full correct answer in the hint, "
+        "short, and does not say what fills it. Write the hint in the language of the "
+        "learner's answer, whatever language that is: an English answer gets an English hint, and "
+        "an answer that mixes languages gets the same mix. If the answer shows no language, such "
+        "as a number, use the language of the question. Never state the full correct answer in "
+        "the hint, "
         'and never use the words "mastery" or "gap", with one exception. The name or the '
         'passage of this concept holds these words: "gap", "master". The hint may use these '
         "words, and only in the meaning that the concept gives them. If the verdict is move_on, "
