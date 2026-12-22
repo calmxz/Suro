@@ -16,6 +16,7 @@ from suro.judge import TRIES
 from suro.judging import being_read
 from suro.models import (
     Concept,
+    ConversationState,
     MasteryRecord,
     QuestionVerdict,
     QuizAnswer,
@@ -25,13 +26,15 @@ from suro.models import (
 )
 from suro.quiz_queries import QuizItem, answers_of, open_item
 
+GAP_STATES: tuple[ConversationState, ...] = ("gap_unclear", "gap_question", "gap_last")
 # The states of a conversation whose quiz started. Each one after "quiz" comes after its end.
-QUIZ_STATES = ("quiz", "gap_unclear", "gap_question", "gap_last", "went_on", "on_break")
+QUIZ_STATES: tuple[ConversationState, ...] = ("quiz", *GAP_STATES, "went_on", "on_break")
 # The states that come after the end of the quiz.
 AFTER_QUIZ = QUIZ_STATES[1:]
-GAP_STATES = ("gap_unclear", "gap_question", "gap_last")
+# The states in which the tutor explains the concept next.
+EXPLAIN_STATES: tuple[ConversationState, ...] = ("gap_unclear", "gap_last")
 # The states from which the learner can start to work on a gap. "quiz" only once it is over.
-WORK_STATES = ("quiz", "went_on", "on_break")
+WORK_STATES: tuple[ConversationState, ...] = ("quiz", "went_on", "on_break")
 # The fields of the tutor's reply that a question for a new try needs.
 TRY_FIELDS = ("new_try_question", "short_answer", "mastery_criterion")
 NOT_MOVE_ON = ("probe", "reteach")

@@ -6,7 +6,7 @@ from sqlalchemy import select
 
 from suro import gap, quiz, teaching, tutor
 from suro.database import Database
-from suro.models import Learner
+from suro.models import ConversationState, Learner
 from tests.gap_support import (
     ALL_MOVE_ON,
     C1_HINT,
@@ -213,7 +213,7 @@ async def test_later_while_a_tutor_reply_holds_the_step_is_refused(
 
 @pytest.mark.parametrize("state", ["gap_unclear", "gap_question", "went_on"])
 async def test_a_message_to_the_tutor_after_the_quiz_is_refused_with_words_for_the_state(
-    client: httpx.AsyncClient, ai: ScriptedAi, state: str
+    client: httpx.AsyncClient, ai: ScriptedAi, state: ConversationState
 ) -> None:
     material_id = await quizzed(client, ai)
     if state == "went_on":

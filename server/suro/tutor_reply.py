@@ -12,7 +12,7 @@ from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from datetime import datetime
 from functools import partial
-from typing import Any, cast
+from typing import Any
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -31,7 +31,6 @@ from suro.tutor_events import (
     Failed,
     Failure,
     Replied,
-    TeachingState,
     TextPiece,
     TurnFailed,
     TutorEvent,
@@ -289,7 +288,7 @@ class TutorReplies:
                         )
                     )
                     await rules(db, conversation)
-                state = cast("TeachingState", conversation.state)
+                state = conversation.state
             # A reply lands in the quiz only after it is over: the reply after the last try.
             return Replied(
                 message=turns[-1][1] or "", state="results" if state == "quiz" else state

@@ -522,7 +522,7 @@ export interface components {
              * State
              * @enum {string}
              */
-            state: "not_started" | "teaching" | "offer_open" | "ended" | "quiz" | "results" | "gap_unclear" | "gap_question" | "gap_last" | "went_on" | "on_break";
+            state: "not_started" | "results" | "teaching" | "offer_open" | "ended" | "quiz" | "gap_unclear" | "gap_question" | "gap_last" | "went_on" | "on_break";
         };
         /** Suggestion */
         Suggestion: {
@@ -540,7 +540,7 @@ export interface components {
              * State
              * @enum {string}
              */
-            state: "not_started" | "teaching" | "offer_open" | "ended" | "quiz" | "results" | "gap_unclear" | "gap_question" | "gap_last" | "went_on" | "on_break";
+            state: "not_started" | "results" | "teaching" | "offer_open" | "ended" | "quiz" | "gap_unclear" | "gap_question" | "gap_last" | "went_on" | "on_break";
             /** Turns */
             turns: components["schemas"]["TurnView"][];
             /** Objectives */

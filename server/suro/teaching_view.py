@@ -11,7 +11,7 @@ from typing import Literal, cast
 
 from fastapi import HTTPException
 from pydantic import BaseModel
-from sqlalchemy import select
+from sqlalchemy import Nullable, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from suro.database import Database
@@ -286,7 +286,7 @@ async def teaching_view(
                 select(
                     Objective.id,
                     Objective.title,
-                    Concept.id,
+                    Nullable(Concept.id),
                     Concept.name,
                     MasteryRecord.state,
                     MasteryRecord.tries,
@@ -338,7 +338,7 @@ async def teaching_view(
     # The concepts that the learner can start to work on now.
     workable: set[int] = set()
     if conversation is not None and turns:
-        state = cast("TeachingState", conversation.state)
+        state = conversation.state
     if quizzed is not None:
         item = open_item(items, answers)
         if quizzed.state == "quiz":

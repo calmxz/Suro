@@ -1,2 +1,9 @@
+[rules]
+# Refuses a condition that is always true or false, such as an "if" on a wrong state of a
+# conversation. It does not see an always false "if" that raises, a comparison outside a condition,
+# or one wrong name in a tuple of right ones: give such a tuple a type. The types of an outer join
+# do not say None: wrap what it selects in Nullable().
+redundant-condition-strict = "error"
+
 [terminal]
 error-on-warning = true

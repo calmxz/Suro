@@ -4,7 +4,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
-from sqlalchemy import Row, select
+from sqlalchemy import Nullable, Row, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from suro import tutor
@@ -34,9 +34,10 @@ async def conversation_of(
 
 async def objectives_of(db: AsyncSession, material_id: int) -> list[ObjectiveConcepts]:
     """The objectives of the material in order, also those with no concepts."""
-    rows = (
+    # ty cannot read the type of a select with Nullable(<a class>), so the rows need one.
+    rows: Sequence[Row[Objective, Concept | None]] = (
         await db.execute(
-            select(Objective, Concept)
+            select(Objective, Nullable(Concept))
             .outerjoin(Concept, Concept.objective_id == Objective.id)
             .where(Objective.material_id == material_id)
             .order_by(Objective.position, Concept.position)

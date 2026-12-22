@@ -1,5 +1,6 @@
 from datetime import datetime
 from decimal import Decimal
+from typing import Literal
 
 from sqlalchemy import (
     ARRAY,
@@ -16,6 +17,20 @@ from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 from suro.outside import Effort
 from suro.text_layer import Reason
+
+# Every state that the database keeps for a tutor conversation, and the only list of them. The
+# states after "quiz" come after the end of the quiz: see gap_rules.
+ConversationState = Literal[
+    "teaching",
+    "offer_open",
+    "ended",
+    "quiz",
+    "gap_unclear",
+    "gap_question",
+    "gap_last",
+    "went_on",
+    "on_break",
+]
 
 
 class Base(DeclarativeBase):
@@ -179,9 +194,7 @@ class TutorConversation(Base):
     # The tutor's latest message asked a practice question that has no answer yet.
     practice_open: Mapped[bool] = mapped_column(default=False)
     offered_quiz: Mapped[bool] = mapped_column(default=False)
-    # "teaching", "offer_open", "ended", "quiz", or after the quiz: "gap_unclear", "gap_question",
-    # "gap_last", "went_on", or "on_break"
-    state: Mapped[str] = mapped_column(default="teaching")
+    state: Mapped[ConversationState] = mapped_column(String, default="teaching")
     # "offer_accepted" or "all_taught"
     ended_because: Mapped[str | None]
     # The concept of a new try, in the states that start with "gap_".
