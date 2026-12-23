@@ -2,6 +2,7 @@
 
 import json
 from typing import Any
+from unittest.mock import ANY
 
 import httpx
 
@@ -93,6 +94,6 @@ async def ask_change(
     asked = await client.post(CHANGE.format(material_id), json={"text": text})
     assert (asked.status_code, asked.json()["change"]) == (
         202,
-        {"state": "running", "message_id": None, "reason": None},
+        {"state": "running", "message_ids": ANY, "reason": None},
     )
     return await material(client, material_id)

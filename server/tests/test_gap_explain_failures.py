@@ -12,6 +12,7 @@ from suro.models import Learner, TryQuestion, TutorConversation
 from suro.outside import BROKEN_OFF, Attempt, CancelledWithReply, OutsideServices
 from suro.outside.storage import LocalStorage
 from tests.gap_support import (
+    EXPLAIN,
     ask_explanation,
     conversation,
     explain,
@@ -19,7 +20,7 @@ from tests.gap_support import (
     tried,
     try_questions,
 )
-from tests.quiz_support import REFUSED
+from tests.quiz_support import REFUSED, view
 from tests.support import (
     FixedClock,
     HeldAi,
@@ -161,11 +162,14 @@ async def test_two_explanations_at_once_make_one_call(
         material_id = await in_work(client, held)
         held.scripts["tutor"] = [tried()]
         asked = len(tutor_requests(held))
+        # The two requests leave at once, so neither one reads the view first.
+        concept_id = (await view(client, material_id))["gap"]["concept_id"]
         held.release.clear()
         held.asked.clear()
 
         async def request() -> httpx.Response:
-            return await ask_explanation(client, material_id, None)
+            body = {"concept_id": concept_id, "text": None}
+            return await client.post(EXPLAIN.format(material_id), json=body)
 
         first, second = asyncio.create_task(request()), asyncio.create_task(request())
         async with asyncio.timeout(5):

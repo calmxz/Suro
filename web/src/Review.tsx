@@ -58,9 +58,9 @@ function changeWords(change: Change): string {
   }
 }
 
-/** The last change that Suro knows is this request, and not that of another tab. */
+/** Suro took this request. A request of another tab can have come after it. */
 function isTaken({ id }: Sent, { change }: Material): boolean {
-  return change?.message_id === id;
+  return change?.message_ids.includes(id) === true;
 }
 
 /** "“A”", or "“A” and “B”". */

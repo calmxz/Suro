@@ -213,13 +213,13 @@ test('a second change whose answer was lost leaves the box', async ({ page }) =>
   await changeBox(page).fill('Suro joins them, please.');
   await ask.click();
   await expect(page.getByText('Suro changed the objectives.')).toBeVisible();
-  const startOf = async () =>
-    /"message_id":"[^"]+"/u.exec(await (await page.request.get(api)).text())?.[0];
-  const first = await startOf();
+  const lastRequest = async () =>
+    /"message_ids":[^\]]+/u.exec(await (await page.request.get(api)).text())?.[0];
+  const first = await lastRequest();
   await loseAnswers(page, '**/objectives/change');
   await changeBox(page).fill('Keep them as they are.');
   await ask.click();
-  await expect.poll(startOf).not.toBe(first);
+  await expect.poll(lastRequest).not.toBe(first);
   await hasState(page, api, 'changed');
   await toSessions(page);
 

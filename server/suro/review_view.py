@@ -32,8 +32,8 @@ class ChangeView(BaseModel):
     """The learner's last request to change the objectives."""
 
     state: ChangeState
-    # The ID that the screen gave the request, so it knows which one a view is about.
-    message_id: UUID | None
+    # The ID of each request so far, so that the screen can look for a lost one.
+    message_ids: list[UUID]
     # For "declined": why, in one sentence. None when Suro has no words for the learner.
     reason: str | None
 
@@ -45,7 +45,7 @@ def change_view(material: Material, *, expired: bool) -> ChangeView | None:
     lost = expired and material.change_state == "running"
     return ChangeView(
         state="broken" if lost else material.change_state,
-        message_id=material.change_message_id,
+        message_ids=material.change_message_ids,
         reason=material.change_reason,
     )
 

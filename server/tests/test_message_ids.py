@@ -7,6 +7,7 @@ from typing import Any
 import httpx
 import pytest
 
+from suro import tutor_reply
 from suro.database import Database
 from suro.outside import OutsideServices
 from suro.outside.storage import LocalStorage
@@ -26,8 +27,8 @@ from tests.quiz_support import (
     settled,
     view,
 )
-from tests.review_support import CHANGE, O1, O2, change_json, in_review
-from tests.support import FixedClock, HeldAi, ScriptedAi, ai_reply, open_client
+from tests.review_support import CHANGE, O1, O2, change_json, declined, in_review
+from tests.support import FixedClock, HeldAi, ScriptedAi, ai_reply, open_client, refuse
 from tests.teaching_support import (
     MESSAGES,
     SPLIT,
@@ -128,10 +129,10 @@ async def test_a_message_whose_reply_failed_can_be_sent_again_with_its_id(
 
     assert failed[-1]["type"] == "failed"
     # The screen can tell this failure from that of an earlier message.
-    assert (after["failure"], after["failed_message"]) == (failed[-1]["detail"], message_id)
+    assert (after["failure"], after["failed_message_id"]) == (failed[-1]["detail"], message_id)
     assert after["message_ids"] == []
     assert again[-1]["type"] == "replied"
-    assert again[-1]["teaching"]["failed_message"] is None
+    assert again[-1]["teaching"]["failed_message_id"] is None
 
 
 async def test_a_quiz_answer_that_arrives_again_is_judged_once(
@@ -221,7 +222,7 @@ async def test_a_change_of_the_objectives_that_arrives_again_makes_one_call(
     # The screen knows its own request by the ID, whatever another tab asked for meanwhile.
     assert during.json()["change"] == {
         "state": "running",
-        "message_id": message_id,
+        "message_ids": [message_id],
         "reason": None,
     }
     assert after.json()["change"]["state"] == "changed"
@@ -239,3 +240,76 @@ async def test_a_change_with_a_new_id_makes_a_call_of_its_own(
         await post(client, path, body, message_id)
 
     assert ai.jobs().count("objective_change") == 2
+
+
+async def test_a_message_that_arrives_again_after_the_save_waits_until_suro_is_done(
+    client: httpx.AsyncClient, ai: ScriptedAi, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    ai.scripts["tutor_rating"] = rated("weak")
+    material_id = await started(client, ai)
+    real, failures = tutor_reply.end_step, [refuse]
+    # The turns are saved, and the step ends only at the second try, a second later.
+    monkeypatch.setattr(
+        tutor_reply, "end_step", lambda *args: (failures.pop() if failures else real)(*args)
+    )
+    path, message_id = MESSAGES.format(material_id), new_id()
+    first = asyncio.create_task(post(client, path, {"text": "Energy."}, message_id))
+    async with asyncio.timeout(5):
+        while True:
+            during = await view(client, material_id)
+            if message_id in during["message_ids"]:
+                break
+            await asyncio.sleep(0.01)
+
+    again = events(await post(client, path, {"text": "Energy."}, message_id))
+    await first
+
+    assert during["writing"] is True
+    assert again[-1]["type"] == "replied"
+    # Otherwise Suro refuses the learner's next message.
+    assert again[-1]["teaching"]["writing"] is False
+
+
+async def test_a_message_that_waits_for_a_reply_that_fails_gets_the_reason(
+    empty_database: Database, clock: FixedClock, storage: LocalStorage
+) -> None:
+    held = HeldAi()
+    held.release.set()
+    held.replies = [ai_reply(SPLIT)]
+    outside = OutsideServices(ai=held, clock=clock, storage=storage)
+    async with open_client(empty_database, outside) as client:
+        material_id = await started(client, held)
+        held.scripts["tutor_rating"] = [ai_reply("", stop_reason="refusal")]
+        path, message_id = MESSAGES.format(material_id), new_id()
+        held.release.clear()
+        held.asked.clear()
+        first = asyncio.create_task(post(client, path, {"text": "Energy."}, message_id))
+        async with asyncio.timeout(5):
+            await held.asked.wait()
+        second = asyncio.create_task(post(client, path, {"text": "Energy."}, message_id))
+        await asyncio.sleep(0.2)
+        held.release.set()
+        replies = [events(reply) for reply in await asyncio.gather(first, second)]
+
+    assert replies[0][-1]["type"] == "failed"
+    assert replies[1] == [replies[0][-1]]
+    assert held.jobs().count("tutor_rating") == 1
+
+
+async def test_a_change_that_arrives_again_after_that_of_another_tab_makes_no_call(
+    client: httpx.AsyncClient, ai: ScriptedAi
+) -> None:
+    ai.scripts["objective_change"] = [
+        ai_reply(declined("Not there.")),
+        ai_reply(change_json(O1, O2)),
+    ]
+    material_id = await in_review(client, ai)
+    path, mine, of_another_tab = CHANGE.format(material_id), new_id(), new_id()
+    await post(client, path, {"text": "Add fusion."}, mine)
+    await post(client, path, {"text": "Leave out the last one."}, of_another_tab)
+
+    again = await post(client, path, {"text": "Add fusion."}, mine)
+
+    assert again.status_code == 202
+    assert ai.jobs().count("objective_change") == 2
+    assert again.json()["change"]["state"] == "changed"

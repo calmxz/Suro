@@ -30,7 +30,7 @@ function isSaved(view: TeachingView, id: string): boolean {
 
 /** Why the reply to the request with this ID failed. Null if the last failure is another one's. */
 function failureOf(view: TeachingView, id: string): string | null {
-  return view.failed_message === id ? view.failure : null;
+  return view.failed_message_id === id ? view.failure : null;
 }
 
 /** The quiz is over, and the learner chooses what comes next or is on a break. */
@@ -139,10 +139,10 @@ export function useTeaching(materialId: number, start: boolean, drafts: Drafts) 
             }
           });
         } else if (left !== null && failureOf(answer.value, left.id) !== null) {
-          setAlert(failureOf(answer.value, left.id));
+          tell(failureOf(answer.value, left.id), true);
         } else if (start && answer.value.state === 'not_started' && !started.current) {
           started.current = true;
-          void reply(null, undefined, asked);
+          void reply(null);
         }
       },
       () => current && setAlert(noAnswer),
@@ -173,8 +173,13 @@ export function useTeaching(materialId: number, start: boolean, drafts: Drafts) 
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- The wait runs once each time Suro starts to read.
   }, [reading, quiz?.read_again_at]);
 
-  function setTold() {
-    setSent((now) => now && { ...now, told: true });
+  /**
+   * Says why the last request did not succeed. When its reply failed, it has ended: the same text
+   * again is a new request, and this failure says nothing about it.
+   */
+  function tell(problem: string | null, hasFailed: boolean) {
+    setAlert(problem);
+    setSent((now) => (hasFailed ? null : now && { ...now, told: true }));
   }
 
   /** Notes a request before its answer, so that the next screen of the session can tell its end. */
@@ -203,8 +208,7 @@ export function useTeaching(materialId: number, start: boolean, drafts: Drafts) 
       return;
     }
     if (left.isRefused) {
-      setAlert(problem);
-      setTold();
+      tell(problem, false);
     }
     if (now?.ok !== true) {
       if (!left.isRefused && !isWaiting) {
@@ -226,8 +230,8 @@ export function useTeaching(materialId: number, start: boolean, drafts: Drafts) 
       // The alert can be about the reply before it.
       setAlert(null);
     } else if (!left.isRefused) {
-      setAlert(failureOf(now.value, left.id) ?? problem);
-      setTold();
+      const failure = failureOf(now.value, left.id);
+      tell(failure ?? problem, failure !== null);
     }
   }
 
@@ -239,8 +243,8 @@ export function useTeaching(materialId: number, start: boolean, drafts: Drafts) 
     const end = await waitForReply();
     if (end !== undefined && !isSaved(end, id)) {
       const refusal = left?.isRefused === true ? await left.ended : null;
-      setAlert(refusal ?? failureOf(end, id) ?? noAnswer);
-      setTold();
+      const failure = failureOf(end, id);
+      tell(refusal ?? failure ?? noAnswer, failure !== null);
     }
   }
 
@@ -251,10 +255,10 @@ export function useTeaching(materialId: number, start: boolean, drafts: Drafts) 
   /**
    * Streams the tutor's reply to the learner's message, or the first reply on an objective when
    * there is none. On an open idea, it streams the new explanation. The reply ends with the whole
-   * view, so the screen never works out what the reply moved. Last is the last request before it.
+   * view, so the screen never works out what the reply moved.
    */
-  async function reply(said: string | null, conceptId?: number, last = sent) {
-    const id = idFor(said, last);
+  async function reply(said: string | null, conceptId?: number) {
+    const id = idFor(said, sent);
     setAlert(null);
     await writing(said, async () => {
       try {
@@ -271,15 +275,13 @@ export function useTeaching(materialId: number, start: boolean, drafts: Drafts) 
         );
         const event = answer.ok ? answer.value : null;
         if (!answer.ok) {
-          setAlert(answer.message);
-          setTold();
+          tell(answer.message, false);
           await refresh();
         } else if (event?.type === 'replied') {
           show(event.teaching);
         } else if (event?.type === 'failed') {
           // Suro saved neither the message nor the reply. The message stays in the box.
-          setAlert(event.detail);
-          setTold();
+          tell(event.detail, true);
         } else {
           await findLost(id);
         }
@@ -398,9 +400,11 @@ export function useTeaching(materialId: number, start: boolean, drafts: Drafts) 
       if (result.ok) {
         show(result.value);
       } else {
-        setAlert(result.message);
-        if (said !== null) {
-          setTold();
+        if (said === null) {
+          // An older message can still be on its way, and no screen has said how it ended.
+          setAlert(result.message);
+        } else {
+          tell(result.message, false);
         }
         await refresh();
       }
@@ -426,12 +430,10 @@ export function useTeaching(materialId: number, start: boolean, drafts: Drafts) 
                 (end.turns.length !== turns.length ||
                   (end.quiz?.unread ?? 0) < (quiz?.unread ?? 0)))
             : isSaved(end, id);
-        if (!isDone) {
-          // A request with a text opens nothing, so a failure is that of another tab.
-          setAlert((said === null && opening ? end.failure : null) ?? noAnswer);
-          if (said !== null) {
-            setTold();
-          }
+        if (!isDone && said !== null) {
+          tell(noAnswer, false);
+        } else if (!isDone) {
+          setAlert((opening ? end.failure : null) ?? noAnswer);
         }
       }
     } finally {

@@ -52,7 +52,7 @@ NOT_WAITING = "Suro is not waiting for what is unclear about a concept now."
 NO_SKIP = "Tell Suro what is still unclear. After a second try, this cannot be skipped."
 NO_MESSAGE = "Suro now teaches this concept again in full, and takes no message here."
 NO_OPEN_QUESTION = "Suro has no open question of a new try."
-OTHER_CONCEPT = "You work on another concept now, so Suro did not take this. Write it again there."
+OTHER_CONCEPT = "You work on another concept now, so Suro did not take this."
 OTHER_QUESTION = "This is not the open question any more, so Suro did not take this answer."
 NOT_IN_A_TRY = "Suro is not working on a concept with you now."
 

@@ -155,7 +155,7 @@ class TeachingView(BaseModel):
     # The words of the last reply on this material if it failed, until the next reply starts.
     failure: str | None
     # The ID of the message that this failure is about. None: the request had no ID.
-    failed_message: UUID | None
+    failed_message_id: UUID | None
     # The ID of each request that Suro saved, so that the screen can look for a lost one.
     message_ids: list[UUID]
     # None before the quiz of the current objective starts.
@@ -277,7 +277,7 @@ def gap_view(
     )
 
 
-async def shown_turns(db: AsyncSession, material_id: int) -> tuple[list[TurnView], list[UUID]]:
+async def turns_and_ids(db: AsyncSession, material_id: int) -> tuple[list[TurnView], list[UUID]]:
     """The whole conversation of the learner on the material, in the order in which it ran.
 
     With it, the IDs of the requests that saved its turns, also of the turns that do not show.
@@ -317,7 +317,7 @@ async def teaching_view(
         learner = (await db.scalars(select(Learner).where(Learner.spends_owner_budget))).one()
         await owned_material(db, learner, material_id)
         conversation = await conversation_of(db, material_id)
-        turns, message_ids = await shown_turns(db, material_id)
+        turns, message_ids = await turns_and_ids(db, material_id)
         quizzes = await quizzes_of(db, material_id, now)
         # The quiz of the current objective, if it started.
         quizzed = next((q for q in quizzes if q.conversation is conversation), None)
@@ -470,7 +470,7 @@ async def teaching_view(
         ],
         writing=writing,
         failure=None if failure is None else failure.detail,
-        failed_message=None if failure is None else failure.message_id,
+        failed_message_id=None if failure is None else failure.message_id,
         message_ids=message_ids,
         quiz=quiz,
         gap=gap,

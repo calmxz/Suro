@@ -12,6 +12,7 @@ from sqlalchemy import (
     Numeric,
     String,
     UniqueConstraint,
+    Uuid,
     false,
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
@@ -104,8 +105,10 @@ class Material(Base):
     change_state: Mapped[ChangeState | None] = mapped_column(String)
     # For "declined": the model's reason, for the learner.
     change_reason: Mapped[str | None]
-    # The ID that the screen gave the request.
-    change_message_id: Mapped[UUID | None]
+    # The ID of each such request, from the screen or from code. The last one is the last request.
+    change_message_ids: Mapped[list[UUID]] = mapped_column(
+        ARRAY(Uuid), default=list, server_default="{}"
+    )
 
 
 class Page(Base):

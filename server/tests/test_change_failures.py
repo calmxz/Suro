@@ -3,6 +3,7 @@
 import asyncio
 from datetime import timedelta
 from typing import Any
+from unittest.mock import ANY
 
 import httpx
 import pytest
@@ -59,7 +60,7 @@ async def test_a_failed_change_keeps_the_objectives_counts_its_cost_once_and_end
 
     shown = await ask_change(client, ai, material_id, reply)
 
-    assert shown["change"] == {"state": state, "message_id": None, "reason": None}
+    assert shown["change"] == {"state": state, "message_ids": ANY, "reason": None}
     assert shown["objectives"] == before["objectives"]
     assert len(await ledger_lines(empty_database, "objective_change")) == 1
     again = await ask_change(client, ai, material_id, change_json(O2, O1, O3))
@@ -228,4 +229,4 @@ async def test_a_nul_a_lone_surrogate_and_a_page_outside_the_material_do_not_los
     assert shown["change"]["state"] == "changed"
     [saved] = [c for c in await rows(empty_database, Concept) if c.name.startswith("New")]
     assert (saved.name, saved.pages) == ("New", [1])
-    assert refused["change"] == {"state": "declined", "message_id": None, "reason": "Not there."}
+    assert refused["change"] == {"state": "declined", "message_ids": ANY, "reason": "Not there."}

@@ -130,6 +130,7 @@ test('a message that the learner sends again during its reply shows that one rep
   page,
 }) => {
   await startTeaching(page);
+  const api = await apiOf(page);
   await expect(messageBox(page)).toBeVisible();
   await breakAnswers(page, '**/teaching/messages');
   await page.route('**/teaching', (route) => route.abort());
@@ -138,6 +139,7 @@ test('a message that the learner sends again during its reply shows that one rep
   await expect(page.getByRole('alert')).toHaveText('Suro did not answer. Reload the page later.');
   await page.unroute('**/teaching');
   await page.unroute('**/teaching/messages');
+  await isWriting(page, `${api}/teaching`, true);
   await page.getByRole('button', { name: 'Send' }).click();
 
   await expect(tutor(page)).toHaveCount(2);
@@ -156,6 +158,37 @@ test('a lost message does not show why an older one failed', async ({ page }) =>
 
   await expect(page.getByRole('alert')).toHaveText('Suro did not answer. Try again.');
   await expect(messageBox(page)).toHaveValue('What is a cell?');
+});
+
+test('a lost second try does not show why the first try failed', async ({ page }) => {
+  await startTeaching(page);
+  await send(page, 'Suro breaks this reply.');
+  await expect(page.getByRole('alert')).toContainText('broke off');
+  await page.route('**/teaching/messages', (route) => route.abort());
+
+  await page.getByRole('button', { name: 'Send' }).click();
+
+  await expect(page.getByRole('alert')).toHaveText('Suro did not answer. Try again.');
+  await expect(messageBox(page)).toHaveValue('Suro breaks this reply.');
+});
+
+test('a second try on its way does not show why the first try failed after a return', async ({
+  page,
+}) => {
+  const name = newName();
+  await startTeaching(page, named(name));
+  await send(page, 'Suro breaks this reply.');
+  await expect(page.getByRole('alert')).toContainText('broke off');
+  const heldRequest = await hold(page, '**/teaching/messages');
+  await page.getByRole('button', { name: 'Send' }).click();
+  await heldRequest();
+  await toSessions(page);
+
+  await openSession(page, name);
+
+  await expect(messageBox(page)).toHaveValue('Suro breaks this reply.');
+  await page.waitForTimeout(500);
+  await expect(page.getByRole('alert')).toHaveCount(0);
 });
 
 test('a message that reaches Suro only after the learner sent it again is saved once', async ({
@@ -388,7 +421,7 @@ test('a start that failed says why, also when an outage hid the end of another w
   await page.route('**/teaching', async (route) => {
     const response = await route.fetch();
     const view = await response.json();
-    const failed = { failure: 'The start failed.', failed_message: messageId };
+    const failed = { failure: 'The start failed.', failed_message_id: messageId };
     await route.fulfill({ response, json: { ...view, ...failed } });
   });
 

@@ -17,7 +17,7 @@ export type Sent = {
 
 /**
  * The ID for a request with this text: that of the last request if it is the same one again. A
- * request that Suro saved is not the last one any more.
+ * request that Suro saved, or whose reply failed, has ended, so it is not the last one any more.
  */
 export function idFor(said: string | null, last: Sent | null): string {
   return last !== null && last.said === said ? last.id : crypto.randomUUID();

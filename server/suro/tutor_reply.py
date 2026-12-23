@@ -123,18 +123,18 @@ class TutorReplies:
     ) -> Events | None:
         """The end of the reply to an earlier request with this ID, saved or still in progress.
 
-        None: no such request is saved or runs. The caller has locked the learner, so a reply that
-        saves meanwhile cannot end its step, and it still counts as running.
+        None: no such request is saved or runs.
         """
         events: Events = asyncio.Queue()
-        if await has_message(db, material_id, message_id):
-            events.put_nowait(Replied())
-            events.put_nowait(None)
-            return events
+        # Before the saved ones: a reply saves its turns before it ends its step.
         for reply in self.running.values():
             if message_id is not None and reply.claim.message_id == message_id:
                 reply.listeners.append(events)
                 return events
+        if await has_message(db, material_id, message_id):
+            events.put_nowait(Replied())
+            events.put_nowait(None)
+            return events
         return None
 
     def run(

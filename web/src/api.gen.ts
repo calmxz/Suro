@@ -513,8 +513,8 @@ export interface components {
              * @enum {string}
              */
             state: "running" | "changed" | "declined" | "broken" | "refused" | "cut_off" | "too_long";
-            /** Message Id */
-            message_id: string | null;
+            /** Message Ids */
+            message_ids: string[];
             /** Reason */
             reason: string | null;
         };
@@ -816,8 +816,8 @@ export interface components {
             writing: boolean;
             /** Failure */
             failure: string | null;
-            /** Failed Message */
-            failed_message: string | null;
+            /** Failed Message Id */
+            failed_message_id: string | null;
             /** Message Ids */
             message_ids: string[];
             quiz: components["schemas"]["QuizView"] | null;

@@ -7,6 +7,7 @@ learner can still skip the teaching of the next objective: see ADR 0022.
 """
 
 from typing import Any
+from uuid import uuid4
 
 from fastapi import BackgroundTasks, FastAPI, HTTPException
 from pydantic import BaseModel
@@ -167,14 +168,14 @@ def add_review_routes(
         now = outside.clock.now()
         async with database.transaction() as db:
             _, material = await ready_material(db, material_id)
-            if message_id is not None and material.change_message_id == message_id:
+            if message_id in material.change_message_ids:
                 # The same request again: it runs, or it has ended.
                 return await material_view_in(db, now, material_id)
             learner, material = await open_review(db, outside, material_id)
             await claim_step(db, learner, now, used_up=CHANGE_USED_UP, busy=BUSY)
             material.step_started_at = now
             material.change_state, material.change_reason = "running", None
-            material.change_message_id = message_id
+            material.change_message_ids = [*material.change_message_ids, message_id or uuid4()]
             # Before the commit: after it, a read that fails would leave a step that nothing ends.
             shown = await material_view_in(db, now, material_id)
         claim = Claim(learner.id, material_id, now)
