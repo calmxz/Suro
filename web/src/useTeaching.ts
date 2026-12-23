@@ -334,7 +334,8 @@ export function useTeaching(materialId: number, start: boolean) {
                   (end.quiz?.unread ?? 0) < (quiz?.unread ?? 0)))
             : holds(end, turns.length, said);
         if (!isDone) {
-          setAlert((opening ? end.failure : null) ?? noAnswer);
+          // A request with a text opens nothing, so a failure is that of another tab.
+          setAlert((said === null && opening ? end.failure : null) ?? noAnswer);
         }
       }
     } finally {

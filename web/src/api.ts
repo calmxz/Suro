@@ -52,7 +52,8 @@ async function send<T>(path: Path, init?: RequestInit): Promise<Answer<T>> {
   if (!response.ok) {
     return refusal(response);
   }
-  const body: unknown = await response.json().catch(() => null);
+  // It throws when the reply breaks off, as when the connection breaks: the request is lost.
+  const body: unknown = await response.json();
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- The type comes from the server's own schema.
   return { ok: true, value: body as T };
 }

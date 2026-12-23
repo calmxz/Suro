@@ -116,8 +116,8 @@ START_NOW = 'Start now: explain the first concept, "{first}", and ask a practice
 WROTE_BEFORE = (
     " In an earlier objective, the learner wrote the messages below. They only show the learner's "
     "language, so do not answer them. The oldest is first. Until the learner writes here, reply in "
-    "the language of the latest one that shows a language. If none does, such as numbers only, use "
-    "the language of the material.\n{messages}"
+    "the language of the latest one that shows a language. If none does, for example "
+    "when they are only numbers, use the language of the material.\n{messages}"
 )
 # How many of the learner's latest messages it holds, and how many characters of each. One message
 # can be a number only.
