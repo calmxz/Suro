@@ -12,6 +12,7 @@ import {
   send,
   startQuiz,
   startTeaching,
+  startWriting,
   giveMaterial,
   strong,
   tutor,
@@ -237,8 +238,7 @@ test('a reload while the next objective opens and then fails says why', async ({
   for (let n = 0; n < 3; n += 1) {
     await send(page, fine, answerBox(page));
   }
-  await button(page, 'Go on').click();
-  await expect(page.getByText('Suro is writing.')).toBeVisible();
+  await startWriting(page, button(page, 'Go on'));
 
   await page.reload();
 

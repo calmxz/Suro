@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
-import { answerBox, giveMaterial, panel, results, send, tutor } from './support.ts';
+import { answerBox, giveMaterial, panel, results, send, startWriting, tutor } from './support.ts';
 
 // The tests share one server and one owner, who can have one step at a time, so they run in order.
 test.describe.configure({ mode: 'serial' });
@@ -196,8 +196,7 @@ test('after a start that failed, the learner goes back to the objectives and cha
 
 test('a reload during a start that then fails says why nothing started', async ({ page }) => {
   await giveMaterial(page, 'Suro refuses the first start slowly. Cells make energy from food.');
-  await page.getByRole('button', { name: 'Start learning' }).click();
-  await expect(page.getByText('Suro is writing.')).toBeVisible();
+  await startWriting(page, page.getByRole('button', { name: 'Start learning' }));
 
   await page.reload();
 
