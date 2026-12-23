@@ -1,6 +1,6 @@
 """The objectives as the learner reviews them before the teaching starts."""
 
-from datetime import datetime
+from uuid import UUID
 
 from pydantic import BaseModel
 from sqlalchemy import select
@@ -32,8 +32,8 @@ class ChangeView(BaseModel):
     """The learner's last request to change the objectives."""
 
     state: ChangeState
-    # Two requests never have the same time, so the screen knows which one a view is about.
-    started_at: datetime
+    # The ID of each request so far, so that the screen can look for a lost one.
+    message_ids: list[UUID]
     # For "declined": why, in one sentence. None when Suro has no words for the learner.
     reason: str | None
 
@@ -45,7 +45,7 @@ def change_view(material: Material, *, expired: bool) -> ChangeView | None:
     lost = expired and material.change_state == "running"
     return ChangeView(
         state="broken" if lost else material.change_state,
-        started_at=material.step_started_at,
+        message_ids=material.change_message_ids,
         reason=material.change_reason,
     )
 

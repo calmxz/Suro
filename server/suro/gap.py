@@ -7,6 +7,7 @@ and writes the question of each new try, and the judge reads its answer, as in t
 from collections.abc import AsyncIterator
 from functools import partial
 from typing import Annotated
+from uuid import UUID
 
 from fastapi import Depends, FastAPI, HTTPException
 from pydantic import BaseModel
@@ -34,10 +35,10 @@ from suro.outside import OutsideServices
 from suro.quiz import USED_UP as JUDGE_USED_UP
 from suro.quiz_queries import add_turn, save_answer
 from suro.replies import Text
-from suro.teaching import BUSY, USED_UP, StreamedEvent, check_text, streamed
+from suro.teaching import BUSY, USED_UP, MessageId, StreamedEvent, check_text, streamed
 from suro.teaching_view import TeachingView, owned_material, teaching_view
 from suro.tutor_events import Events, failure_detail
-from suro.tutor_queries import conversation_of
+from suro.tutor_queries import conversation_of, has_message
 from suro.tutor_reply import TutorReplies
 
 NOT_OVER = "The quiz of this objective is not over yet."
@@ -51,6 +52,8 @@ NOT_WAITING = "Suro is not waiting for what is unclear about a concept now."
 NO_SKIP = "Tell Suro what is still unclear. After a second try, this cannot be skipped."
 NO_MESSAGE = "Suro now teaches this concept again in full, and takes no message here."
 NO_OPEN_QUESTION = "Suro has no open question of a new try."
+OTHER_CONCEPT = "You work on another concept now, so Suro did not take this."
+OTHER_QUESTION = "This is not the open question any more, so Suro did not take this answer."
 NOT_IN_A_TRY = "Suro is not working on a concept with you now."
 
 
@@ -59,11 +62,15 @@ class GapChoice(BaseModel):
 
 
 class Unclear(BaseModel):
+    # The concept that the screen shows. Another tab can have moved the learner to another one.
+    concept_id: int
     # None: the learner skips.
     text: Text | None
 
 
 class GapAnswer(BaseModel):
+    # The question of a new try that the screen shows.
+    question_id: int
     text: Text
 
 
@@ -175,15 +182,21 @@ def add_gap_routes(
                 )
         return await view(material_id)
 
-    async def claim_explain(material_id: int, body: Unclear) -> Events:
+    async def claim_explain(
+        material_id: int, body: Unclear, message_id: MessageId = None
+    ) -> Events:
         if body.text is not None:
             # Before any AI call, and before the database.
             check_text(body.text)
         now = outside.clock.now()
         async with database.transaction() as db:
             learner, _, conversation = await locked(db, material_id, NOT_WAITING)
+            if (earlier := await replies.earlier(db, material_id, message_id)) is not None:
+                return earlier
             if conversation.state not in EXPLAIN_STATES:
                 raise HTTPException(409, NOT_WAITING)
+            if conversation.gap_concept_id != body.concept_id:
+                raise HTTPException(409, OTHER_CONCEPT)
             if conversation.state == "gap_last" and body.text is not None:
                 raise HTTPException(409, NO_MESSAGE)
             if conversation.state == "gap_unclear" and body.text is None:
@@ -191,7 +204,7 @@ def add_gap_routes(
                 if concept.no_move_on_at_second_try:
                     raise HTTPException(409, NO_SKIP)
             await claim_step(db, learner, now, used_up=USED_UP, busy=BUSY)
-        claim = Claim(learner.id, material_id, now)
+        claim = Claim(learner.id, material_id, now, message_id)
         last = conversation.state == "gap_last"
         words = (
             partial(failure_detail, first=False)
@@ -215,24 +228,23 @@ def add_gap_routes(
         async for event in streamed(events, lambda: view(material_id)):
             yield event
 
-    @app.post(
-        "/api/materials/{material_id}/gap/answers",
-        operation_id="answerGap",
-        responses={status: {"model": Problem} for status in (400, 404, 409, 413, 429)},
-    )
-    async def answer_gap(material_id: int, body: GapAnswer) -> TeachingView:
-        """Saves the answer to the question of the try. The judge reads it meanwhile."""
-        # Before any AI call, and before the database.
-        check_text(body.text)
+    async def claim_answer(
+        material_id: int, body: GapAnswer, message_id: UUID | None
+    ) -> JudgeClaim | None:
+        """Saves the answer with the claim of its judge call. None: it is saved already."""
         now = outside.clock.now()
         async with database.transaction() as db:
             learner, material, conversation = await locked(db, material_id, NO_OPEN_QUESTION)
+            if await has_message(db, material.id, message_id):
+                return None
             if conversation.state != "gap_question":
                 raise HTTPException(409, NO_OPEN_QUESTION)
             concept = await concept_in_work(db, conversation)
             question = concept.pending
             if question is None or concept.pending_answer is not None:
                 raise HTTPException(409, NO_OPEN_QUESTION)
+            if question.id != body.question_id:
+                raise HTTPException(409, OTHER_QUESTION)
             await check_budget(db, now, used_up=JUDGE_USED_UP)
             # The claim of the judge call, in the transaction of the budget check. It counts for
             # the quiz question of the try, so one try has one answer.
@@ -243,11 +255,26 @@ def add_gap_routes(
                 question.try_number,
                 body.text,
                 now,
+                message_id=message_id,
                 try_question_id=question.id,
             )
-            claim = JudgeClaim(answer.id, learner.id, material.id, now)
+            return JudgeClaim(answer.id, learner.id, material.id, now)
+
+    @app.post(
+        "/api/materials/{material_id}/gap/answers",
+        operation_id="answerGap",
+        responses={status: {"model": Problem} for status in (400, 404, 409, 413, 429)},
+    )
+    async def answer_gap(
+        material_id: int, body: GapAnswer, message_id: MessageId = None
+    ) -> TeachingView:
+        """Saves the answer to the question of the try. The judge reads it meanwhile."""
+        # Before any AI call, and before the database.
+        check_text(body.text)
+        claim = await claim_answer(material_id, body, message_id)
         # After the transaction: the task of the judge must not start inside it.
-        judges.start(claim)
+        if claim is not None:
+            judges.start(claim)
         return await view(material_id)
 
     @app.post(

@@ -4,6 +4,7 @@ import json
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
+from uuid import UUID
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -86,6 +87,7 @@ async def add_turn(
     *,
     shown_as: str | None = None,
     position: int | None = None,
+    message_id: UUID | None = None,
 ) -> int:
     """Adds a user turn at the end of the conversation, and returns its position.
 
@@ -105,6 +107,7 @@ async def add_turn(
             shown=shown,
             shown_as=shown_as,
             created_at=now,
+            message_id=message_id,
         )
     )
     await db.flush()
@@ -119,6 +122,7 @@ async def save_answer(
     text: str,
     now: datetime,
     *,
+    message_id: UUID | None,
     try_question_id: int | None = None,
 ) -> tuple[QuizAnswer, int]:
     """Saves the learner's answer as the claim of its judge call, and its turn.
@@ -137,7 +141,9 @@ async def save_answer(
     )
     db.add(answer)
     await db.flush()
-    position = await add_turn(db, conversation_id, [tutor.learner_said(text)], text, now)
+    position = await add_turn(
+        db, conversation_id, [tutor.learner_said(text)], text, now, message_id=message_id
+    )
     return answer, position
 
 

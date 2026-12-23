@@ -8,9 +8,9 @@ from suro import gap
 from suro.database import Database
 from suro.models import QuizQuestion
 from tests.gap_support import (
-    EXPLAIN,
     TRY_QUESTION,
     answer_try,
+    ask_explanation,
     at_try_question,
     explain,
     in_work,
@@ -119,7 +119,7 @@ async def test_the_full_teaching_after_the_last_try_takes_no_message(
 ) -> None:
     material_id = await at_last(client, ai)
 
-    refused = await client.post(EXPLAIN.format(material_id), json={"text": "More."})
+    refused = await ask_explanation(client, material_id, "More.")
 
     assert (refused.status_code, refused.json()["detail"]) == (409, gap.NO_MESSAGE)
 

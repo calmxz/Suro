@@ -13,13 +13,14 @@ from suro.outside import BROKEN_OFF, Attempt, CancelledWithReply, OutsideService
 from suro.outside.storage import LocalStorage
 from tests.gap_support import (
     EXPLAIN,
+    ask_explanation,
     conversation,
     explain,
     in_work,
     tried,
     try_questions,
 )
-from tests.quiz_support import REFUSED
+from tests.quiz_support import REFUSED, view
 from tests.support import (
     FixedClock,
     HeldAi,
@@ -161,11 +162,14 @@ async def test_two_explanations_at_once_make_one_call(
         material_id = await in_work(client, held)
         held.scripts["tutor"] = [tried()]
         asked = len(tutor_requests(held))
+        # The two requests leave at once, so neither one reads the view first.
+        concept_id = (await view(client, material_id))["gap"]["concept_id"]
         held.release.clear()
         held.asked.clear()
 
         async def request() -> httpx.Response:
-            return await client.post(EXPLAIN.format(material_id), json={"text": None})
+            body = {"concept_id": concept_id, "text": None}
+            return await client.post(EXPLAIN.format(material_id), json=body)
 
         first, second = asyncio.create_task(request()), asyncio.create_task(request())
         async with asyncio.timeout(5):
@@ -188,7 +192,7 @@ async def test_a_used_up_budget_refuses_an_explanation_with_the_reset_date(
     clock.time = datetime(2026, 3, 20, tzinfo=UTC)
     await spend(empty_database, "20", datetime(2026, 3, 12, tzinfo=UTC))
 
-    refused = await client.post(EXPLAIN.format(material_id), json={"text": None})
+    refused = await ask_explanation(client, material_id, None)
 
     assert refused.status_code == 429
     assert "teach again on 11 April 2026" in refused.json()["detail"]

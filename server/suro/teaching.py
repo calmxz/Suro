@@ -7,8 +7,9 @@ see tutor_reply.
 from collections.abc import AsyncIterator, Awaitable, Callable
 from datetime import datetime
 from typing import Annotated, Literal
+from uuid import UUID
 
-from fastapi import Depends, FastAPI, HTTPException
+from fastapi import Depends, FastAPI, Header, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -62,6 +63,10 @@ class SavedReply(BaseModel):
     type: Literal["replied"] = "replied"
     teaching: TeachingView
 
+
+# The ID that the screen gives a request whose answer can get lost, in the header Message-Id. The
+# same request again has the same ID: Suro then gives the saved result, and pays nothing.
+MessageId = Annotated[UUID | None, Header()]
 
 # What the learner app gets of a streamed reply.
 StreamedEvent = Annotated[TextPiece | SavedReply | Failed, Field(discriminator="type")]
@@ -120,28 +125,34 @@ async def streamed(
 def add_teaching_routes(
     app: FastAPI, database: Database, outside: OutsideServices, replies: TutorReplies
 ) -> None:
-    async def claim_start(material_id: int) -> Events:
+    async def claim_start(material_id: int, message_id: MessageId = None) -> Events:
         now = outside.clock.now()
         async with database.transaction() as db:
             learner, _ = await ready_material(db, material_id)
+            if (earlier := await replies.earlier(db, material_id, message_id)) is not None:
+                return earlier
             objective = await objective_to_open(db, material_id, now)
             await claim_step(db, learner, now, used_up=USED_UP, busy=BUSY)
         # After the transaction: the task of the reply must not start inside it.
-        return replies.start(Claim(learner.id, material_id, now), objective.id)
+        return replies.start(Claim(learner.id, material_id, now, message_id), objective.id)
 
-    async def claim_answer(material_id: int, message: LearnerMessage) -> Events:
+    async def claim_answer(
+        material_id: int, message: LearnerMessage, message_id: MessageId = None
+    ) -> Events:
         # Before any AI call, and before the database.
         check_text(message.text)
         now = outside.clock.now()
         async with database.transaction() as db:
             learner = await lock_learner(db)
             material = await owned_material(db, learner, material_id)
+            if (earlier := await replies.earlier(db, material_id, message_id)) is not None:
+                return earlier
             conversation = await conversation_of(db, material.id)
             state = "not_started" if conversation is None else conversation.state
             if state not in MESSAGE_STATES:
                 raise HTTPException(409, NO_MESSAGE_NOW[state])
             await claim_step(db, learner, now, used_up=USED_UP, busy=BUSY)
-        return replies.answer(Claim(learner.id, material_id, now), message.text)
+        return replies.answer(Claim(learner.id, material_id, now, message_id), message.text)
 
     async def view(material_id: int) -> TeachingView:
         return await teaching_view(database, replies, outside.clock, material_id)

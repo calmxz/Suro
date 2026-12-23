@@ -3,31 +3,42 @@ import type { Answer, Teaching } from './api.ts';
 
 /** A request of the learner. It goes on when they leave the screen that sent it. */
 export type Sent = {
+  /** The same request again keeps its ID, so that Suro saves it and pays for it only once. */
+  id: string;
   /** The learner's text, or null for a start with no text. */
   said: string | null;
-  /** The number of turns before it. */
-  after: number;
+  /** An earlier try had the same ID. That one, or this one, can still be on its way. */
+  isRepeat: boolean;
   /** Waits for the answer, and gives the problem, or null if Suro took the request. */
   ended: Promise<string | null>;
-  /** The tutor replies to it, so a failure of the last reply can be its own. */
-  isReply: boolean;
-  /** For a change of the objectives: when the last one before it started. */
-  before: string | null;
-  /** Suro refused it, so nothing that Suro did later is about it. */
+  /** Suro refused it. An earlier try of it can still be saved. */
   isRefused: boolean;
   /** A screen has said how it ended. */
   told: boolean;
 };
 
+/** What the screen knows of a request before it sends it. */
+export type Request = Pick<Sent, 'id' | 'said' | 'isRepeat'>;
+
 /**
- * Notes a request that runs, so that the next screen of the session can tell how it ended. When it
- * tries the same text again after a lost answer, its refusal says nothing about the first try.
+ * The request with this text. If the end of an earlier one with this text is not known, it is the
+ * same one again, and has its ID.
  */
+export function requestFor(said: string | null, unended: Array<Request>): Request {
+  const earlier = unended.find((request) => request.said === said);
+  return { id: earlier?.id ?? crypto.randomUUID(), said, isRepeat: earlier !== undefined };
+}
+
+/** The requests whose end is not known, with this one, which the screen sends now. */
+export function withRequest(unended: Array<Request>, about: Request): Array<Request> {
+  return [...unended.filter((request) => request.id !== about.id), about];
+}
+
+/** Notes a request that runs, so that the next screen of the session can tell how it ended. */
 export function sentOf<T>(
   request: Promise<Answer<T>>,
-  about: Pick<Sent, 'said' | 'after' | 'isReply' | 'before'>,
+  about: Request,
   problemOf: (value: T) => string | null = () => null,
-  isRetry = false,
 ): Sent {
   const sent: Sent = {
     ...about,
@@ -36,7 +47,7 @@ export function sentOf<T>(
     ended: request.then(
       (answer) => {
         // Not a new object: the screen that holds this one can be closed.
-        sent.isRefused = !answer.ok && !isRetry;
+        sent.isRefused = !answer.ok;
         return answer.ok ? problemOf(answer.value) : answer.message;
       },
       () => noAnswer,
@@ -45,8 +56,16 @@ export function sentOf<T>(
   return sent;
 }
 
-/** The text in the box of a session, and the last request, until Suro has saved it. */
-export type Draft = { box: string; text: string; sent: Sent | null };
+/**
+ * The text in the box of a session, the last request until Suro has saved it, and each request
+ * whose end no screen knows. One of those can still reach Suro after a later one.
+ */
+export type Draft = {
+  box: string;
+  text: string;
+  sent: Sent | null;
+  unended: Array<Request>;
+};
 
 /** The draft of each session, by the ID of its material. A reload of the page loses them. */
 export type Drafts = Map<number, Draft>;

@@ -513,11 +513,8 @@ export interface components {
              * @enum {string}
              */
             state: "running" | "changed" | "declined" | "broken" | "refused" | "cut_off" | "too_long";
-            /**
-             * Started At
-             * Format: date-time
-             */
-            started_at: string;
+            /** Message Ids */
+            message_ids: string[];
             /** Reason */
             reason: string | null;
         };
@@ -541,6 +538,8 @@ export interface components {
         };
         /** GapAnswer */
         GapAnswer: {
+            /** Question Id */
+            question_id: number;
             /** Text */
             text: string;
         };
@@ -564,6 +563,8 @@ export interface components {
             missing: string | null;
             /** Can Skip */
             can_skip: boolean;
+            /** Question Id */
+            question_id: number | null;
             /** Answered */
             answered: boolean;
             /** Reading */
@@ -815,6 +816,10 @@ export interface components {
             writing: boolean;
             /** Failure */
             failure: string | null;
+            /** Failed Message Id */
+            failed_message_id: string | null;
+            /** Message Ids */
+            message_ids: string[];
             quiz: components["schemas"]["QuizView"] | null;
             gap: components["schemas"]["GapView"] | null;
             next: components["schemas"]["NextObjective"] | null;
@@ -846,6 +851,8 @@ export interface components {
         };
         /** Unclear */
         Unclear: {
+            /** Concept Id */
+            concept_id: number;
             /** Text */
             text: string | null;
         };
@@ -1328,7 +1335,9 @@ export interface operations {
     changeObjectives: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "message-id"?: string | null;
+            };
             path: {
                 material_id: number;
             };
@@ -1519,7 +1528,9 @@ export interface operations {
     startTeaching: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "message-id"?: string | null;
+            };
             path: {
                 material_id: number;
             };
@@ -1580,7 +1591,9 @@ export interface operations {
     sendMessage: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "message-id"?: string | null;
+            };
             path: {
                 material_id: number;
             };
@@ -1765,7 +1778,9 @@ export interface operations {
     answerQuiz: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "message-id"?: string | null;
+            };
             path: {
                 material_id: number;
             };
@@ -2005,7 +2020,9 @@ export interface operations {
     explainGap: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "message-id"?: string | null;
+            };
             path: {
                 material_id: number;
             };
@@ -2088,7 +2105,9 @@ export interface operations {
     answerGap: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "message-id"?: string | null;
+            };
             path: {
                 material_id: number;
             };

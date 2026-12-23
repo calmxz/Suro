@@ -10,6 +10,8 @@ from suro.models import ConversationState, Learner
 from tests.gap_support import (
     ALL_MOVE_ON,
     C1_HINT,
+    EXPLAIN,
+    GAP_ANSWERS,
     TRY_QUESTION,
     WORK,
     at_try_question,
@@ -23,7 +25,7 @@ from tests.gap_support import (
     tried,
     work,
 )
-from tests.quiz_support import QUIZ_ANSWERS, QUIZ_START, answer, in_quiz, view
+from tests.quiz_support import QUIZ_ANSWERS, QUIZ_START, answer, in_quiz, saved_answers, view
 from tests.support import FixedClock, ScriptedAi
 from tests.teaching_support import MESSAGES
 
@@ -87,6 +89,7 @@ async def test_work_on_a_gap_shows_what_was_missing_and_makes_no_ai_call(
         "try_number": 2,
         "missing": C1_HINT,
         "can_skip": True,
+        "question_id": None,
         "answered": False,
         "reading": False,
         "read_again_at": None,
@@ -271,3 +274,40 @@ async def test_a_break_during_a_break_or_the_work_on_a_concept_is_refused(
     refused = await take_break(client, material_id)
 
     assert (refused.status_code, refused.json()["detail"]) == (409, gap.CHOSEN)
+
+
+async def test_what_is_unclear_about_one_concept_is_not_taken_for_another(
+    client: httpx.AsyncClient, ai: ScriptedAi
+) -> None:
+    material_id = await in_work(client, ai, "Concept C1")
+    shown_in_the_old_tab = (await view(client, material_id))["gap"]["concept_id"]
+    await later(client, material_id)
+    await work(client, material_id, "Concept C2")
+    asked = len(ai.requests)
+
+    refused = await client.post(
+        EXPLAIN.format(material_id),
+        json={"concept_id": shown_in_the_old_tab, "text": "Why food?"},
+    )
+
+    assert (refused.status_code, refused.json()["detail"]) == (409, gap.OTHER_CONCEPT)
+    assert len(ai.requests) == asked
+    assert (await view(client, material_id))["gap"]["concept"] == "Concept C2"
+
+
+async def test_an_answer_to_one_question_of_a_try_is_not_taken_for_another(
+    client: httpx.AsyncClient, empty_database: Database, ai: ScriptedAi
+) -> None:
+    material_id = await at_try_question(client, ai, "Concept C1")
+    shown_in_the_old_tab = (await view(client, material_id))["gap"]["question_id"]
+    await later(client, material_id)
+    await work(client, material_id, "Concept C2")
+    await explain(client, material_id, None)
+
+    refused = await client.post(
+        GAP_ANSWERS.format(material_id),
+        json={"question_id": shown_in_the_old_tab, "text": "It makes less."},
+    )
+
+    assert (refused.status_code, refused.json()["detail"]) == (409, gap.OTHER_QUESTION)
+    assert [a for a in await saved_answers(empty_database) if a.try_question_id is not None] == []

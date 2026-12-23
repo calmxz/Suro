@@ -1,6 +1,7 @@
 from datetime import datetime
 from decimal import Decimal
 from typing import Literal
+from uuid import UUID
 
 from sqlalchemy import (
     ARRAY,
@@ -11,6 +12,7 @@ from sqlalchemy import (
     Numeric,
     String,
     UniqueConstraint,
+    Uuid,
     false,
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
@@ -103,6 +105,10 @@ class Material(Base):
     change_state: Mapped[ChangeState | None] = mapped_column(String)
     # For "declined": the model's reason, for the learner.
     change_reason: Mapped[str | None]
+    # The ID that the screen gave each such request.
+    change_message_ids: Mapped[list[UUID]] = mapped_column(
+        ARRAY(Uuid), default=list, server_default="{}"
+    )
 
 
 class Page(Base):
@@ -265,6 +271,9 @@ class TutorTurn(Base):
     # "tutor" for a quiz question that code shows. None: shown as the role says.
     shown_as: Mapped[str | None]
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    # The ID that the screen gave the request, on the first turn that the request saved. None for
+    # the other turns, and for a request with no ID.
+    message_id: Mapped[UUID | None] = mapped_column(unique=True)
 
 
 class DoubtCheck(Base):

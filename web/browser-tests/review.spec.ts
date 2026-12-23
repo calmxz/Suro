@@ -1,6 +1,15 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
-import { answerBox, giveMaterial, panel, results, send, startWriting, tutor } from './support.ts';
+import {
+  answerBox,
+  giveMaterial,
+  ignoreLastPoll,
+  panel,
+  results,
+  send,
+  startWriting,
+  tutor,
+} from './support.ts';
 
 // The tests share one server and one owner, who can have one step at a time, so they run in order.
 test.describe.configure({ mode: 'serial' });
@@ -31,6 +40,8 @@ async function ask(page: Page, text: string) {
   await page.getByLabel('Ask Suro for a change').fill(text);
   await page.getByRole('button', { name: 'Ask for this change' }).click();
 }
+
+test.afterEach(({ page }) => ignoreLastPoll(page));
 
 test('the learner puts an objective first, reads that it builds on the other, and starts with it', async ({
   page,

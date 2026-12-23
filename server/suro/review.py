@@ -30,6 +30,7 @@ from suro.replies import Text
 from suro.teaching import (
     BUSY,
     NO_QUESTION,
+    MessageId,
     check_text,
     events_of,
     objective_to_open,
@@ -73,16 +74,23 @@ class RequestedChange(BaseModel):
     text: Text
 
 
-async def open_review(
-    db: AsyncSession, outside: OutsideServices, material_id: int
-) -> tuple[Learner, Material]:
-    """The learner, locked, and the material. Refuses when the review is not open."""
-    learner, material = await ready_material(db, material_id)
+async def check_open(
+    db: AsyncSession, outside: OutsideServices, learner: Learner, material_id: int
+) -> None:
+    """Refuses when the review is not open."""
     if await conversation_of(db, material_id) is not None:
         raise HTTPException(409, CLOSED)
     # A start or a change that runs reads the objectives as they were.
     if step_held(learner, outside.clock.now()):
         raise HTTPException(409, BUSY)
+
+
+async def open_review(
+    db: AsyncSession, outside: OutsideServices, material_id: int
+) -> tuple[Learner, Material]:
+    """The learner, locked, and the material. Refuses when the review is not open."""
+    learner, material = await ready_material(db, material_id)
+    await check_open(db, outside, learner, material_id)
     return learner, material
 
 
@@ -155,17 +163,26 @@ def add_review_routes(
         responses={status: {"model": Problem} for status in (400, 404, 409, 413, 429)},
     )
     async def change_objectives(
-        material_id: int, body: RequestedChange, tasks: BackgroundTasks
+        material_id: int,
+        body: RequestedChange,
+        tasks: BackgroundTasks,
+        message_id: MessageId = None,
     ) -> MaterialView:
         """Suro writes the objectives again by the learner's request, only from the material."""
         # Before any AI call, and before the database.
         check_text(body.text)
         now = outside.clock.now()
         async with database.transaction() as db:
-            learner, material = await open_review(db, outside, material_id)
+            learner, material = await ready_material(db, material_id)
+            if message_id in material.change_message_ids:
+                # The same request again: it runs, or it has ended.
+                return await material_view_in(db, now, material_id)
+            await check_open(db, outside, learner, material_id)
             await claim_step(db, learner, now, used_up=CHANGE_USED_UP, busy=BUSY)
             material.step_started_at = now
             material.change_state, material.change_reason = "running", None
+            if message_id is not None:
+                material.change_message_ids = [*material.change_message_ids, message_id]
             # Before the commit: after it, a read that fails would leave a step that nothing ends.
             shown = await material_view_in(db, now, material_id)
         claim = Claim(learner.id, material_id, now)

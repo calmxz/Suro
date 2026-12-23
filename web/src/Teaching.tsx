@@ -93,20 +93,19 @@ export function Teaching({
       setAlert(tooLongMessage);
     } else if (question !== null) {
       const questionId = question.id;
-      void act(() => answerQuiz(materialId, questionId, text), text);
-    } else if (state === 'gap_question') {
-      void act(() => answerGap(materialId, text), text);
-    } else if (state === 'gap_unclear') {
-      void reply(text, turns.length, true);
+      void act((id) => answerQuiz(materialId, id, questionId, text), text);
+    } else if (gap !== null && gap.question_id !== null) {
+      const questionId = gap.question_id;
+      void act((id) => answerGap(materialId, id, questionId, text), text);
     } else {
-      void reply(text, turns.length);
+      void reply(text, gap?.concept_id);
     }
   }
 
   // The panel keeps the same callback while a reply streams: the view does not change then.
   const workOn = useCallback(
     (conceptId: number) => void act(() => workOnGap(materialId, conceptId)),
-    // oxlint-disable-next-line react-hooks/exhaustive-deps -- act reads only the view.
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- act with no text needs only the view.
     [materialId, teaching],
   );
   // The box is the answer of a quiz question or of a try, what is unclear, or a message.
@@ -160,7 +159,7 @@ export function Teaching({
               teaching={teaching}
               busy={busy}
               onWork={workOn}
-              onGoOn={() => void reply(null, turns.length)}
+              onGoOn={() => void reply(null)}
               onKnow={(objectiveId) => void act(() => knowObjective(materialId, objectiveId))}
               onBreak={() => void act(() => takeBreak(materialId))}
             />
@@ -170,14 +169,14 @@ export function Teaching({
               state={state}
               gap={gap}
               busy={busy}
-              onExplain={() => void reply(null, turns.length, true)}
+              onExplain={() => void reply(null, gap.concept_id)}
               onReadAgain={() => void act(() => readQuizAgain(materialId))}
               onLater={() => void act(() => leaveGap(materialId))}
             />
           )}
           {state === 'not_started' && !busy && (
             <p className="next">
-              <button type="button" onClick={() => void reply(null, turns.length)}>
+              <button type="button" onClick={() => void reply(null)}>
                 Start learning
               </button>{' '}
               <button type="button" onClick={onReview}>

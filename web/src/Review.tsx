@@ -14,7 +14,7 @@ import {
   unreachable,
 } from './api.ts';
 import type { Answer, Material, PracticeType } from './api.ts';
-import { sentOf } from './box.ts';
+import { requestFor, sentOf, withRequest } from './box.ts';
 import type { Drafts, Sent } from './box.ts';
 import './base.css';
 import './review.css';
@@ -58,9 +58,17 @@ function changeWords(change: Change): string {
   }
 }
 
-/** The last change that Suro knows is this request, and not the one before it. */
-function isTaken({ said, before, isRefused }: Sent, { change }: Material): boolean {
-  return said !== null && !isRefused && change !== null && change.started_at !== before;
+/** Suro took this request. A request of another tab can have come after it. */
+function isTaken({ id }: Pick<Sent, 'id'>, { change }: Material): boolean {
+  return change?.message_ids.includes(id) === true;
+}
+
+/**
+ * Suro carried out this request. The state of the change is that of the last request, so it says
+ * nothing about this one when a request of another tab came after it.
+ */
+function isDone({ id }: Sent, { change }: Material): boolean {
+  return change?.state === 'changed' && change.message_ids.at(-1) === id;
 }
 
 /** "“A”", or "“A” and “B”". */
@@ -125,6 +133,8 @@ export function Review({
   const [sent, setSent] = useState(
     draft?.box === 'change' || draft?.sent?.said === null ? draft.sent : null,
   );
+  // Each request for a change that the screen sent. Suro can have taken it since.
+  const [unended, setUnended] = useState(draft?.box === 'change' ? draft.unended : []);
   const [opening, setOpening] = useState(false);
   // The newest objectives, for a click that waited for the request before it.
   const latest = useRef(first);
@@ -139,7 +149,7 @@ export function Review({
 
   // Whatever brought the view: a request that Suro carried out leaves the box. The learner can have
   // written another one after it.
-  if (sent !== null && isTaken(sent, material) && material.change?.state === 'changed') {
+  if (sent !== null && isDone(sent, material)) {
     setSent(null);
     if (text === sent.said) {
       setText('');
@@ -147,8 +157,8 @@ export function Review({
   }
 
   useEffect(() => {
-    drafts.set(first.id, { box: 'change', text, sent });
-  }, [drafts, first.id, text, sent]);
+    drafts.set(first.id, { box: 'change', text, sent, unended });
+  }, [drafts, first.id, text, sent, unended]);
 
   useEffect(() => {
     if (sent === null || sent.told) {
@@ -322,13 +332,17 @@ export function Review({
       setAlert(emptyRequest);
       return;
     }
+    // A request that has ended, such as a declined one, is a new one when it comes again. The click
+    // decides that, and not its turn: the click before it can have shown the end of the request.
+    const about = requestFor(
+      text,
+      unended.filter((request) => !isTaken(request, latest.current)),
+    );
     void act(
       () => {
-        const request = changeObjectives(material.id, text);
-        const isRetry = sent?.said === text && !sent.isRefused && !isTaken(sent, latest.current);
-        const before = isRetry ? sent.before : (latest.current.change?.started_at ?? null);
-        const about = { said: text, after: 0, isReply: false, before };
-        setSent(sentOf(request, about, () => null, isRetry));
+        const request = changeObjectives(material.id, about.id, text);
+        setSent(sentOf(request, about));
+        setUnended((now) => withRequest(now, about));
         return request;
       },
       (now) => {

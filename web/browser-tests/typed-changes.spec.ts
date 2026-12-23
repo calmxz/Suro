@@ -213,13 +213,13 @@ test('a second change whose answer was lost leaves the box', async ({ page }) =>
   await changeBox(page).fill('Suro joins them, please.');
   await ask.click();
   await expect(page.getByText('Suro changed the objectives.')).toBeVisible();
-  const startOf = async () =>
-    /"started_at":"[^"]+"/u.exec(await (await page.request.get(api)).text())?.[0];
-  const first = await startOf();
+  const lastRequest = async () =>
+    /"message_ids":[^\]]+/u.exec(await (await page.request.get(api)).text())?.[0];
+  const first = await lastRequest();
   await loseAnswers(page, '**/objectives/change');
   await changeBox(page).fill('Keep them as they are.');
   await ask.click();
-  await expect.poll(startOf).not.toBe(first);
+  await expect.poll(lastRequest).not.toBe(first);
   await hasState(page, api, 'changed');
   await toSessions(page);
 
@@ -229,6 +229,43 @@ test('a second change whose answer was lost leaves the box', async ({ page }) =>
   await expect(changeBox(page)).toHaveValue('');
   await page.waitForTimeout(500);
   await expect(page.getByRole('alert')).toHaveCount(0);
+});
+
+test('a lost request does not take the change of another tab for its own', async ({ page }) => {
+  await giveMaterial(page);
+  const api = await apiOf(page);
+  await expect(changeBox(page)).toBeVisible();
+  await page.route('**/objectives/change', async (route) => {
+    // The request is lost, and another tab asks for a change in the same moment.
+    await page.request.post(`${api}/objectives/change`, { data: { text: 'Suro joins them.' } });
+    await hasState(page, api, 'changed');
+    await route.abort();
+  });
+  await changeBox(page).fill('My request.');
+
+  await page.getByRole('button', { name: 'Ask for this change' }).click();
+
+  await expect(page.getByRole('alert')).toHaveText('Suro did not answer. Try again.');
+  await expect(page.getByText('Suro changed the objectives.')).toBeVisible();
+  await expect(changeBox(page)).toHaveValue('My request.');
+});
+
+test('a declined request keeps its text after the change of another tab', async ({ page }) => {
+  await giveMaterial(page);
+  const api = await apiOf(page);
+  await changeBox(page).fill('Suro declines this.');
+  await page.getByRole('button', { name: 'Ask for this change' }).click();
+  await expect(page.getByText('Suro did not make this change.')).toBeVisible();
+  await page.request.post(`${api}/objectives/change`, {
+    headers: { 'Message-Id': crypto.randomUUID() },
+    data: { text: 'Suro joins them.' },
+  });
+  await hasState(page, api, 'changed');
+
+  await page.getByLabel('Compare').click();
+
+  await expect(page.getByText('Suro changed the objectives.')).toBeVisible();
+  await expect(changeBox(page)).toHaveValue('Suro declines this.');
 });
 
 test('a request that the learner wrote after a lost one stays', async ({ page }) => {
@@ -410,4 +447,60 @@ test('a change that Suro made leaves the box also after a refused second try', a
 
   await expect(page.getByText('Suro changed the objectives.')).toBeVisible();
   await expect(changeBox(page)).toHaveValue('');
+});
+
+test('a double click that repeats a change that Suro made asks for no second one', async ({
+  page,
+}) => {
+  await giveMaterial(page);
+  const api = await apiOf(page);
+  await expect(changeBox(page)).toBeVisible();
+  const ask = page.getByRole('button', { name: 'Ask for this change' });
+  await breakAnswers(page, '**/objectives/change');
+  await noConnection(page);
+  await changeBox(page).fill('Suro joins them, please.');
+  await ask.click();
+  await expect(page.getByRole('alert')).toHaveText('Suro did not answer. Try again.');
+  await hasState(page, api, 'changed');
+  await page.unroute('**/teaching');
+  await page.unroute(/\/api\/materials\/\d+$/);
+  await page.unroute('**/objectives/change');
+
+  await ask.dblclick();
+
+  await expect(changeBox(page)).toHaveValue('');
+  await page.waitForTimeout(500);
+  const material = await (await page.request.get(api)).json();
+  expect(material.change.message_ids).toHaveLength(1);
+});
+
+test('a lost change that the learner writes again after another one is made once', async ({
+  page,
+}) => {
+  await giveMaterial(page);
+  const api = await apiOf(page);
+  const ask = page.getByRole('button', { name: 'Ask for this change' });
+  const request = page.waitForRequest('**/objectives/change');
+  await page.route('**/objectives/change', (route) => route.abort());
+  await changeBox(page).fill('Suro joins them, please.');
+  await ask.click();
+  await expect(page.getByRole('alert')).toHaveText('Suro did not answer. Try again.');
+  const lost = await request;
+  await page.unroute('**/objectives/change');
+  await changeBox(page).fill('Keep them as they are.');
+  await ask.click();
+  await expect(changeBox(page)).toHaveValue('');
+
+  // The network delivers the lost request now.
+  await page.request.post(lost.url(), {
+    headers: await lost.allHeaders(),
+    data: lost.postData() ?? '',
+  });
+  await hasState(page, api, 'changed');
+  await changeBox(page).fill('Suro joins them, please.');
+  await ask.click();
+  await expect(changeBox(page)).toHaveValue('');
+
+  const material = await (await page.request.get(api)).json();
+  expect(material.change.message_ids).toHaveLength(2);
 });

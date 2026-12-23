@@ -8,6 +8,7 @@ from collections import Counter
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Literal, cast
+from uuid import UUID
 
 from fastapi import HTTPException
 from pydantic import BaseModel
@@ -132,6 +133,8 @@ class GapView(BaseModel):
     missing: str | None
     # The learner can skip the question of what is unclear.
     can_skip: bool
+    # The open question of the try, in "gap_question" only.
+    question_id: int | None
     # The open question has an answer.
     answered: bool
     # Suro reads that answer now. The fields of the quiz cover every other answer too.
@@ -151,6 +154,10 @@ class TeachingView(BaseModel):
     writing: bool
     # The words of the last reply on this material if it failed, until the next reply starts.
     failure: str | None
+    # The ID of the message that this failure is about. None: the request had no ID.
+    failed_message_id: UUID | None
+    # The ID of each request that Suro saved, so that the screen can look for a lost one.
+    message_ids: list[UUID]
     # None before the quiz of the current objective starts.
     quiz: QuizView | None
     gap: GapView | None
@@ -253,7 +260,8 @@ def gap_view(
         try_number = TRIES
     elif concept.pending is not None:
         try_number = concept.pending.try_number
-    answer = concept.pending_answer if conversation.state == "gap_question" else None
+    question = concept.pending if conversation.state == "gap_question" else None
+    answer = None if question is None else concept.pending_answer
     reading = answer is not None and being_read(answer, now)
     return GapView(
         concept_id=concept.id,
@@ -261,6 +269,7 @@ def gap_view(
         try_number=try_number,
         missing=missing.get(concept.id),
         can_skip=conversation.state == "gap_unclear" and not concept.no_move_on_at_second_try,
+        question_id=None if question is None else question.id,
         answered=answer is not None,
         reading=reading,
         read_again_at=lost_at(answer) if answer is not None and reading else None,
@@ -268,8 +277,10 @@ def gap_view(
     )
 
 
-async def shown_turns(db: AsyncSession, material_id: int) -> list[TurnView]:
+async def turns_and_ids(db: AsyncSession, material_id: int) -> tuple[list[TurnView], list[UUID]]:
     """The whole conversation of the learner on the material, in the order in which it ran.
+
+    With it, the IDs of the requests that saved its turns, also of the turns that do not show.
 
     A gap of an earlier objective adds turns to an earlier tutor conversation, so the time puts
     the tutor conversations together. The turns of one of them stay in their own order.
@@ -277,17 +288,20 @@ async def shown_turns(db: AsyncSession, material_id: int) -> list[TurnView]:
     time = func.max(TutorTurn.created_at).over(
         partition_by=TutorTurn.conversation_id, order_by=TutorTurn.position
     )
-    turns = await db.execute(
-        select(TutorTurn.role, TutorTurn.shown, TutorTurn.shown_as)
-        .join(TutorConversation, TutorConversation.id == TutorTurn.conversation_id)
-        .where(TutorConversation.material_id == material_id)
-        .order_by(time, TutorTurn.conversation_id, TutorTurn.position)
-    )
-    return [
+    turns = (
+        await db.execute(
+            select(TutorTurn.role, TutorTurn.shown, TutorTurn.shown_as, TutorTurn.message_id)
+            .join(TutorConversation, TutorConversation.id == TutorTurn.conversation_id)
+            .where(TutorConversation.material_id == material_id)
+            .order_by(time, TutorTurn.conversation_id, TutorTurn.position)
+        )
+    ).all()
+    shown = [
         TurnView(role=speaker(turn.role, turn.shown_as), text=turn.shown)
         for turn in turns
         if turn.shown is not None
     ]
+    return shown, [turn.message_id for turn in turns if turn.message_id is not None]
 
 
 async def teaching_view(
@@ -295,7 +309,7 @@ async def teaching_view(
 ) -> TeachingView:
     # Before the turns. A reply ends after it saved its turns and ended its step. The
     # service runs as one copy, so this process holds every reply: see ADR 0002.
-    writing = material_id in replies.running.values()
+    writing = any(r.claim.material_id == material_id for r in replies.running.values())
     failure = replies.failed.get(material_id)
     now = clock.now()
     # One snapshot: a verdict that commits between two reads moves the state too.
@@ -303,7 +317,7 @@ async def teaching_view(
         learner = (await db.scalars(select(Learner).where(Learner.spends_owner_budget))).one()
         await owned_material(db, learner, material_id)
         conversation = await conversation_of(db, material_id)
-        turns = await shown_turns(db, material_id)
+        turns, message_ids = await turns_and_ids(db, material_id)
         quizzes = await quizzes_of(db, material_id, now)
         # The quiz of the current objective, if it started.
         quizzed = next((q for q in quizzes if q.conversation is conversation), None)
@@ -455,7 +469,9 @@ async def teaching_view(
             for objective, concepts in objectives.values()
         ],
         writing=writing,
-        failure=failure,
+        failure=None if failure is None else failure.detail,
+        failed_message_id=None if failure is None else failure.message_id,
+        message_ids=message_ids,
         quiz=quiz,
         gap=gap,
         next=following,

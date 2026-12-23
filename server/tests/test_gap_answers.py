@@ -8,6 +8,7 @@ from suro.database import Database
 from suro.models import QuizQuestion
 from suro.outside import BROKEN_OFF, AiReply
 from tests.gap_support import (
+    GAP_ANSWERS,
     TRY_CRITERION,
     TRY_QUESTION,
     answer_try,
@@ -27,6 +28,7 @@ from tests.quiz_support import (
     mastery_records,
     saved_answers,
     settled,
+    view,
 )
 from tests.support import ScriptedAi, ai_reply
 
@@ -211,9 +213,11 @@ async def test_two_answers_at_once_to_a_new_try_save_one_answer_and_make_one_cal
     answers = len(await saved_answers(empty_database))
     calls = len(judge_requests(ai))
 
-    replies = await asyncio.gather(
-        answer_try(client, material_id, "Less."), answer_try(client, material_id, "Less.")
-    )
+    # The two requests leave at once, so neither one reads the view first.
+    question_id = (await view(client, material_id))["gap"]["question_id"]
+    path, body = GAP_ANSWERS.format(material_id), {"question_id": question_id, "text": "Less."}
+
+    replies = await asyncio.gather(client.post(path, json=body), client.post(path, json=body))
     await settled(client, material_id)
 
     assert sorted(reply.status_code for reply in replies) == [200, 409]
