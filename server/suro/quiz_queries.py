@@ -84,6 +84,12 @@ def open_item(items: list[QuizItem], answers: list[QuizAnswer]) -> QuizItem | No
     )
 
 
+async def next_item(db: AsyncSession, conversation: TutorConversation) -> QuizItem | None:
+    """The question that the quiz of the conversation asks next."""
+    items = await quiz_order(db, conversation.objective_id)
+    return open_item(items, await answers_of(db, conversation.id))
+
+
 async def has_quiz(db: AsyncSession, objective_id: int) -> bool:
     """The quiz of an objective that did not start has a question."""
     return open_item(await quiz_order(db, objective_id), []) is not None
@@ -190,8 +196,7 @@ async def begin_quiz(db: AsyncSession, conversation: TutorConversation, now: dat
     After "Try again", that is the first question on the concept that Suro explained now.
     Returns False, and changes nothing, when the objective has no open question.
     """
-    items = await quiz_order(db, conversation.objective_id)
-    item = open_item(items, await answers_of(db, conversation.id))
+    item = await next_item(db, conversation)
     if item is None:
         return False
     conversation.state = "quiz"

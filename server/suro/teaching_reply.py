@@ -14,9 +14,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from suro import tutor
 from suro.handoff import History, history_of, question_open
 from suro.materials import Claim
-from suro.models import Concept, TutorConversation
+from suro.models import Concept, QuizAnswer, TutorConversation
 from suro.outside import AiReply
-from suro.quiz_queries import add_turn, answers_of, begin_quiz, open_item, quiz_order
+from suro.quiz_queries import add_turn, answers_of, begin_quiz, next_item, open_item, quiz_order
 from suro.tutor_events import (
     Emit,
     Events,
@@ -57,7 +57,7 @@ def record(
         rating = "none"
     # A message that is not an answer leaves the question open.
     conversation.practice_open = asks or (was_open and rating == "none")
-    if conversation.gap_concept_id is not None:
+    if conversation.again_concept_id is not None:
         # "Try again" teaches one concept, and the teaching of the objective does not move.
         if rating == "strong":
             conversation.state = "ended"
@@ -73,18 +73,23 @@ def record(
         conversation.state, conversation.offered_quiz = "offer_open", True
 
 
+def _go_back(conversation: TutorConversation, answers: list[QuizAnswer]) -> None:
+    """The learner leaves "Try again", back to the results, or to before the quiz."""
+    conversation.state = "quiz" if answers else "ended"
+    conversation.gap_concept_id = None
+
+
 async def open_its_quiz(db: AsyncSession, conversation: TutorConversation) -> None:
     """The explanation after "Try again" is over. The quiz questions of the concept come next, if any.
 
     The learner stays with the concept until its quiz is over. Before the first quiz of the
     current objective, that quiz asks the questions, so nothing holds the learner there.
     """
-    conversation.state = "ended"
     answers = await answers_of(db, conversation.id)
     if open_item(await quiz_order(db, conversation.objective_id), answers) is None:
-        conversation.state = "quiz" if answers else "ended"
-        conversation.gap_concept_id = None
+        _go_back(conversation, answers)
         return
+    conversation.state = "ended"
     newest = await db.scalar(
         select(func.max(TutorConversation.id)).where(
             TutorConversation.material_id == conversation.material_id,
@@ -102,9 +107,8 @@ async def leave_for_later(
     items = await quiz_order(db, conversation.objective_id)
     if any(item.question.concept_id == concept_id for item in items):
         await db.execute(update(Concept).where(Concept.id == concept_id).values(for_later=True))
-    answered = await answers_of(db, conversation.id)
-    conversation.state = "quiz" if answered else "ended"
-    conversation.gap_concept_id, conversation.practice_open = None, False
+    _go_back(conversation, await answers_of(db, conversation.id))
+    conversation.practice_open = False
 
 
 def recorded(rating: tutor.Rating, *, asks: bool, following: int | None, count: int) -> Rules:
@@ -114,7 +118,7 @@ def recorded(rating: tutor.Rating, *, asks: bool, following: int | None, count: 
         was_teaching = conversation.state in ("teaching", "offer_open")
         record(conversation, rating, asks, following, count)
         ended = was_teaching and conversation.state == "ended"
-        if ended and conversation.gap_concept_id is not None:
+        if ended and conversation.again_concept_id is not None:
             await open_its_quiz(db, conversation)
 
     return rules
@@ -129,8 +133,6 @@ def next_position(concepts: list[Concept], after: int) -> int | None:
 
 
 async def go_on[T](
-    replies: TutorReplies,
-    conversation_id: int,
     concepts: list[Concept],
     after: int,
     emit: Emit,
@@ -143,7 +145,7 @@ async def go_on[T](
     """
     while True:
         position = next_position(concepts, after)
-        skipped = [c.name for c in concepts[after + 1 : position] if c.unavailable]
+        skipped = [c.name for c in concepts[after + 1 : position]]
         if skipped:
             emit(Restarted(text=unavailable_words(skipped)))
         try:
@@ -151,7 +153,7 @@ async def go_on[T](
         except TurnFailed as failed:
             if failed.failure != "refused" or position is None:
                 raise
-        await replies.mark_unavailable(conversation_id, concepts[position].id)
+        # The call saved the mark.
         concepts[position].unavailable = True
 
 
@@ -204,15 +206,13 @@ async def _start(replies: TutorReplies, claim: Claim, objective_id: int, emit: E
         )
         return first, replied
 
-    (first, replied), position, skipped = await go_on(
-        replies, conversation.id, concepts, -1, emit, explain
-    )
-    history = History([first], 0, opens=True)
-    turns: list[Turn] = []
+    (first, replied), position, skipped = await go_on(concepts, -1, emit, explain)
+    turns = [notice(first, skipped)]
     doubts: list[tutor.Doubt] = []
     if replied is not None:
         reply, fields = replied
-        turns, doubts = [Turn(assistant(reply), fields.message)], fields.doubted_statements
+        turns.append(Turn(assistant(reply), fields.message))
+        doubts = fields.doubted_statements
 
     async def rules(_: AsyncSession, now: TutorConversation) -> None:
         if replied is None or position is None:
@@ -223,9 +223,7 @@ async def _start(replies: TutorReplies, claim: Claim, objective_id: int, emit: E
         now.concept_position = position
         record(now, "none", replied[1].asks_practice_question, None, len(concepts))
 
-    return await replies.save_reply(
-        claim, conversation.id, history, turns, doubts, rules, skipped=skipped
-    )
+    return await replies.save_reply(claim, conversation.id, History([], 0), turns, doubts, rules)
 
 
 async def _know(replies: TutorReplies, claim: Claim, objective_id: int) -> TutorEvent:
@@ -260,13 +258,17 @@ async def _answer(replies: TutorReplies, claim: Claim, text: str, emit: Emit) ->
                 .order_by(Concept.position)
             )
         )
-        items = await quiz_order(db, conversation.objective_id)
-        quiz_follows = open_item(items, await answers_of(db, conversation.id)) is not None
+        ended = conversation.state == "ended"
+        quiz_follows = ended and await next_item(db, conversation) is not None
     said = tutor.learner_said(text)
     # After the teaching has ended, no concept is the current one.
-    current = None if conversation.state == "ended" else concept_taught(conversation, concepts)
+    current = None if ended else concept_taught(conversation, concepts)
     call = partial(
-        replies.call, claim, conversation, concept_id=None if current is None else current.id
+        replies.call,
+        claim,
+        conversation,
+        concept_id=None if current is None else current.id,
+        after_refusal="stayed",
     )
     # Only the rating call rates.
     rating: tutor.Rating = "none"
@@ -274,9 +276,7 @@ async def _answer(replies: TutorReplies, claim: Claim, text: str, emit: Emit) ->
     if current is not None and question_open(conversation):
         # One call rates the answer, code chooses the move, and one call writes it.
         asked = {"role": "user", "content": [said, tutor.note(tutor.rating_note(current.name))]}
-        rated, rating_fields = await call(
-            [*history.messages, asked], "tutor_rating", None, after_refusal="stayed"
-        )
+        rated, rating_fields = await call([*history.messages, asked], "tutor_rating", None)
         rating = rating_fields.rating
 
         async def move(
@@ -286,12 +286,12 @@ async def _answer(replies: TutorReplies, claim: Claim, text: str, emit: Emit) ->
             # At the end, the tutor must not say that it taught what it did not.
             left_out = [c.name for c in concepts if c.unavailable] if name is None else skipped
             # After "Try again", an early quiz can have cut the teaching short.
-            whole = not left_out and conversation.gap_concept_id is None
+            whole = not left_out and conversation.again_concept_id is None
             note = tutor.move_note(rating, current.name, name, left_out, all_taught=whole)
             moved = {"role": "user", "content": [tutor.note(note)]}
             messages = [*history.messages, asked, assistant(rated), moved]
             if position is None:
-                return moved, *await call(messages, "tutor_move", emit, after_refusal="stayed")
+                return moved, *await call(messages, "tutor_move", emit)
             replied = await call(
                 messages,
                 "tutor_move",
@@ -302,9 +302,9 @@ async def _answer(replies: TutorReplies, claim: Claim, text: str, emit: Emit) ->
             return moved, *replied
 
         skipped: list[str] = []
-        if rating == "strong" and conversation.gap_concept_id is None:
+        if rating == "strong" and conversation.again_concept_id is None:
             (moved, reply, fields), following, skipped = await go_on(
-                replies, conversation.id, concepts, conversation.concept_position, emit, move
+                concepts, conversation.concept_position, emit, move
             )
         else:
             # The tutor stays on the concept, or "Try again" has taught its one concept.
@@ -317,9 +317,7 @@ async def _answer(replies: TutorReplies, claim: Claim, text: str, emit: Emit) ->
         else:
             note = tutor.ENDED_NOTE if quiz_follows else tutor.ENDED_WITH_NO_QUIZ_NOTE
         asked = {"role": "user", "content": [said, tutor.note(note)]}
-        reply, fields = await call(
-            [*history.messages, asked], "tutor", emit, after_refusal="stayed"
-        )
+        reply, fields = await call([*history.messages, asked], "tutor", emit)
         turns, doubts = [Turn(asked, text)], fields.doubted_statements
     turns.append(Turn(assistant(reply), fields.message))
     rules = recorded(

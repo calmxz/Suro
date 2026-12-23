@@ -4,7 +4,7 @@ The view of the teaching says what a quiz still hides, and what the learner can 
 """
 
 from collections import defaultdict
-from collections.abc import Collection, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Literal
@@ -144,20 +144,20 @@ async def panel_rows(db: AsyncSession, material_id: int) -> PanelRows:
     return PanelRows(concepts, verdicts, own)
 
 
-@dataclass(frozen=True)
-class Now:
-    """What the panel shows besides the records: the concepts by their IDs."""
+def panel_of(
+    rows: PanelRows,
+    *,
+    hidden: Collection[int],
+    unchecked: Mapping[int, int],
+    workable: Collection[int],
+    again: Collection[int],
+) -> dict[int, PanelObjective]:
+    """The panel, by the ID of the objective.
 
-    # The quiz that runs asks about them, so nothing that a verdict changed shows.
-    hidden: Collection[int]
-    # The count of the answers of each one that Suro could not check.
-    unchecked: dict[int, int]
-    workable: Collection[int]
-    again: Collection[int]
-
-
-def panel_of(rows: PanelRows, now: Now) -> dict[int, PanelObjective]:
-    """The panel, by the ID of the objective."""
+    The others hold IDs of concepts. A quiz that runs asks about the hidden ones, so nothing that a
+    verdict changed shows. Unchecked counts the answers of each one that Suro could not check. The
+    learner can start to work on the workable ones, and can try the last ones again.
+    """
     panel: dict[int, PanelObjective] = {}
     for objective, concept_id, name, unavailable, record, tries in rows.concepts:
         shown = panel.setdefault(
@@ -172,7 +172,7 @@ def panel_of(rows: PanelRows, now: Now) -> dict[int, PanelObjective]:
         )
         if concept_id is None:
             continue
-        state = None if concept_id in now.hidden else record
+        state = None if concept_id in hidden else record
         checked, mastery = state is not None, state == "mastery"
         verdicts = rows.verdicts.get(concept_id, [])
         missing = next((v for v in verdicts if v.verdict in NOT_MOVE_ON), None)
@@ -188,10 +188,10 @@ def panel_of(rows: PanelRows, now: Now) -> dict[int, PanelObjective]:
             verdict_date=max((v.judged_at for v in verdicts if v.judged_at), default=None)
             if mastery
             else None,
-            unchecked_answers=0 if unavailable else now.unchecked.get(concept_id, 0),
+            unchecked_answers=0 if unavailable else unchecked.get(concept_id, 0),
             tries=(tries or 0) if checked else 0,
-            can_work=concept_id in now.workable,
-            can_try_again=concept_id in now.again,
+            can_work=concept_id in workable,
+            can_try_again=concept_id in again,
         )
         if objective.removed:
             concept.state = "skipped"

@@ -13,6 +13,7 @@ from tests.refusal_support import concept_of, quiz_questions, states
 from tests.review_support import O2, ask_change, change_json, in_review, kept
 from tests.support import FixedClock, ScriptedAi, Streamed, ai_reply, in_pieces, ledger_lines
 from tests.teaching_support import (
+    OFFER,
     START,
     events,
     handoff,
@@ -101,7 +102,7 @@ async def test_after_the_last_concept_is_refused_the_teaching_ends_and_the_quiz_
     # C2 is taught, C3 is refused, C4 is taught.
     ai.scripts["tutor_move"] = [REFUSED, said("Here is C4."), said("All done.", asks=False)]
     await send(client, material_id, "Strong.")
-    await client.post(f"/api/materials/{material_id}/teaching/offer", json={"accept": False})
+    await client.post(OFFER.format(material_id), json={"accept": False})
     ended = (await send(client, material_id, "Strong."))[-1]["teaching"]
 
     assert (ended["state"], ended["turns"][-1]["text"]) == ("ended", "All done.")
@@ -128,7 +129,7 @@ async def test_the_tutor_never_says_that_every_concept_was_taught_after_a_refusa
     ai.scripts["tutor_move"] = [REFUSED, said("Here is C3."), said("Here is C4."), said("Done.")]
     await send(client, material_id, "Strong.")
     await send(client, material_id, "Strong.")
-    await client.post(f"/api/materials/{material_id}/teaching/offer", json={"accept": False})
+    await client.post(OFFER.format(material_id), json={"accept": False})
 
     await send(client, material_id, "Strong.")
 

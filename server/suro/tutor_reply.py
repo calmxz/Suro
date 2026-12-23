@@ -187,7 +187,8 @@ class TutorReplies:
     ) -> tuple[AiReply, tutor.TutorReply]:
         """One call of the conversation. It raises TurnFailed.
 
-        The concept and what Suro does after a refusal are for the ledger.
+        The ledger gets the concept and what Suro does after a refusal. A refusal that makes the
+        concept unavailable saves that mark before this raises.
         """
         if self.outside.clock.now() - claim.started_at > LAST_CALL_AFTER:
             log.warning("A tutor step on the material %d ran for too long.", claim.material_id)
@@ -224,13 +225,15 @@ class TutorReplies:
         if isinstance(fields, str):
             if fields == "broken":
                 log.warning("A tutor reply on the material %d is not valid.", claim.material_id)
+            if fields == "refused" and after_refusal == "concept_unavailable" and concept_id:
+                await self._mark_unavailable(conversation.id, concept_id)
             raise TurnFailed(fields)
         # A reply for the learner with no words would leave the learner with nothing to read.
         if emit is not None and not fields.message.strip():
             raise TurnFailed("broken")
         return reply, fields
 
-    async def mark_unavailable(self, conversation_id: int, concept_id: int) -> None:
+    async def _mark_unavailable(self, conversation_id: int, concept_id: int) -> None:
         """Saves the mark before the next call, so that no reply asks for the concept again."""
 
         async def write() -> None:
@@ -256,20 +259,17 @@ class TutorReplies:
         turns: list[Turn],
         doubts: list[tutor.Doubt],
         rules: Rules,
-        *,
-        skipped: list[str] | None = None,
     ) -> Replied:
         """Adds the turns at the end of the conversation, the tutor's marks, and code's rules.
 
-        A new first message of the history is saved before them. At a start, it tells the learner
-        which concepts Suro skipped, if any.
-        The rules run in the same transaction.
+        The new first message after a pause is saved before them. The rules run in the same
+        transaction.
         It tries again when the database fails, so that a paid reply that the learner has read
         stays. It raises TurnFailed.
         """
         start = history.position
         if history.opens:
-            turns = [notice(history.messages[0], skipped or []), *turns]
+            turns = [Turn(history.messages[0]), *turns]
         try:
             # The SDK sends a request as UTF-8, which cannot hold a lone surrogate.
             for turn in turns:

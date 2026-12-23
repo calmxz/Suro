@@ -26,6 +26,7 @@ from suro.outside import CALL_TIME_LIMIT, Clock, OutsideServices
 from suro.review_view import ChangeView, ObjectiveView, change_view, review_objectives
 from suro.saving import save
 from suro.tutor import PracticeType
+from suro.tutor_queries import unreadable_pages
 
 log = logging.getLogger(__name__)
 
@@ -365,12 +366,8 @@ def add_material_routes(app: FastAPI, database: Database, outside: OutsideServic
         if material.file_id is None:
             raise RuntimeError(f"The material {material.id} has no file at Anthropic.")
         async with database.transaction() as db:
-            unreadable = await db.scalars(
-                select(Page.number).where(
-                    Page.material_id == material.id, Page.unreadable_reason.is_not(None)
-                )
-            )
-        return await split_up(material, material.file_id, set(unreadable))
+            unreadable = await unreadable_pages(db, material.id)
+        return await split_up(material, material.file_id, unreadable)
 
     async def split_up(material: Material, file_id: str, unreadable: set[int]) -> State:
         result = await split.split(

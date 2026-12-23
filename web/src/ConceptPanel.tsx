@@ -85,13 +85,11 @@ function ComeBack({
   concepts,
   busy,
   onWork,
-  onTryAgain,
 }: {
   id: string;
   concepts: Array<PanelConcept>;
   busy: boolean;
-  onWork: (conceptId: number) => void;
-  onTryAgain: (conceptId: number) => void;
+  onWork: (concept: PanelConcept) => void;
 }) {
   if (concepts.length === 0) {
     return null;
@@ -115,7 +113,7 @@ function ComeBack({
                 type="button"
                 disabled={busy}
                 aria-describedby={`${id}-${concept.id}`}
-                onClick={() => (concept.can_try_again ? onTryAgain : onWork)(concept.id)}
+                onClick={() => onWork(concept)}
               >
                 {actWords(concept)}
               </button>
@@ -139,15 +137,13 @@ export const ConceptPanel = memo(function ConceptPanel({
   inWork,
   busy,
   onWork,
-  onTryAgain,
 }: {
   id: string;
   open: boolean;
   objectives: Teaching['objectives'];
   inWork: number | null;
   busy: boolean;
-  onWork: (conceptId: number) => void;
-  onTryAgain: (conceptId: number) => void;
+  onWork: (concept: PanelConcept) => void;
 }) {
   const toComeBack = objectives
     .flatMap((objective) => objective.concepts)
@@ -181,13 +177,7 @@ export const ConceptPanel = memo(function ConceptPanel({
           </li>
         ))}
       </ol>
-      <ComeBack
-        id={`${id}-later`}
-        concepts={toComeBack}
-        busy={busy}
-        onWork={onWork}
-        onTryAgain={onTryAgain}
-      />
+      <ComeBack id={`${id}-later`} concepts={toComeBack} busy={busy} onWork={onWork} />
     </aside>
   );
 });

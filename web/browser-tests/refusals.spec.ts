@@ -4,6 +4,7 @@ import {
   answerAll,
   answerBox,
   choices,
+  comeBack,
   firstMessage,
   give,
   giveMaterial,
@@ -32,8 +33,12 @@ function notice(name: string): string {
   return `Suro cannot explain “Concept ${name}” now, so it goes on without that. You can ask for it again after the teaching.`;
 }
 
-function comeBack(page: Page) {
-  return panel(page).getByRole('region', { name: 'Come back to these' });
+/** Teaches an objective whose C1 was refused. When says how often Suro refuses it. */
+async function teachAllButC1(page: Page, when = '') {
+  await giveMaterial(page, `Suro refuses to explain C1${when}. Cells make energy from food.`);
+  await page.getByRole('button', { name: 'Start learning' }).click();
+  await expect(messageBox(page)).toBeEnabled();
+  await send(page, strong);
 }
 
 test('a refused split says so with no blame, and "Try again" prepares the material', async ({
@@ -131,10 +136,7 @@ test('the text of a refused explanation goes, and the next concept comes in the 
 test('"Try again" before the quiz teaches the concept, and the quiz then asks about it', async ({
   page,
 }) => {
-  await giveMaterial(page, 'Suro refuses to explain C1. Cells make energy from food.');
-  await page.getByRole('button', { name: 'Start learning' }).click();
-  await expect(messageBox(page)).toBeEnabled();
-  await send(page, strong);
+  await teachAllButC1(page);
   await expect(page.getByRole('button', { name: 'Start the quiz' })).toBeVisible();
   await expect(page.getByText(waits)).toBeVisible();
 
@@ -152,10 +154,7 @@ test('"Try again" before the quiz teaches the concept, and the quiz then asks ab
 test('the learner leaves a concept of "Try again" for later, and comes back to its quiz', async ({
   page,
 }) => {
-  await giveMaterial(page, 'Suro refuses to explain C1. Cells make energy from food.');
-  await page.getByRole('button', { name: 'Start learning' }).click();
-  await expect(messageBox(page)).toBeEnabled();
-  await send(page, strong);
+  await teachAllButC1(page);
   await page.getByRole('button', { name: 'Start the quiz' }).click();
   await send(page, fine, answerBox(page));
   await send(page, fine, answerBox(page));
@@ -178,10 +177,7 @@ test('the learner leaves a concept of "Try again" for later, and comes back to i
 test('a "Try again" that is refused says so, and the concept keeps its button', async ({
   page,
 }) => {
-  await giveMaterial(page, 'Suro refuses to explain C1 at each try. Cells make energy from food.');
-  await page.getByRole('button', { name: 'Start learning' }).click();
-  await expect(messageBox(page)).toBeVisible();
-  await send(page, strong);
+  await teachAllButC1(page, ' at each try');
 
   await comeBack(page).getByRole('button', { name: 'Try again' }).click();
 

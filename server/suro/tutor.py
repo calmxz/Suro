@@ -272,21 +272,28 @@ def no_question_note(current: str) -> str:
 
 
 # Code's note after a learner message when the teaching has ended, and before the quiz starts.
+_RESPOND_ONLY = (
+    "Respond to the message above from the pages that you have. Ask no practice question. Set "
+    'rating to "none" and asks_practice_question to false.'
+)
 ENDED_NOTE = (
-    "The teaching of this objective is done, and the quiz is the next step. Respond to the "
-    "message above from the pages that you have. Ask no practice question. Set rating to "
-    '"none" and asks_practice_question to false.'
+    f"The teaching of this objective is done, and the quiz is the next step. {_RESPOND_ONLY}"
+)
+# The same when the objective has no quiz: Suro could explain nothing, or no question was saved.
+ENDED_WITH_NO_QUIZ_NOTE = (
+    "Suro is done with this objective, and no quiz on it comes next. The learner can go on to the "
+    f"next objective. {_RESPOND_ONLY}"
 )
 
 
-def quoted(names: list[str]) -> str:
-    """The names of concepts in a note, such as "A"; "B"."""
-    return "; ".join(json.dumps(name, ensure_ascii=False) for name in names)
+def quoted(*texts: str) -> str:
+    """The texts in a note, such as "A"; "B"."""
+    return "; ".join(json.dumps(text, ensure_ascii=False) for text in texts)
 
 
 def left_out(names: list[str]) -> str:
     """Words about the concepts that Suro cannot explain. Empty for none."""
-    return LEFT_OUT.format(names=quoted(names)) if names else ""
+    return LEFT_OUT.format(names=quoted(*names)) if names else ""
 
 
 def start_ending(first: str | None, skipped: list[str]) -> str:
@@ -296,14 +303,6 @@ def start_ending(first: str | None, skipped: list[str]) -> str:
     if not skipped:
         return START_NOW.format(first=first)
     return START_LATER.format(left_out=left_out(skipped), first=first)
-
-
-# The same when the objective has no quiz: Suro could explain nothing, or no question was saved.
-ENDED_WITH_NO_QUIZ_NOTE = (
-    "Suro is done with this objective, and no quiz on it comes next. The learner can go on to the "
-    "next objective. Respond to the message above from the pages that you have. Ask no practice "
-    'question. Set rating to "none" and asks_practice_question to false.'
-)
 
 
 def rating_note(current: str) -> str:
@@ -317,9 +316,9 @@ def move_note(
     rating: Rating,
     current: str,
     following: str | None,
-    skipped: list[str] | None = None,
+    skipped: list[str],
     *,
-    all_taught: bool = True,
+    all_taught: bool,
 ) -> str:
     """Code's note for the second call, with the move that code chose.
 

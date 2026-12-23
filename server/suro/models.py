@@ -278,6 +278,15 @@ class TutorConversation(Base):
     # answers: see ADR 0026.
     gap_concept_id: Mapped[int | None] = mapped_column(ForeignKey("concepts.id"))
 
+    @property
+    def again_concept_id(self) -> int | None:
+        """The concept of "Try again", while Suro explains it or asks its quiz questions."""
+        return None if self.state.startswith("gap_") else self.gap_concept_id
+
+    def asks_try_on(self, concept_id: int) -> bool:
+        """The learner is at the question of a new try on the concept."""
+        return self.state == "gap_question" and self.gap_concept_id == concept_id
+
     def end_gap_work(self) -> None:
         """The learner leaves the concept, back to the results of the quiz."""
         self.state, self.gap_concept_id = "quiz", None

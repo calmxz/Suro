@@ -13,6 +13,7 @@ from tests.gap_support import take_break, tried
 from tests.objective_support import know, take_quiz
 from tests.quiz_support import QUIZ_START, REFUSED, answer, judged, ready, settled, view
 from tests.refusal_support import (
+    AGAIN,
     again,
     ask_again,
     can_try_again,
@@ -24,7 +25,16 @@ from tests.refusal_support import (
 )
 from tests.review_support import in_review
 from tests.support import FixedClock, HeldAi, ScriptedAi, ai_reply, ledger_lines, open_client
-from tests.teaching_support import handoff, note_of, rated, said, send, start_ended, tutor_requests
+from tests.teaching_support import (
+    OFFER,
+    handoff,
+    note_of,
+    rated,
+    said,
+    send,
+    start_ended,
+    tutor_requests,
+)
 
 
 async def test_try_again_before_the_quiz_teaches_the_concept_and_its_question_joins_the_quiz(
@@ -257,7 +267,7 @@ async def test_try_again_does_not_move_the_teaching_of_the_objective(
     material_id = await ready(client, ai)
     await send(client, material_id, "Strong.")
     await send(client, material_id, "Strong.")
-    await client.post(f"/api/materials/{material_id}/teaching/offer", json={"accept": True})
+    await client.post(OFFER.format(material_id), json={"accept": True})
     await take_quiz(client, material_id)
     ai.scripts["tutor"] = [said("Here is C1.")]
 
@@ -305,7 +315,7 @@ async def test_try_again_that_arrives_again_with_its_id_makes_no_second_call(
 
     for _ in range(2):
         replied = await client.post(
-            f"/api/materials/{material_id}/gap/again",
+            AGAIN.format(material_id),
             json={"concept_id": concept_id},
             headers=headers,
         )

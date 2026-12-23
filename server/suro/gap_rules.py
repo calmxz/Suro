@@ -26,7 +26,7 @@ from suro.models import (
     TryQuestion,
     TutorConversation,
 )
-from suro.quiz_queries import QuizItem, answers_of, open_item, quiz_order
+from suro.quiz_queries import QuizItem, answers_of, next_item, open_item, quiz_order
 
 GAP_STATES: tuple[ConversationState, ...] = ("gap_unclear", "gap_question", "gap_last")
 # The states of a conversation whose quiz started. Each one after "quiz" comes after its end.
@@ -37,7 +37,8 @@ AFTER_QUIZ = QUIZ_STATES[1:]
 EXPLAIN_STATES: tuple[ConversationState, ...] = ("gap_unclear", "gap_last")
 # The states from which the learner can start to work on a gap. "quiz" only once it is over.
 WORK_STATES: tuple[ConversationState, ...] = ("quiz", "on_break")
-# The states of a conversation with a concept that the learner can try again after a refusal.
+# The same, with an objective whose quiz did not start or has no question. From these, the learner
+# can also try a concept again after a refusal.
 AGAIN_STATES: tuple[ConversationState, ...] = (*WORK_STATES, "ended")
 # The states in which the learner can leave a concept after "Try again": before its quiz.
 LEAVE_STATES: tuple[ConversationState, ...] = ("teaching", "ended")
@@ -72,7 +73,7 @@ class FailedAnswer:
     asked: str
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, kw_only=True)
 class GapConcept:
     """A concept of the quizzed objective, with what code needs for a new try on it."""
 
@@ -190,22 +191,19 @@ async def objective_over(db: AsyncSession, conversation: TutorConversation, now:
     or each concept is unavailable.
     """
     if conversation.state == "ended":
-        items = await quiz_order(db, conversation.objective_id)
-        return open_item(items, await answers_of(db, conversation.id)) is None
+        return await next_item(db, conversation) is None
     if conversation.state not in WORK_STATES:
         return False
     return (await quiz_state(db, conversation, now)).next_can_open()
 
 
-async def can_open_again(db: AsyncSession, current: TutorConversation, now: datetime) -> bool:
+def can_open_again(current: TutorConversation, *, over: bool) -> bool:
     """No question is open, so the learner can try a concept again after a refusal.
 
-    That is between two objectives, and after the teaching and before the quiz. The learner first
-    ends the quiz on the concept of an earlier "Try again".
+    That is between two objectives, when the current one is over, and after the teaching and before
+    the quiz. The learner first ends the quiz on the concept of an earlier "Try again".
     """
-    return current.gap_concept_id is None and (
-        current.state == "ended" or await objective_over(db, current, now)
-    )
+    return current.gap_concept_id is None and (over or current.state == "ended")
 
 
 async def conversation_with(
@@ -299,9 +297,9 @@ async def gap_concepts(
         )
     # The last one of each concept is its newest.
     newest = {t.concept_id: t for t in try_questions}
-    concept_of_try = {t.id: t.concept_id for t in try_questions}
+    try_by_id = {t.id: t for t in try_questions}
     no_move_on_second = {
-        concept_of_try[a.try_question_id]
+        try_by_id[a.try_question_id].concept_id
         for a in answers
         if a.try_question_id is not None and a.try_number == 2 and a.verdict in NOT_MOVE_ON
     }
@@ -314,15 +312,14 @@ async def gap_concepts(
     can_ask = can_ask_new_tries(conversation)
     # The answers are in order, so the last one of each quiz question is its newest.
     latest = {a.quiz_question_id: a for a in answers}
-    asked_in_try = {t.id: t.question for t in try_questions}
     answer_of_try = {a.try_question_id: a for a in answers}
 
     def failed_of(questions: list[LatestQuestionVerdict]) -> FailedAnswer | None:
         for q in questions:
             a = latest.get(q.question.id)
             if a is not None and a.verdict is None and a.failure in NEW_QUESTION_AFTER:
-                asked = asked_in_try.get(a.try_question_id or 0, q.question.question)
-                return FailedAnswer(a.quiz_question_id, a.try_number, asked)
+                asked = q.question if a.try_question_id is None else try_by_id[a.try_question_id]
+                return FailedAnswer(a.quiz_question_id, a.try_number, asked.question)
         return None
 
     gaps = []
@@ -334,26 +331,33 @@ async def gap_concepts(
         of_concept = results.get(concept_id, [])
         gaps.append(
             GapConcept(
-                concept_id,
-                name,
-                state,
-                tries or 0,
-                of_concept,
-                pending,
-                pending_answer,
-                concept_id in no_move_on_second,
-                concept_id in waiting,
-                can_ask,
-                unavailable,
-                for_later,
-                any(q.question.id in latest for q in of_concept),
-                failed_of(of_concept),
+                id=concept_id,
+                name=name,
+                state=state,
+                tries=tries or 0,
+                questions=of_concept,
+                pending=pending,
+                pending_answer=pending_answer,
+                no_move_on_at_second_try=concept_id in no_move_on_second,
+                waiting=concept_id in waiting,
+                can_ask=can_ask,
+                unavailable=unavailable,
+                for_later=for_later,
+                answered=any(q.question.id in latest for q in of_concept),
+                failed=failed_of(of_concept),
             )
         )
     return gaps
 
 
+async def gap_concept(
+    db: AsyncSession, conversation: TutorConversation, concept_id: int | None
+) -> GapConcept:
+    """One concept of the conversation's objective."""
+    gaps = await gap_concepts(db, conversation, await answers_of(db, conversation.id))
+    return next(gap for gap in gaps if gap.id == concept_id)
+
+
 async def concept_in_work(db: AsyncSession, conversation: TutorConversation) -> GapConcept:
     """The concept that the learner works on, in the states that start with "gap_"."""
-    gaps = await gap_concepts(db, conversation, await answers_of(db, conversation.id))
-    return next(gap for gap in gaps if gap.id == conversation.gap_concept_id)
+    return await gap_concept(db, conversation, conversation.gap_concept_id)

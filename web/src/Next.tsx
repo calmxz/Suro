@@ -1,4 +1,4 @@
-import type { Teaching } from './api.ts';
+import type { PanelConcept, Teaching } from './api.ts';
 import { WaitsInPanel } from './Quiz.tsx';
 
 type Suggestion = NonNullable<NonNullable<Teaching['quiz']>['suggestion']>;
@@ -35,15 +35,13 @@ export function WhatNext({
   teaching,
   busy,
   onWork,
-  onTryAgain,
   onGoOn,
   onKnow,
   onBreak,
 }: {
   teaching: Teaching;
   busy: boolean;
-  onWork: (conceptId: number) => void;
-  onTryAgain: (conceptId: number) => void;
+  onWork: (concept: PanelConcept) => void;
   onGoOn: () => void;
   onKnow: (objectiveId: number) => void;
   onBreak: () => void;
@@ -84,11 +82,7 @@ export function WhatNext({
       )}
       {canTryAgain(teaching, target?.id) && <WaitsInPanel />}
       {target !== undefined && (
-        <button
-          type="button"
-          disabled={busy}
-          onClick={() => (target.can_try_again ? onTryAgain(target.id) : onWork(target.id))}
-        >
+        <button type="button" disabled={busy} onClick={() => onWork(target)}>
           {target.can_try_again
             ? `Get a new question on ${target.name}`
             : `Work on ${target.name} now`}

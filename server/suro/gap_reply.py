@@ -6,6 +6,7 @@ after the last try, in the transaction of the turns.
 """
 
 import json
+from datetime import datetime
 
 from sqlalchemy import exists, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -124,13 +125,37 @@ async def read_history(
     return history, await language_quotes(db, claim.material_id)
 
 
-def question_in(fields: tutor.TutorReply) -> str:
-    """The question of a new try. It raises TurnFailed if the reply has none that Suro can use."""
+def message_with_question(fields: tutor.TutorReply) -> str:
+    """What the learner sees of a reply that asks the question of a new try.
+
+    It raises TurnFailed if the reply has no question that Suro can use.
+    """
     question = fields.new_try_question.strip()
     # A try needs its question, and the judge needs its criterion.
     if not (question and fields.short_answer.strip() and fields.mastery_criterion.strip()):
         raise TurnFailed("broken")
-    return question
+    return f"{fields.message}\n\n{question}"
+
+
+def try_question(
+    fields: tutor.TutorReply,
+    *,
+    conversation_id: int,
+    concept_id: int,
+    quiz_question_id: int,
+    try_number: int,
+    now: datetime,
+) -> TryQuestion:
+    return TryQuestion(
+        conversation_id=conversation_id,
+        concept_id=concept_id,
+        quiz_question_id=quiz_question_id,
+        try_number=try_number,
+        question=fields.new_try_question.strip(),
+        short_answer=fields.short_answer,
+        mastery_criterion=fields.mastery_criterion,
+        created_at=now,
+    )
 
 
 async def explain(replies: TutorReplies, claim: Claim, text: str | None, emit: Emit) -> TutorEvent:
@@ -181,22 +206,19 @@ async def explain(replies: TutorReplies, claim: Claim, text: str | None, emit: E
                 now.end_gap_work()
 
     else:
-        question = question_in(fields)
-        shown = f"{fields.message}\n\n{question}"
+        shown = message_with_question(fields)
 
         async def rules(db: AsyncSession, now: TutorConversation) -> None:
             if not unchanged(now):
                 return
             db.add(
-                TryQuestion(
+                try_question(
+                    fields,
                     conversation_id=now.id,
                     concept_id=concept.id,
                     quiz_question_id=counted_id,
                     try_number=try_number,
-                    question=question,
-                    short_answer=fields.short_answer,
-                    mastery_criterion=fields.mastery_criterion,
-                    created_at=replies.outside.clock.now(),
+                    now=replies.outside.clock.now(),
                 )
             )
             now.state = "gap_question"

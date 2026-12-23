@@ -31,7 +31,7 @@ from suro.materials import NO_MATERIAL
 from suro.models import Learner, Material, TutorConversation, TutorTurn
 from suro.next_objective import NextObjective, next_objective
 from suro.outside import Clock
-from suro.panel import Now, PanelConcept, PanelObjective, panel_of, panel_rows
+from suro.panel import PanelConcept, PanelObjective, panel_of, panel_rows
 from suro.quiz_queries import open_item
 from suro.split import QuestionType
 from suro.tutor_events import TeachingState
@@ -275,7 +275,7 @@ async def teaching_view(
         # The concepts that the learner can start now, also of an earlier objective.
         workable: set[int] = set()
         again: set[int] = set()
-        if conversation is not None and await can_open_again(db, conversation, now):
+        if conversation is not None and can_open_again(conversation, over=between):
             earlier = await earlier_concepts(db, material_id, quizzes, quizzed)
             again = {gap.id for gap in [*gaps, *earlier] if gap.again()}
             workable = {
@@ -295,19 +295,18 @@ async def teaching_view(
     }
     # Any other quiz that is not over hides everything that a verdict changed in its objective.
     if quizzed is not None and not quizzed.over:
-        tried = quizzed.conversation.gap_concept_id
-        whole = tried is None or quizzed.conversation.state != "quiz"
-        hidden |= {i.question.concept_id for i in quizzed.items} if whole else {tried}
+        tried = quizzed.conversation.again_concept_id
+        hidden |= {i.question.concept_id for i in quizzed.items} if tried is None else {tried}
     # A quiz question is unchecked while its newest answer has no verdict and Suro does not read it.
     newest = {a.quiz_question_id: a for q in quizzes for a in q.answers}
     unchecked = Counter(
         concept_of[a.quiz_question_id]
         for a in newest.values()
-        if a.verdict is None and not being_read(a, now)
+        if a.verdict is None
+        and not being_read(a, now)
+        and concept_of[a.quiz_question_id] not in hidden
     )
-    for concept_id in hidden:
-        unchecked.pop(concept_id, None)
-    panel = panel_of(rows, Now(hidden, unchecked, workable, again))
+    panel = panel_of(rows, hidden=hidden, unchecked=unchecked, workable=workable, again=again)
     if conversation is not None:
         state = conversation.state
     if quizzed is not None:

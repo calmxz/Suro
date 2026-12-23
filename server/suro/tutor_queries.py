@@ -13,6 +13,7 @@ from suro.models import (
     BuildsOn,
     Concept,
     Objective,
+    Page,
     QuizAnswer,
     TutorConversation,
     TutorTurn,
@@ -41,6 +42,17 @@ class ObjectiveConcepts:
     def teachable(self) -> bool:
         """It has concepts, and the learner did not remove it."""
         return bool(self.concepts) and not self.objective.removed
+
+
+async def unreadable_pages(db: AsyncSession, material_id: int) -> set[int]:
+    """The numbers of the pages that Suro could not read."""
+    return set(
+        await db.scalars(
+            select(Page.number).where(
+                Page.material_id == material_id, Page.unreadable_reason.is_not(None)
+            )
+        )
+    )
 
 
 def speaker(role: str, shown_as: str | None) -> Literal["learner", "tutor"]:

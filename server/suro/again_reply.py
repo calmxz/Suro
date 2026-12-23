@@ -5,20 +5,28 @@ answer Suro could not check, the tutor writes a new one, which counts for the sa
 call leaves the concept unavailable, and the learner can try again at any time.
 """
 
-import json
-
 from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from suro import tutor
-from suro.gap_reply import NEW_QUESTION, NO_RATING, question_in, read_history
-from suro.gap_rules import GapConcept, gap_concepts
+from suro.gap_reply import (
+    NEW_QUESTION,
+    NO_RATING,
+    failure_with_no_text,
+    message_with_question,
+    read_history,
+    try_question,
+)
+from suro.gap_rules import GapConcept, gap_concept
 from suro.handoff import History
 from suro.materials import Claim
-from suro.models import Concept, TryQuestion, TutorConversation
-from suro.quiz_queries import answers_of
-from suro.tutor_events import Emit, Failure, TurnFailed, TutorEvent, failure_detail
+from suro.models import Concept, TutorConversation
+from suro.tutor_events import Emit, Failure, TutorEvent
 from suro.tutor_reply import Turn, TutorReplies, assistant
+
+# Words of the two notes below. The scripted tutor of the browser tests reads them.
+ASKED_AGAIN = "the learner asks for it again"
+NOT_CHECKED = "Suro could not check the answer"
 
 
 def again_failure(failure: Failure, *, teaches: bool) -> str:
@@ -26,12 +34,12 @@ def again_failure(failure: Failure, *, teaches: bool) -> str:
     if failure == "refused":
         act = "explain this concept" if teaches else "ask a new question on this concept"
         return f"Suro cannot {act} now. You can try again later."
-    return failure_detail(failure, first=failure in ("cut_off", "broken"))
+    return failure_with_no_text(failure, last=False)
 
 
 def teach_note(name: str) -> str:
     return (
-        f'Suro could not explain the concept "{name}" before, and the learner asks for it again. '
+        f'Suro could not explain the concept "{name}" before, and {ASKED_AGAIN}. '
         f'Explain "{name}" now, and ask a practice question on it. Explain no other concept. '
         'Set rating to "none".'
     )
@@ -40,7 +48,7 @@ def teach_note(name: str) -> str:
 def question_note(name: str, asked: str) -> str:
     return (
         f'The learner answered this question on the concept "{name}": '
-        f"{json.dumps(asked, ensure_ascii=False)}. Suro could not check the answer, and nobody "
+        f"{tutor.quoted(asked)}. {NOT_CHECKED}, and nobody "
         "knows whether it was right. In message, tell the learner in one sentence that Suro could "
         "not check the answer, that this is no fault of theirs, and that a new question comes. Do "
         f"not explain the concept. {NEW_QUESTION} on the same idea, in other words and with "
@@ -55,8 +63,8 @@ async def _read(
     async with replies.database.transaction() as db:
         conversation = await db.get_one(TutorConversation, conversation_id)
         history, quotes = await read_history(db, conversation, claim)
-        gaps = await gap_concepts(db, conversation, await answers_of(db, conversation.id))
-    return conversation, next(gap for gap in gaps if gap.id == concept_id), history, quotes
+        concept = await gap_concept(db, conversation, concept_id)
+    return conversation, concept, history, quotes
 
 
 async def _available(db: AsyncSession, concept_id: int) -> None:
@@ -104,38 +112,31 @@ async def ask_again(
         raise RuntimeError(f"The concept {concept_id} has no answer that needs a new question.")
     note = question_note(concept.name, failed.asked)
     asked = {"role": "user", "content": [tutor.note(note + quotes)]}
-    try:
-        reply, fields = await replies.call(
-            claim,
-            conversation,
-            [*history.messages, asked],
-            "tutor",
-            emit,
-            concept_id=concept_id,
-            after_refusal="concept_unavailable",
-        )
-    except TurnFailed as refused:
-        if refused.failure == "refused":
-            await replies.mark_unavailable(conversation.id, concept_id)
-        raise
-    question = question_in(fields)
+    reply, fields = await replies.call(
+        claim,
+        conversation,
+        [*history.messages, asked],
+        "tutor",
+        emit,
+        concept_id=concept_id,
+        after_refusal="concept_unavailable",
+    )
+    shown = message_with_question(fields)
 
     async def rules(db: AsyncSession, now: TutorConversation) -> None:
         await _available(db, concept_id)
         db.add(
-            TryQuestion(
+            try_question(
+                fields,
                 conversation_id=now.id,
                 concept_id=concept_id,
                 quiz_question_id=failed.quiz_question_id,
                 try_number=failed.try_number,
-                question=question,
-                short_answer=fields.short_answer,
-                mastery_criterion=fields.mastery_criterion,
-                created_at=replies.outside.clock.now(),
+                now=replies.outside.clock.now(),
             )
         )
         now.state, now.gap_concept_id = "gap_question", concept_id
 
-    turns = [Turn(asked), Turn(assistant(reply), f"{fields.message}\n\n{question}")]
+    turns = [Turn(asked), Turn(assistant(reply), shown)]
     doubts = fields.doubted_statements
     return await replies.save_reply(claim, conversation.id, history, turns, doubts, rules)

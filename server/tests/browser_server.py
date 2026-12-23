@@ -11,6 +11,7 @@ from pathlib import Path
 
 import uvicorn
 
+from suro.again_reply import ASKED_AGAIN, NOT_CHECKED
 from suro.app import create_app
 from suro.database import Database
 from suro.gap_reply import ASKS_NO_QUESTION, NEW_QUESTION
@@ -61,9 +62,9 @@ def gap_reply(request: AiRequest, note: str) -> Scripted | None:
     """
     said = request.messages[-1]["content"]
     words = f" You asked: {learner_words(request)}" if len(said) > 1 else ""
-    if "asks for it again" in note:
+    if ASKED_AGAIN in note:
         reply = tutor_json("Now Suro can explain it: cells make energy. From what?")
-    elif "Suro could not check the answer" in note:
+    elif NOT_CHECKED in note:
         reply = tutor_json(
             "Suro could not check your answer, and that is no fault of yours.",
             asks=False,
@@ -217,11 +218,11 @@ class BrowserAi(ScriptedAi):
         if match is None:
             return None
         name = f"Concept {match[1].decode()}"
-        note = request.messages[-1]["content"][-1]["text"]
+        note = note_of(request)
         if not re.search(f'[Ee]xplain (?:the (?:first |next )?concept,? )?"{name}"', note):
             return None
         # "Try again" can explain it.
-        if "asks for it again" in note and b"at each try" not in data:
+        if ASKED_AGAIN in note and b"at each try" not in data:
             return None
         return Streamed(['{"message": "' + PARTIAL], ai_reply("", stop_reason="refusal"), 0.2)
 

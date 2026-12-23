@@ -59,7 +59,7 @@ class History:
 
     messages: list[dict[str, Any]]
     position: int
-    # The one message is a new first message, which is not saved yet: at the start, or after a pause.
+    # The one message is the new first message after a pause, which is not saved yet.
     opens: bool = False
 
 
@@ -105,11 +105,11 @@ def _place(conversation: TutorConversation, concepts: list[Concept]) -> str:
 
 def _where(conversation: TutorConversation, concepts: list[Concept]) -> str:
     position = conversation.concept_position
-    taught = quoted([c.name for c in concepts[:position] if not c.unavailable])
-    rest = quoted([c.name for c in concepts[position:] if not c.unavailable])
+    taught = quoted(*(c.name for c in concepts[:position] if not c.unavailable))
+    rest = quoted(*(c.name for c in concepts[position:] if not c.unavailable))
     if conversation.state in ("teaching", "offer_open"):
-        place = f"You teach the concept {_quoted(concept_taught(conversation, concepts).name)} now."
-        if conversation.gap_concept_id is not None:
+        place = f"You teach the concept {quoted(concept_taught(conversation, concepts).name)} now."
+        if conversation.again_concept_id is not None:
             place += " Suro could not explain it before."
         elif taught:
             place += f" You taught these before it: {taught}."
@@ -160,14 +160,14 @@ async def _records(db: AsyncSession, material_id: int) -> str:
         reasons.setdefault(concept_id, []).append(reason or "")
     lines = []
     for concept_id, name, title, record in concepts:
-        line = f"- {_quoted(name)} of {_quoted(title)}: "
+        line = f"- {quoted(name)} of {quoted(title)}: "
         if record.state == "mastery":
             line += "explained."
         else:
             tries = "1 try" if record.tries == 1 else f"{record.tries} tries"
             line += f"not explained yet, after {tries}. "
             if concept_id in reasons:
-                line += f"The judge's reason: {'; '.join(map(_quoted, reasons[concept_id]))}"
+                line += f"The judge's reason: {quoted(*reasons[concept_id])}"
             else:
                 line += "Suro could not check an answer on it."
         lines.append(line)
@@ -231,7 +231,3 @@ def _asks(turn: TutorTurn) -> bool:
 def _asks_new_try(turn: TutorTurn, question: str) -> bool:
     """The turn is a new explanation of the tutor that ends with this question: see gap_reply."""
     return turn.role == "assistant" and (turn.shown or "").endswith(f"\n\n{question}")
-
-
-def _quoted(text: str) -> str:
-    return json.dumps(text, ensure_ascii=False)

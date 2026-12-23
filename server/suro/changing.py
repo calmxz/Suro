@@ -13,12 +13,12 @@ from suro.database import Database
 from suro.deleting import delete_files
 from suro.ledger import ask
 from suro.materials import Claim, end_step
-from suro.models import ChangeFailure, Concept, Material, Objective, Page, QuizQuestion
+from suro.models import ChangeFailure, Concept, Material, Objective, QuizQuestion
 from suro.objective_change import Changed, Declined
 from suro.objective_saving import save_change
 from suro.outside import OutsideServices
 from suro.saving import Lost, save
-from suro.tutor_queries import objectives_of
+from suro.tutor_queries import objectives_of, unreadable_pages
 
 log = logging.getLogger(__name__)
 
@@ -39,13 +39,7 @@ async def _ask(
             .order_by(QuizQuestion.position)
         ):
             questions.setdefault(question.concept_id, []).append(question)
-        left_out = set(
-            await db.scalars(
-                select(Page.number).where(
-                    Page.material_id == material.id, Page.unreadable_reason.is_not(None)
-                )
-            )
-        )
+        left_out = await unreadable_pages(db, material.id)
     if material.file_id is None:
         raise RuntimeError(f"The material {material.id} has no file at Anthropic.")
     current = objective_change.numbered(entries, questions)

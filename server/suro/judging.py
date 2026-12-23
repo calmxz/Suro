@@ -62,7 +62,7 @@ def after_try(
     conversation: TutorConversation, concept_id: int, verdict: judge.Verdict, try_number: int
 ) -> None:
     """Code's move after the verdict on a new try, if the learner still works on its concept."""
-    if conversation.state != "gap_question" or conversation.gap_concept_id != concept_id:
+    if not conversation.asks_try_on(concept_id):
         return
     # A first try is a new question in place of one of the quiz: its verdict is a result of the quiz.
     if verdict == "move_on" or try_number == 1:
@@ -79,11 +79,7 @@ async def make_unavailable(
 ) -> None:
     """Suro cannot check the concept now. A learner who works on it goes back to the results."""
     await db.execute(update(Concept).where(Concept.id == concept_id).values(unavailable=True))
-    if (
-        conversation is not None
-        and conversation.state == "gap_question"
-        and conversation.gap_concept_id == concept_id
-    ):
+    if conversation is not None and conversation.asks_try_on(concept_id):
         conversation.end_gap_work()
 
 

@@ -4,7 +4,7 @@ Plain code applies the rules of the tries: see gap_rules. The tutor explains the
 and writes the question of each new try, and the judge reads its answer, as in the quiz.
 """
 
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Sequence
 from datetime import datetime
 from functools import partial
 from typing import Annotated
@@ -30,16 +30,17 @@ from suro.gap_rules import (
     can_open_again,
     concept_in_work,
     conversation_with,
+    gap_concept,
     gap_concepts,
     objective_over,
     quiz_state,
 )
 from suro.judging import JudgeClaim, QuizJudges
 from suro.materials import Claim, Problem, check_budget, claim_step, lock_learner, step_held
-from suro.models import Concept, Learner, Material, TutorConversation
+from suro.models import Concept, ConversationState, Learner, Material, TutorConversation
 from suro.outside import OutsideServices
 from suro.quiz import USED_UP as JUDGE_USED_UP
-from suro.quiz_queries import add_turn, answers_of, save_answer
+from suro.quiz_queries import add_turn, save_answer
 from suro.replies import Text
 from suro.teaching import BUSY, USED_UP, MessageId, StreamedEvent, check_text, streamed
 from suro.teaching_reply import leave_for_later, open_its_quiz
@@ -94,12 +95,19 @@ def add_gap_routes(
         return await teaching_view(database, replies, outside.clock, material_id)
 
     async def conversation_on(
-        db: AsyncSession, material_id: int, concept_id: int
+        db: AsyncSession,
+        material_id: int,
+        concept_id: int,
+        states: Sequence[ConversationState],
+        refusal: str,
     ) -> TutorConversation:
-        """The conversation on the objective of the concept, locked. Refuses if none started."""
-        found = await conversation_with(db, material_id, concept_id, WORK_STATES)
+        """The conversation on the objective of the concept, locked.
+
+        The refusal is the words of the 409 when it is in none of the states.
+        """
+        found = await conversation_with(db, material_id, concept_id, states)
         if found is None:
-            raise HTTPException(409, CANNOT_TRY)
+            raise HTTPException(409, refusal)
         return found
 
     async def locked(
@@ -144,11 +152,11 @@ def add_gap_routes(
     ) -> None:
         """Starts the work on a gap. The conversation is the one that the learner is in."""
         # An objective with no quiz question is over in the state "ended".
-        if conversation.state not in (*WORK_STATES, "ended"):
+        if conversation.state not in AGAIN_STATES:
             raise HTTPException(409, NOT_NOW)
         if not await objective_over(db, conversation, now):
             raise HTTPException(409, NOT_OVER)
-        conversation = await conversation_on(db, material_id, concept_id)
+        conversation = await conversation_on(db, material_id, concept_id, WORK_STATES, CANNOT_TRY)
         quiz = await quiz_state(db, conversation, now)
         if not quiz.over:
             raise HTTPException(409, NOT_OVER)
@@ -159,11 +167,7 @@ def add_gap_routes(
         if concept is None or not concept.workable():
             raise HTTPException(409, CANNOT_TRY)
         conversation.gap_concept_id = concept.id
-        conversation.state = "gap_unclear"
-        if concept.pending is None:
-            if concept.can_teach_again():
-                conversation.state = "gap_last"
-        else:
+        if concept.pending is not None:
             # The learner left this question with no answer: it shows again, word for word.
             conversation.state = "gap_question"
             question = concept.pending.question
@@ -174,6 +178,10 @@ def add_gap_routes(
             await add_turn(
                 db, conversation.id, [tutor.note(words)], question, now, shown_as="tutor"
             )
+        elif concept.can_teach_again():
+            conversation.state = "gap_last"
+        else:
+            conversation.state = "gap_unclear"
 
     async def come_back(
         db: AsyncSession,
@@ -183,11 +191,9 @@ def add_gap_routes(
         now: datetime,
     ) -> None:
         """Goes on with a concept that the learner left after "Try again": its quiz comes next."""
-        if not await can_open_again(db, current, now):
+        if not can_open_again(current, over=await objective_over(db, current, now)):
             raise HTTPException(409, QUESTION_OPEN)
-        conversation = await conversation_with(db, material_id, concept_id, AGAIN_STATES)
-        if conversation is None:
-            raise HTTPException(409, CANNOT_TRY)
+        conversation = await conversation_on(db, material_id, concept_id, AGAIN_STATES, CANNOT_TRY)
         await db.execute(update(Concept).where(Concept.id == concept_id).values(for_later=False))
         conversation.gap_concept_id = concept_id
         await open_its_quiz(db, conversation)
@@ -272,18 +278,14 @@ def add_gap_routes(
                 return earlier
             conversation = current
             # A new question for the answer that Suro could not check, or a concept from a list.
-            if current.state != "gap_question" or current.gap_concept_id != body.concept_id:
-                if not await can_open_again(db, current, now):
+            if not current.asks_try_on(body.concept_id):
+                if not can_open_again(current, over=await objective_over(db, current, now)):
                     raise HTTPException(409, QUESTION_OPEN)
-                conversation = await conversation_with(
-                    db, material_id, body.concept_id, AGAIN_STATES
+                conversation = await conversation_on(
+                    db, material_id, body.concept_id, AGAIN_STATES, CANNOT_TRY_AGAIN
                 )
-            again = None
-            if conversation is not None:
-                answers = await answers_of(db, conversation.id)
-                gaps = await gap_concepts(db, conversation, answers)
-                again = next(gap.again() for gap in gaps if gap.id == body.concept_id)
-            if conversation is None or again is None:
+            again = (await gap_concept(db, conversation, body.concept_id)).again()
+            if again is None:
                 raise HTTPException(409, CANNOT_TRY_AGAIN)
             await claim_step(db, learner, now, used_up=USED_UP, busy=BUSY)
         claim = Claim(learner.id, material_id, now, message_id)
@@ -380,8 +382,9 @@ def add_gap_routes(
             conversation = await conversation_of(db, material.id, lock=True)
             if conversation is None:
                 raise HTTPException(409, NOT_IN_A_TRY)
-            if conversation.gap_concept_id is not None and conversation.state in LEAVE_STATES:
-                await leave_for_later(db, conversation, conversation.gap_concept_id)
+            again = conversation.again_concept_id
+            if again is not None and conversation.state in LEAVE_STATES:
+                await leave_for_later(db, conversation, again)
             elif conversation.state in GAP_STATES:
                 conversation.end_gap_work()
             else:
