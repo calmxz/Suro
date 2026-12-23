@@ -54,7 +54,7 @@ The tests delete and make their own databases, whose names end with `_test`. The
 
 The database `suro` holds your materials and the ledger. Make and try each migration on `suro_dev`, which is a copy. Plain `alembic` commands reach only the copy: see ADR 0023.
 
-1. Run `uv run migrate.py copy` in `server/`. This command deletes `suro_dev` and makes it again from `suro`.
+1. Run `uv run migrate.py copy` in `server/`. This command writes a dump of `suro_dev` to `docs/local/backups/`, and then makes it again from `suro`. It keeps the newest 10 of these dumps.
 2. Run `uv run alembic upgrade head`.
 3. Change the models in `server/suro/models.py`.
 4. Run `uv run alembic revision --autogenerate -m "<what changes>"`.

@@ -7,7 +7,7 @@ These locations override any global rule.
 - **Decisions:** `docs/adr/`, one numbered file per decision.
 - **Pending work:** GitHub Issues.
 - **Technical reference:** the file that it is about, such as `README.md`, `AGENTS.md`, or a file in `docs/agents/`.
-- **Handoff context:** `HANDOFF.md`, overwritten each session. Git ignores it. It names the ticket and the pull request. For the state of the branch, the next session runs `git fetch` and `git status -sb`. "Good to know" holds only what the next session needs and no file of the repo says.
+- **Handoff context:** `HANDOFF.md`, overwritten each session. Git ignores it. It names the ticket and the pull request. Before a session ends, put each fault that is neither fixed nor accepted, and each open decision, in an open issue that fits. Open a new issue only when none fits. Link to it. For the state of the branch, the next session runs `git fetch` and `git status -sb`. "Good to know" holds only what the next session needs and no file of the repo says.
 
 ## Checks and tests
 
@@ -33,15 +33,16 @@ These rules are for a ticket with the label `ready-for-agent`.
 
 ## Finish a ticket
 
-1. Run `mattpocock-skills:code-review` before the full check, with no word limit on its two reports, and fix the findings. Then run `uv run check.py` once.
+1. The code review of `/implement` comes before the full check, with no word limit on its two reports. Fix the findings, and then run `uv run check.py` once. For work without `/implement`, run `mattpocock-skills:code-review` yourself.
    - A finding is a claim. Confirm it in the code before you fix it, and reject a wrong one with a reason.
    - A fix that changes what the code does gets a test that fails without it.
    - After you confirm a finding, look for the same fault in the rest of the change.
    - When a review finds a fault that a fix caused, list every way that code can end, and then write one rule for all of them.
    - Report each finding with your confidence: high when a test or a run showed it, medium when you traced it in the code, and low when you suspect it. Ask each reviewer for the same.
    - Run a review again only when a fix changed what the code does, and only on what the fixes changed. Stop after two rounds of the same review. Run a third only when the second confirmed a bug. If the third confirms one too, stop and tell the owner, because the approach may be wrong.
-   - A finding that asks for new behavior beyond the ticket goes to the owner, or is accepted with a reason.
-2. Overwrite `HANDOFF.md`, and suggest the commands for a fresh session, with the reason: `/simplify` first, then the reviews. Write each command on its own line, because the owner sends one command in one message.
+   - Fix a confirmed finding without asking when one approach is clearly the best, also when the fault is older than the branch. Give the fix its own commit and name it in the report, so that the owner can undo it.
+   - Ask the owner first when a fix is hard to undo, such as a change of saved rows, or when more than one approach is good. Accept a rare fault with a reason.
+2. Overwrite `HANDOFF.md`, and suggest the commands for a fresh session, with the reason: `/simplify` first, then the reviews. `/code-review` goes last, because `/security-review` ends with its report and cannot go on to the full check. Write each command on its own line, because the owner sends one command in one message.
    - By default: `/code-review medium --include-nits`. Add `/security-review` if the change is big, or touches user input, learner data, or access.
    - High-risk change, which adds a paid call, a write of learner data, or a migration that changes rows: `/code-review high --include-nits` and `/security-review`. Suggest `ultra` only when a mistake is costly or hard to undo.
 3. In the fresh session, run `/simplify`, and then the reviews. Handle each finding as in step 1, then run `uv run check.py` once. `/code-review` hands back `(none)` when it finds nothing.

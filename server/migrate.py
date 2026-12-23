@@ -21,6 +21,8 @@ from suro.settings import COPY_DATABASE, LOCAL_DATABASE_URL
 
 SERVER = Path(__file__).parent
 BACKUPS = SERVER.parent / "docs" / "local" / "backups"
+# The dumps of old copies that stay. Nothing deletes a dump of the main database.
+KEPT_COPIES = 10
 MAIN = make_url(LOCAL_DATABASE_URL).database or ""
 IN_CONTAINER = ["docker", "compose", "exec", "-T", "database"]
 
@@ -38,13 +40,35 @@ def make_empty(name: str) -> None:
     )
 
 
-def copy_main(main: str = MAIN, copy: str = COPY_DATABASE) -> None:
-    """Makes the copy again, with every row of the main database."""
+def exists(name: str) -> bool:
+    sql = f"SELECT 1 FROM pg_database WHERE datname = '{name}'"
+    found = subprocess.run(
+        [*IN_CONTAINER, "psql", "-U", "suro", "-d", "postgres", "-tAc", sql],
+        check=True,
+        cwd=SERVER,
+        stdout=subprocess.PIPE,
+    )
+    return found.stdout.strip() == b"1"
+
+
+def copy_main(main: str = MAIN, copy: str = COPY_DATABASE, folder: Path = BACKUPS) -> Path | None:
+    """Makes the copy again, with every row of the main database.
+
+    It gives the dump of the old copy, which can hold the only rows of a paid run.
+    """
     if copy == main:
         raise ValueError(f"{copy} cannot be its own copy, because the copy is deleted first")
+    if copy == MAIN:
+        # Before the dump: the main database never loses an old dump.
+        raise ValueError(f"{copy} is the main database, and never a copy")
+    file = dump(copy, folder) if exists(copy) else None
+    # The time in the name sorts the dumps. The hyphen keeps out a database with a longer name.
+    for old in sorted(folder.glob(f"{copy}-*.dump"))[:-KEPT_COPIES]:
+        old.unlink()
     make_empty(copy)
     pipe = f"pg_dump -U suro -Fc '{main}' | pg_restore -U suro -d '{copy}' --exit-on-error"
     subprocess.run([*IN_CONTAINER, "bash", "-o", "pipefail", "-c", pipe], check=True, cwd=SERVER)
+    return file
 
 
 def dump(name: str, folder: Path) -> Path:
@@ -97,8 +121,8 @@ def main() -> int:
     applying.add_argument("database", choices=[MAIN], help="the name, to confirm it")
     arguments = parser.parse_args()
     if arguments.action == "copy":
-        copy_main()
-        print(f"[OK] {COPY_DATABASE} is a new copy of {MAIN}.")
+        old_copy = copy_main()
+        print(f"[OK] {COPY_DATABASE} is a new copy of {MAIN}. The dump of the old copy: {old_copy}")
         return 0
     file = apply(arguments.database)
     if file is None:
