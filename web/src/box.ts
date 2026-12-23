@@ -21,12 +21,17 @@ export type Sent = {
 export type Request = Pick<Sent, 'id' | 'said' | 'isRepeat'>;
 
 /**
- * The request with this text. It has the ID of the last request if it is the same one again. The
- * caller gives no last request when that one has ended.
+ * The request with this text. If the end of an earlier one with this text is not known, it is the
+ * same one again, and has its ID.
  */
-export function requestFor(said: string | null, last: Sent | null): Request {
-  const isRepeat = last !== null && last.said === said;
-  return { id: isRepeat ? last.id : crypto.randomUUID(), said, isRepeat };
+export function requestFor(said: string | null, unended: Array<Request>): Request {
+  const earlier = unended.find((request) => request.said === said);
+  return { id: earlier?.id ?? crypto.randomUUID(), said, isRepeat: earlier !== undefined };
+}
+
+/** The requests whose end is not known, with this one, which the screen sends now. */
+export function withRequest(unended: Array<Request>, about: Request): Array<Request> {
+  return [...unended.filter((request) => request.id !== about.id), about];
 }
 
 /** Notes a request that runs, so that the next screen of the session can tell how it ended. */
@@ -51,8 +56,16 @@ export function sentOf<T>(
   return sent;
 }
 
-/** The text in the box of a session, and the last request, until Suro has saved it. */
-export type Draft = { box: string; text: string; sent: Sent | null };
+/**
+ * The text in the box of a session, the last request until Suro has saved it, and each request
+ * whose end no screen knows. One of those can still reach Suro after a later one.
+ */
+export type Draft = {
+  box: string;
+  text: string;
+  sent: Sent | null;
+  unended: Array<Request>;
+};
 
 /** The draft of each session, by the ID of its material. A reload of the page loses them. */
 export type Drafts = Map<number, Draft>;

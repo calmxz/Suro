@@ -473,3 +473,34 @@ test('a double click that repeats a change that Suro made asks for no second one
   const material = await (await page.request.get(api)).json();
   expect(material.change.message_ids).toHaveLength(1);
 });
+
+test('a lost change that the learner writes again after another one is made once', async ({
+  page,
+}) => {
+  await giveMaterial(page);
+  const api = await apiOf(page);
+  const ask = page.getByRole('button', { name: 'Ask for this change' });
+  const request = page.waitForRequest('**/objectives/change');
+  await page.route('**/objectives/change', (route) => route.abort());
+  await changeBox(page).fill('Suro joins them, please.');
+  await ask.click();
+  await expect(page.getByRole('alert')).toHaveText('Suro did not answer. Try again.');
+  const lost = await request;
+  await page.unroute('**/objectives/change');
+  await changeBox(page).fill('Keep them as they are.');
+  await ask.click();
+  await expect(changeBox(page)).toHaveValue('');
+
+  // The network delivers the lost request now.
+  await page.request.post(lost.url(), {
+    headers: await lost.allHeaders(),
+    data: lost.postData() ?? '',
+  });
+  await hasState(page, api, 'changed');
+  await changeBox(page).fill('Suro joins them, please.');
+  await ask.click();
+  await expect(changeBox(page)).toHaveValue('');
+
+  const material = await (await page.request.get(api)).json();
+  expect(material.change.message_ids).toHaveLength(2);
+});

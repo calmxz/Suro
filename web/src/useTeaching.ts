@@ -10,7 +10,7 @@ import {
   unreachable,
 } from './api.ts';
 import type { Answer, ReplyEnd, Teaching as TeachingView } from './api.ts';
-import { boxFor, requestFor, sentOf } from './box.ts';
+import { boxFor, requestFor, sentOf, withRequest } from './box.ts';
 import type { Drafts, Request, Sent } from './box.ts';
 import { isBetween } from './Next.tsx';
 
@@ -49,6 +49,8 @@ export function useTeaching(materialId: number, start: boolean, drafts: Drafts) 
   const [alert, setAlert] = useState<string | null>(null);
   const [text, setText] = useState('');
   const [sent, setSent] = useState<Sent | null>(null);
+  // The requests whose end is not known, also those before the last one.
+  const [unended, setUnended] = useState<Array<Request>>([]);
   // The start runs once, also when React runs an effect twice in development.
   const started = useRef(false);
   const closed = useRef(false);
@@ -72,13 +74,16 @@ export function useTeaching(materialId: number, start: boolean, drafts: Drafts) 
     setTextBox(box);
     setText('');
     setSent(null);
+    setUnended([]);
   }
 
   // Whatever brought the view: a text that Suro saved leaves the box. The learner can have written
   // another one after it.
-  if (teaching !== null && sent !== null && isSaved(teaching, sent.id)) {
-    setSent(null);
-    if (text === sent.said) {
+  const saved = unended.filter(({ id }) => teaching !== null && isSaved(teaching, id));
+  if (saved.length > 0) {
+    setUnended(unended.filter((request) => !saved.includes(request)));
+    setSent((now) => (saved.some(({ id }) => id === now?.id) ? null : now));
+    if (saved.some(({ said }) => said === text)) {
       setText('');
     }
   }
@@ -87,9 +92,9 @@ export function useTeaching(materialId: number, start: boolean, drafts: Drafts) 
   const loaded = teaching !== null;
   useEffect(() => {
     if (loaded) {
-      drafts.set(materialId, { box: textBox, text, sent });
+      drafts.set(materialId, { box: textBox, text, sent, unended });
     }
-  }, [drafts, materialId, loaded, textBox, text, sent]);
+  }, [drafts, materialId, loaded, textBox, text, sent, unended]);
 
   useEffect(() => {
     closed.current = false;
@@ -121,6 +126,7 @@ export function useTeaching(materialId: number, start: boolean, drafts: Drafts) 
           setTextBox(mine.box);
           setText(mine.text);
           setSent(mine.sent);
+          setUnended(mine.unended);
         }
         if (left !== null) {
           // The screen does not wait for this request, because its connection can be dead.
@@ -139,8 +145,8 @@ export function useTeaching(materialId: number, start: boolean, drafts: Drafts) 
               setAlert(end.failure);
             }
           });
-        } else if (failure !== null) {
-          tell(failure, true);
+        } else if (left !== null && failure !== null) {
+          tell(failure, left.id);
         } else if (start && answer.value.state === 'not_started' && !started.current) {
           started.current = true;
           void reply(null);
@@ -180,9 +186,10 @@ export function useTeaching(materialId: number, start: boolean, drafts: Drafts) 
    * repeat, the failure can be that of one try while another one is on its way. The ID then stays,
    * so that Suro does not pay for both.
    */
-  function tell(problem: string | null, hasFailed: boolean) {
+  function tell(problem: string | null, failedId: string | null) {
     setAlert(problem);
-    setSent((now) => (hasFailed && now?.isRepeat !== true ? null : now && { ...now, told: true }));
+    setSent((now) => now && { ...now, told: true });
+    setUnended((now) => now.filter(({ id, isRepeat }) => id !== failedId || isRepeat));
   }
 
   /** Notes a request before its answer, so that the next screen of the session can tell its end. */
@@ -193,6 +200,7 @@ export function useTeaching(materialId: number, start: boolean, drafts: Drafts) 
   ): Promise<Answer<T>> {
     acts.current += 1;
     setSent(sentOf(request, about, problemOf));
+    setUnended((now) => withRequest(now, about));
     return request;
   }
 
@@ -211,7 +219,7 @@ export function useTeaching(materialId: number, start: boolean, drafts: Drafts) 
       return;
     }
     if (left.isRefused) {
-      tell(problem, false);
+      tell(problem, null);
     }
     if (now?.ok !== true) {
       if (!left.isRefused && !isWaiting) {
@@ -234,7 +242,7 @@ export function useTeaching(materialId: number, start: boolean, drafts: Drafts) 
       setAlert(null);
     } else if (!left.isRefused) {
       const failure = failureOf(now.value, left.id);
-      tell(failure ?? problem, failure !== null);
+      tell(failure ?? problem, failure === null ? null : left.id);
     }
   }
 
@@ -247,7 +255,7 @@ export function useTeaching(materialId: number, start: boolean, drafts: Drafts) 
     if (end !== undefined && !isSaved(end, id)) {
       const refusal = left?.isRefused === true ? await left.ended : null;
       const failure = failureOf(end, id);
-      tell(refusal ?? failure ?? noAnswer, failure !== null);
+      tell(refusal ?? failure ?? noAnswer, failure === null ? null : id);
     }
   }
 
@@ -261,7 +269,7 @@ export function useTeaching(materialId: number, start: boolean, drafts: Drafts) 
    * view, so the screen never works out what the reply moved.
    */
   async function reply(said: string | null, conceptId?: number) {
-    const about = requestFor(said, sent);
+    const about = requestFor(said, unended);
     const { id } = about;
     setAlert(null);
     await writing(said, async () => {
@@ -279,13 +287,13 @@ export function useTeaching(materialId: number, start: boolean, drafts: Drafts) 
         );
         const event = answer.ok ? answer.value : null;
         if (!answer.ok) {
-          tell(answer.message, false);
+          tell(answer.message, null);
           await refresh();
         } else if (event?.type === 'replied') {
           show(event.teaching);
         } else if (event?.type === 'failed') {
           // Suro saved neither the message nor the reply. The message stays in the box.
-          tell(event.detail, true);
+          tell(event.detail, id);
         } else {
           await findLost(id);
         }
@@ -396,7 +404,7 @@ export function useTeaching(materialId: number, start: boolean, drafts: Drafts) 
     request: (id: string) => Promise<Answer<TeachingView>>,
     said: string | null = null,
   ) {
-    const about = requestFor(said, sent);
+    const about = requestFor(said, unended);
     const { id } = about;
     setBusy(true);
     setAlert(null);
@@ -409,7 +417,7 @@ export function useTeaching(materialId: number, start: boolean, drafts: Drafts) 
           // An older message can still be on its way, and no screen has said how it ended.
           setAlert(result.message);
         } else {
-          tell(result.message, false);
+          tell(result.message, null);
         }
         await refresh();
       }
@@ -427,7 +435,7 @@ export function useTeaching(materialId: number, start: boolean, drafts: Drafts) 
         setAlert(noAnswer);
       } else if (end !== undefined && said !== null) {
         if (!isSaved(end, id)) {
-          tell(noAnswer, false);
+          tell(noAnswer, null);
         }
       } else if (end !== undefined) {
         // A request with no text that reached Suro moves the state, adds a turn, or leaves fewer

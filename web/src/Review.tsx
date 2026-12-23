@@ -14,7 +14,7 @@ import {
   unreachable,
 } from './api.ts';
 import type { Answer, Material, PracticeType } from './api.ts';
-import { requestFor, sentOf } from './box.ts';
+import { requestFor, sentOf, withRequest } from './box.ts';
 import type { Drafts, Sent } from './box.ts';
 import './base.css';
 import './review.css';
@@ -59,7 +59,7 @@ function changeWords(change: Change): string {
 }
 
 /** Suro took this request. A request of another tab can have come after it. */
-function isTaken({ id }: Sent, { change }: Material): boolean {
+function isTaken({ id }: Pick<Sent, 'id'>, { change }: Material): boolean {
   return change?.message_ids.includes(id) === true;
 }
 
@@ -133,6 +133,8 @@ export function Review({
   const [sent, setSent] = useState(
     draft?.box === 'change' || draft?.sent?.said === null ? draft.sent : null,
   );
+  // Each request for a change that the screen sent. Suro can have taken it since.
+  const [unended, setUnended] = useState(draft?.box === 'change' ? draft.unended : []);
   const [opening, setOpening] = useState(false);
   // The newest objectives, for a click that waited for the request before it.
   const latest = useRef(first);
@@ -155,8 +157,8 @@ export function Review({
   }
 
   useEffect(() => {
-    drafts.set(first.id, { box: 'change', text, sent });
-  }, [drafts, first.id, text, sent]);
+    drafts.set(first.id, { box: 'change', text, sent, unended });
+  }, [drafts, first.id, text, sent, unended]);
 
   useEffect(() => {
     if (sent === null || sent.told) {
@@ -332,12 +334,15 @@ export function Review({
     }
     // A request that has ended, such as a declined one, is a new one when it comes again. The click
     // decides that, and not its turn: the click before it can have shown the end of the request.
-    const last = sent !== null && isTaken(sent, latest.current) ? null : sent;
-    const about = requestFor(text, last);
+    const about = requestFor(
+      text,
+      unended.filter((request) => !isTaken(request, latest.current)),
+    );
     void act(
       () => {
         const request = changeObjectives(material.id, about.id, text);
         setSent(sentOf(request, about));
+        setUnended((now) => withRequest(now, about));
         return request;
       },
       (now) => {

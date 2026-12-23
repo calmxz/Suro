@@ -25,7 +25,7 @@ The owner proposed the ID on 2026-12-23, in the comments of [Handle a refusal by
 ## Consequences
 
 - The ID of a change replaces the time of its start in the view. A change that another tab makes in the same moment no longer empties the box of a lost request. [Keep, archive, and delete sessions](https://github.com/calmxz/Suro/issues/65) had accepted that fault.
-- The learner app remembers only the last request. If the learner sends other words after a lost message, and then writes the lost message again, it is a new message.
+- The learner app remembers each request whose end it does not know, and not only the last one. If the learner sends other words after a lost message, and then writes the lost message again, it has its first ID. A reload of the page forgets these requests, so the same words after it are a new message.
 - After a repeat, a lost try can show the failure of an earlier try as its reason. We accept this, because a second paid reply is worse.
 - If a change of another tab follows a change that Suro made, before the learner app saw the first one, the text stays in the box. The learner can delete it.
 - A first start has a new ID after the learner left the teaching and came back. A second start is refused while the first one runs, so nothing is paid twice.

@@ -255,6 +255,35 @@ test('a second try that arrives late is saved once, also after the failure of th
   await expect(tutor(page)).toHaveCount(2);
 });
 
+test('a lost message that the learner writes again after other words is saved once', async ({
+  page,
+}) => {
+  const name = newName();
+  await startTeaching(page, named(name));
+  const request = page.waitForRequest('**/teaching/messages');
+  await page.route('**/teaching/messages', (route) => route.abort());
+  await send(page, 'What is a cell?');
+  await expect(page.getByRole('alert')).toHaveText('Suro did not answer. Try again.');
+  const lost = await request;
+  await page.unroute('**/teaching/messages');
+  await send(page, 'Go on.');
+  await expect(learner(page)).toHaveText(['Go on.']);
+  await toSessions(page);
+  await openSession(page, name);
+  await expect(learner(page)).toHaveText(['Go on.']);
+
+  // The network delivers the lost message now.
+  const late = await page.request.post(lost.url(), {
+    headers: await lost.allHeaders(),
+    data: lost.postData() ?? '',
+  });
+  expect(late.ok()).toBe(true);
+  await send(page, 'What is a cell?');
+
+  await expect(messageBox(page)).toHaveValue('');
+  await expect(learner(page)).toHaveText(['Go on.', 'What is a cell?']);
+});
+
 test('the same words after a reply are a new message', async ({ page }) => {
   await startTeaching(page);
 
