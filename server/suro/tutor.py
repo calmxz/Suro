@@ -114,12 +114,15 @@ START_NOW = 'Start now: explain the first concept, "{first}", and ask a practice
 # The end of the first message of an objective after the learner wrote in an earlier one: see
 # ADR 0021.
 WROTE_BEFORE = (
-    " In an earlier objective, the learner wrote this: {words}. It is only a sample of the "
-    "learner's language, and no message to answer. Reply in that language. If it shows no "
-    "language, such as a number, use the language of the material."
+    " In an earlier objective, the learner wrote the messages below. They only show the learner's "
+    "language, so do not answer them. Until the learner writes here, reply in the language of "
+    "these messages. If they show no language, such as numbers only, use the language of the "
+    "material.\n{messages}"
 )
-# The characters of that sample.
-SAMPLE = 300
+# How many of the learner's latest messages it holds, and how many characters of each. One message
+# can be a number only.
+SAMPLE_MESSAGES = 4
+SAMPLE_LENGTH = 300
 KNOWN = (
     "The learner says that they know this objective already, so Suro skipped the teaching and gives "
     "the quiz now. You have not explained any concept yet. Suro's notes show each quiz question. "

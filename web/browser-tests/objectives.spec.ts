@@ -304,6 +304,8 @@ test('each explanation of an open idea brings its question or the results, also 
   await button(page, 'Skip this').click();
   await expect(tutor(page)).toHaveCount(before + 1);
   await expect(answerBox(page)).toBeEditable();
+  await expect(page.getByRole('heading', { name: 'New question on Concept C1' })).toBeVisible();
+  await expect(page.getByRole('alert')).toHaveCount(0);
   await page.unroute('**/teaching');
   await send(page, close, answerBox(page));
   await send(page, 'Where does it come from?', page.getByLabel('What is unclear to you'));

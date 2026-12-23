@@ -73,7 +73,10 @@ def test_the_words_of_the_later_hint_are_the_decided_ones() -> None:
         "missing part. Write the hint in the language of the learner's answer, whatever language "
         "that is: an English answer gets an English hint, and an answer that mixes languages gets "
         "the same mix. If the answer shows no language, such as a number, use the language of the "
-        'question. Call the passage "your material". Never state the full correct answer in the '
+        "question. "
+        "If the hint names the passage, it says that it is the learner's own material, in the "
+        "language of the hint. "
+        "Never state the full correct answer in the "
         'hint, and never use the words "mastery" or "gap". If the verdict is move_on, write "Nothing".'
     )
 
@@ -88,7 +91,10 @@ def test_the_judge_can_use_the_concepts_own_words_in_the_concepts_meaning() -> N
         "short, and does not say what fills it. Write the hint in the language of the "
         "learner's answer, whatever language that is: an English answer gets an English hint, and "
         "an answer that mixes languages gets the same mix. If the answer shows no language, such "
-        'as a number, use the language of the question. Call the passage "your material". Never '
+        "as a number, use the language of the question. "
+        "If the hint names the passage, it says that it is the learner's own material, in the "
+        "language of the hint. "
+        "Never "
         "state the full correct answer in the hint, "
         'and never use the words "mastery" or "gap", with one exception. The name or the '
         'passage of this concept holds these words: "gap", "master". The hint may use these '

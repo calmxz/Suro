@@ -219,6 +219,41 @@ test("a failed reply whose answer is lost shows the server's message, and keeps 
   await expect(messageBox(page)).toHaveValue('Suro breaks this reply.');
 });
 
+test('a lost message stays in the box, also when another tab wrote meanwhile', async ({
+  page,
+  context,
+}) => {
+  await startTeaching(page);
+  const other = await context.newPage();
+  await other.goto(page.url());
+  await send(other, 'Cells make energy.');
+  await page.route('**/teaching/messages', (route) => route.abort());
+
+  await send(page, 'Where does it come from?');
+
+  await expect(page.getByRole('alert')).toHaveText('Suro did not answer. Try again.');
+  await expect(learner(page)).toHaveText(['Cells make energy.']);
+  await expect(messageBox(page)).toHaveValue('Where does it come from?');
+});
+
+test('a message does not become the answer when another tab started the quiz', async ({
+  page,
+  context,
+}) => {
+  await startTeaching(page, fourConcepts);
+  await send(page, strong);
+  await send(page, strong);
+  const other = await context.newPage();
+  await other.goto(page.url());
+  await other.getByRole('button', { name: 'Take the quiz now' }).click();
+  await expect(answerBox(other)).toBeVisible();
+
+  await send(page, 'Why is that?');
+
+  await expect(page.getByRole('alert')).toContainText('The quiz of this objective has started.');
+  await expect(answerBox(page)).toHaveValue('');
+});
+
 test('a server that cannot be reached during a reply shows that Suro did not answer', async ({
   page,
 }) => {

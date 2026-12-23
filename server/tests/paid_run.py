@@ -84,7 +84,10 @@ def stream(client: httpx.Client, action: str, url: str, body: dict[str, Any] | N
                 events.append(event)
                 print(f"[{pieces} text pieces streamed]")
                 print(f"last event after {time.monotonic() - sent:.1f} s")
-                print(json.dumps(event, indent=1, ensure_ascii=False))
+                if event["type"] == "replied":
+                    show(event["teaching"])
+                else:
+                    print(json.dumps(event, indent=1, ensure_ascii=False))
     log(action, body, 200, events)
 
 

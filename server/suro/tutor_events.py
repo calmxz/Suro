@@ -14,7 +14,7 @@ from suro.models import ConversationState
 TeachingState = Literal["results", ConversationState]
 Failure = Literal["broken", "cut_off", "no_pages", "refused", "too_long"]
 
-START_AGAIN = "Try again."
+TRY_AGAIN = "Try again."
 SEND_AGAIN = "Send your message again."
 
 
@@ -54,7 +54,7 @@ def failure_detail(failure: Failure, *, first: bool) -> str:
 
     First is true for the first reply, and false for a reply to a learner's message.
     """
-    again = START_AGAIN if first else SEND_AGAIN
+    again = TRY_AGAIN if first else SEND_AGAIN
     if failure == "no_pages":
         return "Suro found no page of this material that it can teach this objective from."
     if failure == "refused":

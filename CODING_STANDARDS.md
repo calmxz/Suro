@@ -16,7 +16,7 @@ After the claim commits, the task that ends it starts before any other work that
 
 ## Requests in flight on a screen
 
-While a request runs, each click takes effect or shows why it did not. A late answer never overwrites what the learner did after the request. Typed text survives a refusal.
+While a request runs, each click takes effect or shows why it did not. A late answer never overwrites what the learner did after the request. Typed text survives a refusal, unless the box is for something else by then: a message must not become a quiz answer.
 
 Check two quick clicks, a click right after a refusal, a late poll, and a refused request from another part of the page.
 

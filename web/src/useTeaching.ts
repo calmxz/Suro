@@ -23,10 +23,15 @@ const askFor = 10 * 60 * 1000;
 type Pending = { said: string | null; text: string };
 /** What Suro saved after a reply that the screen did not get the end of. */
 type LostReply =
-  | { status: 'saved'; view: TeachingView }
+  | { status: 'saved' }
   // Suro saved nothing. The words are those of the failed reply, when the server gave them.
   | { status: 'none'; failure: string | null }
   | { status: 'writing' | 'unreachable' };
+
+/** The learner's text as the server saves it: see `clean` in `server/suro/text_layer.py`. */
+function asSaved(text: string): string {
+  return text.replaceAll('\0', '').replaceAll(/\p{Surrogate}/gu, '\uFFFD');
+}
 
 /** The quiz is over, and the learner chooses what comes next or is on a break. */
 export function isAfterQuiz(view: TeachingView | null): boolean {
@@ -57,6 +62,15 @@ export function useTeaching(materialId: number, start: boolean) {
   // Every question has an answer, and Suro still reads at least one. Or Suro reads the answer of
   // a try. Or Suro reads an answer again after the quiz.
   const reading = (isAfterQuiz(teaching) || state === 'gap_question') && quiz?.reading === true;
+
+  // Whatever brought the view: a text for one thing must not be sent as another, such as a message
+  // as the answer of a quiz question.
+  const box = boxFor(teaching);
+  const [textBox, setTextBox] = useState(box);
+  if (box !== textBox) {
+    setTextBox(box);
+    setText('');
+  }
 
   useEffect(() => {
     closed.current = false;
@@ -129,16 +143,6 @@ export function useTeaching(materialId: number, start: boolean) {
   }
 
   /**
-   * Shows the view after an act of the learner. The box empties when the act sent its text, or
-   * when the box is now for something else, such as the next question.
-   */
-  function settle(now: TeachingView, sent: boolean) {
-    if (sent || boxFor(now) !== boxFor(teaching)) {
-      setText('');
-    }
-  }
-
-  /**
    * Streams the tutor's reply to the learner's message, or the first reply on an objective when
    * there is none. On an open idea, it streams the new explanation. The reply ends with the whole
    * view, so the screen never works out what the reply moved.
@@ -146,9 +150,9 @@ export function useTeaching(materialId: number, start: boolean) {
   async function reply(said: string | null, turnCount: number, onIdea = false) {
     setAlert(null);
     const findLost = async () => {
-      const lost = await findLostReply(turnCount);
+      const lost = await findLostReply(turnCount, said);
       if (lost?.status === 'saved') {
-        settle(lost.view, said !== null);
+        setText((now) => (said === null ? now : ''));
       } else if (lost?.status === 'none') {
         setAlert(lost.failure ?? noAnswer);
       } else if (lost?.status === 'writing') {
@@ -173,7 +177,7 @@ export function useTeaching(materialId: number, start: boolean) {
           await refresh();
         } else if (event?.type === 'replied') {
           show(event.teaching);
-          settle(event.teaching, said !== null);
+          setText((now) => (said === null ? now : ''));
         } else if (event?.type === 'failed') {
           // Suro saved neither the message nor the reply. The message stays in the box.
           setAlert(event.detail);
@@ -220,7 +224,10 @@ export function useTeaching(materialId: number, start: boolean) {
    * saved none, still writes after the wait, or could not be reached. It tells nothing when the
    * screen closed.
    */
-  async function findLostReply(turnCount: number): Promise<LostReply | undefined> {
+  async function findLostReply(
+    turnCount: number,
+    said: string | null = null,
+  ): Promise<LostReply | undefined> {
     setPending((now) => now && { ...now, text: '' });
     const end = await waitFor((now) => !now.writing);
     if (end === undefined) {
@@ -232,9 +239,13 @@ export function useTeaching(materialId: number, start: boolean) {
     if (end === 'timeout') {
       return { status: 'writing' };
     }
-    return end.turns.length > turnCount
-      ? { status: 'saved', view: end }
-      : { status: 'none', failure: end.failure };
+    // Another tab can add turns too, so a message counts as saved only when it is one of them.
+    const added = end.turns.slice(turnCount);
+    const isSaved =
+      said === null
+        ? added.length > 0
+        : added.some((turn) => turn.role === 'learner' && turn.text === asSaved(said));
+    return isSaved ? { status: 'saved' } : { status: 'none', failure: end.failure };
   }
 
   /**
@@ -291,15 +302,13 @@ export function useTeaching(materialId: number, start: boolean) {
   async function act(request: () => Promise<Answer<TeachingView>>) {
     setBusy(true);
     setAlert(null);
-    let now: TeachingView | null = null;
     try {
       const result = await request();
       if (result.ok) {
-        now = result.value;
-        show(now);
+        show(result.value);
       } else {
         setAlert(result.message);
-        now = await refresh();
+        await refresh();
       }
     } catch {
       // The request can have reached Suro, and only its reply was lost. Suro can still open the
@@ -314,7 +323,6 @@ export function useTeaching(materialId: number, start: boolean) {
       } else if (end === 'unreachable') {
         setAlert(noAnswer);
       } else if (end !== undefined) {
-        now = end;
         // A request that reached Suro moves the state, adds a turn, or leaves fewer unread answers.
         if (
           end.state === state &&
@@ -326,9 +334,6 @@ export function useTeaching(materialId: number, start: boolean) {
       }
     } finally {
       setBusy(false);
-    }
-    if (now !== null) {
-      settle(now, false);
     }
   }
 

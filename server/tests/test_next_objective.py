@@ -12,7 +12,7 @@ from suro.database import Database
 from suro.models import TutorConversation
 from suro.outside import OutsideServices
 from suro.outside.storage import LocalStorage
-from tests.gap_support import explain, work
+from tests.gap_support import answer_try, explain, later, work
 from tests.objective_support import know, quizzed_known, take_quiz
 from tests.quiz_support import answer, in_quiz, judged, settled, view
 from tests.review_support import id_of, in_review, material, order, remove
@@ -243,29 +243,52 @@ async def test_the_panel_keeps_the_state_of_each_quizzed_concept_during_a_later_
     assert panel[f"Objective {title}"] == ["not_yet", "explained"]
 
 
-@pytest.mark.parametrize("skips", [False, True])
-async def test_a_later_objective_starts_with_a_sample_of_the_learners_language(
-    client: httpx.AsyncClient, ai: ScriptedAi, skips: bool
+def sample(*messages: str) -> str:
+    return tutor.WROTE_BEFORE.format(
+        messages="\n".join(json.dumps({"learner_message": m}, ensure_ascii=False) for m in messages)
+    )
+
+
+async def test_a_later_objective_starts_with_the_learners_latest_messages_for_their_language(
+    client: httpx.AsyncClient, ai: ScriptedAi
 ) -> None:
     material_id = await in_review(client, ai)
-    ai.scripts["tutor"] = [said(asks=False), said(asks=False, new_try=("A?", "Yes.", "It."))]
-    await know(client, material_id, "O1")
+    ai.scripts["tutor"] = [said(asks=False, new_try=("A?", "Yes.", "It.")), said()]
     ai.scripts["judge"] = [judged("probe")]
-    while (await view(client, material_id))["quiz"]["question"] is not None:
-        await answer(client, material_id, 'Gumagawa ng "enerhiya" ang cell.' + "o" * 400)
+    await know(client, material_id, "O1")
+    for text in ("Una.", 'Gumagawa ng "enerhiya".', "Mula sa pagkain." + "o" * 400):
+        await answer(client, material_id, text)
         await settled(client, material_id)
+    await work(client, material_id, "Concept C1")
+    await explain(client, material_id, "Ano ito?")
+    await later(client, material_id)
+    # Suro shows its question again. That is no message of the learner.
+    await work(client, material_id, "Concept C1")
+    await answer_try(client, material_id, "12 J")
+    await settled(client, material_id)
+    await later(client, material_id)
 
-    if skips:
-        await know(client, material_id, "O2")
-        await take_quiz(client, material_id)
-        await work(client, material_id, "Concept C3")
-        await explain(client, material_id, None)
-    else:
-        await start_ended(client, material_id)
+    await start_ended(client, material_id)
 
     ending = tutor_requests(ai)[-1].messages[0]["content"][-1]["text"]
-    sample = json.dumps(('Gumagawa ng "enerhiya" ang cell.' + "o" * 400)[: tutor.SAMPLE])
-    assert ending.endswith(tutor.WROTE_BEFORE.format(words=sample))
+    cut = ("Mula sa pagkain." + "o" * 400)[: tutor.SAMPLE_LENGTH]
+    assert ending.endswith(sample('Gumagawa ng "enerhiya".', cut, "Ano ito?", "12 J"))
+
+
+async def test_a_skipped_objective_keeps_the_learners_latest_messages_for_its_open_ideas(
+    client: httpx.AsyncClient, ai: ScriptedAi
+) -> None:
+    material_id = await quizzed_known(client, ai)
+    ai.scripts["tutor"] = [said(asks=False, new_try=("A?", "Yes.", "It."))]
+    ai.scripts["judge"] = [judged("probe")]
+    await know(client, material_id, "O2")
+    await take_quiz(client, material_id)
+    await work(client, material_id, "Concept C3")
+
+    await explain(client, material_id, None)
+
+    ending = tutor_requests(ai)[-1].messages[0]["content"][-1]["text"]
+    assert ending.endswith(sample("My answer.", "My answer.", "My answer."))
 
 
 async def test_the_first_objective_has_no_sample_of_the_learners_language(

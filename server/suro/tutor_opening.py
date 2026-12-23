@@ -110,9 +110,9 @@ async def _upload(
     return await outside.ai.upload(name, data, media_type)
 
 
-async def _latest_words(db: AsyncSession, material_id: int) -> str | None:
-    """The latest message or answer of the learner on the material."""
-    return await db.scalar(
+async def _latest_messages(db: AsyncSession, material_id: int) -> list[str]:
+    """The learner's latest messages and answers on the material, the oldest first."""
+    latest = await db.scalars(
         select(TutorTurn.shown)
         .join(TutorConversation, TutorConversation.id == TutorTurn.conversation_id)
         .where(
@@ -124,8 +124,9 @@ async def _latest_words(db: AsyncSession, material_id: int) -> str | None:
         .order_by(
             TutorTurn.created_at.desc(), TutorTurn.conversation_id.desc(), TutorTurn.position.desc()
         )
-        .limit(1)
+        .limit(tutor.SAMPLE_MESSAGES)
     )
+    return [shown for shown in latest if shown is not None][::-1]
 
 
 async def open_conversation(
@@ -153,7 +154,7 @@ async def open_conversation(
         objectives = await objectives_of(db, material.id)
         taught = next(e for e in objectives if e.objective.id == objective_id)
         reading = await reading_of(db, material, objectives, taught)
-        wrote = await _latest_words(db, material.id)
+        wrote = await _latest_messages(db, material.id)
     objective, concepts = taught.objective, taught.concepts
     if not reading.numbers:
         raise TurnFailed("no_pages")
@@ -189,8 +190,11 @@ async def open_conversation(
         pasted_text=material.kind == "text",
     )
     ending = tutor.KNOWN if known else tutor.START_NOW.format(first=concepts[0].name)
-    if wrote is not None:
-        words = json.dumps(wrote[: tutor.SAMPLE], ensure_ascii=False)
-        ending += tutor.WROTE_BEFORE.format(words=words)
+    if wrote:
+        messages = (
+            json.dumps({"learner_message": text[: tutor.SAMPLE_LENGTH]}, ensure_ascii=False)
+            for text in wrote
+        )
+        ending += tutor.WROTE_BEFORE.format(messages="\n".join(messages))
     first = reading.first_message(conversation.file_id, ending)
     return Opened(conversation, first, len(concepts), pages_to_check)
