@@ -38,10 +38,15 @@ const noObjectives: TeachingView['objectives'] = [];
 export function Teaching({
   materialId,
   start,
+  notice,
+  onSessions,
   onReview,
 }: {
   materialId: number;
   start: boolean;
+  /** What Suro says about the material that the learner gave again. */
+  notice: string | null;
+  onSessions: () => void;
   /** Back to the objectives, which stay open to a change until the teaching has started. */
   onReview: () => void;
 }) {
@@ -108,6 +113,9 @@ export function Teaching({
     <div className="teaching">
       <header className="teaching-top">
         <h1>Suro</h1>
+        <button type="button" onClick={onSessions}>
+          Your sessions
+        </button>
         <button
           type="button"
           aria-expanded={panelOpen}
@@ -117,6 +125,11 @@ export function Teaching({
           Concepts
         </button>
       </header>
+      {notice !== null && (
+        <p className="next notice" role="status">
+          {notice}
+        </p>
+      )}
       <div className="teaching-body">
         <main className="conversation" inert={!isWide && panelOpen}>
           <div className="log" role="log" aria-label="Conversation" ref={log}>

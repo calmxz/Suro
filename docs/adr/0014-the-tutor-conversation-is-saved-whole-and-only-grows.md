@@ -67,7 +67,7 @@ Each form ran once, on its own material of the same lesson, with the same learne
 
 ## Consequences
 
-- Each conversation leaves one more file at Anthropic, with no expiry. The deletion of a session must delete it, with the file of the material.
+- Each conversation leaves one more file at Anthropic, with no expiry. The deletion of a session must delete it, with the file of the material. Since 2026-12-23, it does: see ADR 0024.
 - A practice answer costs two calls. In the paid comparison of 2026-12-21, the first text reached the learner after a median of 2.6 s, against 1.3 s with one call, and a reply cost about 19% more.
 - A conversation that started in the first form of point 8 continues in the second form. Its saved turns stay as they are.
 - A learner who never gives a strong answer never reaches the end of the teaching. The spec gives no limit for weak answers.

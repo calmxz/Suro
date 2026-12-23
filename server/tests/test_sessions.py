@@ -325,12 +325,14 @@ async def test_a_material_whose_reading_failed_is_read_again_in_its_session(
     ai.replies = [RuntimeError("The split failed."), ai_reply()]
     first = await give_text(client, "Cells make energy.")
     await rename(client, first, "My cells")
+    await archive(client, first)
 
     again = await post_text(client, "Cells make energy.")
 
     assert again == {"id": first, "given_before": True}
     [session] = await listed(client)
     assert (session["state"], session["session_name"]) == ("ready", "My cells")
+    assert session["archived"] is False
     assert ai.jobs() == ["reading_check", "split"] * 2
     assert [page.number for page in await saved_pages(empty_database)] == [1]
     # The files of the first reading are gone, and the ones of the second stay.

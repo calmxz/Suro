@@ -12,12 +12,13 @@ A paid run sends a real material through the final code, with the real key. The 
 6. Run `uv run --env-file ../.env python -m tests.paid_run server` in `server/`. If port 8000 is in use, ask the owner to stop the other server.
 7. Give a new material, or find a material in the state "ready" whose teaching has not started.
 8. Send the requests of the ticket with `uv run python -m tests.paid_run` in `server/`.
-9. Keep the server logs in the folder `suro-paid-<ticket>` in the temporary folder of the system.
-10. Read the cost after each request with the action `cost <since id>` of `paid_run.py`.
-11. Read each reply as the learner sees it. Note each fault, also a fault outside the ticket.
-12. Stop the server that you started.
-13. Write the results, the cost, and each fault in a comment on the ticket. The next copy removes the ledger lines of this run.
-14. Add each file that the run left at Anthropic to the cleanup list in `docs/local/owner-tasks.md`.
+9. Do not delete a session that came with the copy, and do not change the objectives of one whose start failed. The copy and `suro` name the same files, so the deletion of a file breaks the session in `suro`. Delete only a session that you gave in this run.
+10. Keep the server logs in the folder `suro-paid-<ticket>` in the temporary folder of the system.
+11. Read the cost after each request with the action `cost <since id>` of `paid_run.py`.
+12. Read each reply as the learner sees it. Note each fault, also a fault outside the ticket.
+13. Stop the server that you started.
+14. Write the results, the cost, and each fault in a comment on the ticket. The next copy removes the ledger lines of this run.
+15. Add each file that the run left at Anthropic to the cleanup list in `docs/local/owner-tasks.md`.
 
 Do not continue after a result that you did not expect. Each new request costs money.
 
@@ -34,7 +35,7 @@ Run a query with `docker compose exec -T database psql -U suro -d suro_dev -c "<
 - To try a setting, put it before the command of step 6: `SURO_TUTOR_ADVISOR=on uv run ...`. A conversation keeps the setting of its start.
 - An objective has one tutor conversation with turns, and nothing starts it again. After its quiz, the action `start` opens the next objective. A start that failed can leave a conversation with no turn.
 - To show what the tutor does after a pause with no wait of an hour, move the times of the turns and of the answers back: `update tutor_turns set created_at = created_at - interval '2 hours' where conversation_id = <id>`, and the same for `quiz_answers`. Suro finds the turn of a quiz answer by its time, so move both by the same interval.
-- A request to change the objectives deletes a conversation with no turn. Note its `file_id` first with the last query above, because the file stays at Anthropic.
+- A material that you give a second time continues its session, and makes no call. For a new reading, change one character of the text, or delete the session of this run first.
 - To give a material, send it to `POST /api/materials/text` or `POST /api/materials/pdf`. Then run the action `wait <id>` of `paid_run.py`, which ends when Suro has read the material.
 - The file `server/tests/paid_run.py` lists its actions. It writes each request and each reply to `suro-paid-run/requests.jsonl` in the temporary folder of the system. If the ticket needs a new request, add an action.
 - A long material does not give a long objective. The split gave a text of 26 pages six objectives of 5 pages or fewer. Read the pages of each objective before you start the teaching.

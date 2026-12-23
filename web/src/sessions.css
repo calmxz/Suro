@@ -1,0 +1,94 @@
+/* The list of sessions. Every color pair passes WCAG AA for normal text. */
+.sessions {
+  max-width: 44rem;
+  margin-top: 2rem;
+}
+
+.sessions ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sessions li {
+  margin-bottom: 0.75rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.sessions h3 {
+  margin: 0;
+  font-size: 1.05rem;
+  overflow-wrap: anywhere;
+}
+
+.sessions .about {
+  margin: 0 0 0.75rem;
+  color: var(--muted);
+}
+
+.sessions .actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+/* The four buttons of a session fit beside each other on a phone. */
+.sessions .actions button {
+  padding: 0.5rem 0.75rem;
+}
+
+.sessions .actions .main:enabled {
+  background: var(--accent);
+  color: #fff;
+}
+
+.sessions li form {
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--line);
+}
+
+.sessions li form p {
+  margin: 0 0 0.5rem;
+}
+
+.sessions li form label {
+  display: block;
+  margin-bottom: 0.25rem;
+  font-weight: 600;
+}
+
+.sessions li form input {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  margin-bottom: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid #8a93a3;
+  border-radius: 8px;
+  color: var(--ink);
+  font: inherit;
+}
+
+.sessions .name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.sessions .problem {
+  color: var(--problem);
+}
+
+.sessions .actions .delete:enabled {
+  border-color: var(--problem);
+  color: var(--problem);
+}
+
+.sessions summary {
+  min-height: 44px;
+  padding: 0.5rem 0;
+  cursor: pointer;
+  font-weight: 600;
+}

@@ -7,6 +7,14 @@ export const strong = 'Suro rates this strong: cells make energy.';
 // A material whose first objective has four concepts, so that two strong answers bring the offer.
 export const fourConcepts = 'Suro splits this in four. Cells make energy from food.';
 
+/**
+ * The text as a new material. The tests share one owner, and Suro continues the session of a
+ * material that the owner gave before.
+ */
+export function unique(text: string): string {
+  return `${text} ${crypto.randomUUID()}`;
+}
+
 export function tutor(page: Page) {
   return page.getByRole('article', { name: 'Suro' });
 }
@@ -40,7 +48,7 @@ export async function startWriting(page: Page, start: Locator) {
 /** Gives a material, and waits until the learner can review its objectives. */
 export async function giveMaterial(page: Page, material = 'Cells make energy from food.') {
   await page.goto('/');
-  await page.getByLabel('Or paste the text').fill(material);
+  await page.getByLabel('Or paste the text').fill(unique(material));
   await page.getByRole('button', { name: 'Give Suro this material' }).click();
   await expect(page.getByRole('button', { name: 'Start learning' })).toBeVisible();
 }

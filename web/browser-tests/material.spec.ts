@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import type { Page, Route } from '@playwright/test';
+import { unique } from './support.ts';
 
 // The tests share one server and one owner, who can have one step at a time, so they run in order.
 test.describe.configure({ mode: 'serial' });
@@ -25,7 +26,8 @@ function pdfOf(pages: Array<string>): Buffer {
       `<< /Length ${contents.length} >>\nstream\n${contents}\nendstream`,
     ]),
   ];
-  let pdf = '%PDF-1.7\n';
+  // The comment makes each PDF a new material.
+  let pdf = `%PDF-1.7\n% ${crypto.randomUUID()}\n`;
   const offsets = objects.map((body, index) => {
     const offset = pdf.length;
     pdf += `${index + 1} 0 obj\n${body}\nendobj\n`;
@@ -74,7 +76,7 @@ test('the owner gives a PDF and sees its objectives, also after a reload', async
 
 test('the owner pastes a text and sees its objectives', async ({ page }) => {
   await page.goto('/');
-  await page.getByLabel('Or paste the text').fill('Cells make energy from food.');
+  await page.getByLabel('Or paste the text').fill(unique('Cells make energy from food.'));
   await page.getByRole('button', { name: 'Give Suro this material' }).click();
 
   await expectTheObjectives(page);
@@ -135,7 +137,7 @@ test('a failed split says so in plain words, and the form stays usable', async (
     "Suro could not finish reading this material. The problem is on Suro's side.",
   );
   await expect(page.getByLabel('Or paste the text')).toHaveValue('Suro fails this split.');
-  await page.getByLabel('Or paste the text').fill('Cells make energy from food.');
+  await page.getByLabel('Or paste the text').fill(unique('Cells make energy from food.'));
   await page.getByRole('button', { name: 'Give Suro this material' }).click();
   await expectTheObjectives(page);
 });
@@ -149,7 +151,7 @@ test('a material too long for the model says so, and the form stays usable', asy
     'This material is too long for Suro. Give a shorter part of it.',
   );
   await expect(page.getByLabel('Or paste the text')).toHaveValue('Suro finds this too long.');
-  await page.getByLabel('Or paste the text').fill('Cells make energy from food.');
+  await page.getByLabel('Or paste the text').fill(unique('Cells make energy from food.'));
   await page.getByRole('button', { name: 'Give Suro this material' }).click();
   await expectTheObjectives(page);
 });
@@ -157,7 +159,7 @@ test('a material too long for the model says so, and the form stays usable', asy
 test('the learner app says so when the server does not answer', async ({ page }) => {
   await page.route('**/api/materials/**', (route) => route.abort());
   await page.goto('/');
-  await page.getByLabel('Or paste the text').fill('Cells make energy from food.');
+  await page.getByLabel('Or paste the text').fill(unique('Cells make energy from food.'));
   await page.getByRole('button', { name: 'Give Suro this material' }).click();
 
   await expect(page.getByRole('alert')).toContainText('Suro did not answer. Try again.');
@@ -218,7 +220,7 @@ test('Suro keeps asking about a material after one status request fails', async 
     return route.continue();
   });
   await page.goto('/');
-  await page.getByLabel('Or paste the text').fill('Cells make energy from food.');
+  await page.getByLabel('Or paste the text').fill(unique('Cells make energy from food.'));
   await page.getByRole('button', { name: 'Give Suro this material' }).click();
 
   await expectTheObjectives(page);
@@ -244,7 +246,7 @@ test('the form stays busy while status requests fail, and Suro says that it did 
     return route.continue();
   });
   await page.goto('/');
-  await page.getByLabel('Or paste the text').fill('Cells make energy from food.');
+  await page.getByLabel('Or paste the text').fill(unique('Cells make energy from food.'));
   await page.getByRole('button', { name: 'Give Suro this material' }).click();
 
   await expect(page.getByRole('button', { name: 'Give Suro this material' })).toBeDisabled();
@@ -253,7 +255,7 @@ test('the form stays busy while status requests fail, and Suro says that it did 
   await expect.poll(() => held).toBeDefined();
   await held?.abort();
   await expect(page.getByRole('alert')).toHaveText('Suro did not answer. Try again.');
-  await expect(page.getByLabel('Or paste the text')).toHaveValue('Cells make energy from food.');
+  await expect(page.getByLabel('Or paste the text')).toHaveValue(/^Cells make energy from food\./);
   expect(failures).toBe(3);
   await expect(page.getByRole('button', { name: 'Give Suro this material' })).toBeEnabled();
 });
@@ -329,8 +331,8 @@ test('a material with no page that Suro can read asks for a clearer file', async
   await expect(page.getByRole('alert')).toContainText(
     'Give a clearer PDF with real text, or paste',
   );
-  await expect(page.getByRole('heading', { level: 2 })).toHaveCount(0);
-  await page.getByLabel('Or paste the text').fill('Cells make energy from food.');
+  await expect(page.getByRole('button', { name: 'Start learning' })).toHaveCount(0);
+  await page.getByLabel('Or paste the text').fill(unique('Cells make energy from food.'));
   await page.getByRole('button', { name: 'Give Suro this material' }).click();
   await expectTheObjectives(page);
 });
@@ -396,7 +398,7 @@ test('the list of pages stays when a new material is refused or gets no answer',
 
   // No answer.
   await page.route('**/api/materials/text', (route) => route.abort());
-  await page.getByLabel('Or paste the text').fill('Cells make energy from food.');
+  await page.getByLabel('Or paste the text').fill(unique('Cells make energy from food.'));
   await page.getByRole('button', { name: 'Give Suro this material' }).click();
   await expect(page.getByRole('alert')).toHaveText('Suro did not answer. Try again.');
   await expect(page.getByRole('button', { name: 'Continue without these pages' })).toBeEnabled();

@@ -1,0 +1,224 @@
+import { useEffect, useRef, useState } from 'react';
+import type { FormEvent } from 'react';
+import { archiveSession, deleteSession, listSessions, noAnswer, renameSession } from './api.ts';
+import type { Answer, Session } from './api.ts';
+import './base.css';
+import './sessions.css';
+
+const notTheName = 'This is not the name of the session. Suro deleted nothing.';
+const noList = 'Suro could not show your sessions. Reload the page later.';
+
+const stateWords: Record<Session['state'], string> = {
+  reading: 'Suro is reading the material.',
+  failed: 'Suro could not finish reading the material.',
+  too_long: 'The material is too long for Suro.',
+  unreadable: 'Suro could not read any page.',
+  unreadable_pages: 'Suro waits for your choice about some pages.',
+  ready: '',
+};
+
+const dates = new Intl.DateTimeFormat('en', { dateStyle: 'long' });
+
+/**
+ * What must be the same in the typed name and in the name of the session. A keyboard types straight
+ * quotes and short dashes, and a phone starts with a capital letter.
+ */
+function sameName(name: string): string {
+  return name
+    .normalize('NFKC')
+    .replaceAll(/[‘’]/g, "'")
+    .replaceAll(/[“”]/g, '"')
+    .replaceAll(/[‐-―]/g, '-')
+    .trim()
+    .replaceAll(/\s+/g, ' ')
+    .toLowerCase();
+}
+
+/** The form that is open under a session. Only one is open at a time, with its typed text. */
+type Open = { id: number; form: 'rename' | 'delete'; text: string };
+
+/**
+ * The learner's sessions, the newest first, and the archived ones apart. The learner opens,
+ * renames, archives, or deletes one. Each reply of the server is the whole list.
+ */
+export function Sessions({
+  disabled,
+  onOpen,
+}: {
+  /** The page sends a material now. */
+  disabled: boolean;
+  onOpen: (id: number) => void;
+}) {
+  const [sessions, setSessions] = useState<Array<Session> | null>(null);
+  const [alert, setAlert] = useState<string | null>(null);
+  const [open, setOpen] = useState<Open | null>(null);
+  const [sending, setSending] = useState(false);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const busy = disabled || sending;
+
+  useEffect(() => {
+    let current = true;
+    listSessions().then(
+      (answer) => current && (answer.ok ? setSessions(answer.value) : setAlert(answer.message)),
+      () => current && setAlert(noList),
+    );
+    return () => {
+      current = false;
+    };
+  }, []);
+
+  /** Sends one request. A refusal keeps the open form and its text. */
+  async function act(request: () => Promise<Answer<Array<Session>>>) {
+    setSending(true);
+    setAlert(null);
+    try {
+      const answer = await request();
+      if (answer.ok) {
+        setSessions(answer.value);
+        setOpen(null);
+        // The button that the learner used is gone.
+        heading.current?.focus();
+      } else {
+        setAlert(answer.message);
+      }
+    } catch {
+      setAlert(noAnswer);
+    } finally {
+      setSending(false);
+    }
+  }
+
+  function submit(event: FormEvent<HTMLFormElement>, session: Session, now: Open) {
+    event.preventDefault();
+    if (now.form === 'rename') {
+      void act(() => renameSession(session.id, now.text));
+    } else if (sameName(now.text) === sameName(session.session_name)) {
+      void act(() => deleteSession(session.id));
+    } else {
+      setAlert(notTheName);
+    }
+  }
+
+  function toggle(session: Session, form: Open['form']) {
+    setAlert(null);
+    setOpen((now) =>
+      now?.id === session.id && now.form === form
+        ? null
+        : { id: session.id, form, text: form === 'rename' ? session.session_name : '' },
+    );
+  }
+
+  function row(session: Session) {
+    const { id, session_name: name, archived } = session;
+    const mine = open?.id === id ? open : null;
+    const title = `session-${id}`;
+    return (
+      <li key={id} aria-labelledby={title}>
+        <h3 id={title}>{name}</h3>
+        <p className="about">
+          Started on {dates.format(new Date(session.created_at))}. {stateWords[session.state]}
+        </p>
+        <div className="actions">
+          {!archived && (
+            <button className="main" type="button" disabled={busy} onClick={() => onOpen(id)}>
+              Open
+            </button>
+          )}
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => void act(() => archiveSession(id, !archived))}
+          >
+            {archived ? 'Bring back' : 'Archive'}
+          </button>
+          <button
+            type="button"
+            disabled={busy}
+            aria-expanded={mine?.form === 'rename'}
+            onClick={() => toggle(session, 'rename')}
+          >
+            Rename
+          </button>
+          <button
+            className="delete"
+            type="button"
+            disabled={busy}
+            aria-expanded={mine?.form === 'delete'}
+            onClick={() => toggle(session, 'delete')}
+          >
+            Delete
+          </button>
+        </div>
+        {mine !== null && (
+          <form key={mine.form} onSubmit={(event) => submit(event, session, mine)}>
+            {mine.form === 'delete' && (
+              <p>
+                Suro deletes the material, the objectives, the conversation, and your answers. You
+                cannot undo this. To delete the session, type its name:{' '}
+                <span className="name">{name}</span>
+              </p>
+            )}
+            <label htmlFor={`${title}-text`}>
+              {mine.form === 'rename' ? 'New name' : 'Name of the session'}
+            </label>
+            <input
+              id={`${title}-text`}
+              type="text"
+              autoComplete="off"
+              autoFocus
+              value={mine.text}
+              readOnly={busy}
+              onChange={(event) => setOpen({ ...mine, text: event.target.value })}
+            />
+            {alert !== null && (
+              <p className="problem" role="alert">
+                {alert}
+              </p>
+            )}
+            <div className="actions">
+              <button
+                className={mine.form === 'delete' ? 'delete' : 'main'}
+                type="submit"
+                disabled={busy}
+              >
+                {mine.form === 'rename' ? 'Save the name' : 'Delete for good'}
+              </button>
+              <button type="button" disabled={busy} onClick={() => toggle(session, mine.form)}>
+                Cancel
+              </button>
+            </div>
+          </form>
+        )}
+      </li>
+    );
+  }
+
+  const current = sessions?.filter((session) => !session.archived) ?? [];
+  const archived = sessions?.filter((session) => session.archived) ?? [];
+  return (
+    <section className="sessions" aria-labelledby="sessions-title">
+      <h2 id="sessions-title" ref={heading} tabIndex={-1}>
+        Your sessions
+      </h2>
+      {open === null && alert !== null && (
+        <p className="problem" role="alert">
+          {alert}
+        </p>
+      )}
+      {sessions !== null && current.length === 0 && (
+        <p>
+          {archived.length === 0
+            ? 'You have no session yet. Each material that you give starts one.'
+            : 'Every session is in the archive.'}
+        </p>
+      )}
+      <ul>{current.map(row)}</ul>
+      {archived.length > 0 && (
+        <details>
+          <summary>Archived ({archived.length})</summary>
+          <ul>{archived.map(row)}</ul>
+        </details>
+      )}
+    </section>
+  );
+}

@@ -1,6 +1,6 @@
 # Suro
 
-Suro is a tutor that teaches a learner from the learner's own material. In this version, the owner gives Suro one PDF or one pasted text. Suro keeps its own copy and reads the text of each page. When it cannot read some pages, it lists them, and the owner gives a corrected file or continues without them. Suro then sends the material to Anthropic's Files API. One AI call writes an index of the pages, which code checks against their text. If they disagree, a second call reads those pages again. The last call splits the material into objectives and concepts, and the screen shows them. Before the teaching starts, the owner can change their order, remove one, ask Suro for a change, prefer some types of practice question, or go straight to the quiz of one. A request for a change is a paid call that reads the whole material again: see ADR 0020.
+Suro is a tutor that teaches a learner from the learner's own material. In this version, the owner gives Suro one PDF or one pasted text. Suro keeps its own copy and reads the text of each page. When it cannot read some pages, it lists them, and the owner gives a corrected file or continues without them. Suro then sends the material to Anthropic's Files API. One AI call writes an index of the pages, which code checks against their text. If they disagree, a second call reads those pages again. The last call splits the material into objectives and concepts, and the screen shows them. The start page lists the sessions, and the owner can open, rename, archive, or delete each one. A material that the owner gives again continues its session. A deletion removes the records, Suro's copy, and the files at Anthropic: see ADR 0024. Before the teaching starts, the owner can change the order of the objectives, remove one, ask Suro for a change, prefer some types of practice question, or go straight to the quiz of one. A request for a change is a paid call that reads the whole material again: see ADR 0020.
 
 The server uses the owner's budget of $20 a month, which starts again on the 11th. When the ledger of AI calls reaches it, Suro starts no new reading until the next reset. A reading that already started can finish, and can pass the limit.
 
@@ -69,6 +69,8 @@ The database `suro` holds your materials and the ledger. Make and try each migra
 ### Go back to a dump
 
 Use Git Bash, in the repo root. Do not continue after a step that fails. Step 3 deletes everything that `suro` holds.
+
+A dump also holds each session that was deleted after it. A restore brings such a session back without its files, so delete it again after the restore.
 
 1. Stop the server.
 2. Run `docker compose exec -T database pg_dump -U suro -Fc suro > docs/local/backups/before-restore-$(date +%Y%m%d-%H%M%S).dump`.
