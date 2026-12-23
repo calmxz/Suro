@@ -114,6 +114,21 @@ test('"Delete" after a refused split asks for the name of the session', async ({
   await expect(sessions(page)).toBeVisible();
 });
 
+test('a canceled "Delete" after a refused split does not open again with the next refusal', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await give(page, unique('Suro refuses this split. Cells make energy from food.'));
+  const waiting = page.getByRole('region', { name: 'Suro could not prepare this material' });
+  await waiting.getByRole('button', { name: 'Delete' }).click();
+  await page.getByRole('button', { name: 'Cancel' }).click();
+
+  await give(page, '');
+
+  await expect(waiting.getByRole('alert')).toBeVisible();
+  await expect(page.getByLabel('Name of the session')).toHaveCount(0);
+});
+
 test('the text of a refused explanation goes, and the next concept comes in the same reply', async ({
   page,
 }) => {

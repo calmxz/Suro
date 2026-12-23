@@ -30,8 +30,8 @@ type View =
   | { name: 'unreadable' }
   // The message is the server's refusal of a continue.
   | { name: 'unreadable_pages'; material: Material; message?: string }
-  // The model refused the split. Each click on "Delete" makes a new object.
-  | { name: 'split_refused'; material: Material; message?: string; toDelete?: { id: number } }
+  // The model refused the split.
+  | { name: 'split_refused'; material: Material; message?: string }
   | { name: 'refused'; message: string }
   | { name: 'unreachable' }
   // Start is true when the learner asked to start the teaching on this page.
@@ -129,6 +129,9 @@ export function App() {
   const latest = useRef(view);
   // It changes when the list of sessions is out of date.
   const [listAge, setListAge] = useState(0);
+  // The session that the learner asked to delete after a refused split. Each click on "Delete"
+  // makes a new object. It is not in the view, because an older view can come back.
+  const [toDelete, setToDelete] = useState<{ id: number } | null>(null);
   // What the learner typed in each session. A session loses its screen when they leave it.
   const [drafts] = useState<Drafts>(() => new Map());
   const words = countWords(text);
@@ -391,10 +394,7 @@ export function App() {
           <button type="button" onClick={() => void goOn(view, splitAgain)}>
             Try again
           </button>{' '}
-          <button
-            type="button"
-            onClick={() => setView({ ...view, toDelete: { id: view.material.id } })}
-          >
+          <button type="button" onClick={() => setToDelete({ id: view.material.id })}>
             Delete
           </button>
           {view.message !== undefined && <p role="alert">{view.message}</p>}
@@ -464,7 +464,7 @@ export function App() {
           disabled={busy}
           onOpen={(id) => openSession(id)}
           onDeleted={onDeleted}
-          toDelete={view.name === 'split_refused' ? (view.toDelete ?? null) : null}
+          toDelete={toDelete}
         />
       )}
     </main>
