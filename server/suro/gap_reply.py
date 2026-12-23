@@ -7,6 +7,7 @@ after the last try, in the transaction of the turns.
 
 import json
 
+from sqlalchemy import exists, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from suro import tutor
@@ -16,6 +17,7 @@ from suro.judge import TRIES
 from suro.materials import Claim
 from suro.models import TryQuestion, TutorConversation
 from suro.tutor_events import Emit, Failure, TurnFailed, TutorEvent, failure_detail
+from suro.tutor_opening import language_quotes
 from suro.tutor_queries import conversation_of
 from suro.tutor_reply import Rules, TutorReplies, assistant
 
@@ -101,6 +103,16 @@ def last_note(concept: GapConcept) -> str:
     )
 
 
+async def _another_started(db: AsyncSession, conversation: TutorConversation) -> bool:
+    """The learner can have written in another objective, and this conversation lacks those texts."""
+    other = exists().where(
+        TutorConversation.material_id == conversation.material_id,
+        TutorConversation.id != conversation.id,
+        TutorConversation.state != "not_started",
+    )
+    return bool(await db.scalar(select(other)))
+
+
 async def explain(replies: TutorReplies, claim: Claim, text: str | None, emit: Emit) -> TutorEvent:
     """The tutor's reply on the concept of the conversation. Text None: the learner skipped."""
     async with replies.database.transaction() as db:
@@ -109,6 +121,10 @@ async def explain(replies: TutorReplies, claim: Claim, text: str | None, emit: E
             raise RuntimeError(f"The material {claim.material_id} has no conversation.")
         history = await history_of(db, conversation, claim.started_at)
         concept = await concept_in_work(db, conversation)
+        quotes = ""
+        # A new first message has them already.
+        if not history.opens and await _another_started(db, conversation):
+            quotes = await language_quotes(db, claim.material_id)
     state = conversation.state
     counted = concept.counted()
     # The quiz question that the try counts for.
@@ -122,7 +138,7 @@ async def explain(replies: TutorReplies, claim: Claim, text: str | None, emit: E
     else:
         note = try_note(concept, try_number, said=text is not None)
     said = [] if text is None else [tutor.learner_said(text)]
-    asked = {"role": "user", "content": [*said, tutor.note(note)]}
+    asked = {"role": "user", "content": [*said, tutor.note(note + quotes)]}
     reply, fields = await replies.call(
         claim, conversation, [*history.messages, asked], "tutor", emit
     )

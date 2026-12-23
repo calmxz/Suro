@@ -112,6 +112,7 @@ The fields of your reply
 """
 START_NOW = 'Start now: explain the first concept, "{first}", and ask a practice question on it.'
 # The end of a first message, also after a pause, once the learner wrote something on the material.
+# Also the end of the note on a gap, when another objective started.
 # The rule on the language is in the instructions: see ADR 0021.
 WROTE_BEFORE = (
     "\n\nBelow are the learner's latest texts on this material from before this point, each cut "

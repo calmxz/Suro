@@ -31,6 +31,7 @@ from tests.teaching_support import (
     OFFER,
     START,
     events,
+    note_of,
     rated,
     rows,
     said,
@@ -375,6 +376,47 @@ async def test_a_skipped_objective_keeps_the_learners_latest_messages_for_its_op
 
     ending = tutor_requests(ai)[-1].messages[0]["content"][-1]["text"]
     assert ending.endswith(sample(*(("quiz_answer", text) for text in ("One.", "Two.", "Three."))))
+
+
+@pytest.mark.parametrize(
+    ("first", "second"), [("Concept C3", "Concept C1"), ("Concept C1", "Concept C3")]
+)
+async def test_work_on_an_open_idea_gets_the_messages_from_another_objective(
+    client: httpx.AsyncClient, ai: ScriptedAi, clock: FixedClock, first: str, second: str
+) -> None:
+    material_id = await quizzed_known(client, ai, "probe")
+    ai.scripts["judge"] = [judged("probe"), judged()]
+    await know(client, material_id, "O2")
+    await take_quiz(client, material_id, "ATP")
+    ai.scripts["tutor"] = [said("Ganito.", asks=False, new_try=("A?", "Yes.", "It."))]
+    clock.time += timedelta(minutes=1)
+    await work(client, material_id, first)
+    await explain(client, material_id, "Hindi ko maintindihan.")
+    await later(client, material_id)
+    await work(client, material_id, second)
+
+    await explain(client, material_id, None)
+
+    assert note_of(tutor_requests(ai)[-1]).endswith(
+        sample(
+            *[("quiz_answer", "My answer.")] * 3,
+            *[("quiz_answer", "ATP")] * 4,
+            ("learner_message", "Hindi ko maintindihan."),
+            ("tutor_message", "Ganito.\n\nA?"),
+        )
+    )
+
+
+async def test_work_on_an_open_idea_gets_no_messages_when_no_other_objective_started(
+    client: httpx.AsyncClient, ai: ScriptedAi
+) -> None:
+    material_id = await quizzed_known(client, ai, "probe")
+    ai.scripts["tutor"] = [said(asks=False, new_try=("A?", "Yes.", "It."))]
+    await work(client, material_id, "Concept C1")
+
+    await explain(client, material_id, None)
+
+    assert "My answer." not in note_of(tutor_requests(ai)[-1])
 
 
 async def test_the_first_objective_has_no_sample_of_the_learners_language(

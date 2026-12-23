@@ -266,9 +266,13 @@ async def test_after_a_pause_in_a_taught_objective_the_tutor_gets_the_learners_e
     await explain(client, material_id, None)
 
     request = tutor_requests(ai)[-1]
-    # The last messages show a quiz answer as a message, and the handoff says so.
-    assert handoff_messages(request)[-1] == {"learner_message": "ATP"}
-    assert 'is also a "learner_message" here, and a "quiz_answer" in the texts' in handoff(request)
+    # The words of Suro and the quiz answers have their own labels, as the rule needs them.
+    assert handoff_messages(request) == [
+        {"suro_question": "Question 1 on C2?"},
+        {"quiz_answer": "ATP"},
+        {"suro_question": "Question 2 on C2?"},
+        {"quiz_answer": "ATP"},
+    ]
     assert handoff(request).endswith(
         sample(
             ("learner_message", "Gumagawa ito ng enerhiya."),

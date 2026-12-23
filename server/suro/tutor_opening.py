@@ -5,16 +5,16 @@ import json
 from dataclasses import dataclass
 from typing import Any
 
-from sqlalchemy import exists, select
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from suro import doubting, intake, text_layer, tutor
 from suro.database import Database
 from suro.materials import FILE_TYPES, Claim
-from suro.models import Material, Page, QuizAnswer, TutorConversation, TutorTurn
+from suro.models import Material, Page, TutorConversation, TutorTurn
 from suro.outside import OutsideServices
 from suro.tutor_events import TurnFailed
-from suro.tutor_queries import ObjectiveConcepts, index_of, objectives_of
+from suro.tutor_queries import IN_QUIZ, ObjectiveConcepts, index_of, objectives_of
 
 
 @dataclass(frozen=True)
@@ -82,7 +82,7 @@ async def reading_of(
         index_of(objectives, pages),
         sorted(own | before),
         sorted(own),
-        await _language_quotes(db, material.id),
+        await language_quotes(db, material.id),
     )
 
 
@@ -122,20 +122,14 @@ async def _upload(
     return await outside.ai.upload(name, data, media_type)
 
 
-async def _language_quotes(db: AsyncSession, material_id: int) -> str:
-    """The end of a first message: quotes for the learner's language, from all objectives.
+async def language_quotes(db: AsyncSession, material_id: int) -> str:
+    """Quotes for the learner's language, from all objectives: the end of a first message.
+
+    The note of a gap ends with them too, when another objective started: see gap_reply.
 
     The learner's latest messages and quiz answers come first, the oldest first, and then the
     tutor's latest message. It is empty when the learner wrote nothing.
     """
-    # The turn of an answer does not name it, so its time and its text do: see save_answer. The
-    # tutor writes the question of a new try, so the answer to one is a message like any other.
-    in_quiz = exists().where(
-        QuizAnswer.conversation_id == TutorTurn.conversation_id,
-        QuizAnswer.created_at == TutorTurn.created_at,
-        QuizAnswer.answer == TutorTurn.shown,
-        QuizAnswer.try_question_id.is_(None),
-    )
     # A question that code shows is no message of the learner, and no reply of the tutor.
     newest_first = (
         select(TutorTurn.shown)
@@ -150,7 +144,7 @@ async def _language_quotes(db: AsyncSession, material_id: int) -> str:
         )
     )
     wrote = await db.execute(
-        newest_first.add_columns(in_quiz)
+        newest_first.add_columns(IN_QUIZ)
         .where(TutorTurn.role == "user")
         .limit(tutor.SAMPLE_MESSAGES)
     )
