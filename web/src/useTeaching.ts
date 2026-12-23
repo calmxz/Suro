@@ -310,8 +310,10 @@ export function useTeaching(materialId: number, start: boolean, drafts: Drafts) 
         } else if (event?.type === 'replied') {
           show(event.teaching);
         } else if (event?.type === 'failed') {
-          // Suro saved neither the message nor the reply. The message stays in the box.
+          // Suro saved neither the message nor the reply, and the message stays in the box. A
+          // refusal can still have made a concept unavailable, and ended the work on it.
           tell(event.detail, id);
+          await refresh();
         } else {
           await findLost(id);
         }

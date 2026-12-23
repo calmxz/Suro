@@ -256,6 +256,27 @@ test('a refused verdict on a new try offers a new question from there', async ({
   await expect(answerBox(page)).toBeEnabled();
 });
 
+test('after a refused new question, the learner is back at the results and can go on', async ({
+  page,
+}) => {
+  await startQuiz(page, 'Suro refuses each new question. Cells make energy from food.');
+  await answerAll(page, ['Suro judges this probe.', fine, fine]);
+  await choices(page).getByRole('button', { name: 'Work on Concept C1 now' }).click();
+  await page.getByRole('button', { name: 'Skip this' }).click();
+  await expect(answerBox(page)).toBeVisible();
+  await send(page, refused, answerBox(page));
+
+  await page.getByRole('main').getByRole('button', { name: 'Get a new question' }).click();
+
+  await expect(page.getByRole('alert')).toHaveText(
+    'Suro cannot ask a new question on this concept now. You can try again later.',
+  );
+  await expect(results(page).locator('li').first()).toHaveText(
+    'Concept C1 UnavailableSuro cannot explain or check this concept now.',
+  );
+  await expect(choices(page).getByRole('button', { name: 'Go on' })).toBeEnabled();
+});
+
 test('a lost "Try again" on one concept is not taken for the next act', async ({ page }) => {
   await startQuiz(page);
   await answerAll(page, [refused, refused, fine]);

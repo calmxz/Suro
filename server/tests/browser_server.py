@@ -44,6 +44,8 @@ NAMED = re.compile(rb"Suro names this ([^.]+)\.")
 # Suro refuses to explain the concept that follows these words, such as C2. "Try again" works, but
 # for a material with the words "at each try".
 REFUSED_CONCEPT = re.compile(rb"Suro refuses to explain (C\d)")
+# Suro refuses to write a new question in place of one whose answer it could not check.
+NO_NEW_QUESTION = b"Suro refuses each new question"
 FIRST_MESSAGE = "Cells make energy from food.\nWhat do cells make?"
 PARTIAL = "Suro starts a reply that breaks"
 # The judge's hint on an answer with the words "Suro hints", for the first try and for a later one.
@@ -204,6 +206,8 @@ class BrowserAi(ScriptedAi):
                 return ai_reply("", stop_reason=BROKEN_OFF)
             if (refused := self.refused_explanation(request, data)) is not None:
                 return refused
+            if NO_NEW_QUESTION in data and NOT_CHECKED in note_of(request):
+                return ai_reply("", stop_reason="refusal")
             return tutor_reply(request)
         if request.job == "judge":
             return await judge_reply(request, self.broken_judges)
