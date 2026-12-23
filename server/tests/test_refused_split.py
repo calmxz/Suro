@@ -1,14 +1,27 @@
 """A split that the model refused, and the log of a refusal."""
 
-import httpx
+from typing import Any
 
+import httpx
+import pytest
+
+from suro import materials
 from suro.database import Database
+from suro.materials import STEP_EXPIRY
 from suro.models import Page
 from suro.outside import BROKEN_OFF
 from suro.outside.anthropic import reply_from_message
 from tests.quiz_support import REFUSED
 from tests.review_support import material
-from tests.support import ScriptedAi, ai_reply, give_pdf, give_text, ledger_lines, spend
+from tests.support import (
+    FixedClock,
+    ScriptedAi,
+    ai_reply,
+    give_pdf,
+    give_text,
+    ledger_lines,
+    spend,
+)
 from tests.teaching_support import rows
 from tests.test_spending import fallback_message
 
@@ -58,6 +71,28 @@ async def test_a_second_try_of_the_split_that_breaks_does_not_pay_for_the_readin
     again = await client.post(SPLIT_AGAIN.format(material_id))
 
     assert (broken["state"], again.status_code) == ("refused", 202)
+    assert (await material(client, material_id))["state"] == "ready"
+    assert ai.jobs() == ["reading_check", "split", "split", "split"]
+
+
+async def test_a_server_stop_during_a_second_try_of_the_split_does_not_pay_for_the_reading_again(
+    client: httpx.AsyncClient, ai: ScriptedAi, clock: FixedClock, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    ai.replies = [REFUSED, ai_reply("", stop_reason=BROKEN_OFF), ai_reply()]
+    material_id = await give_text(client)
+
+    async def stopped(*_: Any, **__: Any) -> None:
+        """A server that stops during the call saves no end of the step."""
+
+    with monkeypatch.context() as patch:
+        patch.setattr(materials, "save", stopped)
+        await client.post(SPLIT_AGAIN.format(material_id))
+    during = await material(client, material_id)
+    clock.time += STEP_EXPIRY
+    expired = await material(client, material_id)
+    again = await client.post(SPLIT_AGAIN.format(material_id))
+
+    assert (during["state"], expired["state"], again.status_code) == ("reading", "refused", 202)
     assert (await material(client, material_id))["state"] == "ready"
     assert ai.jobs() == ["reading_check", "split", "split", "split"]
 

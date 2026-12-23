@@ -153,7 +153,12 @@ def step_expired(material: Material, now: datetime) -> bool:
 
 
 def state_of(material: Material, now: datetime) -> State:
-    """The state for the learner. A reading that a server stop cut off has failed."""
+    """The state for the learner. A reading that a server stop cut off has failed.
+
+    A second try of only the split goes back to "refused", because the reading is paid and saved.
+    """
+    if material.status == "splitting":
+        return "refused" if step_expired(material, now) else "reading"
     if material.status == "reading" and step_expired(material, now):
         return "failed"
     return cast("State", material.status)
@@ -391,6 +396,7 @@ def add_material_routes(app: FastAPI, database: Database, outside: OutsideServic
         *,
         waits: State,
         refusal: str,
+        status: Literal["reading", "splitting"] = "reading",
         if_broken: State = "failed",
     ) -> MaterialStarted:
         """Starts the next step of a material that waits for the learner in this state."""
@@ -404,10 +410,10 @@ def add_material_routes(app: FastAPI, database: Database, outside: OutsideServic
             )
             if material is None:
                 raise HTTPException(404, NO_MATERIAL)
-            if material.status != waits:
+            if state_of(material, now) != waits:
                 raise HTTPException(409, refusal)
             await claim_step(db, learner, now)
-            material.status = "reading"
+            material.status = status
             material.step_started_at = now
         tasks.add_task(run_step, learner.id, material_id, now, work, if_broken)
         return MaterialStarted(id=material_id)
@@ -443,6 +449,7 @@ def add_material_routes(app: FastAPI, database: Database, outside: OutsideServic
             waits="refused",
             refusal="Suro cannot try this material again now.",
             # The reading is paid, so the learner can still try only the split.
+            status="splitting",
             if_broken="refused",
         )
 
