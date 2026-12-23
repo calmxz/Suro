@@ -3,6 +3,8 @@ from pathlib import Path
 
 # The database of compose.yaml. The password is not a secret: the port is open to this computer only.
 LOCAL_DATABASE_URL = "postgresql+asyncpg://suro:suro@127.0.0.1:54329/suro"
+# The copy on which a migration is made and tried: see ADR 0023.
+COPY_DATABASE = "suro_dev"
 
 
 def database_url() -> str:

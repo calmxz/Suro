@@ -25,7 +25,7 @@ A normal start calls the real AI. Each material that you give Suro costs money f
 
 1. Put your key in the file `.env` in the repo root, as `ANTHROPIC_API_KEY=...`. Git ignores this file.
 2. Run `docker compose up --detach --wait` in the repo root.
-3. Run `uv run alembic upgrade head` in `server/`.
+3. Run `uv run migrate.py apply suro` in `server/`.
 4. Run `uv run --env-file ../.env uvicorn suro.main:app --reload` in `server/`.
 5. Open a second terminal.
 6. Run `npm run dev` in `web/`.
@@ -49,6 +49,24 @@ This command runs the formatters, the linters, the type checkers, the behavior t
 The learner app has no unit test runner. A browser test checks each function of the learner app: see ADR 0011.
 
 The tests delete and make their own databases, whose names end with `_test`. They do not touch the database of a normal start. The tests replace the AI with a scripted one, and they get no API key, so they make no paid call.
+
+## Change the structure of the database
+
+The database `suro` holds your materials and the ledger. Make and try each migration on `suro_dev`, which is a copy. Plain `alembic` commands reach only the copy: see ADR 0023.
+
+1. Run `uv run migrate.py copy` in `server/`. This command deletes `suro_dev` and makes it again from `suro`.
+2. Change the models in `server/suro/models.py`.
+3. Run `uv run alembic revision --autogenerate -m "<what changes>"`.
+4. Read the new file in `server/migrations/versions/`, and correct it.
+5. Run `uv run alembic upgrade head`, then `uv run alembic downgrade -1`, then `uv run alembic upgrade head`.
+6. Examine the changed rows in `suro_dev`.
+7. Run `uv run migrate.py apply suro`. This command writes a dump to `docs/local/backups/` first, and then changes `suro`.
+
+To go back to a dump, stop the server. Then run these commands in Git Bash, in the repo root. Do not skip the first command. The second command deletes everything that `suro` holds now.
+
+1. `docker compose exec -T database pg_dump -U suro -Fc suro > docs/local/backups/before-restore.dump`
+2. `docker compose exec -T database psql -U suro -d postgres -c 'DROP DATABASE suro WITH (FORCE)' -c 'CREATE DATABASE suro'`
+3. `docker compose exec -T database pg_restore -U suro -d suro --exit-on-error < docs/local/backups/<file>`
 
 ## Change the server's API
 

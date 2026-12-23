@@ -1,0 +1,100 @@
+"""The command that copies and changes the main database, on databases of the tests."""
+
+import asyncio
+import os
+import subprocess
+from pathlib import Path
+
+import pytest
+from alembic import command
+from alembic.config import Config
+from sqlalchemy import URL, make_url, text
+from sqlalchemy.ext import asyncio as sqlalchemy_asyncio
+
+import migrate
+from tests.support import SERVER_FOLDER, alembic_config, prepare_test_database
+
+
+async def one_migration_behind(name: str) -> str:
+    url = await prepare_test_database(name)
+    await asyncio.to_thread(command.downgrade, alembic_config(url), "-1")
+    return url
+
+
+def test_the_command_line_of_alembic_reaches_only_the_copy(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    reached: list[URL] = []
+
+    def stop(url: str | URL, **_: object) -> None:
+        reached.append(make_url(url))
+        raise ConnectionError
+
+    monkeypatch.setenv("SURO_DATABASE_URL", "postgresql+asyncpg://suro:suro@127.0.0.1:54329/suro")
+    monkeypatch.setattr(sqlalchemy_asyncio, "create_async_engine", stop)
+    with pytest.raises(ConnectionError):
+        command.upgrade(Config(SERVER_FOLDER / "alembic.ini"), "head")
+    assert [url.database for url in reached] == ["suro_dev"]
+
+
+async def test_apply_dumps_the_database_before_it_changes_it(tmp_path: Path) -> None:
+    url = await one_migration_behind("suro_apply_test")
+    name = make_url(url).database or ""
+    before = await migrate.revision_of(url)
+
+    file = await asyncio.to_thread(migrate.apply, name, tmp_path)
+
+    assert file is not None
+    after = await migrate.revision_of(url)
+    # The dump goes into an empty database, which then has the revision from before the change.
+    restored = await prepare_test_database("suro_restored_test")
+    empty = make_url(restored).database or ""
+    await asyncio.to_thread(migrate.make_empty, empty)
+    with file.open("rb") as source:
+        await asyncio.to_thread(
+            subprocess.run,
+            [*migrate.IN_CONTAINER, "pg_restore", "-U", "suro", "-d", empty],
+            check=True,
+            cwd=SERVER_FOLDER,
+            stdin=source,
+        )
+    assert await migrate.revision_of(restored) == before != after
+    assert await asyncio.to_thread(migrate.apply, name, tmp_path) is None
+    assert os.listdir(tmp_path) == [file.name]
+
+
+async def test_a_dump_that_fails_leaves_the_database_and_no_file(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    url = await one_migration_behind("suro_apply_test")
+    before = await migrate.revision_of(url)
+    monkeypatch.setattr(migrate, "IN_CONTAINER", [*migrate.IN_CONTAINER, "false"])
+
+    with pytest.raises(subprocess.CalledProcessError):
+        await asyncio.to_thread(migrate.apply, make_url(url).database or "", tmp_path)
+
+    assert await migrate.revision_of(url) == before
+    assert os.listdir(tmp_path) == []
+
+
+async def test_the_copy_has_the_rows_of_the_main_database() -> None:
+    main = await prepare_test_database("suro_main_test")
+    copy = await prepare_test_database("suro_copied_test")
+    names = [make_url(url).database or "" for url in (main, copy)]
+    engine = sqlalchemy_asyncio.create_async_engine(main)
+    async with engine.begin() as connection:
+        await connection.execute(text("INSERT INTO learners (spends_owner_budget) VALUES (false)"))
+    await engine.dispose()
+
+    await asyncio.to_thread(migrate.copy_main, *names)
+
+    engine = sqlalchemy_asyncio.create_async_engine(copy)
+    async with engine.connect() as connection:
+        rows = await connection.scalar(text("SELECT count(*) FROM learners"))
+    await engine.dispose()
+    assert rows == 2
+
+
+def test_the_main_database_is_never_its_own_copy() -> None:
+    with pytest.raises(ValueError, match="is the main database"):
+        migrate.copy_main("suro", "suro")

@@ -1,11 +1,11 @@
 import asyncio
 
 from alembic import context
-from sqlalchemy import Connection, pool
+from sqlalchemy import Connection, make_url, pool
 from sqlalchemy.ext.asyncio import create_async_engine
 
 from suro.models import Base
-from suro.settings import database_url
+from suro.settings import COPY_DATABASE, LOCAL_DATABASE_URL
 
 
 def run(connection: Connection) -> None:
@@ -15,7 +15,10 @@ def run(connection: Connection) -> None:
 
 
 async def connect_and_run() -> None:
-    url = context.config.attributes.get("database_url") or database_url()
+    # Only code names another database, such as migrate.py and the tests. The command line reaches
+    # the copy, so a slip cannot change the main database: see ADR 0023.
+    copy = make_url(LOCAL_DATABASE_URL).set(database=COPY_DATABASE)
+    url = context.config.attributes.get("database_url", copy)
     engine = create_async_engine(url, poolclass=pool.NullPool)
     async with engine.connect() as connection:
         await connection.run_sync(run)

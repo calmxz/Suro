@@ -1,4 +1,5 @@
-# The database for development and for the tests. It holds no real data.
+# The databases of this computer. "suro" holds the owner's materials and the ledger of the paid
+# runs. The tests and the migrations use other databases on the same server: see ADR 0023.
 services:
   database:
     image: postgres:17
@@ -12,3 +13,9 @@ services:
       test: ["CMD-SHELL", "pg_isready -U suro -h 127.0.0.1"]
       interval: 1s
       retries: 60
+    # A volume with a name stays after "docker compose down" and after a prune.
+    volumes:
+      - database:/var/lib/postgresql/data
+
+volumes:
+  database:
