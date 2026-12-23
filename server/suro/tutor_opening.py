@@ -5,13 +5,13 @@ import json
 from dataclasses import dataclass
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import exists, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from suro import doubting, intake, text_layer, tutor
 from suro.database import Database
 from suro.materials import FILE_TYPES, Claim
-from suro.models import Material, Page, TutorConversation, TutorTurn
+from suro.models import Material, Page, QuizAnswer, TutorConversation, TutorTurn
 from suro.outside import OutsideServices
 from suro.tutor_events import TurnFailed
 from suro.tutor_queries import ObjectiveConcepts, index_of, objectives_of
@@ -113,9 +113,17 @@ async def _upload(
 async def _latest_messages(db: AsyncSession, material_id: int) -> list[dict[str, str]]:
     """The start of each message that shows the learner's language, from the whole material.
 
-    The learner's latest messages and answers come first, the oldest first, and then the tutor's
-    latest message. The list is empty when the learner wrote nothing.
+    The learner's latest messages and quiz answers come first, the oldest first, and then the
+    tutor's latest message. The list is empty when the learner wrote nothing.
     """
+    # The turn of an answer does not name it, so its time and its text do: see save_answer. The
+    # tutor writes the question of a new try, so the answer to one is a message like any other.
+    in_quiz = exists().where(
+        QuizAnswer.conversation_id == TutorTurn.conversation_id,
+        QuizAnswer.created_at == TutorTurn.created_at,
+        QuizAnswer.answer == TutorTurn.shown,
+        QuizAnswer.try_question_id.is_(None),
+    )
     # A question that code shows is no message of the learner, and no reply of the tutor.
     newest_first = (
         select(TutorTurn.shown)
@@ -129,10 +137,16 @@ async def _latest_messages(db: AsyncSession, material_id: int) -> list[dict[str,
             TutorTurn.created_at.desc(), TutorTurn.conversation_id.desc(), TutorTurn.position.desc()
         )
     )
-    wrote = await db.scalars(
-        newest_first.where(TutorTurn.role == "user").limit(tutor.SAMPLE_MESSAGES)
+    wrote = await db.execute(
+        newest_first.add_columns(in_quiz)
+        .where(TutorTurn.role == "user")
+        .limit(tutor.SAMPLE_MESSAGES)
     )
-    messages = [{"learner_message": t[: tutor.SAMPLE_LENGTH]} for t in wrote if t is not None]
+    messages = [
+        {"quiz_answer" if quizzed else "learner_message": text[: tutor.SAMPLE_LENGTH]}
+        for text, quizzed in wrote
+        if text is not None
+    ]
     messages.reverse()
     reply = await db.scalar(newest_first.where(TutorTurn.role == "assistant").limit(1))
     if messages and reply is not None:

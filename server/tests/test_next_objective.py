@@ -245,13 +245,10 @@ async def test_the_panel_keeps_the_state_of_each_quizzed_concept_during_a_later_
     assert panel[f"Objective {title}"] == ["not_yet", "explained"]
 
 
-def sample(*messages: str, tutor_message: str | None = None) -> str:
-    lines = [{"learner_message": m} for m in messages]
-    if tutor_message is not None:
-        lines.append({"tutor_message": tutor_message})
-    return tutor.WROTE_BEFORE.format(
-        messages="\n".join(json.dumps(line, ensure_ascii=False) for line in lines)
-    )
+def sample(*messages: tuple[str, str]) -> str:
+    """The end of a first message that quotes these messages: the kind of each one and its text."""
+    lines = (json.dumps({kind: text}, ensure_ascii=False) for kind, text in messages)
+    return tutor.WROTE_BEFORE.format(messages="\n".join(lines))
 
 
 async def test_a_later_objective_starts_with_the_latest_messages_for_the_learners_language(
@@ -281,11 +278,12 @@ async def test_a_later_objective_starts_with_the_latest_messages_for_the_learner
     cut = ("Mula sa pagkain." + "o" * 400)[: tutor.SAMPLE_LENGTH]
     assert ending.endswith(
         sample(
-            'Gumagawa ng "enerhiya".',
-            cut,
-            "Ano ito?",
-            "12 J",
-            tutor_message=explained[: tutor.SAMPLE_LENGTH],
+            ("quiz_answer", 'Gumagawa ng "enerhiya".'),
+            ("quiz_answer", cut),
+            ("learner_message", "Ano ito?"),
+            # The tutor writes the question of a new try, so its answer is no quiz answer.
+            ("learner_message", "12 J"),
+            ("tutor_message", explained[: tutor.SAMPLE_LENGTH]),
         )
     )
 
@@ -303,8 +301,38 @@ async def test_quiz_answers_of_one_term_do_not_hide_the_learners_earlier_message
     await start_ended(client, material_id)
 
     ending = tutor_requests(ai)[-1].messages[0]["content"][-1]["text"]
-    wrote = ("Gumagawa ito ng enerhiya.", "Opo, sa selula.", *["ATP"] * len(QUESTIONS))
-    assert ending.endswith(sample(*wrote, tutor_message="Tama ulit."))
+    assert ending.endswith(
+        sample(
+            ("learner_message", "Gumagawa ito ng enerhiya."),
+            ("learner_message", "Opo, sa selula."),
+            *[("quiz_answer", "ATP")] * len(QUESTIONS),
+            ("tutor_message", "Tama ulit."),
+        )
+    )
+
+
+async def test_a_message_that_the_learner_repeats_in_the_quiz_is_still_a_message(
+    client: httpx.AsyncClient, ai: ScriptedAi, clock: FixedClock
+) -> None:
+    ai.scripts["tutor_move"] = [said("Tama. Ano pa?"), said("Tama ulit.", asks=False)]
+    material_id = await ready(client, ai)
+    await send(client, material_id, "Gumagawa ito ng enerhiya.")
+    await send(client, material_id, "Cells make energy from food.")
+    await client.post(OFFER.format(material_id), json={"accept": True})
+    clock.time += timedelta(minutes=1)
+    await take_quiz(client, material_id, "Cells make energy from food.")
+
+    await start_ended(client, material_id)
+
+    ending = tutor_requests(ai)[-1].messages[0]["content"][-1]["text"]
+    assert ending.endswith(
+        sample(
+            ("learner_message", "Gumagawa ito ng enerhiya."),
+            ("learner_message", "Cells make energy from food."),
+            *[("quiz_answer", "Cells make energy from food.")] * len(QUESTIONS),
+            ("tutor_message", "Tama ulit."),
+        )
+    )
 
 
 async def test_the_latest_messages_are_by_time_and_from_this_material_only(
@@ -325,8 +353,14 @@ async def test_the_latest_messages_are_by_time_and_from_this_material_only(
     await start_ended(client, material_id)
 
     ending = tutor_requests(ai)[-1].messages[0]["content"][-1]["text"]
-    wrote = (*["My answer."] * 3, *["The second quiz."] * 4, "Paano ito?")
-    assert ending.endswith(sample(*wrote, tutor_message="Ganito.\n\nA?"))
+    assert ending.endswith(
+        sample(
+            *[("quiz_answer", "My answer.")] * 3,
+            *[("quiz_answer", "The second quiz.")] * 4,
+            ("learner_message", "Paano ito?"),
+            ("tutor_message", "Ganito.\n\nA?"),
+        )
+    )
 
 
 async def test_a_skipped_objective_keeps_the_learners_latest_messages_for_its_open_ideas(
@@ -346,7 +380,7 @@ async def test_a_skipped_objective_keeps_the_learners_latest_messages_for_its_op
     await explain(client, material_id, None)
 
     ending = tutor_requests(ai)[-1].messages[0]["content"][-1]["text"]
-    assert ending.endswith(sample("One.", "Two.", "Three."))
+    assert ending.endswith(sample(*(("quiz_answer", text) for text in ("One.", "Two.", "Three."))))
 
 
 async def test_the_first_objective_has_no_sample_of_the_learners_language(
