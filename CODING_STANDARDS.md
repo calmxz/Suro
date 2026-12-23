@@ -8,6 +8,8 @@ The ADRs in `docs/adr/` and the words in `GLOSSARY.md` are standards too. Check 
 
 A test fails when the behavior in its name breaks. Name a test after what it checks, and no more.
 
+A browser test that reloads the page during a request first waits until the server has the request, as `startWriting` does. Text that the screen shows at once does not prove that.
+
 ## Limits and slow waits
 
 When code checks a limit and then waits for an outside service, it records its claim in the same transaction as the check. Without that record, two requests at the same moment both pass the check, and both make a paid call. A behavior test sends the two requests at once, and counts the calls.
