@@ -14,7 +14,7 @@ The owner decided points 1 to 5 on 2026-12-23, at the start of the work on [Keep
 2. **Suro tries a listed file again at each start of the server and at each later deletion.** A file that is already gone counts as deleted.
 3. **A material that the learner gives again continues its session, also an archived one.** Suro says so and pays nothing. If the earlier reading failed on Suro's side, Suro reads the material again in the same session. If the material was too long, or Suro could not read any page, Suro shows that message again, because a second reading would end in the same way.
 4. **A session has a name from the start:** the name of the file, or the first words of a text. The name from the split replaces it. The learner can rename the session at any time, and the split never replaces the learner's name.
-5. **One real check proves the deletion at Anthropic,** with a small file that Suro made for it.
+5. **One real check proves the deletion at Anthropic,** with a small file that Suro made for it. On 2026-12-23, the file was gone after the deletion, and a second deletion of the same file passed.
 6. **The browser checks the typed name, and the server does not.** The spec says that a check which only protects the learner's own session is advice. The check ignores capital letters, spaces around the name, and the form of quotes and dashes, because a keyboard does not type a curly quote. Suro also takes characters that nobody sees out of a name, such as the soft hyphen of a PDF.
 7. **Suro refuses a deletion while a step of the learner runs,** also a step on another session. A step saves rows and uploads files.
 8. **A judge call and a check for doubted statements do not stop a deletion.** When such a call ends after the deletion, only its ledger line is saved.
@@ -32,6 +32,7 @@ The owner decided points 1 to 5 on 2026-12-23, at the start of the work on [Keep
 
 ## Consequences
 
+- **After a deletion, nobody can tell what that session cost.** Its ledger lines have no link to it, and its verdicts and doubted statements are gone, so the doubt report leaves it out. To keep a session for a measurement, such as [Measure real sessions and confirm the three limits](https://github.com/calmxz/Suro/issues/61), archive it.
 - Nobody sees a file that stays in the list for a long time. The server log has an error for each try. [Warn and delete accounts with no use for 6 months](https://github.com/calmxz/Suro/issues/90) adds a daily request, which can try the list too.
 - **A dump of the database still holds a deleted session,** with the text of the material and the answers. By ADR 0023, nothing deletes an old dump of `suro`. A restored dump brings the session back, and its files are gone. The time that a backup stays must be decided before the first testers: see [Open Suro to the first testers and review real sessions](https://github.com/calmxz/Suro/issues/107).
 - **`suro` and `suro_dev` name the same files.** The deletion of a copied session in one database takes the files of the session in the other one. `docs/agents/paid-run.md` has the rule.
