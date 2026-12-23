@@ -52,7 +52,9 @@ class TurnFailed(Exception):
 def failure_detail(failure: Failure, *, first: bool) -> str:
     """Words that blame neither the learner nor the material, and name no refusal category.
 
-    First is true for the first reply, and false for a reply to a learner's message.
+    First is true for the first reply, and false for a reply to a learner's message. A later
+    reply to no text passes true for cut_off and broken only: see failure_with_no_text in
+    gap_reply.
     """
     again = TRY_AGAIN if first else SEND_AGAIN
     if failure == "no_pages":

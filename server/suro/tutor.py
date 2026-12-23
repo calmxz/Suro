@@ -114,14 +114,20 @@ START_NOW = 'Start now: explain the first concept, "{first}", and ask a practice
 # The end of the first message of an objective after the learner wrote in an earlier one: see
 # ADR 0021.
 WROTE_BEFORE = (
-    " In an earlier objective, the learner wrote the messages below. They only show the learner's "
-    "language, so do not answer them. The oldest is first. Until the learner writes here, reply in "
-    "the language of the latest one that shows a language. If none does, for example "
-    "when they are only numbers, use the language of the material.\n{messages}"
+    " The messages below are from earlier objectives. They only show which language to start in, so "
+    "do not answer them. The learner's are first, from the oldest to the latest. In this objective, "
+    "the next rules replace the rule on the language before the learner writes. Start in the "
+    "language of the latest learner_message that holds a phrase or a sentence that the learner "
+    "worded themselves. A term alone, also a term of several words, a name, a number, a formula, or "
+    "text copied from the material shows no language. If no learner_message shows one, use the "
+    "language of the tutor_message, your latest message to the learner. If there is no "
+    "tutor_message, use the language of the material. Keep that language until the learner writes "
+    "here a phrase or a sentence that they worded themselves in another language.\n{messages}"
 )
-# How many of the learner's latest messages it holds, and how many characters of each. One message
-# can be a number only.
-SAMPLE_MESSAGES = 4
+# How many of the learner's latest messages it holds, and how many characters of each message.
+# The answers of a quiz can all be single terms, which show no language, and a quiz has at most 12.
+# When they fill the sample, the tutor's latest message still shows the language.
+SAMPLE_MESSAGES = 12
 SAMPLE_LENGTH = 300
 KNOWN = (
     "The learner says that they know this objective already, so Suro skipped the teaching and gives "

@@ -18,11 +18,13 @@ async def know(client: httpx.AsyncClient, material_id: int, title: str) -> httpx
     return known
 
 
-async def take_quiz(client: httpx.AsyncClient, material_id: int) -> dict[str, Any]:
+async def take_quiz(
+    client: httpx.AsyncClient, material_id: int, text: str = "My answer."
+) -> dict[str, Any]:
     """Answers each question that is still open in the quiz, and returns the view after it."""
     shown = await view(client, material_id)
     while shown["quiz"]["question"] is not None:
-        assert (await answer(client, material_id, "My answer.")).status_code == 200
+        assert (await answer(client, material_id, text)).status_code == 200
         shown = await settled(client, material_id)
     return shown
 

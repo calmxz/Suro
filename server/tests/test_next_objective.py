@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+from datetime import timedelta
 
 import httpx
 import pytest
@@ -14,7 +15,7 @@ from suro.outside import OutsideServices
 from suro.outside.storage import LocalStorage
 from tests.gap_support import answer_try, explain, later, work
 from tests.objective_support import know, quizzed_known, take_quiz
-from tests.quiz_support import answer, in_quiz, judged, settled, view
+from tests.quiz_support import QUESTIONS, answer, in_quiz, judged, ready, settled, view
 from tests.review_support import id_of, in_review, material, order, remove
 from tests.support import (
     FixedClock,
@@ -28,6 +29,7 @@ from tests.support import (
     split_json,
 )
 from tests.teaching_support import (
+    OFFER,
     START,
     events,
     rated,
@@ -243,17 +245,22 @@ async def test_the_panel_keeps_the_state_of_each_quizzed_concept_during_a_later_
     assert panel[f"Objective {title}"] == ["not_yet", "explained"]
 
 
-def sample(*messages: str) -> str:
+def sample(*messages: str, tutor_message: str | None = None) -> str:
+    lines = [{"learner_message": m} for m in messages]
+    if tutor_message is not None:
+        lines.append({"tutor_message": tutor_message})
     return tutor.WROTE_BEFORE.format(
-        messages="\n".join(json.dumps({"learner_message": m}, ensure_ascii=False) for m in messages)
+        messages="\n".join(json.dumps(line, ensure_ascii=False) for line in lines)
     )
 
 
-async def test_a_later_objective_starts_with_the_learners_latest_messages_for_their_language(
-    client: httpx.AsyncClient, ai: ScriptedAi
+async def test_a_later_objective_starts_with_the_latest_messages_for_the_learners_language(
+    client: httpx.AsyncClient, ai: ScriptedAi, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    monkeypatch.setattr(tutor, "SAMPLE_MESSAGES", 4)
     material_id = await in_review(client, ai)
-    ai.scripts["tutor"] = [said(asks=False, new_try=("A?", "Yes.", "It.")), said()]
+    explained = "Ang selula ay gumagawa ng enerhiya." + "a" * 400
+    ai.scripts["tutor"] = [said(explained, asks=False, new_try=("A?", "Yes.", "It.")), said()]
     ai.scripts["judge"] = [judged("probe")]
     await know(client, material_id, "O1")
     for text in ("Una.", 'Gumagawa ng "enerhiya".', "Mula sa pagkain." + "o" * 400):
@@ -272,7 +279,54 @@ async def test_a_later_objective_starts_with_the_learners_latest_messages_for_th
 
     ending = tutor_requests(ai)[-1].messages[0]["content"][-1]["text"]
     cut = ("Mula sa pagkain." + "o" * 400)[: tutor.SAMPLE_LENGTH]
-    assert ending.endswith(sample('Gumagawa ng "enerhiya".', cut, "Ano ito?", "12 J"))
+    assert ending.endswith(
+        sample(
+            'Gumagawa ng "enerhiya".',
+            cut,
+            "Ano ito?",
+            "12 J",
+            tutor_message=explained[: tutor.SAMPLE_LENGTH],
+        )
+    )
+
+
+async def test_quiz_answers_of_one_term_do_not_hide_the_learners_earlier_messages(
+    client: httpx.AsyncClient, ai: ScriptedAi
+) -> None:
+    ai.scripts["tutor_move"] = [said("Tama. Ano ang ATP?"), said("Tama ulit.", asks=False)]
+    material_id = await ready(client, ai)
+    await send(client, material_id, "Gumagawa ito ng enerhiya.")
+    await send(client, material_id, "Opo, sa selula.")
+    await client.post(OFFER.format(material_id), json={"accept": True})
+    await take_quiz(client, material_id, "ATP")
+
+    await start_ended(client, material_id)
+
+    ending = tutor_requests(ai)[-1].messages[0]["content"][-1]["text"]
+    wrote = ("Gumagawa ito ng enerhiya.", "Opo, sa selula.", *["ATP"] * len(QUESTIONS))
+    assert ending.endswith(sample(*wrote, tutor_message="Tama ulit."))
+
+
+async def test_the_latest_messages_are_by_time_and_from_this_material_only(
+    client: httpx.AsyncClient, ai: ScriptedAi, clock: FixedClock
+) -> None:
+    await quizzed_known(client, ai)
+    material_id = await quizzed_known(client, ai, "probe")
+    clock.time += timedelta(minutes=1)
+    await know(client, material_id, "O2")
+    await take_quiz(client, material_id, "The second quiz.")
+    clock.time += timedelta(minutes=1)
+    # The work on an idea of the first objective goes on in the older conversation.
+    ai.scripts["tutor"] = [said("Ganito.", asks=False, new_try=("A?", "Yes.", "It.")), said()]
+    await work(client, material_id, "Concept C1")
+    await explain(client, material_id, "Paano ito?")
+    await later(client, material_id)
+
+    await start_ended(client, material_id)
+
+    ending = tutor_requests(ai)[-1].messages[0]["content"][-1]["text"]
+    wrote = (*["My answer."] * 3, *["The second quiz."] * 4, "Paano ito?")
+    assert ending.endswith(sample(*wrote, tutor_message="Ganito.\n\nA?"))
 
 
 async def test_a_skipped_objective_keeps_the_learners_latest_messages_for_its_open_ideas(

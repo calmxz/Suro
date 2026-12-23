@@ -110,23 +110,34 @@ async def _upload(
     return await outside.ai.upload(name, data, media_type)
 
 
-async def _latest_messages(db: AsyncSession, material_id: int) -> list[str]:
-    """The learner's latest messages and answers on the material, the oldest first."""
-    latest = await db.scalars(
+async def _latest_messages(db: AsyncSession, material_id: int) -> list[dict[str, str]]:
+    """The start of each message that shows the learner's language, from the whole material.
+
+    The learner's latest messages and answers come first, the oldest first, and then the tutor's
+    latest message. The list is empty when the learner wrote nothing.
+    """
+    # A question that code shows is no message of the learner, and no reply of the tutor.
+    newest_first = (
         select(TutorTurn.shown)
         .join(TutorConversation, TutorConversation.id == TutorTurn.conversation_id)
         .where(
             TutorConversation.material_id == material_id,
-            TutorTurn.role == "user",
             TutorTurn.shown.is_not(None),
             TutorTurn.shown_as.is_(None),
         )
         .order_by(
             TutorTurn.created_at.desc(), TutorTurn.conversation_id.desc(), TutorTurn.position.desc()
         )
-        .limit(tutor.SAMPLE_MESSAGES)
     )
-    return [shown for shown in latest if shown is not None][::-1]
+    wrote = await db.scalars(
+        newest_first.where(TutorTurn.role == "user").limit(tutor.SAMPLE_MESSAGES)
+    )
+    messages = [{"learner_message": t[: tutor.SAMPLE_LENGTH]} for t in wrote if t is not None]
+    messages.reverse()
+    reply = await db.scalar(newest_first.where(TutorTurn.role == "assistant").limit(1))
+    if messages and reply is not None:
+        messages.append({"tutor_message": reply[: tutor.SAMPLE_LENGTH]})
+    return messages
 
 
 async def open_conversation(
@@ -154,7 +165,7 @@ async def open_conversation(
         objectives = await objectives_of(db, material.id)
         taught = next(e for e in objectives if e.objective.id == objective_id)
         reading = await reading_of(db, material, objectives, taught)
-        wrote = await _latest_messages(db, material.id)
+        latest = await _latest_messages(db, material.id)
     objective, concepts = taught.objective, taught.concepts
     if not reading.numbers:
         raise TurnFailed("no_pages")
@@ -190,11 +201,8 @@ async def open_conversation(
         pasted_text=material.kind == "text",
     )
     ending = tutor.KNOWN if known else tutor.START_NOW.format(first=concepts[0].name)
-    if wrote:
-        messages = (
-            json.dumps({"learner_message": text[: tutor.SAMPLE_LENGTH]}, ensure_ascii=False)
-            for text in wrote
-        )
-        ending += tutor.WROTE_BEFORE.format(messages="\n".join(messages))
+    if latest:
+        lines = (json.dumps(message, ensure_ascii=False) for message in latest)
+        ending += tutor.WROTE_BEFORE.format(messages="\n".join(lines))
     first = reading.first_message(conversation.file_id, ending)
     return Opened(conversation, first, len(concepts), pages_to_check)
