@@ -26,11 +26,12 @@ const dates = new Intl.DateTimeFormat('en', { dateStyle: 'long' });
 function sameName(name: string): string {
   return (
     name
+      // Before NFKC, which makes two single marks of a double one.
+      .replaceAll(/[“”„‟″«»]/g, '"')
       .normalize('NFKC')
       // The characters that nobody sees: see session_name.py on the server.
       .replaceAll(/[\u00AD\u061C\u200B-\u200F\u202A-\u202E\u2060-\u2064\u2066-\u2069\uFEFF]/gu, '')
-      .replaceAll(/[‘’′]/g, "'")
-      .replaceAll(/[“”″]/g, '"')
+      .replaceAll(/[‘’‚‛′‹›]/g, "'")
       .replaceAll(/[‐-―−]/g, '-')
       .trim()
       .replaceAll(/\s+/g, ' ')

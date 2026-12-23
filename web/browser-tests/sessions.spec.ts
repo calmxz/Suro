@@ -116,6 +116,25 @@ test('a session goes only after the learner types its name', async ({ page }) =>
   expect(deletions).toBe(1);
 });
 
+for (const [start, typed] of [
+  ['12″ ruler', '12" ruler'],
+  ['„Zellen“', '"Zellen"'],
+  ['‚Zellen‘', "'Zellen'"],
+  ['«Cellules»', '"Cellules"'],
+] as const) {
+  test(`a session with the name ${start} goes when a keyboard types it`, async ({ page }) => {
+    const name = newName(start);
+    await giveMaterial(page, named(name));
+    await toSessions(page);
+    await session(page, name).getByRole('button', { name: 'Delete' }).click();
+
+    await page.getByLabel('Name of the session').fill(name.replace(start, typed));
+    await page.getByRole('button', { name: 'Delete for good' }).click();
+
+    await expect(session(page, name)).toHaveCount(0);
+  });
+}
+
 test('a deletion whose answer is lost can be sent again', async ({ page }) => {
   const name = newName();
   await giveMaterial(page, named(name));
