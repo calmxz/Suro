@@ -5,6 +5,8 @@ import {
   answerBox,
   choices,
   firstMessage,
+  giveMaterial,
+  ignoreLastPoll,
   learner,
   messageBox,
   panel,
@@ -13,7 +15,6 @@ import {
   startQuiz,
   startTeaching,
   startWriting,
-  giveMaterial,
   strong,
   tutor,
 } from './support.ts';
@@ -62,6 +63,8 @@ async function reopen(page: Page): Promise<Page> {
   await opened.goto(address);
   return opened;
 }
+
+test.afterEach(({ page }) => ignoreLastPoll(page));
 
 test('the learner closes the app in a teaching, in a quiz, and between two objectives, and goes on with nothing lost', async ({
   page: first,

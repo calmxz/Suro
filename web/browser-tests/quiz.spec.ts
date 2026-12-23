@@ -3,6 +3,7 @@ import {
   answerAll,
   answerBox,
   endTeaching,
+  ignoreLastPoll,
   learner,
   messageBox,
   panel,
@@ -24,6 +25,8 @@ const probeReason = 'Your answer said what cells make. It did not say from what.
 const fine = 'Cells make energy from food.';
 const refuse = 'Suro refuses this judge. Cells make energy.';
 const uncheckedOne = 'Suro could not check your answer on this concept.';
+
+test.afterEach(({ page }) => ignoreLastPoll(page));
 
 test('after the teaching ends, the learner starts the quiz and sees the first saved question word for word', async ({
   page,

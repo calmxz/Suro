@@ -163,6 +163,16 @@ export async function hold(page: Page, url: string | RegExp): Promise<() => Prom
   };
 }
 
+/**
+ * For the end of a test. A poll can still run then, and its handler fails when the browser closes.
+ * Do not use it where a test holds a request back: it sends that one on to the server.
+ */
+export async function ignoreLastPoll(page: Page) {
+  if (!page.isClosed()) {
+    await page.unrouteAll({ behavior: 'ignoreErrors' });
+  }
+}
+
 /** Waits until the page has handled this answer. */
 export async function settled(page: Page, answer: Promise<Response>) {
   await (await answer).finished();
