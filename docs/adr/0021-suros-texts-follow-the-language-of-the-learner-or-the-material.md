@@ -19,9 +19,9 @@ The paid run of [Review the objectives before the teaching starts](https://githu
    - An answer to a quiz question counts only when it is in another language than the material, because the learner may only follow the language of the question, which is the language of the material. The answer to a question of a new try counts as a message, because the tutor writes that question.
    - If no text of the learner shows a language, the tutor uses the language of its own latest message. If there is none, it uses the language of the material.
 
-   Each objective has its own conversation, and a pause ends what the tutor remembers of it. So the first message of a later objective, and the one after a pause, quote the start of the learner's 12 latest messages on the material and of the tutor's latest message. The text around the quotes says only what they are. If the learner has written nothing, there are no quotes. A conversation keeps the instruction of its start until a pause: see ADR 0014.
+   Each objective has its own conversation, and a pause ends what the tutor remembers of it. So the first message of a later objective, and the one after a pause, quote the start of the learner's 12 latest messages on the material and of the tutor's latest message. The text around the quotes says what they are, and holds no rule on the language. If the learner has written nothing, there are no quotes. A conversation keeps the instruction of its start until a pause: see ADR 0014.
 
-   The agent added the quotes on 2026-12-23, after a review showed that the tutor would go back to the language of the material. On the same day, the owner chose the rule on what shows a language, because the answers of a quiz can all be single terms of the material. The owner then added the rule on the answers to quiz questions. Until then, the full rule was only in the first message of a later objective. On the same day, the owner chose one rule for every objective, and the quotes after a pause, in [Keep the learner's language after a pause](https://github.com/calmxz/Suro/issues/145).
+   The agent added the quotes on 2026-12-23, after a review showed that the tutor would go back to the language of the material. On the same day, the owner chose the rule on what shows a language, because the answers of a quiz can all be single terms of the material. The owner then added the rule on the answers to quiz questions. The full rule was then only in the first message of a later objective. In [Keep the learner's language after a pause](https://github.com/calmxz/Suro/issues/145), also on that day, the owner chose one rule for every objective, and the quotes after a pause.
 5. **The rules of points 1 and 2 name English as an example.** "The language of the request" alone was the instruction that gave the reason in German.
 
 ## Considered options
@@ -38,9 +38,9 @@ The paid run of [Review the objectives before the teaching starts](https://githu
 - The prompt of the split is no longer word for word the one of the test of 2026-12-03.
 - A learner who writes in Filipino about an English material gets quiz questions in English, and hints in Filipino.
 - A learner who writes to the tutor in Filipino, and then answers the quiz of an English material in full English sentences, gets the start of the next objective in Filipino. If the learner wanted to change to English, one English sentence to the tutor does it.
-- The tutor can write the question of a new try in the language of the material. If the learner only follows it, that answer still counts, and it can change the language of the next objective.
+- The tutor can write the question of a new try in the language of the material. If the learner only follows it, that answer still counts, and it can change the language of the tutor.
 - The hint after a quiz answer follows that answer alone, so an answer of one English term can get an English hint.
-- After a pause, a text can be both in the last messages of the handoff and in the quotes. That is accepted.
+- After a pause, a text can be both in the last messages of the handoff and in the quotes. The last messages do not tell an answer to a quiz question from another message, so one sentence of the handoff says that the quotes do.
 - The fixed sentences of Suro, such as the one in place of an empty hint, stay in English.
 - The guard of the hidden words knows only the English words. A text in another language can hold a word that means "criterion".
 - v1 still accepts a material in English, in Filipino, or in both mixed. Code does not check it.

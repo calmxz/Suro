@@ -201,7 +201,7 @@ async def test_a_quiz_continues_at_the_next_question_on_another_day_with_every_a
     assert [c["state"] for c in done["quiz"]["results"]] == ["not_yet", "explained"]
 
 
-async def test_after_a_pause_before_the_learners_first_message_the_handoff_quotes_nothing(
+async def test_after_a_pause_before_the_learners_first_message_no_quotes_show_a_language(
     client: httpx.AsyncClient, ai: ScriptedAi, clock: FixedClock
 ) -> None:
     material_id = await started(client, ai)
@@ -212,18 +212,19 @@ async def test_after_a_pause_before_the_learners_first_message_the_handoff_quote
     assert handoff(tutor_requests(ai)[-1]).endswith("than in the last messages above.")
 
 
-# One part of each point of the rule on the language: see point 4 of ADR 0021.
-LANGUAGE_RULE = [
-    "Reply in the language of the learner's latest phrase or sentence that shows a language",
-    "If the learner mixes languages in it, mix them in the same way.",
-    "Only a phrase or a sentence that the learner worded themselves shows a language.",
-    "a formula, or copied text shows none, also as an answer to a practice question.",
-    "An answer to a quiz question shows a language only when it is in another language",
-    "Such an answer is also a learner_message",
-    "The answer to the question of a new try is a message like any other.",
-    "If no text of the learner shows a language, use the language of your own latest message.",
-    "If there is none, use the language of the material.",
-]
+# The whole rule on the language: see point 4 of ADR 0021.
+LANGUAGE_RULE = (
+    "- Reply in the language of the learner's latest phrase or sentence that shows a language, "
+    "whatever language that is. If the learner mixes languages, mix them in the same way. Only a "
+    "phrase or a sentence that the learner worded themselves shows a language. A term alone, also "
+    "a term of several words, a name, a number, a formula, or copied text shows none, also as an "
+    "answer to a practice question. The quiz questions are in the language of the material, and "
+    "the learner may only follow them. So an answer to a quiz question shows a language only when "
+    "it is in another language than the material. In the conversation, such an answer arrives as a "
+    "learner_message, after a quiz question that Suro showed. The answer to the question of a new "
+    "try is a message like any other. If no text of the learner shows a language, use the language "
+    "of your own latest message. If there is none, use the language of the material.\n"
+)
 
 
 async def test_each_first_message_has_the_whole_rule_on_the_language_once(
@@ -239,10 +240,12 @@ async def test_each_first_message_has_the_whole_rule_on_the_language_once(
 
     texts = [handoff(request) for request in (first, later, after_a_pause)]
 
-    assert [text.split('"')[1] for text in texts] == [f"Objective {o}" for o in ("O1", "O2", "O2")]
+    for text, title in zip(texts, ("O1", "O2", "O2"), strict=True):
+        assert f'You teach the objective "Objective {title}"' in text
+        assert text.count(LANGUAGE_RULE) == 1
+        # No other text gives a rule on the language.
+        assert "the language" not in text.replace(LANGUAGE_RULE, "")
     assert ["comes back after a pause" in text for text in texts] == [False, False, True]
-    for text in texts:
-        assert [text.count(part) for part in LANGUAGE_RULE] == [1] * len(LANGUAGE_RULE)
 
 
 async def quizzed_in_filipino(client: httpx.AsyncClient, ai: ScriptedAi, *verdicts: str) -> int:
@@ -268,7 +271,11 @@ async def test_after_a_pause_in_a_taught_objective_the_tutor_gets_the_learners_e
 
     await explain(client, material_id, None)
 
-    assert handoff(tutor_requests(ai)[-1]).endswith(
+    request = tutor_requests(ai)[-1]
+    # The last messages show a quiz answer as a message, and the handoff says so.
+    assert handoff_messages(request)[-1] == {"learner_message": "ATP"}
+    assert 'is also a "learner_message" here, and a "quiz_answer" in the texts' in handoff(request)
+    assert handoff(request).endswith(
         sample(
             ("learner_message", "Gumagawa ito ng enerhiya."),
             ("learner_message", "Opo, sa selula."),

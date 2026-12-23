@@ -110,8 +110,8 @@ async def _upload(
     return await outside.ai.upload(name, data, media_type)
 
 
-async def wrote_before(db: AsyncSession, material_id: int) -> str:
-    """The end of a first message: the texts that show the learner's language, from all objectives.
+async def language_quotes(db: AsyncSession, material_id: int) -> str:
+    """The end of a first message: quotes for the learner's language, from all objectives.
 
     The learner's latest messages and quiz answers come first, the oldest first, and then the
     tutor's latest message. It is empty when the learner wrote nothing.
@@ -182,7 +182,7 @@ async def open_conversation(
         objectives = await objectives_of(db, material.id)
         taught = next(e for e in objectives if e.objective.id == objective_id)
         reading = await reading_of(db, material, objectives, taught)
-        quotes = await wrote_before(db, material.id)
+        quotes = await language_quotes(db, material.id)
     objective, concepts = taught.objective, taught.concepts
     if not reading.numbers:
         raise TurnFailed("no_pages")
