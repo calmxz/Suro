@@ -30,6 +30,7 @@ from suro.replies import Text
 from suro.teaching import (
     BUSY,
     NO_QUESTION,
+    MessageId,
     check_text,
     events_of,
     objective_to_open,
@@ -155,17 +156,25 @@ def add_review_routes(
         responses={status: {"model": Problem} for status in (400, 404, 409, 413, 429)},
     )
     async def change_objectives(
-        material_id: int, body: RequestedChange, tasks: BackgroundTasks
+        material_id: int,
+        body: RequestedChange,
+        tasks: BackgroundTasks,
+        message_id: MessageId = None,
     ) -> MaterialView:
         """Suro writes the objectives again by the learner's request, only from the material."""
         # Before any AI call, and before the database.
         check_text(body.text)
         now = outside.clock.now()
         async with database.transaction() as db:
+            _, material = await ready_material(db, material_id)
+            if message_id is not None and material.change_message_id == message_id:
+                # The same request again: it runs, or it has ended.
+                return await material_view_in(db, now, material_id)
             learner, material = await open_review(db, outside, material_id)
             await claim_step(db, learner, now, used_up=CHANGE_USED_UP, busy=BUSY)
             material.step_started_at = now
             material.change_state, material.change_reason = "running", None
+            material.change_message_id = message_id
             # Before the commit: after it, a read that fails would leave a step that nothing ends.
             shown = await material_view_in(db, now, material_id)
         claim = Claim(learner.id, material_id, now)

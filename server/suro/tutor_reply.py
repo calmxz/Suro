@@ -9,8 +9,10 @@ import asyncio
 import json
 import logging
 from collections.abc import Awaitable, Callable
+from dataclasses import dataclass
 from functools import partial
 from typing import Any
+from uuid import UUID
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -38,7 +40,7 @@ from suro.tutor_events import (
     opening_failure_detail,
 )
 from suro.tutor_opening import open_conversation
-from suro.tutor_queries import conversation_of
+from suro.tutor_queries import conversation_of, has_message
 
 log = logging.getLogger(__name__)
 
@@ -90,19 +92,50 @@ def recorded(rating: tutor.Rating, fields: tutor.TutorReply, count: int) -> Rule
     return rules
 
 
+@dataclass(frozen=True)
+class RunningReply:
+    claim: Claim
+    # Each request that waits for the end of the reply: the first one, and the same one again.
+    listeners: list[Events]
+
+
+@dataclass(frozen=True)
+class FailedReply:
+    detail: str
+    message_id: UUID | None
+
+
 class TutorReplies:
     def __init__(self, database: Database, outside: OutsideServices, form: tutor.TutorForm):
         self.database = database
         self.outside = outside
         self.form = form
-        # The replies in progress, with their material. A task with no reference can be
-        # collected before it ends.
-        self.running: dict[asyncio.Task[None], int] = {}
+        # The replies in progress. A task with no reference can be collected before it ends.
+        self.running: dict[asyncio.Task[None], RunningReply] = {}
         # The checks for doubted statements. A check is no reply: the learner's step does not
         # wait for it.
         self.checks = doubting.DoubtChecks(database, outside)
-        # The words of the last reply on each material, if it failed.
-        self.failed: dict[int, str] = {}
+        # The last reply on each material, if it failed.
+        self.failed: dict[int, FailedReply] = {}
+
+    async def earlier(
+        self, db: AsyncSession, material_id: int, message_id: UUID | None
+    ) -> Events | None:
+        """The end of the reply to an earlier request with this ID, saved or still in progress.
+
+        None: no such request is saved or runs. The caller has locked the learner, so a reply that
+        saves meanwhile cannot end its step, and it still counts as running.
+        """
+        events: Events = asyncio.Queue()
+        if await has_message(db, material_id, message_id):
+            events.put_nowait(Replied())
+            events.put_nowait(None)
+            return events
+        for reply in self.running.values():
+            if message_id is not None and reply.claim.message_id == message_id:
+                reply.listeners.append(events)
+                return events
+        return None
 
     def run(
         self,
@@ -116,6 +149,7 @@ class TutorReplies:
         Words give the words of a failure.
         """
         events: Events = asyncio.Queue()
+        running = RunningReply(claim, [events])
 
         async def reply() -> None:
             event: TutorEvent = Failed(detail=words("broken"))
@@ -138,16 +172,17 @@ class TutorReplies:
                     lost="The step of a tutor reply did not end. It expires by itself.",
                 )
                 if isinstance(event, Failed):
-                    self.failed[claim.material_id] = event.detail
+                    self.failed[claim.material_id] = FailedReply(event.detail, claim.message_id)
                 # The view that goes with the last event must not say that Suro still writes.
                 self.running.pop(task, None)
                 # The last event comes after the save and the end of the step.
-                events.put_nowait(event)
-                events.put_nowait(None)
+                for listener in running.listeners:
+                    listener.put_nowait(event)
+                    listener.put_nowait(None)
 
         self.failed.pop(claim.material_id, None)
         task = asyncio.create_task(reply())
-        self.running[task] = claim.material_id
+        self.running[task] = running
         task.add_done_callback(lambda ended: self.running.pop(ended, None))
         return events
 
@@ -224,6 +259,7 @@ class TutorReplies:
 
     async def save_reply(
         self,
+        claim: Claim,
         conversation_id: int,
         history: History,
         turns: list[Turn],
@@ -269,6 +305,7 @@ class TutorReplies:
                             content=content,
                             shown=shown or None,
                             created_at=now,
+                            message_id=claim.message_id if position == start else None,
                         )
                         for position, ((message, shown), content) in enumerate(
                             zip(turns, contents, strict=True), start
@@ -310,7 +347,7 @@ class TutorReplies:
         doubts = fields.doubted_statements
         rules = recorded("none", fields, opened.concept_count)
         return await self.save_reply(
-            conversation.id, History([first], 0, opens=True), turns, doubts, rules
+            claim, conversation.id, History([first], 0, opens=True), turns, doubts, rules
         )
 
     async def _know(self, claim: Claim, objective_id: int) -> TutorEvent:
@@ -377,4 +414,4 @@ class TutorReplies:
             doubts = fields.doubted_statements
         turns.append((assistant(reply), fields.message))
         rules = recorded(rating, fields, len(names))
-        return await self.save_reply(conversation.id, history, turns, doubts, rules)
+        return await self.save_reply(claim, conversation.id, history, turns, doubts, rules)

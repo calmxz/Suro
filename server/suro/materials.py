@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from functools import partial
 from typing import Annotated, Any, Literal, cast
+from uuid import UUID
 
 from fastapi import BackgroundTasks, FastAPI, File, HTTPException, Request, UploadFile
 from fastapi.responses import JSONResponse
@@ -89,6 +90,8 @@ class Claim:
     learner_id: int
     material_id: int
     started_at: datetime
+    # The ID that the screen gave the request.
+    message_id: UUID | None = None
 
 
 async def lock_learner(db: AsyncSession) -> Learner:

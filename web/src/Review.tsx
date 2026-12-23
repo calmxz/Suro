@@ -14,7 +14,7 @@ import {
   unreachable,
 } from './api.ts';
 import type { Answer, Material, PracticeType } from './api.ts';
-import { sentOf } from './box.ts';
+import { idFor, sentOf } from './box.ts';
 import type { Drafts, Sent } from './box.ts';
 import './base.css';
 import './review.css';
@@ -58,9 +58,9 @@ function changeWords(change: Change): string {
   }
 }
 
-/** The last change that Suro knows is this request, and not the one before it. */
-function isTaken({ said, before, isRefused }: Sent, { change }: Material): boolean {
-  return said !== null && !isRefused && change !== null && change.started_at !== before;
+/** The last change that Suro knows is this request, and not that of another tab. */
+function isTaken({ id }: Sent, { change }: Material): boolean {
+  return change?.message_id === id;
 }
 
 /** "“A”", or "“A” and “B”". */
@@ -324,11 +324,11 @@ export function Review({
     }
     void act(
       () => {
-        const request = changeObjectives(material.id, text);
-        const isRetry = sent?.said === text && !sent.isRefused && !isTaken(sent, latest.current);
-        const before = isRetry ? sent.before : (latest.current.change?.started_at ?? null);
-        const about = { said: text, after: 0, isReply: false, before };
-        setSent(sentOf(request, about, () => null, isRetry));
+        // A request that has ended, such as a declined one, is a new one when it comes again.
+        const last = sent !== null && isTaken(sent, latest.current) ? null : sent;
+        const id = idFor(text, last);
+        const request = changeObjectives(material.id, id, text);
+        setSent(sentOf(request, { id, said: text }));
         return request;
       },
       (now) => {

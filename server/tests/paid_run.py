@@ -166,6 +166,7 @@ def main() -> None:
             print(answer.status_code, answer.text)
             return
         path = f"{BASE}/{sys.argv[2]}"
+        body: dict[str, Any] | None
         if action == "material":
             answer = client.get(path)
             print(answer.status_code, json.dumps(answer.json(), indent=1, ensure_ascii=False))
@@ -195,9 +196,10 @@ def main() -> None:
             return
         if action == "gap-explain":
             text = None if sys.argv[3:] == ["skip"] else sys.stdin.read().strip()
-            stream(client, action, f"{path}/gap/explain", {"text": text})
+            concept_id = client.get(f"{path}/teaching").json()["gap"]["concept_id"]
+            body = {"concept_id": concept_id, "text": text}
+            stream(client, action, f"{path}/gap/explain", body)
             return
-        body: dict[str, Any] | None
         review = f"{path}/objectives"
         if action in ("change", "order", "remove", "types"):
             if action == "change":
@@ -234,7 +236,9 @@ def main() -> None:
         elif action == "gap-work":
             url, body = f"{path}/gap/work", {"concept_id": int(sys.argv[3])}
         elif action == "gap-answer":
-            url, body = f"{path}/gap/answers", {"text": sys.stdin.read().strip()}
+            question_id = client.get(f"{path}/teaching").json()["gap"]["question_id"]
+            body = {"question_id": question_id, "text": sys.stdin.read().strip()}
+            url = f"{path}/gap/answers"
         elif action == "gap-later":
             url, body = f"{path}/gap/later", None
         else:

@@ -12,7 +12,7 @@ from suro.models import Learner, TryQuestion, TutorConversation
 from suro.outside import BROKEN_OFF, Attempt, CancelledWithReply, OutsideServices
 from suro.outside.storage import LocalStorage
 from tests.gap_support import (
-    EXPLAIN,
+    ask_explanation,
     conversation,
     explain,
     in_work,
@@ -165,7 +165,7 @@ async def test_two_explanations_at_once_make_one_call(
         held.asked.clear()
 
         async def request() -> httpx.Response:
-            return await client.post(EXPLAIN.format(material_id), json={"text": None})
+            return await ask_explanation(client, material_id, None)
 
         first, second = asyncio.create_task(request()), asyncio.create_task(request())
         async with asyncio.timeout(5):
@@ -188,7 +188,7 @@ async def test_a_used_up_budget_refuses_an_explanation_with_the_reset_date(
     clock.time = datetime(2026, 3, 20, tzinfo=UTC)
     await spend(empty_database, "20", datetime(2026, 3, 12, tzinfo=UTC))
 
-    refused = await client.post(EXPLAIN.format(material_id), json={"text": None})
+    refused = await ask_explanation(client, material_id, None)
 
     assert refused.status_code == 429
     assert "teach again on 11 April 2026" in refused.json()["detail"]

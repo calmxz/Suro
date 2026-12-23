@@ -3,31 +3,31 @@ import type { Answer, Teaching } from './api.ts';
 
 /** A request of the learner. It goes on when they leave the screen that sent it. */
 export type Sent = {
+  /** The same request again keeps its ID, so that Suro saves it and pays for it only once. */
+  id: string;
   /** The learner's text, or null for a start with no text. */
   said: string | null;
-  /** The number of turns before it. */
-  after: number;
   /** Waits for the answer, and gives the problem, or null if Suro took the request. */
   ended: Promise<string | null>;
-  /** The tutor replies to it, so a failure of the last reply can be its own. */
-  isReply: boolean;
-  /** For a change of the objectives: when the last one before it started. */
-  before: string | null;
-  /** Suro refused it, so nothing that Suro did later is about it. */
+  /** Suro refused it. An earlier try of it can still be saved. */
   isRefused: boolean;
   /** A screen has said how it ended. */
   told: boolean;
 };
 
 /**
- * Notes a request that runs, so that the next screen of the session can tell how it ended. When it
- * tries the same text again after a lost answer, its refusal says nothing about the first try.
+ * The ID for a request with this text: that of the last request if it is the same one again. A
+ * request that Suro saved is not the last one any more.
  */
+export function idFor(said: string | null, last: Sent | null): string {
+  return last !== null && last.said === said ? last.id : crypto.randomUUID();
+}
+
+/** Notes a request that runs, so that the next screen of the session can tell how it ended. */
 export function sentOf<T>(
   request: Promise<Answer<T>>,
-  about: Pick<Sent, 'said' | 'after' | 'isReply' | 'before'>,
+  about: Pick<Sent, 'id' | 'said'>,
   problemOf: (value: T) => string | null = () => null,
-  isRetry = false,
 ): Sent {
   const sent: Sent = {
     ...about,
@@ -36,7 +36,7 @@ export function sentOf<T>(
     ended: request.then(
       (answer) => {
         // Not a new object: the screen that holds this one can be closed.
-        sent.isRefused = !answer.ok && !isRetry;
+        sent.isRefused = !answer.ok;
         return answer.ok ? problemOf(answer.value) : answer.message;
       },
       () => noAnswer,

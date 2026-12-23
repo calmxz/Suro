@@ -85,12 +85,24 @@ async def in_work(client: httpx.AsyncClient, ai: ScriptedAi, name: str = "Concep
     return material_id
 
 
+async def ask_explanation(
+    client: httpx.AsyncClient, material_id: int, text: str | None
+) -> httpx.Response:
+    """Asks for the explanation of the concept in work, or of no concept when there is none."""
+    gap = (await view(client, material_id))["gap"] or {"concept_id": 0}
+    body = {"concept_id": gap["concept_id"], "text": text}
+    return await client.post(EXPLAIN.format(material_id), json=body)
+
+
 async def explain(client: httpx.AsyncClient, material_id: int, text: str | None) -> list[Any]:
-    return events(await client.post(EXPLAIN.format(material_id), json={"text": text}))
+    return events(await ask_explanation(client, material_id, text))
 
 
 async def answer_try(client: httpx.AsyncClient, material_id: int, text: str) -> httpx.Response:
-    return await client.post(GAP_ANSWERS.format(material_id), json={"text": text})
+    """Answers the open question of the try, or no question when there is none."""
+    question_id = ((await view(client, material_id))["gap"] or {}).get("question_id") or 0
+    body = {"question_id": question_id, "text": text}
+    return await client.post(GAP_ANSWERS.format(material_id), json=body)
 
 
 async def at_try_question(client: httpx.AsyncClient, ai: ScriptedAi, name: str = "Concept C1"):

@@ -184,4 +184,4 @@ async def explain(replies: TutorReplies, claim: Claim, text: str | None, emit: E
 
     turns = [(asked, text), (assistant(reply), shown)]
     doubts = fields.doubted_statements
-    return await replies.save_reply(conversation.id, history, turns, doubts, rules)
+    return await replies.save_reply(claim, conversation.id, history, turns, doubts, rules)

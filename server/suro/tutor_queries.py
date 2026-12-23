@@ -3,6 +3,7 @@
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from typing import Any, Literal
+from uuid import UUID
 
 from sqlalchemy import Nullable, Row, exists, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -64,6 +65,18 @@ async def conversation_of(
         .limit(1)
     )
     return await db.scalar(query.with_for_update() if lock else query)
+
+
+async def has_message(db: AsyncSession, material_id: int, message_id: UUID | None) -> bool:
+    """Suro saved the request with this ID already, so it does nothing more for it."""
+    if message_id is None:
+        return False
+    query = (
+        select(TutorTurn.message_id)
+        .join(TutorConversation, TutorConversation.id == TutorTurn.conversation_id)
+        .where(TutorConversation.material_id == material_id, TutorTurn.message_id == message_id)
+    )
+    return await db.scalar(query) is not None
 
 
 async def objectives_of(db: AsyncSession, material_id: int) -> list[ObjectiveConcepts]:

@@ -11,11 +11,11 @@ from tests.gap_support import (
     C1_REASON,
     C2_REASON,
     C2_SECOND_REASON,
-    EXPLAIN,
     TRY_ANSWER,
     TRY_CRITERION,
     TRY_QUESTION,
     answer_try,
+    ask_explanation,
     at_try_question,
     conversation,
     explain,
@@ -159,7 +159,7 @@ async def test_a_skip_after_a_second_try_with_no_move_on_is_refused(
     await settled(client, material_id)
     asked = len(ai.requests)
 
-    refused = await client.post(EXPLAIN.format(material_id), json={"text": None})
+    refused = await ask_explanation(client, material_id, None)
     shown = await view(client, material_id)
 
     assert (refused.status_code, refused.json()["detail"]) == (409, gap.NO_SKIP)
@@ -173,7 +173,7 @@ async def test_an_empty_text_of_what_is_unclear_is_refused_before_any_ai_call(
     material_id = await in_work(client, ai)
     asked = len(ai.requests)
 
-    refused = await client.post(EXPLAIN.format(material_id), json={"text": "  "})
+    refused = await ask_explanation(client, material_id, "  ")
 
     assert refused.status_code == 400
     assert len(ai.requests) == asked
@@ -184,7 +184,7 @@ async def test_an_explanation_with_no_concept_in_work_is_refused(
 ) -> None:
     material_id = await quizzed(client, ai)
 
-    refused = await client.post(EXPLAIN.format(material_id), json={"text": None})
+    refused = await ask_explanation(client, material_id, None)
 
     assert (refused.status_code, refused.json()["detail"]) == (409, gap.NOT_WAITING)
 
