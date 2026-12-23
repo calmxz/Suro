@@ -26,6 +26,7 @@ from suro.outside import CALL_TIME_LIMIT, Clock, OutsideServices
 from suro.review_view import ChangeView, ObjectiveView, change_view, review_objectives
 from suro.saving import save
 from suro.tutor import PracticeType
+from suro.tutor_queries import unreadable_pages
 
 log = logging.getLogger(__name__)
 
@@ -52,7 +53,10 @@ class MaterialGiven(MaterialStarted):
     given_before: bool
 
 
-State = Literal["reading", "failed", "too_long", "unreadable", "unreadable_pages", "ready"]
+# "refused": the model refused the split, and the learner can try only the split again.
+State = Literal[
+    "reading", "failed", "refused", "too_long", "unreadable", "unreadable_pages", "ready"
+]
 
 
 class UnreadablePage(BaseModel):
@@ -149,7 +153,12 @@ def step_expired(material: Material, now: datetime) -> bool:
 
 
 def state_of(material: Material, now: datetime) -> State:
-    """The state for the learner. A reading that a server stop cut off has failed."""
+    """The state for the learner. A reading that a server stop cut off has failed.
+
+    A second try of only the split goes back to "refused", because the reading is paid and saved.
+    """
+    if material.status == "splitting":
+        return "refused" if step_expired(material, now) else "reading"
     if material.status == "reading" and step_expired(material, now):
         return "failed"
     return cast("State", material.status)
@@ -221,7 +230,7 @@ def add_material_routes(app: FastAPI, database: Database, outside: OutsideServic
             given_before = material is not None
             if material is not None:
                 material.archived_at = None
-                # Only a failed reading can end in another way with the same material.
+                # Only a failed reading starts again. After a refused split, the learner chooses.
                 if state_of(material, now) != "failed":
                     return MaterialGiven(id=material.id, given_before=True)
                 await claim_step(db, learner, now)
@@ -255,9 +264,10 @@ def add_material_routes(app: FastAPI, database: Database, outside: OutsideServic
         material_id: int,
         started_at: datetime,
         work: Callable[[Material], Awaitable[State]],
+        if_broken: State = "failed",
     ) -> None:
         """Runs the work of a step in the background, then saves the state and ends the step."""
-        status: State = "failed"
+        status = if_broken
         try:
             async with database.transaction() as db:
                 material = await db.get_one(Material, material_id)
@@ -265,6 +275,9 @@ def add_material_routes(app: FastAPI, database: Database, outside: OutsideServic
         except replies.MaterialTooLong:
             log.warning("The material %d is too long for the model.", material_id)
             status = "too_long"
+        except split.SplitRefused:
+            log.warning("The model refused the split of the material %d.", material_id)
+            status = "refused"
         except Exception:
             log.exception("Suro could not read the material %d.", material_id)
         finally:
@@ -351,13 +364,24 @@ def add_material_routes(app: FastAPI, database: Database, outside: OutsideServic
             pages=pages,
             pasted_text=pasted_text,
         )
+        return await split_up(material, file_id, unreadable)
+
+    async def split_again(material: Material) -> State:
+        """Only the split. The reading of the pages is saved, and it is not paid again."""
+        if material.file_id is None:
+            raise RuntimeError(f"The material {material.id} has no file at Anthropic.")
+        async with database.transaction() as db:
+            unreadable = await unreadable_pages(db, material.id)
+        return await split_up(material, material.file_id, unreadable)
+
+    async def split_up(material: Material, file_id: str, unreadable: set[int]) -> State:
         result = await split.split(
             database,
             outside,
             learner_id=material.learner_id,
             material_id=material.id,
             file_id=file_id,
-            pasted_text=pasted_text,
+            pasted_text=material.kind == "text",
         )
         broken = split.broken_rules(result, material.page_count, unreadable)
         kept = split.without_left_out(result, material.page_count, unreadable)
@@ -365,14 +389,17 @@ def add_material_routes(app: FastAPI, database: Database, outside: OutsideServic
             await save_split(db, material.id, kept, broken)
         return "ready"
 
-    @app.post(
-        "/api/materials/{material_id}/continue",
-        status_code=202,
-        operation_id="continueMaterial",
-        responses={status: {"model": Problem} for status in (404, 409, 429)},
-    )
-    async def continue_material(material_id: int, tasks: BackgroundTasks) -> MaterialStarted:
-        """Reads on without the pages that Suro could not read."""
+    async def go_on(
+        material_id: int,
+        tasks: BackgroundTasks,
+        work: Callable[[Material], Awaitable[State]],
+        *,
+        waits: State,
+        refusal: str,
+        status: Literal["reading", "splitting"] = "reading",
+        if_broken: State = "failed",
+    ) -> MaterialStarted:
+        """Starts the next step of a material that waits for the learner in this state."""
         now = outside.clock.now()
         async with database.transaction() as db:
             learner = await lock_learner(db)
@@ -383,13 +410,48 @@ def add_material_routes(app: FastAPI, database: Database, outside: OutsideServic
             )
             if material is None:
                 raise HTTPException(404, NO_MATERIAL)
-            if material.status != "unreadable_pages":
-                raise HTTPException(409, "Suro is not waiting for your decision on this material.")
+            if state_of(material, now) != waits:
+                raise HTTPException(409, refusal)
             await claim_step(db, learner, now)
-            material.status = "reading"
+            material.status = status
             material.step_started_at = now
-        tasks.add_task(run_step, learner.id, material_id, now, read_after_pause)
+        tasks.add_task(run_step, learner.id, material_id, now, work, if_broken)
         return MaterialStarted(id=material_id)
+
+    @app.post(
+        "/api/materials/{material_id}/continue",
+        status_code=202,
+        operation_id="continueMaterial",
+        responses={status: {"model": Problem} for status in (404, 409, 429)},
+    )
+    async def continue_material(material_id: int, tasks: BackgroundTasks) -> MaterialStarted:
+        """Reads on without the pages that Suro could not read."""
+        return await go_on(
+            material_id,
+            tasks,
+            read_after_pause,
+            waits="unreadable_pages",
+            refusal="Suro is not waiting for your decision on this material.",
+        )
+
+    @app.post(
+        "/api/materials/{material_id}/split-again",
+        status_code=202,
+        operation_id="splitAgain",
+        responses={status: {"model": Problem} for status in (404, 409, 429)},
+    )
+    async def try_split_again(material_id: int, tasks: BackgroundTasks) -> MaterialStarted:
+        """Tries the split again after the model refused it."""
+        return await go_on(
+            material_id,
+            tasks,
+            split_again,
+            waits="refused",
+            refusal="Suro cannot try this material again now.",
+            # The reading is paid, so the learner can still try only the split.
+            status="splitting",
+            if_broken="refused",
+        )
 
     @app.post(
         "/api/materials/pdf",

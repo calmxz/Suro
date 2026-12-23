@@ -6,6 +6,7 @@ import math
 import os
 from collections.abc import Callable
 from dataclasses import replace
+from itertools import takewhile
 from typing import Any, cast
 
 from anthropic import APIStatusError, AsyncAnthropic, NotFoundError, omit
@@ -223,9 +224,14 @@ def reply_from_message(
                 cache_read_tokens=usage.cache_read_input_tokens or 0,
             )
         ]
+    fallbacks = [block for block in message.content if block.type == "fallback"]
+    refused_by = [block.from_.model for block in fallbacks]
+    if message.stop_reason == "refusal":
+        refused_by.append(message.model)
+    before = takewhile(lambda block: block.type != "fallback", message.content)
     # After a fallback served the reply, only its fallback blocks name the category.
     categories = [message.stop_details.category if message.stop_details else None] + [
-        block.trigger.category for block in message.content if block.type == "fallback"
+        block.trigger.category for block in fallbacks
     ]
     return AiReply(
         content=[block.to_dict() for block in message.content],
@@ -234,4 +240,6 @@ def reply_from_message(
         model=message.model,
         request_id=request_id,
         attempts=attempts,
+        refused_by=tuple(dict.fromkeys(refused_by)),
+        refused_in_part=bool(refused_by) and any(b.type == "text" and b.text for b in before),
     )

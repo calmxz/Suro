@@ -13,6 +13,8 @@ Text = Annotated[str, AfterValidator(clean)]
 
 # A call that gave no usable reply.
 Failure = Literal["broken", "refused", "cut_off"]
+# The same, for a caller that tells a material that is too long from a reply that is.
+ReadFailure = Literal[Failure, "too_long"]
 
 
 def lowercase(value: Any) -> Any:
@@ -46,7 +48,7 @@ def parsed[Schema: BaseModel](reply: AiReply, job: str, schema: type[Schema]) ->
         ) from None
 
 
-def read[Schema: BaseModel](reply: AiReply, job: str, schema: type[Schema]) -> Schema | Failure:
+def read[Schema: BaseModel](reply: AiReply, job: str, schema: type[Schema]) -> Schema | ReadFailure:
     """The reply read into its schema, or the failure of the call."""
     if reply.stop_reason == "refusal":
         return "refused"
@@ -56,6 +58,14 @@ def read[Schema: BaseModel](reply: AiReply, job: str, schema: type[Schema]) -> S
     try:
         return parsed(reply, job, schema)
     except MaterialTooLong:
-        return "cut_off"
+        return "too_long"
     except UnusableReply:
         return "broken"
+
+
+def read_small[Schema: BaseModel](
+    reply: AiReply, job: str, schema: type[Schema]
+) -> Schema | Failure:
+    """The same for a call that does not read the whole material, so "too long" is cut off."""
+    result = read(reply, job, schema)
+    return "cut_off" if result == "too_long" else result

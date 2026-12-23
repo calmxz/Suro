@@ -21,7 +21,9 @@ export type PanelConcept = components['schemas']['PanelConcept'];
 export type QuizQuestion = components['schemas']['QuizQuestionView'];
 type TutorEvent = operations['sendMessage']['responses'][200]['itemContent']['application/jsonl'];
 /** How a streamed reply ends: Suro saved it, or Suro saved nothing. */
-export type ReplyEnd = Exclude<TutorEvent, { type: 'text' }>;
+export type ReplyEnd = Exclude<TutorEvent, { type: 'text' | 'restarted' }>;
+/** Gets each piece of a reply. The first piece of a reply that starts again replaces the others. */
+type OnText = (text: string, isNew: boolean) => void;
 type Started = components['schemas']['MaterialStarted'];
 type Given = components['schemas']['MaterialGiven'];
 export type Session = components['schemas']['SessionView'];
@@ -32,12 +34,12 @@ export type Answer<T> = { ok: true; value: T } | { ok: false; message: string };
 type Path =
   | keyof paths
   | `/api/materials/${number}`
-  | `/api/materials/${number}/${'continue' | 'name' | 'archived'}`
+  | `/api/materials/${number}/${'continue' | 'split-again' | 'name' | 'archived'}`
   | `/api/materials/${number}/objectives/${'order' | 'removed' | 'question-types' | 'change' | 'know'}`
   | `/api/materials/${number}/teaching`
   | `/api/materials/${number}/teaching/${'start' | 'messages' | 'offer'}`
   | `/api/materials/${number}/quiz/${'start' | 'answers' | 'read-again' | 'break'}`
-  | `/api/materials/${number}/gap/${'work' | 'explain' | 'answers' | 'later'}`;
+  | `/api/materials/${number}/gap/${'work' | 'explain' | 'again' | 'answers' | 'later'}`;
 
 /** The server's message about why it refused the request. It throws for any other failure. */
 async function refusal(response: Response): Promise<{ ok: false; message: string }> {
@@ -69,7 +71,7 @@ async function send<T>(path: Path, init?: RequestInit): Promise<Answer<T>> {
 async function stream(
   path: Path,
   init: RequestInit,
-  onText: (text: string) => void,
+  onText: OnText,
 ): Promise<Answer<ReplyEnd | null>> {
   const response = await fetch(`${serverUrl}${path}`, init);
   if (!response.ok) {
@@ -88,8 +90,8 @@ async function stream(
     }
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- The type comes from the server's own schema.
     const event = JSON.parse(line) as TutorEvent;
-    if (event.type === 'text') {
-      onText(event.text);
+    if (event.type === 'text' || event.type === 'restarted') {
+      onText(event.text, event.type === 'restarted');
     } else {
       end = event;
     }
@@ -122,6 +124,11 @@ export async function giveText(text: string): Promise<Answer<Given>> {
 /** Reads on without the pages that Suro could not read. */
 export async function continueMaterial(id: number): Promise<Answer<Started>> {
   return send(`/api/materials/${id}/continue`, { method: 'POST' });
+}
+
+/** Tries the split of the material again after a refusal. */
+export async function splitAgain(id: number): Promise<Answer<Started>> {
+  return send(`/api/materials/${id}/split-again`, { method: 'POST' });
 }
 
 export async function getMaterial(id: number): Promise<Answer<Material>> {
@@ -216,7 +223,7 @@ export async function getTeaching(id: number): Promise<Answer<Teaching>> {
 export async function startTeaching(
   id: number,
   messageId: string,
-  onText: (text: string) => void,
+  onText: OnText,
 ): Promise<Answer<ReplyEnd | null>> {
   const headers = { 'Message-Id': messageId };
   return stream(`/api/materials/${id}/teaching/start`, { method: 'POST', headers }, onText);
@@ -227,7 +234,7 @@ export async function sendMessage(
   id: number,
   messageId: string,
   text: string,
-  onText: (text: string) => void,
+  onText: OnText,
 ): Promise<Answer<ReplyEnd | null>> {
   const body = { text } satisfies components['schemas']['LearnerMessage'];
   return stream(`/api/materials/${id}/teaching/messages`, postOf(body, messageId), onText);
@@ -284,10 +291,24 @@ export async function explainGap(
   messageId: string,
   conceptId: number,
   text: string | null,
-  onText: (text: string) => void,
+  onText: OnText,
 ): Promise<Answer<ReplyEnd | null>> {
   const unclear = { concept_id: conceptId, text } satisfies components['schemas']['Unclear'];
   return stream(`/api/materials/${id}/gap/explain`, postOf(unclear, messageId), onText);
+}
+
+/**
+ * Streams the tutor's reply on a concept after a refusal: Suro explains it, or asks a new question
+ * in place of one whose answer it could not check.
+ */
+export async function tryAgain(
+  id: number,
+  messageId: string,
+  conceptId: number,
+  onText: OnText,
+): Promise<Answer<ReplyEnd | null>> {
+  const body = { concept_id: conceptId } satisfies components['schemas']['GapChoice'];
+  return stream(`/api/materials/${id}/gap/again`, postOf(body, messageId), onText);
 }
 
 /** Saves the answer to the question of the try. Suro reads it after the reply. */

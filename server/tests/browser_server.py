@@ -11,6 +11,7 @@ from pathlib import Path
 
 import uvicorn
 
+from suro.again_reply import ASKED_AGAIN, NOT_CHECKED
 from suro.app import create_app
 from suro.database import Database
 from suro.gap_reply import ASKS_NO_QUESTION, NEW_QUESTION
@@ -40,6 +41,11 @@ BUILDS_ON = b"Suro builds the second on the first"
 NO_QUIZ = b"Suro asks no quiz on the first"
 # The session of a material with these words gets the name that follows them, up to the period.
 NAMED = re.compile(rb"Suro names this ([^.]+)\.")
+# Suro refuses to explain the concept that follows these words, such as C2. "Try again" works, but
+# for a material with the words "at each try".
+REFUSED_CONCEPT = re.compile(rb"Suro refuses to explain (C\d)")
+# Suro refuses to write a new question in place of one whose answer it could not check.
+NO_NEW_QUESTION = b"Suro refuses each new question"
 FIRST_MESSAGE = "Cells make energy from food.\nWhat do cells make?"
 PARTIAL = "Suro starts a reply that breaks"
 # The judge's hint on an answer with the words "Suro hints", for the first try and for a later one.
@@ -58,7 +64,15 @@ def gap_reply(request: AiRequest, note: str) -> Scripted | None:
     """
     said = request.messages[-1]["content"]
     words = f" You asked: {learner_words(request)}" if len(said) > 1 else ""
-    if NEW_QUESTION in note:
+    if ASKED_AGAIN in note:
+        reply = tutor_json("Now Suro can explain it: cells make energy. From what?")
+    elif NOT_CHECKED in note:
+        reply = tutor_json(
+            "Suro could not check your answer, and that is no fault of yours.",
+            asks=False,
+            new_try=("In other words: what does a cell need?", "Food.", "The answer names food."),
+        )
+    elif NEW_QUESTION in note:
         match = TRY.search(note)
         number = match[1] if match else "?"
         question = f"Try {number}: a cell has no food for a day. What happens to its energy?"
@@ -170,9 +184,10 @@ def change_reply(request: AiRequest) -> Scripted:
 
 
 class BrowserAi(ScriptedAi):
-    """Refuses the split of a material that holds the words "Suro fails this split".
+    """Breaks the split of a material that holds the words "Suro fails this split".
 
-    The words "Suro finds this too long" make the material too long for the model.
+    "Suro refuses this split" refuses it, and "Suro refuses this split once" refuses only the first
+    try. The words "Suro finds this too long" make the material too long for the model.
     """
 
     def __init__(self) -> None:
@@ -180,12 +195,18 @@ class BrowserAi(ScriptedAi):
         # The messages of the judge calls that broke, since the split of the last material. Each
         # browser test gives its own material, and the same words make the same message.
         self.broken_judges: set[str] = set()
+        # The materials whose split was refused once.
+        self.refused_splits: set[bytes] = set()
 
     async def next_reply(self, request: AiRequest) -> Scripted:
         if request.job.startswith("tutor"):
             data, _ = self.document(request)
-            if len(request.messages) == 1 and b"Suro refuses the first start" in data:
+            if len(request.messages) == 1 and b"Suro breaks the first start" in data:
                 await asyncio.sleep(2 if b"first start slowly" in data else 0)
+                return ai_reply("", stop_reason=BROKEN_OFF)
+            if (refused := self.refused_explanation(request, data)) is not None:
+                return refused
+            if NO_NEW_QUESTION in data and NOT_CHECKED in note_of(request):
                 return ai_reply("", stop_reason="refusal")
             return tutor_reply(request)
         if request.job == "judge":
@@ -194,6 +215,20 @@ class BrowserAi(ScriptedAi):
             await asyncio.sleep(0.3)
             return change_reply(request)
         return await super().next_reply(request)
+
+    def refused_explanation(self, request: AiRequest, data: bytes) -> Scripted | None:
+        """A refusal of the first call that explains the concept that the material names."""
+        match = REFUSED_CONCEPT.search(data)
+        if match is None:
+            return None
+        name = f"Concept {match[1].decode()}"
+        note = note_of(request)
+        if not re.search(f'[Ee]xplain (?:the (?:first |next )?concept,? )?"{name}"', note):
+            return None
+        # "Try again" can explain it.
+        if ASKED_AGAIN in note and b"at each try" not in data:
+            return None
+        return Streamed(['{"message": "' + PARTIAL], ai_reply("", stop_reason="refusal"), 0.2)
 
     async def send(
         self, request: AiRequest, on_text: Callable[[str], None] | None = None
@@ -205,7 +240,11 @@ class BrowserAi(ScriptedAi):
             self.broken_judges.clear()
         data, _ = self.document(request)
         if request.job == "split" and b"Suro fails this split" in data:
-            return ai_reply(stop_reason="refusal", refusal_category="cyber")
+            return ai_reply("", stop_reason=BROKEN_OFF)
+        refuses = request.job == "split" and b"Suro refuses this split" in data
+        if refuses and (b"split once" not in data or data not in self.refused_splits):
+            self.refused_splits.add(data)
+            return ai_reply("", stop_reason="refusal", refusal_category="cyber")
         if b"Suro finds this too long" in data:
             return ai_reply(stop_reason=TOO_LONG, attempts=[])
         if request.job == "split" and FOUR_CONCEPTS in data:

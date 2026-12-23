@@ -4,7 +4,7 @@ import httpx
 import pytest
 
 from suro.database import Database
-from suro.outside import OutsideServices
+from suro.outside import BROKEN_OFF, OutsideServices
 from suro.outside.storage import LocalStorage
 from tests.quiz_support import view
 from tests.review_support import (
@@ -192,7 +192,7 @@ async def test_an_order_after_a_failed_start_teaches_the_new_first_objective(
     client: httpx.AsyncClient, ai: ScriptedAi
 ) -> None:
     material_id = await in_review(client, ai)
-    ai.scripts["tutor"] = [ai_reply(stop_reason="refusal"), said()]
+    ai.scripts["tutor"] = [ai_reply("", stop_reason=BROKEN_OFF), said()]
     failed = await start_ended(client, material_id)
 
     changed = await order(client, material_id, "O3", "O1", "O2")

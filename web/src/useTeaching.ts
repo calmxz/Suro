@@ -7,6 +7,7 @@ import {
   noAnswer,
   sendMessage,
   startTeaching,
+  tryAgain,
   unreachable,
 } from './api.ts';
 import type { Answer, ReplyEnd, Teaching as TeachingView } from './api.ts';
@@ -259,30 +260,47 @@ export function useTeaching(materialId: number, start: boolean, drafts: Drafts) 
     }
   }
 
-  function appendText(piece: string) {
-    setPending((now) => now && { ...now, text: now.text + piece });
+  function appendText(piece: string, isNew: boolean) {
+    setPending((now) => now && { ...now, text: isNew ? `${piece}\n\n` : now.text + piece });
   }
 
   /**
    * Streams the tutor's reply to the learner's message, or the first reply on an objective when
-   * there is none. On an open idea, it streams the new explanation. The reply ends with the whole
-   * view, so the screen never works out what the reply moved.
+   * there is none. On an open idea, it streams the new explanation.
    */
-  async function reply(said: string | null, conceptId?: number) {
-    const about = requestFor(said, unended);
+  function reply(said: string | null, conceptId?: number): Promise<void> {
+    return stream(said, '', (id) => {
+      if (conceptId !== undefined) {
+        return explainGap(materialId, id, conceptId, said, appendText);
+      }
+      return said === null
+        ? startTeaching(materialId, id, appendText)
+        : sendMessage(materialId, id, said, appendText);
+    });
+  }
+
+  /** Streams what Suro does again on a concept after a refusal: see tryAgain in api.ts. */
+  function replyAgain(conceptId: number): Promise<void> {
+    return stream(null, `again ${conceptId}`, (id) =>
+      tryAgain(materialId, id, conceptId, appendText),
+    );
+  }
+
+  /**
+   * Sends a request whose reply streams. The reply ends with the whole view, so the screen never
+   * works out what the reply moved. For the target, see box.ts.
+   */
+  async function stream(
+    said: string | null,
+    target: string,
+    request: (id: string) => Promise<Answer<ReplyEnd | null>>,
+  ) {
+    const about = requestFor(said, unended, target);
     const { id } = about;
     setAlert(null);
     await writing(said, async () => {
       try {
-        let request: Promise<Answer<ReplyEnd | null>>;
-        if (conceptId !== undefined) {
-          request = explainGap(materialId, id, conceptId, said, appendText);
-        } else if (said === null) {
-          request = startTeaching(materialId, id, appendText);
-        } else {
-          request = sendMessage(materialId, id, said, appendText);
-        }
-        const answer = await note(about, request, (end) =>
+        const answer = await note(about, request(id), (end) =>
           end?.type === 'failed' ? end.detail : null,
         );
         const event = answer.ok ? answer.value : null;
@@ -292,8 +310,10 @@ export function useTeaching(materialId: number, start: boolean, drafts: Drafts) 
         } else if (event?.type === 'replied') {
           show(event.teaching);
         } else if (event?.type === 'failed') {
-          // Suro saved neither the message nor the reply. The message stays in the box.
+          // Suro saved neither the message nor the reply, and the message stays in the box. A
+          // refusal can still have made a concept unavailable, and ended the work on it.
           tell(event.detail, id);
+          await refresh();
         } else {
           await findLost(id);
         }
@@ -453,5 +473,5 @@ export function useTeaching(materialId: number, start: boolean, drafts: Drafts) 
     }
   }
 
-  return { teaching, pending, busy, alert, setAlert, text, setText, reply, act };
+  return { teaching, pending, busy, alert, setAlert, text, setText, reply, replyAgain, act };
 }

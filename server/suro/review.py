@@ -12,6 +12,7 @@ from fastapi import BackgroundTasks, FastAPI, HTTPException
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from suro import teaching_reply
 from suro.changing import run_change
 from suro.database import Database
 from suro.materials import (
@@ -25,7 +26,7 @@ from suro.materials import (
 )
 from suro.models import Learner, Material
 from suro.outside import OutsideServices
-from suro.quiz_queries import quiz_order
+from suro.quiz_queries import has_quiz
 from suro.replies import Text
 from suro.teaching import (
     BUSY,
@@ -211,11 +212,13 @@ def add_review_routes(
                 and (await objective_to_open(db, material_id, now)).id != body.objective_id
             ):
                 raise HTTPException(409, NOT_NEXT)
-            if not await quiz_order(db, body.objective_id):
+            if not await has_quiz(db, body.objective_id):
                 raise HTTPException(409, NO_QUESTION)
             await claim_step(db, learner, now, used_up=QUIZ_USED_UP, busy=BUSY)
         # After the transaction: the task must not start inside it.
-        events = replies.know(Claim(learner.id, material_id, now), body.objective_id)
+        events = teaching_reply.know(
+            replies, Claim(learner.id, material_id, now), body.objective_id
+        )
         failed = [event async for event in events_of(events) if isinstance(event, Failed)]
         if failed:
             raise HTTPException(503, failed[0].detail)

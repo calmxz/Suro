@@ -16,7 +16,7 @@ from suro import replies, split
 from suro.intake import TEXT_PAGES
 from suro.judge import holds_hidden_word
 from suro.models import ChangeFailure, Concept, QuizQuestion
-from suro.outside import TOO_LONG_STOP_REASONS, AiReply, AiRequest
+from suro.outside import AiReply, AiRequest
 from suro.replies import Text, lowercase
 from suro.tutor_queries import ObjectiveConcepts
 
@@ -196,9 +196,6 @@ def for_learner(reason: str) -> str | None:
 
 
 def read(reply: AiReply) -> ChangeReply | Declined | ChangeFailure:
-    # The material is most of the call, so a smaller request would not help.
-    if reply.stop_reason in TOO_LONG_STOP_REASONS:
-        return "too_long"
     result = replies.read(reply, JOB, ChangeReply)
     if isinstance(result, ChangeReply) and result.decision == "decline":
         return Declined(for_learner(result.reason))

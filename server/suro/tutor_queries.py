@@ -13,6 +13,7 @@ from suro.models import (
     BuildsOn,
     Concept,
     Objective,
+    Page,
     QuizAnswer,
     TutorConversation,
     TutorTurn,
@@ -43,9 +44,27 @@ class ObjectiveConcepts:
         return bool(self.concepts) and not self.objective.removed
 
 
+async def unreadable_pages(db: AsyncSession, material_id: int) -> set[int]:
+    """The numbers of the pages that Suro could not read."""
+    return set(
+        await db.scalars(
+            select(Page.number).where(
+                Page.material_id == material_id, Page.unreadable_reason.is_not(None)
+            )
+        )
+    )
+
+
 def speaker(role: str, shown_as: str | None) -> Literal["learner", "tutor"]:
     """Whose words the learner sees in a turn. Code also adds user turns, shown as the tutor's."""
-    return "learner" if role == "user" and shown_as != "tutor" else "tutor"
+    return "learner" if role == "user" and shown_as is None else "tutor"
+
+
+def concept_taught(conversation: TutorConversation, concepts: Sequence[Concept]) -> Concept:
+    """The concept that the tutor teaches now: the one of "Try again", or the next in the order."""
+    if conversation.gap_concept_id is not None:
+        return next(c for c in concepts if c.id == conversation.gap_concept_id)
+    return concepts[conversation.concept_position]
 
 
 async def conversation_of(
@@ -53,8 +72,8 @@ async def conversation_of(
 ) -> TutorConversation | None:
     """The conversation that the learner is in: the newest one that started.
 
-    While the learner works on a gap, it is the conversation of that gap, which can be of an
-    earlier objective.
+    While the learner works on a gap, or on a concept of "Try again", it is the conversation of that
+    concept, which can be of an earlier objective.
     """
     query = (
         select(TutorConversation)

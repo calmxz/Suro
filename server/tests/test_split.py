@@ -37,7 +37,8 @@ async def test_an_unusable_reply_saves_nothing_and_still_writes_a_ledger_line(
     material_id = await give_pdf(client)
 
     shown = (await client.get(f"/api/materials/{material_id}")).json()
-    assert (shown["state"], shown["session_name"], shown["objectives"]) == ("failed", "a", [])
+    state = "refused" if reply.stop_reason == "refusal" else "failed"
+    assert (shown["state"], shown["session_name"], shown["objectives"]) == (state, "a", [])
     async with empty_database.transaction() as db:
         assert await db.scalar(select(func.count()).select_from(Objective)) == 0
     [line] = await ledger_lines(empty_database, job="split")

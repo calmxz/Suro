@@ -10,7 +10,7 @@ from sqlalchemy import select
 
 from suro.database import Database
 from suro.models import BuildsOn, Concept, DoubtCheck, Material, QuizQuestion
-from suro.outside import OutsideServices
+from suro.outside import BROKEN_OFF, OutsideServices
 from suro.outside.storage import LocalStorage
 from tests.quiz_support import view
 from tests.review_support import (
@@ -231,7 +231,7 @@ async def test_the_teaching_after_a_change_and_a_failed_start_reads_the_new_page
     client: httpx.AsyncClient, ai: ScriptedAi
 ) -> None:
     material_id = await in_review(client, ai)
-    ai.scripts["tutor"] = [ai_reply(stop_reason="refusal"), said()]
+    ai.scripts["tutor"] = [ai_reply("", stop_reason=BROKEN_OFF), said()]
     # The failed start leaves an upload, a conversation, and the check of the first O1.
     await start_ended(client, material_id)
 
@@ -379,7 +379,7 @@ async def test_an_objective_keeps_its_check_only_while_it_holds_the_same_concept
     client: httpx.AsyncClient, ai: ScriptedAi
 ) -> None:
     material_id = await in_review(client, ai)
-    ai.scripts["tutor"] = [ai_reply(stop_reason="refusal")]
+    ai.scripts["tutor"] = [ai_reply("", stop_reason=BROKEN_OFF)]
     await start_ended(client, material_id)
     assert ai.jobs().count("doubt_check") == 1
 
@@ -406,7 +406,7 @@ async def test_a_check_that_ends_after_a_change_replaced_its_objective_saves_not
     held = HeldAi("doubt_check")
     held.scripts |= {
         "doubt_check": [check_reply((1, "Cells are blue."))],
-        "tutor": [ai_reply(stop_reason="refusal")],
+        "tutor": [ai_reply("", stop_reason=BROKEN_OFF)],
     }
     outside = OutsideServices(ai=held, clock=clock, storage=storage)
     async with open_client(empty_database, outside) as client:

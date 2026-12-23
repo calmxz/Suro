@@ -250,6 +250,7 @@ async def test_the_panel_shows_each_objective_with_its_count_and_each_concept_no
         "unchecked_answers": 0,
         "tries": 0,
         "can_work": False,
+        "can_try_again": False,
     }
     assert {c["state"] for c in first["concepts"] + second["concepts"]} == {"not_asked"}
 

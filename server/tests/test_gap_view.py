@@ -29,6 +29,8 @@ from tests.gap_support import (
 from tests.quiz_support import (
     READ_AGAIN,
     REFUSED,
+    answer,
+    in_quiz,
     judge_tasks,
     judged,
     saved_answers,
@@ -318,7 +320,34 @@ async def test_a_concept_with_a_question_with_no_verdict_gets_no_new_try(
     c2 = shown["quiz"]["results"][1]
     assert (c2["state"], c2["can_work"]) == ("not_yet", False)
     assert (refused.status_code, refused.json()["detail"]) == (409, gap.CANNOT_TRY)
-    assert shown["quiz"]["suggestion"] == {"concept_id": None, "because": "cannot_ask"}
+    assert shown["quiz"]["suggestion"] == {"concept_id": c2["id"], "because": "not_checked"}
+
+
+async def test_a_quiz_answer_that_suro_reads_again_during_a_try_hides_every_verdict_of_the_quiz(
+    empty_database: Database, clock: FixedClock, storage: LocalStorage
+) -> None:
+    held = HeldAi("judge")
+    held.release.set()
+    outside = OutsideServices(ai=held, clock=clock, storage=storage)
+    async with open_client(empty_database, outside) as client:
+        # C1 is a gap, the first answer on C2 broke, and every other answer gets a move on.
+        broken = ConnectionError("The network is down.")
+        held.scripts["judge"] = [judged("probe", "Vague.", hint="H."), broken, judged()]
+        material_id = await in_quiz(client, held)
+        for n in range(7):
+            await answer(client, material_id, f"My answer {n}.")
+            await settled(client, material_id)
+        await work(client, material_id, "Concept C1")
+        held.scripts["tutor"] = [tried()]
+        await explain(client, material_id, None)
+        held.release.clear()
+
+        await client.post(READ_AGAIN.format(material_id))
+        during = await view(client, material_id)
+        held.release.set()
+
+    assert during["state"] == "gap_question"
+    assert {c["state"] for c in during["objectives"][0]["concepts"]} == {"not_asked"}
 
 
 async def test_the_time_to_read_a_try_again_is_its_own_and_not_that_of_another_answer(

@@ -68,6 +68,10 @@ class AiReply:
     request_id: str | None
     attempts: list[Attempt]
     output_estimated: bool = False
+    # The models that refused, in order, also when a fallback then served the reply.
+    refused_by: tuple[str, ...] = ()
+    # The first of them wrote some text before it refused.
+    refused_in_part: bool = False
 
     def text(self) -> str:
         return text_of(self.content)

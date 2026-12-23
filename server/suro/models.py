@@ -41,6 +41,20 @@ ChangeFailure = Literal["broken", "refused", "cut_off", "too_long"]
 # The learner's last request to change the objectives: still running, or its result.
 ChangeState = Literal["running", "changed", "declined", ChangeFailure]
 
+# What Suro does after a model refused a call, for the log.
+AfterRefusal = Literal[
+    # The API's fallback asked another model, and it served the reply.
+    "served_by_fallback",
+    # The learner sees that Suro could not do it, and stays where they are.
+    "stayed",
+    "offered_try_again",
+    "offered_new_question",
+    "concept_unavailable",
+    # The call was no reply to the learner, so the work goes on without it.
+    "went_on",
+    "reading_failed",
+]
+
 # The service that keeps a file of a session: Anthropic, or Suro's own storage.
 FileService = Literal["anthropic", "storage"]
 
@@ -81,7 +95,8 @@ class Material(Base):
     # Of the bytes that the learner gave. None for a material from before the fingerprints.
     fingerprint: Mapped[str | None]
     page_count: Mapped[int]
-    # "reading", "failed", "too_long", "unreadable", "unreadable_pages", or "ready"
+    # "reading", "splitting" for a second try of only the split, "failed", "refused", "too_long",
+    # "unreadable", "unreadable_pages", or "ready"
     status: Mapped[str]
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     # The start of the material's current step. A continue starts a new one, and so does a
@@ -152,6 +167,12 @@ class Concept(Base):
     kind: Mapped[str]
     pages: Mapped[list[int]] = mapped_column(ARRAY(Integer))
     quote: Mapped[str]
+    # Suro cannot explain it, or cannot check it, because the model refused: see ADR 0026. The
+    # record of its verdicts stays as it is.
+    unavailable: Mapped[bool] = mapped_column(default=False, server_default=false())
+    # The learner left it after "Try again" and before its quiz questions, which wait until the
+    # learner comes back. No quiz asks them meanwhile.
+    for_later: Mapped[bool] = mapped_column(default=False, server_default=false())
 
 
 class BuildsOn(Base):
@@ -193,6 +214,8 @@ class LedgerLine(Base):
     objective_id: Mapped[int | None] = mapped_column(
         ForeignKey("objectives.id", ondelete="SET NULL")
     )
+    # The concept that the call was about. None for a call about more than one concept.
+    concept_id: Mapped[int | None] = mapped_column(ForeignKey("concepts.id", ondelete="SET NULL"))
     job: Mapped[str]
     model_asked: Mapped[str]
     model_served: Mapped[str | None]
@@ -206,6 +229,11 @@ class LedgerLine(Base):
     cost: Mapped[Decimal] = mapped_column(Numeric(16, 8))
     stop_reason: Mapped[str]
     refusal_category: Mapped[str | None]
+    # The models that refused, in order. Empty when none did. A fallback can still have served it.
+    refused_by: Mapped[list[str]] = mapped_column(ARRAY(String), default=list, server_default="{}")
+    # A text came before the refusal. None when no model refused.
+    refused_in_part: Mapped[bool | None]
+    after_refusal: Mapped[AfterRefusal | None] = mapped_column(String)
     request_id: Mapped[str | None]
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
@@ -243,10 +271,22 @@ class TutorConversation(Base):
     practice_open: Mapped[bool] = mapped_column(default=False)
     offered_quiz: Mapped[bool] = mapped_column(default=False)
     state: Mapped[ConversationState] = mapped_column(String, default="not_started")
-    # "offer_accepted", "all_taught", or "known": the learner skipped the teaching.
+    # "offer_accepted", "all_taught", "known": the learner skipped the teaching, or "unavailable":
+    # Suro could not explain any concept.
     ended_because: Mapped[str | None]
-    # The concept of a new try, in the states that start with "gap_".
+    # The concept that the learner works on, in the states that start with "gap_". Also the concept
+    # of "Try again" that Suro explains now for the first time, until its quiz questions have
+    # answers: see ADR 0026.
     gap_concept_id: Mapped[int | None] = mapped_column(ForeignKey("concepts.id"))
+
+    @property
+    def again_concept_id(self) -> int | None:
+        """The concept of "Try again", while Suro explains it or asks its quiz questions."""
+        return None if self.state.startswith("gap_") else self.gap_concept_id
+
+    def asks_try_on(self, concept_id: int) -> bool:
+        """The learner is at the question of a new try on the concept."""
+        return self.state == "gap_question" and self.gap_concept_id == concept_id
 
     def end_gap_work(self) -> None:
         """The learner leaves the concept, back to the results of the quiz."""
@@ -268,7 +308,8 @@ class TutorTurn(Base):
     content: Mapped[str]
     # What the learner sees: their own message, or the tutor's message. None for code's notes.
     shown: Mapped[str | None]
-    # "tutor" for a quiz question that code shows. None: shown as the role says.
+    # "tutor" for a quiz question that code shows, and "notice" for words of code. None: shown as
+    # the role says.
     shown_as: Mapped[str | None]
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     # The ID that the screen gave the request, on the first turn that the request saved. None for
@@ -304,10 +345,12 @@ class DoubtedStatement(Base):
 
 
 class TryQuestion(Base):
-    """The tutor's question for a new try on a concept, which counts for one quiz question."""
+    """The tutor's question for a new try on a concept, which counts for one quiz question.
+
+    A try whose answer got no verdict can have a second question: see ADR 0026.
+    """
 
     __tablename__ = "try_questions"
-    __table_args__ = (UniqueConstraint("conversation_id", "concept_id", "try_number"),)
 
     id: Mapped[int] = mapped_column(primary_key=True)
     conversation_id: Mapped[int] = mapped_column(ForeignKey("tutor_conversations.id"))
@@ -327,8 +370,16 @@ class QuizAnswer(Base):
     """
 
     __tablename__ = "quiz_answers"
-    # One answer for each try, so that two requests at once cannot save and judge it twice.
-    __table_args__ = (UniqueConstraint("conversation_id", "quiz_question_id", "try_number"),)
+    # One answer for each question that the learner sees, so that two requests at once cannot save
+    # and judge it twice. A quiz question has no try_question_id, and two of those are the same.
+    __table_args__ = (
+        UniqueConstraint(
+            "conversation_id",
+            "quiz_question_id",
+            "try_question_id",
+            postgresql_nulls_not_distinct=True,
+        ),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     conversation_id: Mapped[int] = mapped_column(ForeignKey("tutor_conversations.id"))
@@ -348,6 +399,9 @@ class QuizAnswer(Base):
     hint: Mapped[str | None]
     # The question of a new try that the answer answers. None for a quiz question.
     try_question_id: Mapped[int | None] = mapped_column(ForeignKey("try_questions.id"))
+    # The answer is of the quiz on one concept after "Try again". The learner has seen the results
+    # of the other concepts, so only this concept hides while Suro reads the answer.
+    after_results: Mapped[bool] = mapped_column(default=False, server_default=false())
 
 
 class MasteryRecord(Base):

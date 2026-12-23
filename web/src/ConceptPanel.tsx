@@ -7,6 +7,7 @@ const stateWords: Record<PanelConcept['state'], string> = {
   not_yet: 'Not yet',
   not_asked: 'Not asked yet',
   skipped: 'Skipped',
+  unavailable: 'Unavailable',
 };
 
 const dateFormat = new Intl.DateTimeFormat('en-GB', {
@@ -57,6 +58,9 @@ export function ConceptLine({
       {concept.state === 'not_yet' && concept.reason !== null && (
         <p className="reason">{concept.reason}</p>
       )}
+      {concept.state === 'unavailable' && (
+        <p className="unchecked">Suro cannot explain or check this concept now.</p>
+      )}
       {concept.unchecked_answers > 0 && (
         <p className="unchecked">Suro could not check {uncheckedWords(concept)} on this concept.</p>
       )}
@@ -64,9 +68,17 @@ export function ConceptLine({
   );
 }
 
+/** The words of the button on a concept of the list. */
+function actWords(concept: PanelConcept): string {
+  if (concept.can_try_again) {
+    return concept.state === 'unavailable' ? 'Try again' : 'Get a new question';
+  }
+  return concept.tries >= TRIES ? 'Explain this again' : 'Work on this now';
+}
+
 /**
- * Each open idea other than the one in work, with its reason, and a button to work on it when it
- * can get a new try now. Nothing when no idea is open.
+ * Each open idea other than the one in work, and each concept that Suro could not explain or check.
+ * A button works on it when that is possible now. Nothing when the list is empty.
  */
 function ComeBack({
   id,
@@ -77,7 +89,7 @@ function ComeBack({
   id: string;
   concepts: Array<PanelConcept>;
   busy: boolean;
-  onWork: (conceptId: number) => void;
+  onWork: (concept: PanelConcept) => void;
 }) {
   if (concepts.length === 0) {
     return null;
@@ -91,14 +103,19 @@ function ComeBack({
             <span id={`${id}-${concept.id}`}>{concept.name}</span>
             {concept.reason !== null && <p className="reason">{concept.reason}</p>}
             {concept.tries >= TRIES && <p className="reason">It had its three tries.</p>}
-            {concept.can_work && (
+            {concept.state === 'unavailable' && !concept.can_try_again && (
+              <p className="reason">
+                You can try it again after the teaching of its objective, or after a quiz.
+              </p>
+            )}
+            {(concept.can_work || concept.can_try_again) && (
               <button
                 type="button"
                 disabled={busy}
                 aria-describedby={`${id}-${concept.id}`}
-                onClick={() => onWork(concept.id)}
+                onClick={() => onWork(concept)}
               >
-                {concept.tries >= TRIES ? 'Explain this again' : 'Work on this now'}
+                {actWords(concept)}
               </button>
             )}
           </li>
@@ -126,11 +143,18 @@ export const ConceptPanel = memo(function ConceptPanel({
   objectives: Teaching['objectives'];
   inWork: number | null;
   busy: boolean;
-  onWork: (conceptId: number) => void;
+  onWork: (concept: PanelConcept) => void;
 }) {
-  const openIdeas = objectives
+  const toComeBack = objectives
     .flatMap((objective) => objective.concepts)
-    .filter((concept) => concept.state === 'not_yet' && concept.id !== inWork);
+    .filter(
+      (concept) =>
+        concept.id !== inWork &&
+        (concept.state === 'not_yet' ||
+          concept.state === 'unavailable' ||
+          concept.can_work ||
+          concept.can_try_again),
+    );
   return (
     <aside id={id} className={open ? 'panel open' : 'panel'} aria-labelledby={`${id}-title`}>
       <h2 id={`${id}-title`}>Concepts</h2>
@@ -138,7 +162,7 @@ export const ConceptPanel = memo(function ConceptPanel({
         {objectives.map((objective, index) => (
           <li key={index}>
             <h3>{objective.title}</h3>
-            {!objective.removed && (
+            {!objective.removed && objective.concept_count > 0 && (
               <p className="count">
                 {objective.explained} of {objective.concept_count} explained
               </p>
@@ -153,7 +177,7 @@ export const ConceptPanel = memo(function ConceptPanel({
           </li>
         ))}
       </ol>
-      <ComeBack id={`${id}-later`} concepts={openIdeas} busy={busy} onWork={onWork} />
+      <ComeBack id={`${id}-later`} concepts={toComeBack} busy={busy} onWork={onWork} />
     </aside>
   );
 });

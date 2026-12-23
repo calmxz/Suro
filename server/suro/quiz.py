@@ -106,9 +106,13 @@ def add_quiz_routes(
                 body.text,
                 now,
                 message_id=message_id,
+                after_results=conversation.again_concept_id is not None,
             )
             if (following := open_item(items, [*answers, answer])) is not None:
                 await show_question(db, conversation.id, following, now, position=position + 1)
+            else:
+                # The quiz after "Try again" is over, so the learner leaves its concept.
+                conversation.gap_concept_id = None
             return JudgeClaim(answer.id, learner.id, material.id, now)
 
     @app.post(

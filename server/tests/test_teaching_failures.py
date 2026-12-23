@@ -11,7 +11,7 @@ from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.requests import ClientDisconnect
 
-from suro import tutor_reply
+from suro import teaching_reply, tutor_reply
 from suro.app import create_app
 from suro.database import Database
 from suro.models import Concept, Learner, TutorConversation
@@ -129,9 +129,9 @@ async def tutor_jobs(database: Database) -> list[str]:
 
 
 FIRST_FAILURES = {
-    "refusal": (
-        ai_reply("", stop_reason="refusal", refusal_category="bio"),
-        "Suro could not start the teaching of this objective.",
+    "broken off": (
+        ai_reply("", stop_reason=BROKEN_OFF),
+        "Suro's reply broke off. Try again.",
     ),
     "too long": (
         ai_reply("", stop_reason=TOO_LONG),
@@ -255,10 +255,10 @@ async def test_a_save_that_fails_once_keeps_the_reply_and_its_turns_once(
     ai.scripts["tutor_rating"] = rated("weak")
     ai.scripts["tutor_move"] = [said("Kept.")]
     material_id = await started(client, ai)
-    real = tutor_reply.record
+    real = teaching_reply.record
     failures = [refuse]
     monkeypatch.setattr(
-        tutor_reply, "record", lambda *args: (failures.pop() if failures else real)(*args)
+        teaching_reply, "record", lambda *args: (failures.pop() if failures else real)(*args)
     )
 
     replied = await send(client, material_id, "Energy.")
@@ -280,7 +280,7 @@ async def test_a_save_that_reported_a_failure_after_its_commit_counts_once(
     ai.scripts["tutor_rating"] = rated("strong")
     ai.scripts["tutor_move"] = [said("Next.")]
     material_id = await started(client, ai)
-    real_record, real_transaction = tutor_reply.record, empty_database.transaction
+    real_record, real_transaction = teaching_reply.record, empty_database.transaction
     recorded = []
 
     def record(*args: Any) -> None:
@@ -295,7 +295,7 @@ async def test_a_save_that_reported_a_failure_after_its_commit_counts_once(
             recorded.append("reported")
             raise OSError("The connection dropped after the commit.")
 
-    monkeypatch.setattr(tutor_reply, "record", record)
+    monkeypatch.setattr(teaching_reply, "record", record)
     monkeypatch.setattr(empty_database, "transaction", transaction)
     replied = await send(client, material_id, "A strong answer.")
     monkeypatch.undo()
@@ -324,7 +324,7 @@ async def test_a_save_that_fails_every_time_ends_the_step_and_keeps_the_conversa
     material_id = await started(client, ai)
 
     with monkeypatch.context() as patch:
-        patch.setattr(tutor_reply, "record", refuse)
+        patch.setattr(teaching_reply, "record", refuse)
         failed = await send(client, material_id, "Energy.")
     again = await send(client, material_id, "Energy, again.")
 

@@ -5,7 +5,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from suro.models import Concept, MasteryRecord
-from suro.quiz_queries import quiz_order
+from suro.quiz_queries import has_quiz
 from suro.tutor_queries import next_of, objectives_of
 
 
@@ -27,11 +27,12 @@ async def next_objective(db: AsyncSession, material_id: int) -> NextObjective | 
         select(Concept.name)
         .join(MasteryRecord, MasteryRecord.concept_id == Concept.id)
         .where(Concept.id.in_([c.id for c in entry.builds_on]), MasteryRecord.state == "gap")
+        .where(~Concept.unavailable)
         .order_by(Concept.id)
     )
     return NextObjective(
         id=entry.objective.id,
         title=entry.objective.title,
         builds_on_open=list(gaps),
-        can_quiz=bool(await quiz_order(db, entry.objective.id)),
+        can_quiz=await has_quiz(db, entry.objective.id),
     )

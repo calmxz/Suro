@@ -328,7 +328,14 @@ async def test_a_cancelled_call_writes_its_ledger_line_and_stays_cancelled(
         learner = (await db.scalars(select(Learner))).one()
 
     call = asyncio.create_task(
-        ask(empty_database, services, split_request(), learner_id=learner.id, material_id=None)
+        ask(
+            empty_database,
+            services,
+            split_request(),
+            learner_id=learner.id,
+            material_id=None,
+            after_refusal="offered_try_again",
+        )
     )
     await asyncio.sleep(0.3)
     call.cancel()

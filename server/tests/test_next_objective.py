@@ -10,7 +10,7 @@ from sqlalchemy.exc import DBAPIError
 from suro import teaching, tutor
 from suro.database import Database
 from suro.models import TutorConversation
-from suro.outside import OutsideServices
+from suro.outside import BROKEN_OFF, OutsideServices
 from suro.outside.storage import LocalStorage
 from tests.gap_support import answer_try, explain, later, work
 from tests.objective_support import know, quizzed_known, take_quiz
@@ -180,7 +180,7 @@ async def test_a_failed_start_of_the_next_objective_keeps_the_results_and_its_up
 ) -> None:
     material_id = await quizzed_known(client, ai)
     before = await view(client, material_id)
-    ai.scripts["tutor"] = [ai_reply(stop_reason="refusal"), said()]
+    ai.scripts["tutor"] = [ai_reply("", stop_reason=BROKEN_OFF), said()]
 
     failed = await start_ended(client, material_id)
     after = await view(client, material_id)

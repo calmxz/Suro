@@ -9,7 +9,7 @@ import logging
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
-from sqlalchemy import select
+from sqlalchemy import exists, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from suro import judge
@@ -53,7 +53,7 @@ def being_read(answer: QuizAnswer, now: datetime) -> bool:
 def readable_again(answer: QuizAnswer, now: datetime) -> bool:
     """A read again can read the answer: its judge call broke, or it was lost.
 
-    A refused or cut-off call would fail the same way again.
+    A refused or cut-off call would fail the same way again, so the learner gets a new question.
     """
     return answer.verdict is None and (answer.failure == "broken" or stuck(answer, now))
 
@@ -62,15 +62,25 @@ def after_try(
     conversation: TutorConversation, concept_id: int, verdict: judge.Verdict, try_number: int
 ) -> None:
     """Code's move after the verdict on a new try, if the learner still works on its concept."""
-    if conversation.state != "gap_question" or conversation.gap_concept_id != concept_id:
+    if not conversation.asks_try_on(concept_id):
         return
-    if verdict == "move_on":
+    # A first try is a new question in place of one of the quiz: its verdict is a result of the quiz.
+    if verdict == "move_on" or try_number == 1:
         conversation.end_gap_work()
     elif try_number < judge.TRIES:
         # Suro asks what is unclear, on the same concept.
         conversation.state = "gap_unclear"
     else:
         conversation.state = "gap_last"
+
+
+async def make_unavailable(
+    db: AsyncSession, concept_id: int, conversation: TutorConversation | None
+) -> None:
+    """Suro cannot check the concept now. A learner who works on it goes back to the results."""
+    await db.execute(update(Concept).where(Concept.id == concept_id).values(unavailable=True))
+    if conversation is not None and conversation.asks_try_on(concept_id):
+        conversation.end_gap_work()
 
 
 async def passage_of(db: AsyncSession, material_id: int, concept: Concept) -> str:
@@ -102,14 +112,17 @@ class QuizJudges:
 
     async def _judge(self, claim: JudgeClaim) -> None:
         result: judge.JudgeReply | judge.JudgeFailure = "broken"
+        refused_before = False
         try:
-            to_judge = await self._read(claim)
+            to_judge, concept_id, refused_before = await self._read(claim)
             reply = await ask(
                 self.database,
                 self.outside,
                 judge.request(to_judge),
                 learner_id=claim.learner_id,
                 material_id=claim.material_id,
+                concept_id=concept_id,
+                after_refusal="concept_unavailable" if refused_before else "offered_new_question",
             )
             result = judge.read(reply)
             if result == "broken":
@@ -118,10 +131,12 @@ class QuizJudges:
             log.exception("The judge call on the answer %d failed.", claim.answer_id)
         # A verdict that the database refuses still leaves the answer for a read again. A refused
         # or cut-off call is not broken: a read again would fail the same way.
-        if not await self._save(claim, result) and isinstance(result, judge.JudgeReply):
-            await self._save(claim, "broken")
+        saved = await self._save(claim, result, refused_before=refused_before)
+        if not saved and isinstance(result, judge.JudgeReply):
+            await self._save(claim, "broken", refused_before=refused_before)
 
-    async def _read(self, claim: JudgeClaim) -> judge.AnswerToJudge:
+    async def _read(self, claim: JudgeClaim) -> tuple[judge.AnswerToJudge, int, bool]:
+        """What the judge reads, the concept, and whether it refused an answer of this try before."""
         async with self.database.transaction() as db:
             answer = await db.get_one(QuizAnswer, claim.answer_id)
             # The question of a new try has its own criterion.
@@ -132,7 +147,17 @@ class QuizJudges:
                 question = await db.get_one(QuizQuestion, answer.quiz_question_id)
             concept = await db.get_one(Concept, question.concept_id)
             passage = await passage_of(db, claim.material_id, concept)
-        return judge.AnswerToJudge(
+            refused_before = await db.scalar(
+                select(
+                    exists().where(
+                        QuizAnswer.conversation_id == answer.conversation_id,
+                        QuizAnswer.quiz_question_id == answer.quiz_question_id,
+                        QuizAnswer.try_number == answer.try_number,
+                        QuizAnswer.failure == "refused",
+                    )
+                )
+            )
+        to_judge = judge.AnswerToJudge(
             concept=concept.name,
             passage=passage,
             question=question.question,
@@ -140,8 +165,15 @@ class QuizJudges:
             answer=answer.answer,
             try_number=answer.try_number,
         )
+        return to_judge, concept.id, bool(refused_before)
 
-    async def _save(self, claim: JudgeClaim, result: judge.JudgeReply | judge.JudgeFailure) -> bool:
+    async def _save(
+        self,
+        claim: JudgeClaim,
+        result: judge.JudgeReply | judge.JudgeFailure,
+        *,
+        refused_before: bool,
+    ) -> bool:
         """Saves the verdict and code's record, or the failure, and says whether it could.
 
         It tries again when the database fails, and it never raises.
@@ -179,8 +211,22 @@ class QuizJudges:
                     or answer.judging_started_at != claim.started_at
                 ):
                     return
+                question = await db.get_one(QuizQuestion, answer.quiz_question_id)
+                if conversation is not None:
+                    newest = await db.scalar(
+                        select(func.max(TryQuestion.id)).where(
+                            TryQuestion.conversation_id == conversation_id,
+                            TryQuestion.concept_id == question.concept_id,
+                        )
+                    )
+                    if try_question_id != newest:
+                        # The learner left this question, and can be at a newer one on the same
+                        # concept. A late verdict must not take them from it.
+                        conversation = None
                 if isinstance(result, str):
                     answer.failure = result
+                    if result == "refused" and refused_before:
+                        await make_unavailable(db, question.concept_id, conversation)
                     return
                 answer.verdict, answer.reason = result.verdict, result.reason
                 # A verdict with no move on and an empty hint must not show the full reason.
@@ -188,7 +234,6 @@ class QuizJudges:
                     None if result.verdict == "move_on" else judge.PLAIN_HINT
                 )
                 answer.judged_at = self.outside.clock.now()
-                question = await db.get_one(QuizQuestion, answer.quiz_question_id)
                 await record_verdict(db, question, answer.id, result.verdict, answer.try_number)
                 if conversation is not None:
                     after_try(conversation, question.concept_id, result.verdict, answer.try_number)

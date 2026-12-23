@@ -35,6 +35,10 @@ export function panel(page: Page) {
   return page.getByRole('complementary', { name: 'Concepts' });
 }
 
+export function comeBack(page: Page) {
+  return panel(page).getByRole('region', { name: 'Come back to these' });
+}
+
 /** Starts an objective, and waits until the server writes. The screen says so before that. */
 export async function startWriting(page: Page, start: Locator) {
   const request = page.waitForRequest('**/teaching/start');

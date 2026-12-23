@@ -236,7 +236,7 @@ test('a double click on "Go on" starts the next objective once, and a tab from b
 });
 
 test('a reload while the next objective opens and then fails says why', async ({ page }) => {
-  await giveMaterial(page, 'Suro refuses the first start slowly. Cells make energy from food.');
+  await giveMaterial(page, 'Suro breaks the first start slowly. Cells make energy from food.');
   await button(page, 'I know this. Go to its quiz').first().click();
   for (let n = 0; n < 3; n += 1) {
     await send(page, fine, answerBox(page));
@@ -245,9 +245,7 @@ test('a reload while the next objective opens and then fails says why', async ({
 
   await page.reload();
 
-  await expect(page.getByRole('alert')).toHaveText(
-    'Suro could not start the teaching of this objective.',
-  );
+  await expect(page.getByRole('alert')).toHaveText("Suro's reply broke off. Try again.");
   await expect(button(page, 'Go on')).toBeVisible();
 });
 

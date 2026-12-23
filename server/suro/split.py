@@ -173,6 +173,10 @@ class Split(BaseModel):
     conflicts: list[Text]
 
 
+class SplitRefused(Exception):
+    """The model refused the split. The learner can try it again."""
+
+
 async def split(
     database: Database,
     outside: OutsideServices,
@@ -182,7 +186,7 @@ async def split(
     file_id: str,
     pasted_text: bool,
 ) -> Split:
-    """Runs the split on an uploaded material. It raises UnusableReply."""
+    """Runs the split on an uploaded material. It raises SplitRefused, or UnusableReply."""
     request = AiRequest(
         job="split",
         model=MODEL,
@@ -203,7 +207,16 @@ async def split(
         output_schema=SCHEMA,
         max_tokens=MAX_TOKENS,
     )
-    reply = await ask(database, outside, request, learner_id=learner_id, material_id=material_id)
+    reply = await ask(
+        database,
+        outside,
+        request,
+        learner_id=learner_id,
+        material_id=material_id,
+        after_refusal="offered_try_again",
+    )
+    if reply.stop_reason == "refusal":
+        raise SplitRefused
     result = parsed(reply, "split", Split)
     if not any(o.concepts for o in result.objectives):
         raise UnusableReply("the split has no concepts")

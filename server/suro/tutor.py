@@ -111,6 +111,15 @@ The fields of your reply
 
 """
 START_NOW = 'Start now: explain the first concept, "{first}", and ask a practice question on it.'
+# The same after a refusal: see ADR 0026.
+START_LATER = (
+    '{left_out} Start now: explain the concept "{first}", and ask a practice question on it.'
+)
+LEFT_OUT = (
+    "Suro cannot explain these: {names}. Suro told the learner so. Leave them out, unless a later "
+    "note asks for one."
+)
+START_NOTHING = "{left_out} That is every concept of this objective. Reply when a note asks you to."
 # The end of a first message, also after a pause, once the learner wrote something on the material.
 # Also the end of the note on a gap, when another objective started.
 # The rule on the language is in the instructions: see ADR 0021.
@@ -263,11 +272,37 @@ def no_question_note(current: str) -> str:
 
 
 # Code's note after a learner message when the teaching has ended, and before the quiz starts.
-ENDED_NOTE = (
-    "The teaching of this objective is done, and the quiz is the next step. Respond to the "
-    "message above from the pages that you have. Ask no practice question. Set rating to "
-    '"none" and asks_practice_question to false.'
+_RESPOND_ONLY = (
+    "Respond to the message above from the pages that you have. Ask no practice question. Set "
+    'rating to "none" and asks_practice_question to false.'
 )
+ENDED_NOTE = (
+    f"The teaching of this objective is done, and the quiz is the next step. {_RESPOND_ONLY}"
+)
+# The same when the objective has no quiz: Suro could explain nothing, or no question was saved.
+ENDED_WITH_NO_QUIZ_NOTE = (
+    "Suro is done with this objective, and no quiz on it comes next. The learner can go on to the "
+    f"next objective. {_RESPOND_ONLY}"
+)
+
+
+def quoted(*texts: str) -> str:
+    """The texts in a note, such as "A"; "B"."""
+    return "; ".join(json.dumps(text, ensure_ascii=False) for text in texts)
+
+
+def left_out(names: list[str]) -> str:
+    """Words about the concepts that Suro cannot explain. Empty for none."""
+    return LEFT_OUT.format(names=quoted(*names)) if names else ""
+
+
+def start_ending(first: str | None, skipped: list[str]) -> str:
+    """The end of the first message: the concept to explain first, and the refused ones before it."""
+    if first is None:
+        return START_NOTHING.format(left_out=left_out(skipped))
+    if not skipped:
+        return START_NOW.format(first=first)
+    return START_LATER.format(left_out=left_out(skipped), first=first)
 
 
 def rating_note(current: str) -> str:
@@ -277,8 +312,19 @@ def rating_note(current: str) -> str:
     )
 
 
-def move_note(rating: Rating, current: str, following: str | None) -> str:
-    """Code's note for the second call, with the move that code chose."""
+def move_note(
+    rating: Rating,
+    current: str,
+    following: str | None,
+    skipped: list[str],
+    *,
+    all_taught: bool,
+) -> str:
+    """Code's note for the second call, with the move that code chose.
+
+    Skipped are the concepts that Suro cannot explain: those before the following one, or each one
+    of the objective when none follows.
+    """
     if rating == "weak":
         move = (
             "The answer was weak. First tell the learner, in one or two sentences, what in the "
@@ -288,19 +334,19 @@ def move_note(rating: Rating, current: str, following: str | None) -> str:
     elif rating == "strong":
         move = (
             "The answer was strong. First tell the learner so in one sentence, and correct any "
-            f"detail of the answer that was wrong. Then {_go_on(following)}"
+            f"detail of the answer that was wrong. Then {_go_on(following, all_taught=all_taught)}"
         )
+        if skipped:
+            move += f" {left_out(skipped)}"
     else:
         move = f'Respond to the learner\'s message above, and stay on "{current}".'
     return f'{move} Write to the learner as "you". Set rating to "none".'
 
 
-def _go_on(following: str | None) -> str:
+def _go_on(following: str | None, *, all_taught: bool) -> str:
     if following is None:
-        return (
-            "tell the learner that every concept of this objective is taught, and that the quiz "
-            "is the next step. Ask no new question."
-        )
+        what = "every concept of this objective is taught" if all_taught else "this part is done"
+        return f"tell the learner that {what}, and that the quiz is the next step. Ask no new question."
     return f'go on: explain the next concept, "{following}", and ask a practice question on it.'
 
 

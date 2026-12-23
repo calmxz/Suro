@@ -169,7 +169,7 @@ test('a first start that fails while the learner is in the list says so when the
   page,
 }) => {
   const name = newName();
-  await giveMaterial(page, `Suro refuses the first start slowly. ${named(name)}`);
+  await giveMaterial(page, `Suro breaks the first start slowly. ${named(name)}`);
   const api = await apiOf(page);
   await startWriting(page, page.getByRole('button', { name: 'Start learning' }));
   await toSessions(page);
@@ -177,9 +177,7 @@ test('a first start that fails while the learner is in the list says so when the
 
   await openSession(page, name);
 
-  await expect(page.getByRole('alert')).toHaveText(
-    'Suro could not start the teaching of this objective.',
-  );
+  await expect(page.getByRole('alert')).toHaveText("Suro's reply broke off. Try again.");
   await expect(page.getByRole('button', { name: 'Start learning' })).toBeVisible();
 });
 

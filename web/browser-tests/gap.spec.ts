@@ -4,9 +4,9 @@ import {
   answerAll,
   answerBox,
   choices,
+  comeBack,
   learner,
   messageBox,
-  panel,
   results,
   send,
   startQuiz,
@@ -30,10 +30,6 @@ const tryQuestion = (number: number) =>
 
 function idea(page: Page) {
   return page.getByRole('region', { name: 'Concept C1', exact: true });
-}
-
-function comeBack(page: Page) {
-  return panel(page).getByRole('region', { name: 'Come back to these' });
 }
 
 function unclearBox(page: Page) {

@@ -109,7 +109,7 @@ async def test_a_failed_first_tutor_call_leaves_the_check_running_until_it_saves
 ) -> None:
     async with held_client(empty_database, clock, storage) as (client, held):
         held.scripts["doubt_check"] = [check_reply((2, "Cells make ice."))]
-        held.scripts["tutor"] = [ai_reply("", stop_reason="refusal"), said()]
+        held.scripts["tutor"] = [ai_reply("", stop_reason=BROKEN_OFF), said()]
         material_id = await ready_material(client, held)
 
         failed = await start(client, material_id)
@@ -131,7 +131,7 @@ async def test_a_start_while_the_check_of_its_objective_still_runs_makes_no_seco
     empty_database: Database, clock: FixedClock, storage: LocalStorage
 ) -> None:
     async with held_client(empty_database, clock, storage) as (client, held):
-        held.scripts["tutor"] = [ai_reply("", stop_reason="refusal"), said()]
+        held.scripts["tutor"] = [ai_reply("", stop_reason=BROKEN_OFF), said()]
         material_id = await ready_material(client, held)
 
         await start(client, material_id)
@@ -337,7 +337,7 @@ async def test_a_check_that_raised_runs_again_at_the_next_start(
     client: httpx.AsyncClient, empty_database: Database, ai: ScriptedAi
 ) -> None:
     ai.scripts["doubt_check"] = [ConnectionError("The network is down."), check_reply()]
-    ai.scripts["tutor"] = [ai_reply("", stop_reason="refusal"), said()]
+    ai.scripts["tutor"] = [ai_reply("", stop_reason=BROKEN_OFF), said()]
     material_id = await ready_material(client, ai)
 
     failed = await start_ended(client, material_id)
@@ -353,7 +353,7 @@ async def test_a_start_again_after_a_failed_tutor_call_makes_no_second_check(
     client: httpx.AsyncClient, empty_database: Database, ai: ScriptedAi
 ) -> None:
     ai.scripts["doubt_check"] = [check_reply((2, "Cells make ice."))]
-    ai.scripts["tutor"] = [ai_reply("", stop_reason="refusal"), said()]
+    ai.scripts["tutor"] = [ai_reply("", stop_reason=BROKEN_OFF), said()]
     material_id = await ready_material(client, ai)
 
     await start_ended(client, material_id)
@@ -368,7 +368,7 @@ async def test_each_check_call_writes_one_ledger_line_also_one_that_raised(
     client: httpx.AsyncClient, empty_database: Database, ai: ScriptedAi
 ) -> None:
     ai.scripts["doubt_check"] = [ConnectionError("The network is down."), check_reply()]
-    ai.scripts["tutor"] = [ai_reply("", stop_reason="refusal"), said()]
+    ai.scripts["tutor"] = [ai_reply("", stop_reason=BROKEN_OFF), said()]
     material_id = await ready_material(client, ai)
 
     await start_ended(client, material_id)

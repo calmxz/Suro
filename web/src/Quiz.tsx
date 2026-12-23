@@ -47,8 +47,27 @@ export function QuizOffer({
   );
 }
 
+/** Where the learner finds the concepts that a model refused to explain or to check. */
+export function WaitsInPanel() {
+  return (
+    <p>
+      What Suro could not explain or check waits under &ldquo;Come back to these&rdquo; in the
+      concept panel.
+    </p>
+  );
+}
+
 /** The teaching of the objective has ended: the learner starts the quiz, or asks more first. */
-export function QuizStart({ busy, onStart }: { busy: boolean; onStart: () => void }) {
+export function QuizStart({
+  busy,
+  waits,
+  onStart,
+}: {
+  busy: boolean;
+  /** Suro could not explain a concept, and the learner can ask for it again now. */
+  waits: boolean;
+  onStart: () => void;
+}) {
   return (
     <section className="next offer" aria-labelledby="ended-title">
       <h2 id="ended-title">The quiz is next</h2>
@@ -56,6 +75,7 @@ export function QuizStart({ busy, onStart }: { busy: boolean; onStart: () => voi
         The teaching of this objective is done. Start the quiz when you are ready, or ask Suro more
         questions first.
       </p>
+      {waits && <WaitsInPanel />}
       <button type="button" disabled={busy} onClick={onStart}>
         Start the quiz
       </button>

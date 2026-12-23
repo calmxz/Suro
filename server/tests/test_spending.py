@@ -253,7 +253,12 @@ async def ask_with_a_failing_database(
     services = OutsideServices(ai=ai, clock=FixedClock(), storage=LocalStorage(tmp_path))
     try:
         return await ask(
-            database, services, split_request(), learner_id=learner.id, material_id=None
+            database,
+            services,
+            split_request(),
+            learner_id=learner.id,
+            material_id=None,
+            after_refusal="offered_try_again",
         )
     finally:
         monkeypatch.setattr(database, "transaction", real)

@@ -11,12 +11,12 @@ import {
   takeBreak,
   workOnGap,
 } from './api.ts';
-import type { Teaching as TeachingView } from './api.ts';
+import type { PanelConcept, Teaching as TeachingView } from './api.ts';
 import type { Drafts } from './box.ts';
 import { ConceptPanel } from './ConceptPanel.tsx';
-import { GapWork } from './Gap.tsx';
+import { GapWork, LeaveTryAgain } from './Gap.tsx';
 import { Message } from './Message.tsx';
-import { isBetween, WhatNext } from './Next.tsx';
+import { canTryAgain, isBetween, WhatNext } from './Next.tsx';
 import { OpenQuestion, QuizOffer, QuizResults, QuizStart } from './Quiz.tsx';
 import { isAfterQuiz, useTeaching } from './useTeaching.ts';
 import './base.css';
@@ -56,11 +56,8 @@ export function Teaching({
   const [isWide, setWide] = useState(() => window.matchMedia(wide).matches);
   const [panelOpen, setPanelOpen] = useState(isWide);
   const log = useRef<HTMLDivElement>(null);
-  const { teaching, pending, busy, alert, setAlert, text, setText, reply, act } = useTeaching(
-    materialId,
-    start,
-    drafts,
-  );
+  const { teaching, pending, busy, alert, setAlert, text, setText, reply, replyAgain, act } =
+    useTeaching(materialId, start, drafts);
   const turns = teaching?.turns ?? [];
   const state = teaching?.state;
   const quiz = teaching?.quiz ?? null;
@@ -104,8 +101,9 @@ export function Teaching({
 
   // The panel keeps the same callback while a reply streams: the view does not change then.
   const workOn = useCallback(
-    (conceptId: number) => void act(() => workOnGap(materialId, conceptId)),
-    // oxlint-disable-next-line react-hooks/exhaustive-deps -- act with no text needs only the view.
+    ({ id, can_try_again: isAgain }: PanelConcept) =>
+      void (isAgain ? replyAgain(id) : act(() => workOnGap(materialId, id))),
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- Both, with no text, need only the view.
     [materialId, teaching],
   );
   // The box is the answer of a quiz question or of a try, what is unclear, or a message.
@@ -171,6 +169,14 @@ export function Teaching({
               busy={busy}
               onExplain={() => void reply(null, gap.concept_id)}
               onReadAgain={() => void act(() => readQuizAgain(materialId))}
+              onTryAgain={() => void replyAgain(gap.concept_id)}
+              onLater={() => void act(() => leaveGap(materialId))}
+            />
+          )}
+          {teaching !== null && teaching.try_again_on !== null && (
+            <LeaveTryAgain
+              concept={teaching.try_again_on}
+              busy={busy}
               onLater={() => void act(() => leaveGap(materialId))}
             />
           )}
@@ -191,7 +197,11 @@ export function Teaching({
             />
           )}
           {state === 'ended' && !isBetween(teaching) && (
-            <QuizStart busy={busy} onStart={() => void act(() => startQuiz(materialId))} />
+            <QuizStart
+              busy={busy}
+              waits={teaching !== null && canTryAgain(teaching)}
+              onStart={() => void act(() => startQuiz(materialId))}
+            />
           )}
           {question !== null && <OpenQuestion question={question} />}
           {alert !== null && (
