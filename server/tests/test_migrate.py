@@ -30,7 +30,9 @@ def test_the_command_line_of_alembic_reaches_only_the_copy(
         reached.append(make_url(url))
         raise ConnectionError
 
-    monkeypatch.setenv("SURO_DATABASE_URL", "postgresql+asyncpg://suro:suro@127.0.0.1:54329/suro")
+    # A name that does not exist, so that a broken rule cannot change a real database.
+    other = "postgresql+asyncpg://suro:suro@127.0.0.1:54329/suro_other_test"
+    monkeypatch.setenv("SURO_DATABASE_URL", other)
     monkeypatch.setattr(sqlalchemy_asyncio, "create_async_engine", stop)
     with pytest.raises(ConnectionError):
         command.upgrade(Config(SERVER_FOLDER / "alembic.ini"), "head")
@@ -95,6 +97,19 @@ async def test_the_copy_has_the_rows_of_the_main_database() -> None:
     assert rows == 2
 
 
-def test_the_main_database_is_never_its_own_copy() -> None:
-    with pytest.raises(ValueError, match="is the main database"):
-        migrate.copy_main("suro", "suro")
+@pytest.mark.parametrize("main", ["suro", "suro_dev"])
+def test_no_copy_deletes_the_main_database(monkeypatch: pytest.MonkeyPatch, main: str) -> None:
+    ran: list[object] = []
+    # If the guard breaks, this test must not reach the real database.
+    monkeypatch.setattr(subprocess, "run", lambda *args, **_: ran.append(args))
+    with pytest.raises(ValueError, match="suro"):
+        migrate.copy_main(main, "suro")
+    assert ran == []
+
+
+def test_a_database_is_never_its_own_copy(monkeypatch: pytest.MonkeyPatch) -> None:
+    ran: list[object] = []
+    monkeypatch.setattr(subprocess, "run", lambda *args, **_: ran.append(args))
+    with pytest.raises(ValueError, match="its own copy"):
+        migrate.copy_main("suro_same_test", "suro_same_test")
+    assert ran == []

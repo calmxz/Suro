@@ -1,5 +1,7 @@
 # The databases of this computer. "suro" holds the owner's materials and the ledger of the paid
-# runs. The tests and the migrations use other databases on the same server: see ADR 0023.
+# runs. The tests and the trial of a migration use other databases on the same server: see ADR 0023.
+# The name is a part of the name of the volume, so it does not follow the name of the folder.
+name: suro
 services:
   database:
     image: postgres:17
@@ -13,7 +15,8 @@ services:
       test: ["CMD-SHELL", "pg_isready -U suro -h 127.0.0.1"]
       interval: 1s
       retries: 60
-    # A volume with a name stays after "docker compose down" and after a prune.
+    # A volume with a name stays after "docker compose down" and "docker volume prune". The options
+    # --volumes of the first and --all of the second delete it.
     volumes:
       - database:/var/lib/postgresql/data
 

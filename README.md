@@ -33,7 +33,7 @@ A normal start calls the real AI. Each material that you give Suro costs money f
 
 The server reads the key from its environment only. Without a key, the server starts, but each material fails, and the server log says that the key is not set.
 
-Four settings change the server. `SURO_DATABASE_URL` is the address of the database, and `SURO_WEB_ORIGIN` is the address of the learner app. The server refuses a request from any other site. `SURO_ALLOWED_HOSTS` lists the names by which the server can be reached, separated by commas. Its default is `localhost,127.0.0.1`, and a deployment adds its own name. `SURO_MATERIAL_FOLDER` is the folder for Suro's own copy of each material. Its default is `server/materials/`, which git ignores. For the learner app, `VITE_API_URL` is the address of the server. `VITE_ASK_EVERY_MS` is the time in milliseconds between two requests while the learner app waits for Suro. Its default is 2000, and only the browser tests set it. Each one has a default that works on your own computer.
+Four settings change the server. `SURO_DATABASE_URL` is the address of the database that the server uses (`alembic` and `migrate.py` ignore it), and `SURO_WEB_ORIGIN` is the address of the learner app. The server refuses a request from any other site. `SURO_ALLOWED_HOSTS` lists the names by which the server can be reached, separated by commas. Its default is `localhost,127.0.0.1`, and a deployment adds its own name. `SURO_MATERIAL_FOLDER` is the folder for Suro's own copy of each material. Its default is `server/materials/`, which git ignores. For the learner app, `VITE_API_URL` is the address of the server. `VITE_ASK_EVERY_MS` is the time in milliseconds between two requests while the learner app waits for Suro. Its default is 2000, and only the browser tests set it. Each one has a default that works on your own computer.
 
 One more setting chooses how a new tutor conversation runs, for the trial of ADR 0014. It is off by default. To give the tutor the advisor tool, set `SURO_TUTOR_ADVISOR` to `on`. The server reads the setting when it starts, and a conversation keeps the setting that it started with.
 
@@ -55,18 +55,26 @@ The tests delete and make their own databases, whose names end with `_test`. The
 The database `suro` holds your materials and the ledger. Make and try each migration on `suro_dev`, which is a copy. Plain `alembic` commands reach only the copy: see ADR 0023.
 
 1. Run `uv run migrate.py copy` in `server/`. This command deletes `suro_dev` and makes it again from `suro`.
-2. Change the models in `server/suro/models.py`.
-3. Run `uv run alembic revision --autogenerate -m "<what changes>"`.
-4. Read the new file in `server/migrations/versions/`, and correct it.
-5. Run `uv run alembic upgrade head`, then `uv run alembic downgrade -1`, then `uv run alembic upgrade head`.
-6. Examine the changed rows in `suro_dev`.
-7. Run `uv run migrate.py apply suro`. This command writes a dump to `docs/local/backups/` first, and then changes `suro`.
+2. Run `uv run alembic upgrade head`.
+3. Change the models in `server/suro/models.py`.
+4. Run `uv run alembic revision --autogenerate -m "<what changes>"`.
+5. Read the new file in `server/migrations/versions/`, and correct it.
+6. Run `uv run alembic upgrade head`.
+7. Examine the changed rows in `suro_dev`. Do this before step 8, because a downgrade can change rows too.
+8. Run `uv run alembic downgrade -1`, then `uv run alembic upgrade head`.
+9. Wait until the reviews are done and the file will not change again. `suro` never runs a corrected file a second time.
+10. Stop the server. A line that it saves after the dump is not in the dump.
+11. Run `uv run migrate.py apply suro`. This command writes a dump to `docs/local/backups/`, and then changes `suro`.
 
-To go back to a dump, stop the server. Then run these commands in Git Bash, in the repo root. Do not skip the first command. The second command deletes everything that `suro` holds now.
+### Go back to a dump
 
-1. `docker compose exec -T database pg_dump -U suro -Fc suro > docs/local/backups/before-restore.dump`
-2. `docker compose exec -T database psql -U suro -d postgres -c 'DROP DATABASE suro WITH (FORCE)' -c 'CREATE DATABASE suro'`
-3. `docker compose exec -T database pg_restore -U suro -d suro --exit-on-error < docs/local/backups/<file>`
+Use Git Bash, in the repo root. Do not continue after a step that fails. Step 3 deletes everything that `suro` holds.
+
+1. Stop the server.
+2. Run `docker compose exec -T database pg_dump -U suro -Fc suro > docs/local/backups/before-restore-$(date +%Y%m%d-%H%M%S).dump`.
+3. Run `docker compose exec -T database psql -U suro -d postgres -c 'DROP DATABASE suro WITH (FORCE)' -c 'CREATE DATABASE suro'`.
+4. Run `docker compose exec -T database pg_restore -U suro -d suro --exit-on-error < docs/local/backups/<file>`.
+5. Run `uv run migrate.py apply suro` in `server/`, if the code has a newer migration than the dump. If that migration was the fault, correct it first.
 
 ## Change the server's API
 

@@ -27,6 +27,8 @@ IN_CONTAINER = ["docker", "compose", "exec", "-T", "database"]
 
 def make_empty(name: str) -> None:
     """Deletes the database, if it exists, and makes it again with nothing in it."""
+    if name == MAIN:
+        raise ValueError(f"{name} is the main database, and nothing here deletes it")
     # Each statement needs its own option, because neither can run in a transaction.
     sql = [f'DROP DATABASE IF EXISTS "{name}" WITH (FORCE)', f'CREATE DATABASE "{name}"']
     subprocess.run(
@@ -39,7 +41,7 @@ def make_empty(name: str) -> None:
 def copy_main(main: str = MAIN, copy: str = COPY_DATABASE) -> None:
     """Makes the copy again, with every row of the main database."""
     if copy == main:
-        raise ValueError(f"{copy} is the main database, and the copy is deleted first")
+        raise ValueError(f"{copy} cannot be its own copy, because the copy is deleted first")
     make_empty(copy)
     pipe = f"pg_dump -U suro -Fc '{main}' | pg_restore -U suro -d '{copy}' --exit-on-error"
     subprocess.run([*IN_CONTAINER, "bash", "-o", "pipefail", "-c", pipe], check=True, cwd=SERVER)
@@ -48,7 +50,7 @@ def copy_main(main: str = MAIN, copy: str = COPY_DATABASE) -> None:
 def dump(name: str, folder: Path) -> Path:
     """Writes the whole database to one file. A dump that fails leaves no file."""
     folder.mkdir(parents=True, exist_ok=True)
-    file = folder / f"{name}-{SystemClock().now():%Y%m%d-%H%M%S}.dump"
+    file = folder / f"{name}-{SystemClock().now().astimezone():%Y%m%d-%H%M%S}.dump"
     part = file.with_suffix(".part")
     try:
         with part.open("wb") as target:
