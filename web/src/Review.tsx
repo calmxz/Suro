@@ -63,6 +63,14 @@ function isTaken({ id }: Sent, { change }: Material): boolean {
   return change?.message_ids.includes(id) === true;
 }
 
+/**
+ * Suro carried out this request. The state of the change is that of the last request, so it says
+ * nothing about this one when a request of another tab came after it.
+ */
+function isDone({ id }: Sent, { change }: Material): boolean {
+  return change?.state === 'changed' && change.message_ids.at(-1) === id;
+}
+
 /** "“A”", or "“A” and “B”". */
 function quoted(titles: Array<string>): string {
   return new Intl.ListFormat('en').format(titles.map((title) => `“${title}”`));
@@ -139,7 +147,7 @@ export function Review({
 
   // Whatever brought the view: a request that Suro carried out leaves the box. The learner can have
   // written another one after it.
-  if (sent !== null && isTaken(sent, material) && material.change?.state === 'changed') {
+  if (sent !== null && isDone(sent, material)) {
     setSent(null);
     if (text === sent.said) {
       setText('');

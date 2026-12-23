@@ -250,6 +250,24 @@ test('a lost request does not take the change of another tab for its own', async
   await expect(changeBox(page)).toHaveValue('My request.');
 });
 
+test('a declined request keeps its text after the change of another tab', async ({ page }) => {
+  await giveMaterial(page);
+  const api = await apiOf(page);
+  await changeBox(page).fill('Suro declines this.');
+  await page.getByRole('button', { name: 'Ask for this change' }).click();
+  await expect(page.getByText('Suro did not make this change.')).toBeVisible();
+  await page.request.post(`${api}/objectives/change`, {
+    headers: { 'Message-Id': crypto.randomUUID() },
+    data: { text: 'Suro joins them.' },
+  });
+  await hasState(page, api, 'changed');
+
+  await page.getByLabel('Compare').click();
+
+  await expect(page.getByText('Suro changed the objectives.')).toBeVisible();
+  await expect(changeBox(page)).toHaveValue('Suro declines this.');
+});
+
 test('a request that the learner wrote after a lost one stays', async ({ page }) => {
   const name = newName();
   await giveMaterial(page, named(name));
