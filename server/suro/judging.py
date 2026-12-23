@@ -9,7 +9,7 @@ import logging
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
-from sqlalchemy import exists, select, update
+from sqlalchemy import exists, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from suro import judge
@@ -212,6 +212,17 @@ class QuizJudges:
                 ):
                     return
                 question = await db.get_one(QuizQuestion, answer.quiz_question_id)
+                if conversation is not None:
+                    newest = await db.scalar(
+                        select(func.max(TryQuestion.id)).where(
+                            TryQuestion.conversation_id == conversation_id,
+                            TryQuestion.concept_id == question.concept_id,
+                        )
+                    )
+                    if try_question_id != newest:
+                        # The learner left this question, and can be at a newer one on the same
+                        # concept. A late verdict must not take them from it.
+                        conversation = None
                 if isinstance(result, str):
                     answer.failure = result
                     if result == "refused" and refused_before:

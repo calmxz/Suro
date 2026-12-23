@@ -9,7 +9,8 @@ from sqlalchemy import select
 from suro import gap
 from suro.database import Database
 from suro.models import QuizAnswer, TryQuestion
-from suro.outside import BROKEN_OFF, AiReply
+from suro.outside import BROKEN_OFF, AiReply, OutsideServices
+from suro.outside.storage import LocalStorage
 from tests.gap_support import (
     TRY_QUESTION,
     answer_try,
@@ -30,7 +31,7 @@ from tests.quiz_support import (
     view,
 )
 from tests.refusal_support import again, ask_again, can_try_again, concept_of
-from tests.support import ScriptedAi, ai_reply, ledger_lines
+from tests.support import FixedClock, HeldAi, ScriptedAi, ai_reply, ledger_lines, open_client
 from tests.teaching_support import note_of, rows, tutor_requests
 
 CUT_OFF = judged(stop_reason="max_tokens")
@@ -142,6 +143,37 @@ async def test_two_refused_quiz_answers_on_one_concept_do_not_make_it_unavailabl
         assert can_try_again(shown) == left
 
     assert concept_of(shown, "C2")["state"] == "explained"
+
+
+@pytest.mark.parametrize("late", [judged(), REFUSED], ids=["move on", "refused"])
+async def test_a_late_verdict_leaves_the_learner_at_a_newer_question_on_the_same_concept(
+    empty_database: Database, clock: FixedClock, storage: LocalStorage, late: AiReply
+) -> None:
+    held = HeldAi("judge")
+    held.release.set()
+    outside = OutsideServices(ai=held, clock=clock, storage=storage)
+    async with open_client(empty_database, outside) as client:
+        # Each of the two refused answers on C2 gets its own new question.
+        material_id = await quizzed(client, held, [judged(), REFUSED, REFUSED, *[judged()] * 4])
+        held.scripts["tutor"] = [tried()]
+        await again(client, material_id, "C2")
+        held.scripts["judge"] = [late]
+        held.release.clear()
+        await answer_try(client, material_id, "It makes less.")
+        await later(client, material_id)
+        held.scripts["tutor"] = [tried(question="A second question?")]
+        await again(client, material_id, "C2")
+
+        held.release.set()
+        shown = await settled(client, material_id)
+        held.scripts["judge"] = [judged()]
+        answered = await answer_try(client, material_id, "It makes less.")
+        after = await settled(client, material_id)
+
+    assert (shown["state"], (shown["gap"] or {}).get("answered")) == ("gap_question", False)
+    assert shown["turns"][-1]["text"].endswith("A second question?")
+    # The verdict on the newer question still brings the learner back to the results.
+    assert (answered.status_code, after["state"]) == (200, "results")
 
 
 async def test_a_second_cut_off_verdict_never_makes_the_concept_unavailable(
