@@ -1,17 +1,21 @@
 """After the quiz of an objective, the next one opens in the learner's order."""
 
 import asyncio
+import json
+from datetime import timedelta
 
 import httpx
 import pytest
+from sqlalchemy.exc import DBAPIError
 
-from suro import teaching
+from suro import teaching, tutor
 from suro.database import Database
 from suro.models import TutorConversation
 from suro.outside import OutsideServices
 from suro.outside.storage import LocalStorage
+from tests.gap_support import answer_try, explain, later, work
 from tests.objective_support import know, quizzed_known, take_quiz
-from tests.quiz_support import in_quiz, view
+from tests.quiz_support import QUESTIONS, answer, in_quiz, judged, ready, settled, view
 from tests.review_support import id_of, in_review, material, order, remove
 from tests.support import (
     FixedClock,
@@ -21,9 +25,11 @@ from tests.support import (
     concept,
     objective,
     open_client,
+    refuse,
     split_json,
 )
 from tests.teaching_support import (
+    OFFER,
     START,
     events,
     rated,
@@ -51,7 +57,8 @@ async def test_after_the_quiz_the_next_objective_opens_and_the_whole_conversatio
     opened = await start_ended(client, material_id)
 
     shown = await view(client, material_id)
-    assert (opened[-1]["type"], opened[-1]["state"]) == ("replied", "teaching")
+    # The reply brings the whole view, so the screen asks for nothing more.
+    assert opened[-1] == {"type": "replied", "teaching": shown}
     assert (shown["state"], shown["quiz"], shown["next"]) == ("teaching", None, None)
     assert shown["turns"] == [
         *before["turns"],
@@ -222,7 +229,7 @@ async def test_an_objective_with_no_quiz_question_does_not_hold_the_next_one(
 
     assert during["next"] is None
     assert (ended["state"], ended["next"]["title"]) == ("ended", "Objective O2")
-    assert opened[-1]["state"] == "teaching"
+    assert opened[-1]["teaching"]["state"] == "teaching"
 
 
 @pytest.mark.parametrize("title", ["O1", "O3"])
@@ -236,3 +243,180 @@ async def test_the_panel_keeps_the_state_of_each_quizzed_concept_during_a_later_
     shown = await view(client, material_id)
     panel = {o["title"]: [c["state"] for c in o["concepts"]] for o in shown["objectives"]}
     assert panel[f"Objective {title}"] == ["not_yet", "explained"]
+
+
+def sample(*messages: tuple[str, str]) -> str:
+    """The end of a first message that quotes these messages: the kind of each one and its text."""
+    lines = (json.dumps({kind: text}, ensure_ascii=False) for kind, text in messages)
+    return tutor.WROTE_BEFORE.format(messages="\n".join(lines))
+
+
+async def test_a_later_objective_starts_with_the_latest_messages_for_the_learners_language(
+    client: httpx.AsyncClient, ai: ScriptedAi, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(tutor, "SAMPLE_MESSAGES", 4)
+    material_id = await in_review(client, ai)
+    explained = "Ang selula ay gumagawa ng enerhiya." + "a" * 400
+    ai.scripts["tutor"] = [said(explained, asks=False, new_try=("A?", "Yes.", "It.")), said()]
+    ai.scripts["judge"] = [judged("probe")]
+    await know(client, material_id, "O1")
+    for text in ("Una.", 'Gumagawa ng "enerhiya".', "Mula sa pagkain." + "o" * 400):
+        await answer(client, material_id, text)
+        await settled(client, material_id)
+    await work(client, material_id, "Concept C1")
+    await explain(client, material_id, "Ano ito?")
+    await later(client, material_id)
+    # Suro shows its question again. That is no message of the learner.
+    await work(client, material_id, "Concept C1")
+    await answer_try(client, material_id, "12 J")
+    await settled(client, material_id)
+    await later(client, material_id)
+
+    await start_ended(client, material_id)
+
+    ending = tutor_requests(ai)[-1].messages[0]["content"][-1]["text"]
+    cut = ("Mula sa pagkain." + "o" * 400)[: tutor.SAMPLE_LENGTH]
+    assert ending.endswith(
+        sample(
+            ("quiz_answer", 'Gumagawa ng "enerhiya".'),
+            ("quiz_answer", cut),
+            ("learner_message", "Ano ito?"),
+            # The tutor writes the question of a new try, so its answer is no quiz answer.
+            ("learner_message", "12 J"),
+            ("tutor_message", explained[: tutor.SAMPLE_LENGTH]),
+        )
+    )
+
+
+async def test_quiz_answers_of_one_term_do_not_hide_the_learners_earlier_messages(
+    client: httpx.AsyncClient, ai: ScriptedAi
+) -> None:
+    ai.scripts["tutor_move"] = [said("Tama. Ano ang ATP?"), said("Tama ulit.", asks=False)]
+    material_id = await ready(client, ai)
+    await send(client, material_id, "Gumagawa ito ng enerhiya.")
+    await send(client, material_id, "Opo, sa selula.")
+    await client.post(OFFER.format(material_id), json={"accept": True})
+    await take_quiz(client, material_id, "ATP")
+
+    await start_ended(client, material_id)
+
+    ending = tutor_requests(ai)[-1].messages[0]["content"][-1]["text"]
+    assert ending.endswith(
+        sample(
+            ("learner_message", "Gumagawa ito ng enerhiya."),
+            ("learner_message", "Opo, sa selula."),
+            *[("quiz_answer", "ATP")] * len(QUESTIONS),
+            ("tutor_message", "Tama ulit."),
+        )
+    )
+
+
+async def test_a_message_that_the_learner_repeats_in_the_quiz_is_still_a_message(
+    client: httpx.AsyncClient, ai: ScriptedAi, clock: FixedClock
+) -> None:
+    ai.scripts["tutor_move"] = [said("Tama. Ano pa?"), said("Tama ulit.", asks=False)]
+    material_id = await ready(client, ai)
+    await send(client, material_id, "Gumagawa ito ng enerhiya.")
+    await send(client, material_id, "Cells make energy from food.")
+    await client.post(OFFER.format(material_id), json={"accept": True})
+    clock.time += timedelta(minutes=1)
+    await take_quiz(client, material_id, "Cells make energy from food.")
+
+    await start_ended(client, material_id)
+
+    ending = tutor_requests(ai)[-1].messages[0]["content"][-1]["text"]
+    assert ending.endswith(
+        sample(
+            ("learner_message", "Gumagawa ito ng enerhiya."),
+            ("learner_message", "Cells make energy from food."),
+            *[("quiz_answer", "Cells make energy from food.")] * len(QUESTIONS),
+            ("tutor_message", "Tama ulit."),
+        )
+    )
+
+
+async def test_the_latest_messages_are_by_time_and_from_this_material_only(
+    client: httpx.AsyncClient, ai: ScriptedAi, clock: FixedClock
+) -> None:
+    await quizzed_known(client, ai)
+    material_id = await quizzed_known(client, ai, "probe")
+    clock.time += timedelta(minutes=1)
+    await know(client, material_id, "O2")
+    await take_quiz(client, material_id, "The second quiz.")
+    clock.time += timedelta(minutes=1)
+    # The work on an idea of the first objective goes on in the older conversation.
+    ai.scripts["tutor"] = [said("Ganito.", asks=False, new_try=("A?", "Yes.", "It.")), said()]
+    await work(client, material_id, "Concept C1")
+    await explain(client, material_id, "Paano ito?")
+    await later(client, material_id)
+
+    await start_ended(client, material_id)
+
+    ending = tutor_requests(ai)[-1].messages[0]["content"][-1]["text"]
+    assert ending.endswith(
+        sample(
+            *[("quiz_answer", "My answer.")] * 3,
+            *[("quiz_answer", "The second quiz.")] * 4,
+            ("learner_message", "Paano ito?"),
+            ("tutor_message", "Ganito.\n\nA?"),
+        )
+    )
+
+
+async def test_a_skipped_objective_keeps_the_learners_latest_messages_for_its_open_ideas(
+    client: httpx.AsyncClient, ai: ScriptedAi
+) -> None:
+    material_id = await in_review(client, ai)
+    await know(client, material_id, "O1")
+    for text in ("One.", "Two.", "Three."):
+        await answer(client, material_id, text)
+        await settled(client, material_id)
+    ai.scripts["tutor"] = [said(asks=False, new_try=("A?", "Yes.", "It."))]
+    ai.scripts["judge"] = [judged("probe")]
+    await know(client, material_id, "O2")
+    await take_quiz(client, material_id)
+    await work(client, material_id, "Concept C3")
+
+    await explain(client, material_id, None)
+
+    ending = tutor_requests(ai)[-1].messages[0]["content"][-1]["text"]
+    assert ending.endswith(sample(*(("quiz_answer", text) for text in ("One.", "Two.", "Three."))))
+
+
+async def test_the_first_objective_has_no_sample_of_the_learners_language(
+    client: httpx.AsyncClient, ai: ScriptedAi
+) -> None:
+    ai.scripts["tutor"] = [said()]
+    material_id = await in_review(client, ai)
+
+    await start_ended(client, material_id)
+
+    [request] = tutor_requests(ai)
+    ending = request.messages[0]["content"][-1]["text"]
+    assert ending.endswith(tutor.START_NOW.format(first="Concept C1"))
+
+
+async def test_a_start_during_work_on_an_open_idea_says_what_to_finish(
+    client: httpx.AsyncClient, ai: ScriptedAi
+) -> None:
+    material_id = await quizzed_known(client, ai, "probe")
+    await work(client, material_id, "Concept C1")
+
+    refused = await client.post(START.format(material_id))
+
+    assert (refused.status_code, refused.json()["detail"]) == (409, teaching.IN_A_TRY)
+
+
+async def test_a_reply_whose_view_fails_is_saved_and_the_stream_breaks_off(
+    client: httpx.AsyncClient, ai: ScriptedAi, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    ai.scripts["tutor"] = [said("Saved.")]
+    material_id = await in_review(client, ai)
+    with monkeypatch.context() as patched, pytest.raises(DBAPIError):
+        patched.setattr(teaching, "teaching_view", refuse)
+        await start_ended(client, material_id)
+
+    shown = await view(client, material_id)
+
+    assert (shown["state"], shown["writing"], shown["failure"]) == ("teaching", False, None)
+    assert shown["turns"] == [{"role": "tutor", "text": "Saved."}]

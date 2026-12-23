@@ -258,3 +258,25 @@ test('a try whose answer Suro cannot read offers no "Read again" for the answer 
   await question.getByRole('button', { name: 'Come back to this later' }).click();
   await expect(results(page).getByRole('button', { name: 'Read again' })).toBeVisible();
 });
+
+test('what is unclear about one idea does not go to another idea that a second tab opened', async ({
+  page,
+  context,
+}) => {
+  await startQuiz(page);
+  await answerAll(page, [close, wrong, fine]);
+  await choices(page).getByRole('button', { name: 'Work on Concept C1 now' }).click();
+  await unclearBox(page).fill('Where does it come from?');
+  const other = await context.newPage();
+  await other.goto(page.url());
+  await other.getByRole('button', { name: 'Come back to this later' }).click();
+  await comeBack(other).locator('li', { hasText: 'Concept C2' }).getByRole('button').click();
+  await expect(other.getByRole('region', { name: 'Concept C2', exact: true })).toBeVisible();
+  await page.route('**/gap/explain', (route) => route.abort());
+
+  await page.getByRole('button', { name: 'Send' }).click();
+
+  await expect(page.getByRole('region', { name: 'Concept C2', exact: true })).toBeVisible();
+  await expect(page.getByRole('alert')).toHaveText('Suro did not answer. Try again.');
+  await expect(unclearBox(page)).toHaveValue('');
+});

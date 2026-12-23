@@ -90,7 +90,7 @@ async def test_a_save_of_an_explanation_that_fails_once_keeps_it_once(
 
     replied = await explain(client, material_id, None)
 
-    assert replied[-1]["state"] == "gap_question"
+    assert replied[-1]["teaching"]["state"] == "gap_question"
     assert len(await saved_turns(empty_database)) == turns + 2
     assert len(await try_questions(empty_database)) == 1
     assert len(await ledger_lines(empty_database, "tutor")) == lines + 1
@@ -145,7 +145,7 @@ async def test_a_save_of_an_explanation_that_reported_a_failure_after_its_commit
     monkeypatch.undo()
 
     assert reported == [True]
-    assert replied[-1]["state"] == "gap_question"
+    assert replied[-1]["teaching"]["state"] == "gap_question"
     assert len(await saved_turns(empty_database)) == turns + 2
     assert len(await try_questions(empty_database)) == 1
     assert len(await ledger_lines(empty_database, "tutor")) == lines + 1

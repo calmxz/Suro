@@ -155,8 +155,8 @@ def failing_after_commit(
     reported: list[bool] = []
 
     @asynccontextmanager
-    async def transaction() -> AsyncGenerator[AsyncSession]:
-        async with real() as db:
+    async def transaction(*, snapshot: bool = False) -> AsyncGenerator[AsyncSession]:
+        async with real(snapshot=snapshot) as db:
             yield db
         if not reported and await saved(real):
             reported.append(True)

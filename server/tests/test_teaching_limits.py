@@ -150,7 +150,7 @@ async def test_an_answer_to_the_offer_while_a_reply_runs_is_refused(
         await message
         after = (await client.get(TEACHING.format(material_id))).json()
 
-    assert offered[-1]["state"] == "offer_open"
+    assert offered[-1]["teaching"]["state"] == "offer_open"
     assert (accepted.status_code, accepted.json()["detail"]) == (409, teaching.BUSY)
     assert after["state"] == "offer_open"
 
@@ -244,7 +244,7 @@ async def test_a_failed_start_can_start_again_and_reads_the_same_upload(
     failed = events(await client.post(START.format(material_id)))
     again = events(await client.post(START.format(material_id)))
 
-    assert failed[-1] == {"type": "failed", "detail": "Suro's reply broke off. Start again."}
+    assert failed[-1] == {"type": "failed", "detail": "Suro's reply broke off. Try again."}
     assert again[-1]["type"] == "replied"
     assert len(ai.uploads) == 2
 

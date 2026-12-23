@@ -14,7 +14,7 @@ from suro.models import ConversationState
 TeachingState = Literal["results", ConversationState]
 Failure = Literal["broken", "cut_off", "no_pages", "refused", "too_long"]
 
-START_AGAIN = "Start again."
+TRY_AGAIN = "Try again."
 SEND_AGAIN = "Send your message again."
 
 
@@ -26,11 +26,9 @@ class TextPiece(BaseModel):
 
 
 class Replied(BaseModel):
-    """The reply is saved. The message is the whole message, cleaned."""
+    """The reply is saved. The learner app gets it with the view of the teaching: see teaching."""
 
     type: Literal["replied"] = "replied"
-    message: str
-    state: TeachingState
 
 
 class Failed(BaseModel):
@@ -54,9 +52,11 @@ class TurnFailed(Exception):
 def failure_detail(failure: Failure, *, first: bool) -> str:
     """Words that blame neither the learner nor the material, and name no refusal category.
 
-    First is true for the first reply, and false for a reply to a learner's message.
+    First is true for the first reply, and false for a reply to a learner's message. A later
+    reply to no text passes true for cut_off and broken only: see failure_with_no_text in
+    gap_reply.
     """
-    again = START_AGAIN if first else SEND_AGAIN
+    again = TRY_AGAIN if first else SEND_AGAIN
     if failure == "no_pages":
         return "Suro found no page of this material that it can teach this objective from."
     if failure == "refused":

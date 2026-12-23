@@ -9,7 +9,7 @@ export function boxFor(view: Teaching | null): string {
     return `quiz ${view.quiz.question.id}`;
   }
   if (view?.gap) {
-    return `${view.state} ${view.gap.try_number} ${view.gap.answered}`;
+    return `${view.state} ${view.gap.concept_id} ${view.gap.try_number} ${view.gap.answered}`;
   }
   return 'message';
 }

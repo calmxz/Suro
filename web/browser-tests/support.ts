@@ -27,6 +27,16 @@ export function panel(page: Page) {
   return page.getByRole('complementary', { name: 'Concepts' });
 }
 
+/** Starts an objective, and waits until the server writes. The screen says so before that. */
+export async function startWriting(page: Page, start: Locator) {
+  const request = page.waitForRequest('**/teaching/start');
+  await start.click();
+  const teaching = (await request).url().replace(/\/start$/, '');
+  await expect
+    .poll(async () => (await page.request.get(teaching)).text(), { intervals: [100] })
+    .toContain('"writing":true');
+}
+
 /** Gives a material, and waits until the learner can review its objectives. */
 export async function giveMaterial(page: Page, material = 'Cells make energy from food.') {
   await page.goto('/');

@@ -139,6 +139,8 @@ class TutorReplies:
                 )
                 if isinstance(event, Failed):
                     self.failed[claim.material_id] = event.detail
+                # The view that goes with the last event must not say that Suro still writes.
+                self.running.pop(task, None)
                 # The last event comes after the save and the end of the step.
                 events.put_nowait(event)
                 events.put_nowait(None)
@@ -146,7 +148,7 @@ class TutorReplies:
         self.failed.pop(claim.material_id, None)
         task = asyncio.create_task(reply())
         self.running[task] = claim.material_id
-        task.add_done_callback(self.running.pop)
+        task.add_done_callback(lambda ended: self.running.pop(ended, None))
         return events
 
     def start(self, claim: Claim, objective_id: int) -> Events:
@@ -231,7 +233,7 @@ class TutorReplies:
         """Adds the turns at the end of the conversation, the tutor's marks, and code's rules.
 
         A new first message of the history is saved before them.
-        The rules run in the same transaction. The learner gets the shown text of the last turn.
+        The rules run in the same transaction.
         It tries again when the database fails, so that a paid reply that the learner has read
         stays. It raises TurnFailed.
         """
@@ -249,7 +251,7 @@ class TutorReplies:
             raise TurnFailed("broken") from None
         contents = [json.dumps(message["content"]) for message, _ in turns]
 
-        async def write() -> Replied:
+        async def write() -> None:
             now = self.outside.clock.now()
             async with self.database.transaction() as db:
                 conversation = await db.get_one(
@@ -284,22 +286,17 @@ class TutorReplies:
                     if history.opens:
                         conversation.start_position = start
                     await rules(db, conversation)
-                state = conversation.state
-            # A reply lands in the quiz only after it is over: the reply after the last try.
-            return Replied(
-                message=turns[-1][1] or "", state="results" if state == "quiz" else state
-            )
 
-        replied = await save(
+        saved = await save(
             write,
             log,
             retry="Suro could not save a tutor reply. It tries again in %d s.",
             lost="Suro lost a tutor reply on the conversation %d.",
             lost_args=(conversation_id,),
         )
-        if isinstance(replied, Lost):
+        if isinstance(saved, Lost):
             raise TurnFailed("broken")
-        return replied
+        return Replied()
 
     async def _start(self, claim: Claim, objective_id: int, emit: Emit) -> TutorEvent:
         opened = await open_conversation(
@@ -331,7 +328,7 @@ class TutorReplies:
             if not await begin_quiz(db, conversation, now):
                 raise RuntimeError(f"The objective {objective_id} has no quiz question.")
         self.checks.start(opened.pages_to_check)
-        return Replied(message="", state="quiz")
+        return Replied()
 
     async def _answer(self, claim: Claim, text: str, emit: Emit) -> TutorEvent:
         async with self.database.transaction() as db:

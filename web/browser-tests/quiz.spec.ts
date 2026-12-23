@@ -213,3 +213,54 @@ test('an answer that a short outage lost stays in the box, and the screen says s
   await expect(page.getByRole('alert')).toHaveText('Suro did not answer. Try again.');
   await expect(answerBox(page)).toHaveValue('My lost answer.');
 });
+
+test('an answer that was lost while a second tab answered says so', async ({ page, context }) => {
+  await startQuiz(page);
+  const other = await context.newPage();
+  await other.goto(page.url());
+  await send(other, 'The answer of the other tab.', answerBox(other));
+  await page.route('**/quiz/answers', (route) => route.abort());
+
+  await send(page, 'The answer that was lost.', answerBox(page));
+
+  await expect(page.getByRole('alert')).toHaveText('Suro did not answer. Try again.');
+  await expect(tutor(page).last()).toHaveText('Question 1 on C2?');
+  await expect(answerBox(page)).toHaveValue('');
+});
+
+test('a view that breaks off on its way does not clear the screen: the saved answer shows', async ({
+  page,
+}) => {
+  await startQuiz(page);
+  await page.route('**/quiz/answers', async (route) => {
+    const response = await route.fetch();
+    const body = (await response.text()).slice(0, 40);
+    await route.fulfill({ status: 200, contentType: 'application/json', body });
+  });
+
+  await send(page, fine, answerBox(page));
+
+  await expect(learner(page).last()).toHaveText(fine);
+  await expect(tutor(page).last()).toHaveText('Question 1 on C2?');
+  await expect(page.getByRole('alert')).toHaveCount(0);
+});
+
+test('an answer that was lost does not show why the work of a second tab failed', async ({
+  page,
+}) => {
+  await startQuiz(page);
+  await page.route('**/quiz/answers', (route) => route.abort());
+  let looks = 0;
+  await page.route('**/teaching', async (route) => {
+    const response = await route.fetch();
+    looks += 1;
+    const other =
+      looks === 1 ? { writing: true } : { failure: 'Suro could not open this quiz. Try again.' };
+    await route.fulfill({ response, json: { ...(await response.json()), ...other } });
+  });
+
+  await send(page, fine, answerBox(page));
+
+  await expect(page.getByRole('alert')).toHaveText('Suro did not answer. Try again.');
+  await expect(answerBox(page)).toHaveValue(fine);
+});

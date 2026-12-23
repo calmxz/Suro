@@ -12,6 +12,7 @@ import {
   send,
   startQuiz,
   startTeaching,
+  startWriting,
   giveMaterial,
   strong,
   tutor,
@@ -41,6 +42,15 @@ function signal() {
     ends.push(resolve);
   });
   return { fired, fire: () => ends.forEach((end) => end()) };
+}
+
+/** The view, as if Suro still waits for an answer whose judge call was lost. */
+function stillReads(view: { quiz: { reading: boolean; read_again_at: string | null } }) {
+  if (!view.quiz.reading) {
+    view.quiz.reading = true;
+    view.quiz.read_again_at = '2026-01-01T00:00:00Z';
+  }
+  return view;
 }
 
 /** Closes the page, as a learner who closes the app, and opens the same address in a new one. */
@@ -228,8 +238,7 @@ test('a reload while the next objective opens and then fails says why', async ({
   for (let n = 0; n < 3; n += 1) {
     await send(page, fine, answerBox(page));
   }
-  await button(page, 'Go on').click();
-  await expect(page.getByText('Suro is writing.')).toBeVisible();
+  await startWriting(page, button(page, 'Go on'));
 
   await page.reload();
 
@@ -250,34 +259,8 @@ test('after an objective with no quiz question, the next one is offered and no q
   await expect(button(page, 'Start the quiz')).toHaveCount(0);
 });
 
-test('the last reply of a teaching shows once, also while the screen asks what comes next', async ({
-  page,
-}) => {
-  await startTeaching(page);
-  await send(page, strong);
-  const isAsked = signal();
-  const isReleased = signal();
-  await page.route('**/teaching', async (route) => {
-    isAsked.fire();
-    await isReleased.fired;
-    await route.continue();
-  });
-
-  await messageBox(page).fill('Suro rates this strong: the last answer.');
-  await button(page, 'Send').click();
-  await isAsked.fired;
-
-  await expect(page.getByText('You wrote: Suro rates this strong: the last answer.')).toHaveCount(
-    1,
-  );
-  isReleased.fire();
-  await expect(button(page, 'Start the quiz')).toBeEnabled();
-  await expect(page.getByText('You wrote: Suro rates this strong: the last answer.')).toHaveCount(
-    1,
-  );
-});
-
-test('the last reply of a teaching stays when the screen cannot ask what comes next', async ({
+// Each reply ends with the whole view, so the screen never needs a second request to show it.
+test('the last reply of a teaching shows once and brings the quiz, also when the server then goes down', async ({
   page,
 }) => {
   await startTeaching(page);
@@ -286,14 +269,14 @@ test('the last reply of a teaching stays when the screen cannot ask what comes n
 
   await send(page, 'Suro rates this strong: the last answer.');
 
-  await expect(page.getByRole('alert')).toHaveText('Suro did not answer. Reload the page later.');
   await expect(learner(page).last()).toHaveText('Suro rates this strong: the last answer.');
   await expect(tutor(page).last()).toContainText('You wrote: Suro rates this strong');
   await expect(tutor(page)).toHaveCount(3);
   await expect(button(page, 'Start the quiz')).toBeEnabled();
+  await expect(page.getByRole('alert')).toHaveCount(0);
 });
 
-test('the first reply on the next objective stays when the screen cannot ask what the server saved', async ({
+test('the next objective opens, also when the server goes down after its first reply', async ({
   page,
 }) => {
   await startQuiz(page);
@@ -303,13 +286,13 @@ test('the first reply on the next objective stays when the screen cannot ask wha
 
   await button(page, 'Go on').click();
 
-  await expect(page.getByRole('alert')).toHaveText('Suro did not answer. Reload the page later.');
   await expect(tutor(page).last()).toHaveText(firstMessage);
   await expect(messageBox(page)).toBeEditable();
   await expect(choices(page)).toHaveCount(0);
+  await expect(page.getByRole('alert')).toHaveCount(0);
 });
 
-test('a new explanation stays when the screen cannot ask what the server saved', async ({
+test('each explanation of an open idea brings its question or the results, also when the server then goes down', async ({
   page,
 }) => {
   await startQuiz(page);
@@ -318,38 +301,12 @@ test('a new explanation stays when the screen cannot ask what the server saved',
   await expect(button(page, 'Skip this')).toBeVisible();
   const before = await tutor(page).count();
   await page.route('**/teaching', (route) => route.abort());
-
   await button(page, 'Skip this').click();
-
-  await expect(page.getByRole('alert')).toHaveText('Suro did not answer. Reload the page later.');
   await expect(tutor(page)).toHaveCount(before + 1);
   await expect(answerBox(page)).toBeEditable();
-});
-
-test('after an objective with no quiz question, a message whose refresh fails keeps the next one on offer', async ({
-  page,
-}) => {
-  await startTeaching(page, 'Suro asks no quiz on the first. Cells make energy from food.');
-  await send(page, strong);
-  await send(page, strong);
-  await expect(choices(page)).toContainText('The next objective is “Objective O2”.');
-  await page.route('**/teaching', (route) => route.abort());
-
-  await send(page, 'One more question.');
-
-  await expect(page.getByRole('alert')).toHaveText('Suro did not answer. Reload the page later.');
-  await expect(learner(page).last()).toHaveText('One more question.');
-  await expect(choices(page)).toContainText('The next objective is “Objective O2”.');
-  await expect(button(page, 'Start the quiz')).toHaveCount(0);
-});
-
-test('after the last explanation, no empty question shows when the screen cannot ask what the server saved', async ({
-  page,
-}) => {
-  await startQuiz(page);
-  await answerAll(page, [close, fine, fine]);
-  await button(page, 'Work on Concept C1 now').click();
-  await button(page, 'Skip this').click();
+  await expect(page.getByRole('heading', { name: 'New question on Concept C1' })).toBeVisible();
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  await page.unroute('**/teaching');
   await send(page, close, answerBox(page));
   await send(page, 'Where does it come from?', page.getByLabel('What is unclear to you'));
   await send(page, close, answerBox(page));
@@ -358,8 +315,22 @@ test('after the last explanation, no empty question shows when the screen cannot
 
   await button(page, 'Explain it again in full').click();
 
-  await expect(page.getByRole('alert')).toHaveText('Suro did not answer. Reload the page later.');
+  await expect(choices(page)).toBeVisible();
   await expect(page.getByRole('heading', { name: 'New question on Concept C1' })).toHaveCount(0);
+  await expect(page.getByRole('alert')).toHaveCount(0);
+});
+
+test('a message that the learner typed and did not send stays after "Go on"', async ({ page }) => {
+  await startTeaching(page, 'Suro asks no quiz on the first. Cells make energy from food.');
+  await send(page, strong);
+  await send(page, strong);
+  await expect(choices(page)).toBeVisible();
+  await messageBox(page).fill('One more question.');
+
+  await button(page, 'Go on').click();
+
+  await expect(tutor(page).last()).toHaveText(firstMessage);
+  await expect(messageBox(page)).toHaveValue('One more question.');
 });
 
 test('a verdict on a try shows also when the screen gave up its wait for an older answer', async ({
@@ -370,22 +341,21 @@ test('a verdict on a try shows also when the screen gave up its wait for an olde
   await button(page, 'Work on Concept C1 now').click();
   // From here on, the server also waits for an answer whose judge call was lost.
   let isDown = true;
-  let polls = 0;
-  await page.route(/\/(teaching|gap\/answers)$/, async (route) => {
-    const isPoll = route.request().method() === 'GET';
+  await page.route('**/gap/explain', async (route) => {
     const response = await route.fetch();
-    const view = await response.json();
-    if (!view.quiz.reading) {
-      view.quiz.reading = true;
-      view.quiz.read_again_at = '2026-01-01T00:00:00Z';
-    }
-    // The first view after the explanation arrives, and then the server is down for a while.
-    if (isPoll && isDown && polls > 0) {
+    const lines = (await response.text()).trimEnd().split('\n');
+    const end = JSON.parse(lines.pop() ?? '');
+    lines.push(JSON.stringify({ ...end, teaching: stillReads(end.teaching) }));
+    await route.fulfill({ response, body: lines.join('\n') });
+  });
+  await page.route(/\/(teaching|gap\/answers)$/, async (route) => {
+    // The explanation arrives, and then the server is down for a while.
+    if (route.request().method() === 'GET' && isDown) {
       await route.abort();
       return;
     }
-    polls += isPoll ? 1 : 0;
-    await route.fulfill({ response, json: view });
+    const response = await route.fetch();
+    await route.fulfill({ response, json: stillReads(await response.json()) });
   });
   await button(page, 'Skip this').click();
   await expect(page.getByRole('alert')).toHaveText('Suro did not answer. Reload the page later.', {

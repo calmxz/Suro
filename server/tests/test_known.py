@@ -83,7 +83,7 @@ async def test_a_gap_after_a_skipped_teaching_gets_the_tutor_with_the_pages_of_t
     await work(client, material_id, "Concept C1")
     explained = await explain(client, material_id, None)
 
-    assert explained[-1]["state"] == "gap_question"
+    assert explained[-1]["teaching"]["state"] == "gap_question"
     [request] = tutor_requests(ai)
     # O1 is on pages 1 and 2.
     assert ai.page_count(request) == 2

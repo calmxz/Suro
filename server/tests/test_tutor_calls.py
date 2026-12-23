@@ -46,7 +46,7 @@ async def test_an_answer_to_a_practice_question_is_rated_first_then_answered_wit
     assert "Rate the message above" in note_of(rating)
     assert move.messages[:-2] == rating.messages
     assert 'explain "Concept C1" again in a different way' in note_of(move)
-    assert replied[-1]["message"] == "Here it is again, in another way."
+    assert replied[-1]["teaching"]["turns"][-1]["text"] == "Here it is again, in another way."
     assert [turn["text"] for turn in shown["turns"]][1:] == [
         "A weak answer.",
         "Here it is again, in another way.",

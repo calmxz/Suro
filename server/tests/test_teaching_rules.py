@@ -71,9 +71,12 @@ async def test_two_strong_answers_in_a_row_open_the_offer_of_the_quiz_once(
     declined = await client.post(OFFER.format(material_id), json={"accept": False})
     three = await send(client, material_id, "Strong.")
 
-    assert [one[-1]["state"], two[-1]["state"]] == ["teaching", "offer_open"]
+    assert [one[-1]["teaching"]["state"], two[-1]["teaching"]["state"]] == [
+        "teaching",
+        "offer_open",
+    ]
     assert declined.json()["state"] == "teaching"
-    assert three[-1]["state"] == "teaching"
+    assert three[-1]["teaching"]["state"] == "teaching"
 
 
 async def test_a_weak_answer_between_two_strong_answers_brings_no_offer(
@@ -82,7 +85,9 @@ async def test_a_weak_answer_between_two_strong_answers_brings_no_offer(
     ai.scripts["tutor_rating"] = rated("strong", "weak", "strong")
     material_id = await started(client, ai)
 
-    states = [(await send(client, material_id, "An answer."))[-1]["state"] for _ in range(3)]
+    states = [
+        (await send(client, material_id, "An answer."))[-1]["teaching"]["state"] for _ in range(3)
+    ]
 
     assert states == ["teaching", "teaching", "teaching"]
 
@@ -113,7 +118,9 @@ async def test_the_teaching_ends_when_every_concept_is_taught(
     ai.scripts["tutor_rating"] = rated("weak", "strong")
     material_id = await started(client, ai)
     await send(client, material_id, "Weak.")
-    states = [(await send(client, material_id, "Strong."))[-1]["state"] for _ in range(4)]
+    states = [
+        (await send(client, material_id, "Strong."))[-1]["teaching"]["state"] for _ in range(4)
+    ]
     offer = await client.post(OFFER.format(material_id), json={"accept": False})
 
     assert states == ["teaching", "offer_open", "offer_open", "ended"]
