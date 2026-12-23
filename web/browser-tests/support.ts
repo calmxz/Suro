@@ -173,3 +173,61 @@ export async function settled(page: Page, answer: Promise<Response>) {
       }),
   );
 }
+
+export function changeBox(page: Page) {
+  return page.getByLabel('Ask Suro for a change');
+}
+
+/** The address of the open session on the server. */
+export async function apiOf(page: Page): Promise<string> {
+  const request = page.waitForRequest(/\/api\/materials\/\d+$/);
+  await page.reload();
+  return (await request).url();
+}
+
+export async function openSession(page: Page, name: string) {
+  await session(page, name).getByRole('button', { name: 'Open' }).click();
+}
+
+/** Sends a message, and goes to the list while the server writes. It gives the teaching's URL. */
+export async function leaveWhileSuroWrites(page: Page, message: string): Promise<string> {
+  const request = page.waitForRequest('**/teaching/messages');
+  await messageBox(page).fill(message);
+  await page.getByRole('button', { name: 'Send' }).click();
+  const teaching = (await request).url().replace(/\/messages$/, '');
+  await isWriting(page, teaching, true);
+  await toSessions(page);
+  return teaching;
+}
+
+export async function isWriting(page: Page, teaching: string, writing: boolean) {
+  await expect
+    .poll(async () => (await page.request.get(teaching)).text(), { intervals: [100] })
+    .toContain(`"writing":${writing}`);
+}
+
+/** Sends each request to the server, and never answers the page, as a dead connection does. */
+export async function loseAnswers(page: Page, url: string) {
+  await page.route(url, (route) => {
+    void route.fetch().catch(() => null);
+  });
+}
+
+/** Sends each request to the server, and breaks the connection of the page. */
+export async function breakAnswers(page: Page, url: string) {
+  await page.route(url, async (route) => {
+    void route.fetch().catch(() => null);
+    await route.abort();
+  });
+}
+
+export async function noConnection(page: Page) {
+  await page.route('**/teaching', (route) => route.abort());
+  await page.route(/\/api\/materials\/\d+$/, (route) => route.abort());
+}
+
+export async function hasState(page: Page, url: string, state: string) {
+  await expect
+    .poll(async () => (await page.request.get(url)).text(), { intervals: [100] })
+    .toContain(`"state":"${state}"`);
+}

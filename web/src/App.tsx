@@ -11,6 +11,7 @@ import {
   noAnswer,
 } from './api.ts';
 import type { Answer, Material, UnreadablePage } from './api.ts';
+import type { Drafts } from './box.ts';
 import { Review } from './Review.tsx';
 import { Sessions } from './Sessions.tsx';
 import { Teaching } from './Teaching.tsx';
@@ -122,6 +123,8 @@ export function App() {
   const latest = useRef(view);
   // It changes when the list of sessions is out of date.
   const [listAge, setListAge] = useState(0);
+  // What the learner typed in each session. A session loses its screen when they leave it.
+  const [drafts] = useState<Drafts>(() => new Map());
   const words = countWords(text);
   const giving = view.name === 'ready' && view.giving === true;
   const busy = view.name === 'sending' || view.name === 'reading' || giving;
@@ -290,6 +293,7 @@ export function App() {
       <Teaching
         materialId={view.id}
         start={view.start}
+        drafts={drafts}
         notice={notice}
         onSessions={showSessions}
         onReview={() => setView({ name: 'reading', id: view.id, wait: 0, failures: 0 })}
@@ -409,6 +413,7 @@ export function App() {
           <Review
             key={view.material.id}
             first={view.material}
+            drafts={drafts}
             onStart={() => setView({ name: 'teaching', id: view.material.id, start: true })}
             onStarted={() =>
               // The answer can come after the learner left this review.

@@ -12,6 +12,7 @@ import {
   workOnGap,
 } from './api.ts';
 import type { Teaching as TeachingView } from './api.ts';
+import type { Drafts } from './box.ts';
 import { ConceptPanel } from './ConceptPanel.tsx';
 import { GapWork } from './Gap.tsx';
 import { Message } from './Message.tsx';
@@ -38,12 +39,14 @@ const noObjectives: TeachingView['objectives'] = [];
 export function Teaching({
   materialId,
   start,
+  drafts,
   notice,
   onSessions,
   onReview,
 }: {
   materialId: number;
   start: boolean;
+  drafts: Drafts;
   /** What Suro says about the material that the learner gave again. */
   notice: string | null;
   onSessions: () => void;
@@ -56,6 +59,7 @@ export function Teaching({
   const { teaching, pending, busy, alert, setAlert, text, setText, reply, act } = useTeaching(
     materialId,
     start,
+    drafts,
   );
   const turns = teaching?.turns ?? [];
   const state = teaching?.state;

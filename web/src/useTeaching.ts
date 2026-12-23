@@ -10,7 +10,8 @@ import {
   unreachable,
 } from './api.ts';
 import type { Answer, ReplyEnd, Teaching as TeachingView } from './api.ts';
-import { boxFor } from './box.ts';
+import { boxFor, sentOf } from './box.ts';
+import type { Drafts, Sent } from './box.ts';
 import { isBetween } from './Next.tsx';
 
 const stillWriting = 'Suro is still writing its reply. Reload the page later to see it.';
@@ -36,6 +37,11 @@ function holds(view: TeachingView, turnCount: number, said: string): boolean {
   return view.turns.slice(turnCount).some((turn) => turn.role === 'learner' && turn.text === said);
 }
 
+/** Suro saved what the learner sent, or the reply to a start with no text. */
+function isSaved(view: TeachingView, { said, after }: Sent): boolean {
+  return said === null ? view.turns.length > after : holds(view, after, said);
+}
+
 /** The quiz is over, and the learner chooses what comes next or is on a break. */
 export function isAfterQuiz(view: TeachingView | null): boolean {
   return view?.state === 'results' || view?.state === 'on_break';
@@ -45,12 +51,13 @@ export function isAfterQuiz(view: TeachingView | null): boolean {
  * What the screen of the teaching knows and asks: the view, the reply that streams, the box, and
  * the alert. It sends each act of the learner, and waits for work that Suro still does.
  */
-export function useTeaching(materialId: number, start: boolean) {
+export function useTeaching(materialId: number, start: boolean, drafts: Drafts) {
   const [teaching, setTeaching] = useState<TeachingView | null>(null);
   const [pending, setPending] = useState<Pending | null>(null);
   const [busy, setBusy] = useState(false);
   const [alert, setAlert] = useState<string | null>(null);
   const [text, setText] = useState('');
+  const [sent, setSent] = useState<Sent | null>(null);
   // The start runs once, also when React runs an effect twice in development.
   const started = useRef(false);
   const closed = useRef(false);
@@ -67,13 +74,31 @@ export function useTeaching(materialId: number, start: boolean) {
   const reading = (isAfterQuiz(teaching) || state === 'gap_question') && quiz?.reading === true;
 
   // Whatever brought the view: a text for one thing must not be sent as another, such as a message
-  // as the answer of a quiz question.
+  // as the answer of a quiz question. The end of a request says nothing about the new box either.
   const box = boxFor(teaching);
   const [textBox, setTextBox] = useState(box);
   if (box !== textBox) {
     setTextBox(box);
     setText('');
+    setSent(null);
   }
+
+  // Whatever brought the view: a text that Suro saved leaves the box. The learner can have written
+  // another one after it.
+  if (teaching !== null && sent !== null && isSaved(teaching, sent)) {
+    setSent(null);
+    if (text === sent.said) {
+      setText('');
+    }
+  }
+
+  // Before the first view, the draft is still the one from the last visit.
+  const loaded = teaching !== null;
+  useEffect(() => {
+    if (loaded) {
+      drafts.set(materialId, { box: textBox, text, sent });
+    }
+  }, [drafts, materialId, loaded, textBox, text, sent]);
 
   useEffect(() => {
     closed.current = false;
@@ -84,6 +109,7 @@ export function useTeaching(materialId: number, start: boolean) {
 
   useEffect(() => {
     let current = true;
+    const before = acts.current;
     getTeaching(materialId).then(
       (answer) => {
         if (!current) {
@@ -94,7 +120,24 @@ export function useTeaching(materialId: number, start: boolean) {
           return;
         }
         setTeaching(answer.value);
-        if (answer.value.writing) {
+        const draft = drafts.get(materialId);
+        const mine = draft?.box === boxFor(answer.value) ? draft : null;
+        const asked = mine?.sent ?? null;
+        const left = asked !== null && !asked.told && !isSaved(answer.value, asked) ? asked : null;
+        if (mine !== null) {
+          setTextBox(mine.box);
+          setText(mine.text);
+          setSent(mine.sent);
+        }
+        if (left !== null) {
+          // The screen does not wait for this request, because its connection can be dead.
+          void left.ended.then((problem) =>
+            tellEnd(left, problem, answer.value.writing, () => current && acts.current === before),
+          );
+        }
+        if (answer.value.writing && left !== null) {
+          void writing(left.said, () => findLost(left.said, left.after, left));
+        } else if (answer.value.writing) {
           // The screen loaded while Suro writes a reply.
           const turnCount = answer.value.turns.length;
           void writing(null, async () => {
@@ -108,6 +151,8 @@ export function useTeaching(materialId: number, start: boolean) {
               setAlert(lost.failure);
             }
           });
+        } else if (left?.isReply === true && answer.value.failure !== null) {
+          setAlert(answer.value.failure);
         } else if (start && answer.value.state === 'not_started' && !started.current) {
           started.current = true;
           void reply(null, 0);
@@ -141,6 +186,88 @@ export function useTeaching(materialId: number, start: boolean) {
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- The wait runs once each time Suro starts to read.
   }, [reading, quiz?.read_again_at]);
 
+  function setTold() {
+    setSent((now) => now && { ...now, told: true });
+  }
+
+  /** Notes a request before its answer, so that the next screen of the session can tell its end. */
+  function note<T>(
+    said: string | null,
+    after: number,
+    request: Promise<Answer<T>>,
+    isReply: boolean,
+    problemOf: (value: T) => string | null,
+  ): Promise<Answer<T>> {
+    acts.current += 1;
+    const next = sentOf(request, { said, after, isReply, before: null }, problemOf);
+    // The first try of the same text can still be saved, so its place counts.
+    setSent((now) => (now?.said === said ? Object.assign(next, { after: now.after }) : next));
+    return request;
+  }
+
+  /**
+   * A request from before the learner left the session has ended. It says why it failed, unless
+   * the learner did something since. The server knows more than a lost answer.
+   */
+  async function tellEnd(
+    left: Sent,
+    problem: string | null,
+    isWaiting: boolean,
+    isNeeded: () => boolean,
+  ) {
+    const now = isNeeded() ? await getTeaching(materialId).catch(() => null) : null;
+    if (!isNeeded()) {
+      return;
+    }
+    if (left.isRefused) {
+      setAlert(problem);
+      setTold();
+    }
+    if (now?.ok !== true) {
+      if (!left.isRefused && !isWaiting) {
+        setAlert(unreachable);
+      }
+      return;
+    }
+    show(now.value);
+    if (now.value.writing) {
+      if (!left.isRefused && !isWaiting) {
+        setAlert(null);
+        await writing(left.said, () => findLost(left.said, left.after, left));
+      }
+      return;
+    }
+    // The wait of the screen notices the end only at its next poll.
+    setPending(null);
+    if (left.isRefused) {
+      return;
+    }
+    if (isSaved(now.value, left)) {
+      // The alert can be about the reply before it.
+      setAlert(null);
+    } else {
+      setAlert(problem === noAnswer && left.isReply ? (now.value.failure ?? problem) : problem);
+      setTold();
+    }
+  }
+
+  /**
+   * Waits for the end of a reply that the screen did not get, and shows it or the problem. Left is
+   * the request of an earlier screen, which Suro can still refuse.
+   */
+  async function findLost(said: string | null, turnCount: number, left?: Sent) {
+    const lost = await findLostReply(turnCount, said);
+    if (lost?.status === 'none') {
+      const refusal = left?.isRefused === true ? await left.ended : null;
+      setAlert(refusal ?? lost.failure ?? noAnswer);
+      setTold();
+    } else if (lost?.status === 'writing') {
+      setAlert(stillWriting);
+    } else if (lost?.status === 'unreachable') {
+      setAlert(unreachable);
+    }
+  }
+
   function appendText(piece: string) {
     setPending((now) => now && { ...now, text: now.text + piece });
   }
@@ -152,43 +279,35 @@ export function useTeaching(materialId: number, start: boolean) {
    */
   async function reply(said: string | null, turnCount: number, onIdea = false) {
     setAlert(null);
-    const findLost = async () => {
-      const lost = await findLostReply(turnCount, said);
-      if (lost?.status === 'saved') {
-        setText((now) => (said === null ? now : ''));
-      } else if (lost?.status === 'none') {
-        setAlert(lost.failure ?? noAnswer);
-      } else if (lost?.status === 'writing') {
-        setAlert(stillWriting);
-      } else if (lost?.status === 'unreachable') {
-        setAlert(unreachable);
-      }
-    };
     await writing(said, async () => {
       try {
-        let answer: Answer<ReplyEnd | null>;
+        let request: Promise<Answer<ReplyEnd | null>>;
         if (onIdea) {
-          answer = await explainGap(materialId, said, appendText);
+          request = explainGap(materialId, said, appendText);
         } else if (said === null) {
-          answer = await startTeaching(materialId, appendText);
+          request = startTeaching(materialId, appendText);
         } else {
-          answer = await sendMessage(materialId, said, appendText);
+          request = sendMessage(materialId, said, appendText);
         }
+        const answer = await note(said, turnCount, request, true, (end) =>
+          end?.type === 'failed' ? end.detail : null,
+        );
         const event = answer.ok ? answer.value : null;
         if (!answer.ok) {
           setAlert(answer.message);
+          setTold();
           await refresh();
         } else if (event?.type === 'replied') {
           show(event.teaching);
-          setText((now) => (said === null ? now : ''));
         } else if (event?.type === 'failed') {
           // Suro saved neither the message nor the reply. The message stays in the box.
           setAlert(event.detail);
+          setTold();
         } else {
-          await findLost();
+          await findLost(said, turnCount);
         }
       } catch {
-        await findLost();
+        await findLost(said, turnCount);
       }
     });
   }
@@ -304,11 +423,16 @@ export function useTeaching(materialId: number, start: boolean) {
     setBusy(true);
     setAlert(null);
     try {
-      const result = await request();
+      const result = await (said === null
+        ? request()
+        : note(said, turns.length, request(), false, () => null));
       if (result.ok) {
         show(result.value);
       } else {
         setAlert(result.message);
+        if (said !== null) {
+          setTold();
+        }
         await refresh();
       }
     } catch {
@@ -336,6 +460,9 @@ export function useTeaching(materialId: number, start: boolean) {
         if (!isDone) {
           // A request with a text opens nothing, so a failure is that of another tab.
           setAlert((said === null && opening ? end.failure : null) ?? noAnswer);
+          if (said !== null) {
+            setTold();
+          }
         }
       }
     } finally {

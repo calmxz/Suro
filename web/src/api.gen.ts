@@ -513,6 +513,11 @@ export interface components {
              * @enum {string}
              */
             state: "running" | "changed" | "declined" | "broken" | "refused" | "cut_off" | "too_long";
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
             /** Reason */
             reason: string | null;
         };

@@ -6,6 +6,7 @@ import os
 import re
 import tempfile
 from collections.abc import Callable
+from datetime import datetime, timedelta
 from pathlib import Path
 
 import uvicorn
@@ -223,10 +224,18 @@ class BrowserAi(ScriptedAi):
         return await super().send(request, on_text)
 
 
+class RunningClock(FixedClock):
+    """Two requests never start at the same time, as with the real clock."""
+
+    def now(self) -> datetime:
+        self.time += timedelta(milliseconds=1)
+        return self.time
+
+
 async def main() -> None:
     with tempfile.TemporaryDirectory() as folder:
         outside = OutsideServices(
-            ai=BrowserAi(), clock=FixedClock(), storage=LocalStorage(Path(folder))
+            ai=BrowserAi(), clock=RunningClock(), storage=LocalStorage(Path(folder))
         )
         app = create_app(
             Database(await prepare_test_database("suro_browser_test")),
