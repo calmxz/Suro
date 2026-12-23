@@ -1,7 +1,6 @@
 """After the quiz of an objective, the next one opens in the learner's order."""
 
 import asyncio
-import json
 from datetime import timedelta
 
 import httpx
@@ -32,9 +31,11 @@ from tests.teaching_support import (
     OFFER,
     START,
     events,
+    note_of,
     rated,
     rows,
     said,
+    sample,
     send,
     start_ended,
     started,
@@ -245,12 +246,6 @@ async def test_the_panel_keeps_the_state_of_each_quizzed_concept_during_a_later_
     assert panel[f"Objective {title}"] == ["not_yet", "explained"]
 
 
-def sample(*messages: tuple[str, str]) -> str:
-    """The end of a first message that quotes these messages: the kind of each one and its text."""
-    lines = (json.dumps({kind: text}, ensure_ascii=False) for kind, text in messages)
-    return tutor.WROTE_BEFORE.format(messages="\n".join(lines))
-
-
 async def test_a_later_objective_starts_with_the_latest_messages_for_the_learners_language(
     client: httpx.AsyncClient, ai: ScriptedAi, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -381,6 +376,64 @@ async def test_a_skipped_objective_keeps_the_learners_latest_messages_for_its_op
 
     ending = tutor_requests(ai)[-1].messages[0]["content"][-1]["text"]
     assert ending.endswith(sample(*(("quiz_answer", text) for text in ("One.", "Two.", "Three."))))
+
+
+@pytest.mark.parametrize(
+    ("first", "second"), [("Concept C3", "Concept C1"), ("Concept C1", "Concept C3")]
+)
+async def test_work_on_an_open_idea_gets_the_messages_from_another_objective(
+    client: httpx.AsyncClient, ai: ScriptedAi, clock: FixedClock, first: str, second: str
+) -> None:
+    material_id = await quizzed_known(client, ai, "probe")
+    ai.scripts["judge"] = [judged("probe"), judged()]
+    await know(client, material_id, "O2")
+    await take_quiz(client, material_id, "ATP")
+    ai.scripts["tutor"] = [said("Ganito.", asks=False, new_try=("A?", "Yes.", "It."))]
+    clock.time += timedelta(minutes=1)
+    await work(client, material_id, first)
+    await explain(client, material_id, "Hindi ko maintindihan.")
+    await later(client, material_id)
+    await work(client, material_id, second)
+
+    await explain(client, material_id, None)
+
+    assert note_of(tutor_requests(ai)[-1]).endswith(
+        sample(
+            *[("quiz_answer", "My answer.")] * 3,
+            *[("quiz_answer", "ATP")] * 4,
+            ("learner_message", "Hindi ko maintindihan."),
+            ("tutor_message", "Ganito.\n\nA?"),
+        )
+    )
+
+
+async def test_the_note_says_that_what_is_unclear_is_newer_than_the_messages_below_it(
+    client: httpx.AsyncClient, ai: ScriptedAi
+) -> None:
+    material_id = await quizzed_known(client, ai, "probe")
+    await know(client, material_id, "O2")
+    await take_quiz(client, material_id)
+    ai.scripts["tutor"] = [said(asks=False, new_try=("A?", "Yes.", "It."))]
+    await work(client, material_id, "Concept C1")
+
+    await explain(client, material_id, "Hindi ko maintindihan.")
+
+    assert note_of(tutor_requests(ai)[-1]).endswith(
+        " The learner's message above is newer than the texts below."
+        + sample(*[("quiz_answer", "My answer.")] * 7)
+    )
+
+
+async def test_work_on_an_open_idea_gets_no_messages_when_no_other_objective_started(
+    client: httpx.AsyncClient, ai: ScriptedAi
+) -> None:
+    material_id = await quizzed_known(client, ai, "probe")
+    ai.scripts["tutor"] = [said(asks=False, new_try=("A?", "Yes.", "It."))]
+    await work(client, material_id, "Concept C1")
+
+    await explain(client, material_id, None)
+
+    assert "My answer." not in note_of(tutor_requests(ai)[-1])
 
 
 async def test_the_first_objective_has_no_sample_of_the_learners_language(

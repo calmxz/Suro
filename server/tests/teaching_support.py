@@ -127,6 +127,24 @@ def note_of(request: AiRequest) -> str:
     return request.messages[-1]["content"][-1]["text"]
 
 
+def sample(*messages: tuple[str, str]) -> str:
+    """The end of a first message that quotes these messages: the kind of each one and its text."""
+    lines = (json.dumps({kind: text}, ensure_ascii=False) for kind, text in messages)
+    return tutor.WROTE_BEFORE.format(messages="\n".join(lines))
+
+
+def handoff(request: AiRequest) -> str:
+    """The last part of the first message: the instructions, their ending, and the quotes."""
+    return request.messages[0]["content"][-1]["text"]
+
+
+def handoff_messages(request: AiRequest) -> list[dict[str, str]]:
+    """The last messages of the handoff, without the quotes for the learner's language after it."""
+    record, found, _ = handoff(request).partition("\nGo on from there.")
+    assert found
+    return [json.loads(line) for line in record.splitlines() if line.startswith('{"')]
+
+
 async def saved_turns(database: Database) -> list[TutorTurn]:
     async with database.transaction() as db:
         return list((await db.scalars(select(TutorTurn).order_by(TutorTurn.position))).all())

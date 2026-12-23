@@ -4,11 +4,28 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
-from sqlalchemy import Nullable, Row, select
+from sqlalchemy import Nullable, Row, exists, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from suro import tutor
-from suro.models import BuildsOn, Concept, Objective, TutorConversation
+from suro.models import (
+    BuildsOn,
+    Concept,
+    Objective,
+    QuizAnswer,
+    TutorConversation,
+    TutorTurn,
+)
+
+# The turn is an answer to a quiz question. The turn does not say so, so the time and the text of
+# the answer do: see save_answer. The tutor writes the question of a new try, so the answer to one
+# is a message like any other.
+IN_QUIZ = exists().where(
+    QuizAnswer.conversation_id == TutorTurn.conversation_id,
+    QuizAnswer.created_at == TutorTurn.created_at,
+    QuizAnswer.answer == TutorTurn.shown,
+    QuizAnswer.try_question_id.is_(None),
+)
 
 
 @dataclass
