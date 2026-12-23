@@ -1,6 +1,6 @@
-/* What the screens of the review and of the teaching share. Each imports it before its own rules.
+/* What the screens of the sessions, the review, and the teaching share. Each imports it before its own rules.
    Every color pair passes WCAG AA for normal text. */
-:is(.teaching, .review) {
+:is(.teaching, .review, .sessions) {
   --ink: #1d2433;
   --muted: #545d6e;
   --line: #d4d8e0;
@@ -11,18 +11,18 @@
   line-height: 1.5;
 }
 
-:is(.teaching, .review) *,
-:is(.teaching, .review) *::before,
-:is(.teaching, .review) *::after {
+:is(.teaching, .review, .sessions) *,
+:is(.teaching, .review, .sessions) *::before,
+:is(.teaching, .review, .sessions) *::after {
   box-sizing: border-box;
 }
 
-:is(.teaching, .review) :focus-visible {
+:is(.teaching, .review, .sessions) :focus-visible {
   outline: 3px solid var(--accent);
   outline-offset: 2px;
 }
 
-:is(.teaching, .review) button {
+:is(.teaching, .review, .sessions) button {
   min-height: 44px;
   padding: 0.5rem 1rem;
   border: 1px solid var(--accent);
@@ -34,7 +34,7 @@
   cursor: pointer;
 }
 
-:is(.teaching, .review) button:disabled {
+:is(.teaching, .review, .sessions) button:disabled {
   border-color: var(--line);
   color: var(--muted);
   cursor: default;

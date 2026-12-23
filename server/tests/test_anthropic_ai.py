@@ -11,7 +11,7 @@ from typing import Any
 
 import httpx2
 import pytest
-from anthropic import APIConnectionError, AsyncAnthropic, BadRequestError
+from anthropic import APIConnectionError, AsyncAnthropic, BadRequestError, InternalServerError
 from anthropic.types.beta import BetaMessage
 from sqlalchemy import select
 
@@ -107,6 +107,8 @@ def anthropic(
             return httpx2.Response(200, json=metadata)
         if status != 200:
             return httpx2.Response(status, json={"type": "error", "error": error})
+        if request.method == "DELETE":
+            return httpx2.Response(200, json={"id": "file_1", "type": "file_deleted"})
         headers = {"content-type": "text/event-stream", "request-id": "req_1"}
         return httpx2.Response(200, headers=headers, content=body())
 
@@ -192,6 +194,22 @@ async def test_a_400_for_another_cause_still_raises() -> None:
 
     with pytest.raises(BadRequestError):
         await anthropic([], status=400, error=error).send(split_request())
+
+
+@pytest.mark.parametrize("status", [200, 404])
+async def test_a_deletion_ends_when_the_file_is_gone_now_or_was_gone_before(status: int) -> None:
+    sent: list[httpx2.Request] = []
+
+    await anthropic([], status=status, sent=sent).delete_file("file_1")
+
+    assert [(request.method, request.url.path) for request in sent] == [
+        ("DELETE", "/v1/files/file_1")
+    ]
+
+
+async def test_a_deletion_that_anthropic_refuses_raises() -> None:
+    with pytest.raises(InternalServerError):
+        await anthropic([], status=500).delete_file("file_1")
 
 
 async def test_a_reply_that_broke_off_counts_toward_the_owners_budget(

@@ -69,7 +69,11 @@ export interface paths {
         get: operations["getMaterial"];
         put?: never;
         post?: never;
-        delete?: never;
+        /**
+         * Remove Session
+         * @description Deletes the session. One that is gone already gives the same reply.
+         */
+        delete: operations["deleteSession"];
         options?: never;
         head?: never;
         patch?: never;
@@ -425,10 +429,72 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/materials": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Sessions */
+        get: operations["listSessions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/materials/{material_id}/name": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rename Session
+         * @description The learner names the session, also while Suro reads its material.
+         */
+        post: operations["renameSession"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/materials/{material_id}/archived": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Archive Session
+         * @description Puts the session in the archive, or brings it back. It keeps everything.
+         */
+        post: operations["archiveSession"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** Archived */
+        Archived: {
+            /** Archived */
+            archived: boolean;
+        };
         /** Body_givePdf */
         Body_givePdf: {
             /**
@@ -447,6 +513,11 @@ export interface components {
              * @enum {string}
              */
             state: "running" | "changed" | "declined" | "broken" | "refused" | "cut_off" | "too_long";
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
             /** Reason */
             reason: string | null;
         };
@@ -517,6 +588,13 @@ export interface components {
             /** Text */
             text: string;
         };
+        /** MaterialGiven */
+        MaterialGiven: {
+            /** Id */
+            id: number;
+            /** Given Before */
+            given_before: boolean;
+        };
         /** MaterialStarted */
         MaterialStarted: {
             /** Id */
@@ -532,7 +610,7 @@ export interface components {
              */
             state: "reading" | "failed" | "too_long" | "unreadable" | "unreadable_pages" | "ready";
             /** Session Name */
-            session_name: string | null;
+            session_name: string;
             /** Objectives */
             objectives: components["schemas"]["ObjectiveView"][];
             /** Unreadable Pages */
@@ -540,6 +618,11 @@ export interface components {
             /** Question Types */
             question_types: ("explain" | "apply" | "work_a_problem" | "compare" | "choose_and_give_reason" | "multiple_choice" | "identification")[];
             change: components["schemas"]["ChangeView"] | null;
+        };
+        /** NewName */
+        NewName: {
+            /** Name */
+            name: string;
         };
         /** NextObjective */
         NextObjective: {
@@ -687,6 +770,25 @@ export interface components {
              */
             type: "replied";
             teaching: components["schemas"]["TeachingView"];
+        };
+        /** SessionView */
+        SessionView: {
+            /** Id */
+            id: number;
+            /** Session Name */
+            session_name: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "reading" | "failed" | "too_long" | "unreadable" | "unreadable_pages" | "ready";
+            /** Archived */
+            archived: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
         };
         /** Suggestion */
         Suggestion: {
@@ -856,7 +958,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["MaterialStarted"];
+                    "application/json": components["schemas"]["MaterialGiven"];
                 };
             };
             /** @description Bad Request */
@@ -925,7 +1027,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["MaterialStarted"];
+                    "application/json": components["schemas"]["MaterialGiven"];
                 };
             };
             /** @description Bad Request */
@@ -1011,6 +1113,55 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    deleteSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                material_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionView"][];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -2045,6 +2196,132 @@ export interface operations {
             };
             /** @description Conflict */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    listSessions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionView"][];
+                };
+            };
+        };
+    };
+    renameSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                material_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewName"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionView"][];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Content Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    archiveSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                material_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Archived"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionView"][];
+                };
+            };
+            /** @description Not Found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

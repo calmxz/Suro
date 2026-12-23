@@ -1,5 +1,7 @@
 """The objectives as the learner reviews them before the teaching starts."""
 
+from datetime import datetime
+
 from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -30,6 +32,8 @@ class ChangeView(BaseModel):
     """The learner's last request to change the objectives."""
 
     state: ChangeState
+    # Two requests never have the same time, so the screen knows which one a view is about.
+    started_at: datetime
     # For "declined": why, in one sentence. None when Suro has no words for the learner.
     reason: str | None
 
@@ -40,7 +44,9 @@ def change_view(material: Material, *, expired: bool) -> ChangeView | None:
         return None
     lost = expired and material.change_state == "running"
     return ChangeView(
-        state="broken" if lost else material.change_state, reason=material.change_reason
+        state="broken" if lost else material.change_state,
+        started_at=material.step_started_at,
+        reason=material.change_reason,
     )
 
 

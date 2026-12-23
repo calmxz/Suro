@@ -12,7 +12,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from suro.database import Database
-from suro.models import Learner, LedgerLine, Objective
+from suro.models import Learner, LedgerLine, Material, Objective
 from suro.outside import (
     NO_REPLY,
     AiReply,
@@ -112,11 +112,13 @@ async def _write_line(database: Database, line: dict[str, Any]) -> None:
     """Writes a ledger line, and tries again when the database fails. It never raises."""
     # A commit can succeed and still report a failure. The key keeps the retry from a second line.
     line = {**line, "call_key": uuid.uuid4().hex}
-    # A change can replace the objective during the call. The line must not fail for that.
+    # During the call, a change can replace the objective, and the learner can delete the session.
+    # The line must not fail for that.
     objective = select(Objective.id).where(Objective.id == line["objective_id"]).scalar_subquery()
+    material = select(Material.id).where(Material.id == line["material_id"]).scalar_subquery()
     insert_once = (
         insert(LedgerLine)
-        .values({**line, "objective_id": objective})
+        .values({**line, "objective_id": objective, "material_id": material})
         .on_conflict_do_nothing(index_elements=["call_key"])
     )
 

@@ -11,13 +11,17 @@ import {
   noAnswer,
 } from './api.ts';
 import type { Answer, Material, UnreadablePage } from './api.ts';
+import type { Drafts } from './box.ts';
 import { Review } from './Review.tsx';
+import { Sessions } from './Sessions.tsx';
 import { Teaching } from './Teaching.tsx';
 
 type View =
   | { name: 'start' }
-  | { name: 'sending' }
-  | { name: 'reading'; id: number; wait: number; failures: number }
+  // Continuing is true when the learner continues without some pages of an open material.
+  | { name: 'sending'; continuing?: boolean }
+  // Opening is true until Suro says where a session is that the learner had before.
+  | { name: 'reading'; id: number; wait: number; failures: number; opening?: boolean }
   // Giving is true while the learner gives another material. The message is why Suro refused it.
   | { name: 'ready'; material: Material; giving?: boolean; message?: string }
   | { name: 'failed' }
@@ -36,6 +40,10 @@ const tooLargeFile = 'This file is larger than 25 MB. Choose a file of 25 MB or 
 const tooLongText = 'This text is larger than 25 MB. Paste a shorter text.';
 const notAPdfName =
   'The name of this file does not end in .pdf. Choose a PDF file, or paste the text.';
+const notTaken = 'Suro did not take the material that you gave.';
+const lostMaterial =
+  'Suro did not answer about the material that you gave. Look for it in your sessions, or give it again.';
+const givenBefore = 'You gave Suro this material before. This is your session on it.';
 const reasons: Record<UnreadablePage['reason'], string> = {
   picture: 'a picture with no text that Suro can read, such as a scan, a photo, or a drawing',
   broken_text: 'text that Suro cannot read',
@@ -62,9 +70,13 @@ function pageNames(pages: Array<UnreadablePage>): string {
   return `${pages.length === 1 ? 'page' : 'pages'} ${numbers}`;
 }
 
+/** The material in the address, or 0. A reload finds it again. */
+function addressed(): number {
+  return Number(new URLSearchParams(window.location.search).get('material'));
+}
+
 function firstView(): View {
-  // The address holds the material, so a reload finds it again.
-  const id = Number(new URLSearchParams(window.location.search).get('material'));
+  const id = addressed();
   return id > 0 ? { name: 'reading', id, wait: 0, failures: 0 } : { name: 'start' };
 }
 
@@ -101,28 +113,56 @@ async function afterReading(answer: Answer<Material>): Promise<View> {
 export function App() {
   const [view, setView] = useState<View>(firstView);
   const [text, setText] = useState('');
+  // What Suro says about the material that the learner gave, also on the screens after it.
+  const [notice, setNotice] = useState<string | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
+  // The material that the form holds, with its session once Suro has taken it. Each edit makes a
+  // new object, so a late answer about the old one does not mark what the learner typed after it.
+  const inForm = useRef<{ session: number | null }>({ session: null });
+  // The view on the screen now, for an answer that comes late.
+  const latest = useRef(view);
+  // It changes when the list of sessions is out of date.
+  const [listAge, setListAge] = useState(0);
+  // What the learner typed in each session. A session loses its screen when they leave it.
+  const [drafts] = useState<Drafts>(() => new Map());
   const words = countWords(text);
   const giving = view.name === 'ready' && view.giving === true;
   const busy = view.name === 'sending' || view.name === 'reading' || giving;
+  // A session is open. Otherwise the page shows the list of sessions.
+  const isOpen =
+    view.name === 'reading' ||
+    view.name === 'ready' ||
+    view.name === 'unreadable_pages' ||
+    (view.name === 'sending' && view.continuing === true);
+
+  useEffect(() => {
+    latest.current = view;
+  }, [view]);
 
   useEffect(() => {
     if (view.name !== 'reading') {
       return undefined;
     }
+    // The learner can go to the list of sessions during a request. Its answer then changes nothing.
+    let left = false;
     const timer = setTimeout(() => {
       getMaterial(view.id)
         .then(afterReading)
         .then(
           (next) => {
+            if (left) {
+              return;
+            }
             // The form keeps the material until Suro has read it, so a failure needs no new paste.
-            if (next.name === 'ready') {
+            const isRead = next.name === 'ready' || next.name === 'teaching';
+            if (isRead && inForm.current.session === view.id) {
               setText('');
               clearFile();
             }
             setView(next);
           },
           () =>
+            !left &&
             setView(
               view.failures + 1 < askFailures
                 ? { ...view, wait: askEvery, failures: view.failures + 1 }
@@ -130,7 +170,10 @@ export function App() {
             ),
         );
     }, view.wait);
-    return () => clearTimeout(timer);
+    return () => {
+      left = true;
+      clearTimeout(timer);
+    };
   }, [view]);
 
   function clearFile() {
@@ -139,8 +182,36 @@ export function App() {
     }
   }
 
+  function onEdit() {
+    inForm.current = { session: null };
+  }
+
+  function openSession(id: number, opening = true) {
+    window.history.replaceState(null, '', `?material=${id}`);
+    setNotice(null);
+    setView({ name: 'reading', id, wait: 0, failures: 0, opening });
+  }
+
+  function showSessions() {
+    window.history.replaceState(null, '', window.location.pathname);
+    setNotice(null);
+    setView({ name: 'start' });
+  }
+
+  /** A deleted session leaves no message about it, and no address that a reload opens. */
+  function onDeleted(id: number) {
+    if (addressed() !== id) {
+      return;
+    }
+    window.history.replaceState(null, '', window.location.pathname);
+    // The learner can have given the next material already. What the screen says is then about it.
+    if (['failed', 'too_long', 'unreadable'].includes(latest.current.name)) {
+      showSessions();
+    }
+  }
+
   async function continueWithout(material: Material) {
-    setView({ name: 'sending' });
+    setView({ name: 'sending', continuing: true });
     try {
       const answer = await continueMaterial(material.id);
       if (answer.ok) {
@@ -159,6 +230,11 @@ export function App() {
     }
   }
 
+  /**
+   * Gives Suro the material of the form. From the review, the learner can go to the teaching, to
+   * the list, or to another session during the request, and give one more material there. So the
+   * answer moves the screen only when the screen still shows the view of this request.
+   */
   async function give(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const entry = new FormData(event.currentTarget).get('pdf');
@@ -166,34 +242,49 @@ export function App() {
     // What waits for the learner stays, with the problem beside it: a list of pages, or the
     // review. The review also stays on the screen while the request runs, with its typed text.
     const before = view;
-    const refuse = (message: string, otherwise: View) =>
-      setView((now) => {
-        if (before.name === 'ready') {
-          // The learner can have started the teaching meanwhile.
-          return now.name === 'ready' ? { ...now, giving: false, message } : now;
-        }
-        return before.name === 'unreadable_pages' ? { ...before, message } : otherwise;
-      });
+    const refuse = (message: string, otherwise: View) => {
+      if (before.name === 'ready') {
+        setView({ ...before, giving: false, message });
+      } else {
+        setView(before.name === 'unreadable_pages' ? { ...before, message } : otherwise);
+      }
+    };
+    setNotice(null);
     const problem = problemOf(file, text);
     if (problem !== null) {
       refuse(problem, { name: 'refused', message: problem });
       return;
     }
-    setView(
+    const sent: View =
       before.name === 'ready'
         ? { name: 'ready', material: before.material, giving: true }
-        : { name: 'sending' },
-    );
+        : { name: 'sending' };
+    setView(sent);
+    const sentForm = inForm.current;
     try {
       const answer = file === null ? await giveText(text) : await givePdf(file);
+      const hasLeft = latest.current !== sent;
       if (answer.ok) {
-        window.history.replaceState(null, '', `?material=${answer.value.id}`);
-        setView({ name: 'reading', id: answer.value.id, wait: 0, failures: 0 });
+        sentForm.session = answer.value.id;
+      }
+      if (answer.ok && hasLeft) {
+        setListAge((age) => age + 1);
+      } else if (answer.ok) {
+        openSession(answer.value.id, answer.value.given_before);
+        setNotice(answer.value.given_before ? givenBefore : null);
+      } else if (hasLeft) {
+        setNotice(`${notTaken} ${answer.message}`);
       } else {
         refuse(answer.message, { name: 'refused', message: answer.message });
       }
     } catch {
-      refuse(noAnswer, { name: 'unreachable' });
+      if (latest.current === sent) {
+        refuse(noAnswer, { name: 'unreachable' });
+      } else {
+        // Suro can have taken the material.
+        setListAge((age) => age + 1);
+        setNotice(lostMaterial);
+      }
     }
   }
 
@@ -202,6 +293,9 @@ export function App() {
       <Teaching
         materialId={view.id}
         start={view.start}
+        drafts={drafts}
+        notice={notice}
+        onSessions={showSessions}
         onReview={() => setView({ name: 'reading', id: view.id, wait: 0, failures: 0 })}
       />
     );
@@ -210,6 +304,11 @@ export function App() {
   return (
     <main>
       <h1>Suro</h1>
+      {isOpen && view.name !== 'sending' && !giving && (
+        <button type="button" onClick={showSessions}>
+          Your sessions
+        </button>
+      )}
       <form onSubmit={(event) => void give(event)}>
         <p>
           Give Suro one PDF, or paste the text of your material. A PDF or a text can be up to 25 MB.
@@ -223,7 +322,10 @@ export function App() {
             disabled={busy}
             name="pdf"
             accept="application/pdf,.pdf"
-            onChange={() => setText('')}
+            onChange={() => {
+              setText('');
+              onEdit();
+            }}
           />
         </label>
         <label>
@@ -238,6 +340,7 @@ export function App() {
               // One material at a time: a text replaces the chosen file.
               setText(event.target.value);
               clearFile();
+              onEdit();
             }}
           />
         </label>
@@ -249,7 +352,14 @@ export function App() {
         </button>
       </form>
       <div role="status">
-        {busy && <p>Suro is reading your material. This can take a few minutes.</p>}
+        {notice !== null && <p>{notice}</p>}
+        {busy && (
+          <p>
+            {view.name === 'reading' && view.opening === true
+              ? 'Suro is opening your session.'
+              : 'Suro is reading your material. This can take a few minutes.'}
+          </p>
+        )}
         {view.name === 'ready' && !giving && <p>Suro has read your material.</p>}
       </div>
       {view.name === 'failed' && (
@@ -303,10 +413,26 @@ export function App() {
           <Review
             key={view.material.id}
             first={view.material}
+            drafts={drafts}
             onStart={() => setView({ name: 'teaching', id: view.material.id, start: true })}
-            onStarted={() => setView({ name: 'teaching', id: view.material.id, start: false })}
+            onStarted={() =>
+              // The answer can come after the learner left this review.
+              setView((now) =>
+                now.name === 'ready' && now.material.id === view.material.id
+                  ? { name: 'teaching', id: now.material.id, start: false }
+                  : now,
+              )
+            }
           />
         </>
+      )}
+      {!isOpen && (
+        <Sessions
+          age={listAge}
+          disabled={busy}
+          onOpen={(id) => openSession(id)}
+          onDeleted={onDeleted}
+        />
       )}
     </main>
   );

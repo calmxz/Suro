@@ -22,6 +22,8 @@ type TutorEvent = operations['sendMessage']['responses'][200]['itemContent']['ap
 /** How a streamed reply ends: Suro saved it, or Suro saved nothing. */
 export type ReplyEnd = Exclude<TutorEvent, { type: 'text' }>;
 type Started = components['schemas']['MaterialStarted'];
+type Given = components['schemas']['MaterialGiven'];
+export type Session = components['schemas']['SessionView'];
 
 /** The reply of the server, or its message about why it refused the request. */
 export type Answer<T> = { ok: true; value: T } | { ok: false; message: string };
@@ -29,7 +31,7 @@ export type Answer<T> = { ok: true; value: T } | { ok: false; message: string };
 type Path =
   | keyof paths
   | `/api/materials/${number}`
-  | `/api/materials/${number}/continue`
+  | `/api/materials/${number}/${'continue' | 'name' | 'archived'}`
   | `/api/materials/${number}/objectives/${'order' | 'removed' | 'question-types' | 'change' | 'know'}`
   | `/api/materials/${number}/teaching`
   | `/api/materials/${number}/teaching/${'start' | 'messages' | 'offer'}`
@@ -104,13 +106,13 @@ async function stream(
   return { ok: true, value: end };
 }
 
-export async function givePdf(file: File): Promise<Answer<Started>> {
+export async function givePdf(file: File): Promise<Answer<Given>> {
   const form = new FormData();
   form.append('file', file);
   return send('/api/materials/pdf', { method: 'POST', body: form });
 }
 
-export async function giveText(text: string): Promise<Answer<Started>> {
+export async function giveText(text: string): Promise<Answer<Given>> {
   const body = JSON.stringify({ text } satisfies components['schemas']['PastedText']);
   const headers = { 'Content-Type': 'application/json' };
   return send('/api/materials/text', { method: 'POST', body, headers });
@@ -128,6 +130,31 @@ export async function getMaterial(id: number): Promise<Answer<Material>> {
 async function post<T>(path: Path, value: object): Promise<Answer<T>> {
   const headers = { 'Content-Type': 'application/json' };
   return send(path, { method: 'POST', body: JSON.stringify(value), headers });
+}
+
+/** The learner's sessions, the newest first. */
+export async function listSessions(): Promise<Answer<Array<Session>>> {
+  return send('/api/materials');
+}
+
+/** Names a session. The reply is the new list, as for each act on a session. */
+export async function renameSession(id: number, name: string): Promise<Answer<Array<Session>>> {
+  const body = { name } satisfies components['schemas']['NewName'];
+  return post(`/api/materials/${id}/name`, body);
+}
+
+/** Puts a session in the archive, or brings it back. */
+export async function archiveSession(
+  id: number,
+  archived: boolean,
+): Promise<Answer<Array<Session>>> {
+  const body = { archived } satisfies components['schemas']['Archived'];
+  return post(`/api/materials/${id}/archived`, body);
+}
+
+/** Deletes everything of a session. */
+export async function deleteSession(id: number): Promise<Answer<Array<Session>>> {
+  return send(`/api/materials/${id}`, { method: 'DELETE' });
 }
 
 /** The learner's order: every objective of the material once, also the removed ones. */

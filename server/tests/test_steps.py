@@ -2,6 +2,7 @@ import asyncio
 import time
 from datetime import timedelta
 from functools import partial
+from typing import Any
 
 import httpx
 import pytest
@@ -23,10 +24,10 @@ async def test_two_requests_at_once_read_one_material(
     outside = OutsideServices(ai=held, clock=clock, storage=storage)
     async with open_client(empty_database, outside) as client:
 
-        async def give() -> httpx.Response:
-            return await client.post("/api/materials/text", json={"text": "Cells."})
+        async def give(text: str) -> httpx.Response:
+            return await client.post("/api/materials/text", json={"text": text})
 
-        first, second = asyncio.create_task(give()), asyncio.create_task(give())
+        first, second = asyncio.create_task(give("Cells.")), asyncio.create_task(give("Food."))
         async with asyncio.timeout(5):
             done, _ = await asyncio.wait([first, second], return_when=asyncio.FIRST_COMPLETED)
         refused = done.pop().result()
@@ -43,7 +44,7 @@ async def test_a_failed_step_frees_the_owner(client: httpx.AsyncClient, ai: Scri
     ai.replies = [RuntimeError("Something broke."), ai_reply()]
 
     failed = await client.post("/api/materials/text", json={"text": "Cells."})
-    again = await client.post("/api/materials/text", json={"text": "Cells."})
+    again = await client.post("/api/materials/text", json={"text": "Food."})
 
     assert (await client.get(f"/api/materials/{failed.json()['id']}")).json()["state"] == "failed"
     assert again.status_code == 202
@@ -71,6 +72,52 @@ async def test_an_end_of_the_step_that_fails_once_still_saves_the_state_and_free
     assert again.status_code == 202
 
 
+@pytest.mark.usefixtures("fast_retries")
+async def test_a_repeated_end_of_a_failed_reading_leaves_the_new_reading_of_the_material(
+    empty_database: Database,
+    clock: FixedClock,
+    storage: LocalStorage,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    held = HeldAi("split")
+    outside = OutsideServices(ai=held, clock=clock, storage=storage)
+    ended, go_on = asyncio.Event(), asyncio.Event()
+    real_save, real_copy = materials.save, storage.save
+
+    async def fails_once(*_: Any) -> str:
+        monkeypatch.setattr(storage, "save", real_copy)
+        raise OSError("The disk is full.")
+
+    async def repeats_once(write: Any, *args: Any, **kwargs: Any) -> None:
+        # The commit succeeds and reports a failure, so the write runs again after a wait.
+        monkeypatch.setattr(materials, "save", real_save)
+        await write()
+        ended.set()
+        await go_on.wait()
+        await write()
+
+    monkeypatch.setattr(storage, "save", fails_once)
+    monkeypatch.setattr(materials, "save", repeats_once)
+    async with open_client(empty_database, outside) as client, asyncio.timeout(10):
+
+        async def give() -> httpx.Response:
+            return await client.post("/api/materials/text", json={"text": "Cells."})
+
+        first = asyncio.create_task(give())
+        await ended.wait()
+        clock.time += timedelta(seconds=1)
+        second = asyncio.create_task(give())
+        await held.asked.wait()
+        go_on.set()
+        material = f"/api/materials/{(await first).json()['id']}"
+        during = (await client.get(material)).json()["state"]
+        held.release.set()
+        await second
+        after = (await client.get(material)).json()["state"]
+
+    assert (during, after) == ("reading", "ready")
+
+
 async def test_a_step_that_a_server_stop_cut_off_expires_and_frees_the_owner(
     client: httpx.AsyncClient, empty_database: Database, clock: FixedClock
 ) -> None:
@@ -86,6 +133,7 @@ async def test_a_step_that_a_server_stop_cut_off_expires_and_frees_the_owner(
             status="reading",
             created_at=started,
             step_started_at=started,
+            session_name="Cells.",
         )
         db.add(material)
     cut_off = f"/api/materials/{material.id}"

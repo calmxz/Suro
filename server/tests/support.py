@@ -3,6 +3,7 @@ import base64
 import copy
 import inspect
 import io
+import itertools
 import json
 import os
 from collections.abc import AsyncGenerator, Callable
@@ -19,7 +20,7 @@ from alembic.config import Config
 from pypdf import PdfReader, PdfWriter
 from sqlalchemy import make_url, select, text
 from sqlalchemy.exc import DBAPIError
-from sqlalchemy.ext.asyncio import create_async_engine
+from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 
 from suro import doubt_check
 from suro.app import create_app
@@ -186,6 +187,9 @@ class ScriptedAi:
         self.scripts: dict[str, list[Scripted]] = {}
         self.requests: list[AiRequest] = []
         self.uploads: list[tuple[str, bytes, str]] = []
+        # The files that are gone, and the ones whose deletion fails.
+        self.deleted: list[str] = []
+        self.keeps: set[str] = set()
 
     def jobs(self) -> list[str]:
         return [request.job for request in self.requests]
@@ -236,6 +240,12 @@ class ScriptedAi:
         refuse_inside_a_transaction()
         self.uploads.append((name, data, media_type))
         return f"file_scripted_{len(self.uploads)}"
+
+    async def delete_file(self, file_id: str) -> None:
+        refuse_inside_a_transaction()
+        if file_id in self.keeps:
+            raise ConnectionError("Anthropic does not answer.")
+        self.deleted.append(file_id)
 
 
 class HeldAi(ScriptedAi):
@@ -350,9 +360,12 @@ def make_pdf(
     return output.getvalue()
 
 
+_new_pdfs = itertools.count(1)
+
+
 async def give_pdf(client: httpx.AsyncClient, pages: int | list[str | bytes] | bytes = 3) -> int:
-    """Gives a PDF of these pages, or this PDF."""
-    pdf = pages if isinstance(pages, bytes) else make_pdf(pages)
+    """Gives a new PDF of these pages, or this PDF. The same PDF twice is one material."""
+    pdf = pages if isinstance(pages, bytes) else make_pdf(pages) + b"%% %d\n" % next(_new_pdfs)
     response = await client.post(
         "/api/materials/pdf", files={"file": ("a.pdf", pdf, "application/pdf")}
     )
@@ -395,6 +408,20 @@ async def spend(database: Database, dollars: str, at: datetime) -> None:
                 created_at=at,
             )
         )
+
+
+async def until_a_request_waits_for(db: AsyncSession) -> None:
+    """Waits until another transaction waits for a lock of this one."""
+    async with asyncio.timeout(5):
+        while True:
+            if await db.scalar(
+                text(
+                    "SELECT count(*) FROM pg_locks WHERE NOT granted "
+                    "AND pg_backend_pid() = ANY(pg_blocking_pids(pid))"
+                )
+            ):
+                return
+            await asyncio.sleep(0.01)
 
 
 def check_tasks() -> list[asyncio.Task]:

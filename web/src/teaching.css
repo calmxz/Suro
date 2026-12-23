@@ -30,14 +30,14 @@
 .teaching-top {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: 0.5rem;
   padding: 0.5rem 1rem;
   border-bottom: 1px solid var(--line);
   background: #fff;
 }
 
 .teaching-top h1 {
-  margin: 0;
+  margin: 0 auto 0 0;
   font-size: 1.25rem;
 }
 
@@ -98,6 +98,10 @@
 
 .next {
   margin: 0 1rem 0.75rem;
+}
+
+.notice {
+  margin-top: 0.75rem;
 }
 
 .offer,

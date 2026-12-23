@@ -2,6 +2,8 @@
 
 import asyncio
 import json
+from datetime import timedelta
+from unittest.mock import ANY
 
 import httpx
 import pytest
@@ -75,7 +77,7 @@ async def test_a_change_replaces_only_the_concepts_that_it_writes_again(
         change_json(kept("O1", "C1", "C2", "C3", "C4"), kept("O3", "N1", "C6"), new=(new,)),
     )
 
-    assert shown["change"] == {"state": "changed", "reason": None}
+    assert shown["change"] == {"state": "changed", "started_at": ANY, "reason": None}
     assert titles(shown) == ["O1", "O3"]
     assert names(shown) == [
         ["Concept C1", "Concept C2", "Concept C3", "Concept C4"],
@@ -144,6 +146,7 @@ async def test_a_request_beyond_the_material_is_declined_with_the_reason(
 
     assert shown["change"] == {
         "state": "declined",
+        "started_at": ANY,
         "reason": "The material says nothing about fusion.",
     }
     assert shown["objectives"] == before["objectives"]
@@ -158,19 +161,23 @@ async def test_a_reason_with_a_word_that_the_learner_never_sees_is_left_out(
 
     shown = await ask_change(client, ai, material_id, declined(f"You cannot edit the {word}."))
 
-    assert shown["change"] == {"state": "declined", "reason": None}
+    assert shown["change"] == {"state": "declined", "started_at": ANY, "reason": None}
 
 
-async def test_a_new_change_replaces_the_result_of_the_last_one(
-    client: httpx.AsyncClient, ai: ScriptedAi
+async def test_a_new_change_replaces_the_result_and_the_time_of_the_last_one(
+    client: httpx.AsyncClient, ai: ScriptedAi, clock: FixedClock
 ) -> None:
     material_id = await in_review(client, ai)
-    await ask_change(client, ai, material_id, declined("Not in the material."))
+    last = await ask_change(client, ai, material_id, declined("Not in the material."))
+    clock.time += timedelta(seconds=1)
 
     shown = await ask_change(client, ai, material_id, change_json(O2, O1, O3))
+    later = await material(client, material_id)
 
-    assert shown["change"] == {"state": "changed", "reason": None}
+    assert shown["change"] == {"state": "changed", "started_at": ANY, "reason": None}
     assert titles(shown) == ["O2", "O1", "O3"]
+    assert last["change"]["started_at"] < shown["change"]["started_at"]
+    assert later["change"] == shown["change"]
 
 
 async def test_a_removed_objective_stays_removed_after_a_change(
@@ -270,7 +277,7 @@ async def test_two_requests_at_once_make_one_call(
 
     assert done.pop().result().status_code == 409
     assert sorted(r.status_code for r in replies) == [202, 409]
-    assert running["change"] == {"state": "running", "reason": None}
+    assert running["change"] == {"state": "running", "started_at": ANY, "reason": None}
     assert moved.status_code == 409
     assert held.jobs().count("objective_change") == 1
     assert len(await ledger_lines(empty_database, "objective_change")) == 1

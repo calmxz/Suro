@@ -44,7 +44,7 @@ async def test_a_continue_reads_on_with_a_blank_page_in_place_of_each_unreadable
     client: httpx.AsyncClient, empty_database: Database, ai: ScriptedAi
 ) -> None:
     pdf = make_pdf(PAUSED)
-    material_id = await give_pdf(client, PAUSED)
+    material_id = await give_pdf(client, pdf)
 
     response = await continue_material(client, material_id)
 

@@ -31,9 +31,9 @@ On the same day, the owner decided that a paid run also uses the copy, and that 
 ## Consequences
 
 - The budget check of `suro` does not count the paid runs, and `suro_dev` counts only the runs since its last copy. The spending ceiling of a run and the monthly limit in the Claude Console still hold.
-- The copy shares the folder `server/materials/` with `suro`. The files of the test materials stay there after a new copy.
+- The copy shares the folder `server/materials/` with `suro`. The files of the test materials stay there after a new copy. Since 2026-12-23, a deletion of a copied session in `suro_dev` also takes the files of the session in `suro`: see ADR 0024.
 - A dump protects against a wrong change, and not against a broken disk.
-- A restore loses what `suro` got after the dump.
+- A restore loses what `suro` got after the dump. It also brings back a session that the learner deleted after the dump, without its files: see ADR 0024.
 - A downgrade brings back the structure, and not the rows that a migration deleted. Only a dump does that.
 - The volume with the name starts empty. On a computer with data in the old volume, dump `suro` before the change of `compose.yaml`, and restore it after. On the owner's computer, this was done on 2026-12-23.
 - The command covers the databases of `compose.yaml` only. [Deploy Suro and make the hosting checks](https://github.com/calmxz/Suro/issues/55) decides how a migration reaches the production database at Supabase, with an export first: see ADR 0007.

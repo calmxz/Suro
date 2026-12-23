@@ -6,6 +6,7 @@ import os
 import re
 import tempfile
 from collections.abc import Callable
+from datetime import datetime, timedelta
 from pathlib import Path
 
 import uvicorn
@@ -37,6 +38,8 @@ FOUR_CONCEPTS = b"Suro splits this in four"
 BUILDS_ON = b"Suro builds the second on the first"
 # The first objective of a material with these words has no quiz question.
 NO_QUIZ = b"Suro asks no quiz on the first"
+# The session of a material with these words gets the name that follows them, up to the period.
+NAMED = re.compile(rb"Suro names this ([^.]+)\.")
 FIRST_MESSAGE = "Cells make energy from food.\nWhat do cells make?"
 PARTIAL = "Suro starts a reply that breaks"
 # The judge's hint on an answer with the words "Suro hints", for the first try and for a later one.
@@ -216,13 +219,23 @@ class BrowserAi(ScriptedAi):
             bare = [concept(name) | {"questions": []} for name in ("C1", "C2")]
             second = objective("O2", [concept("C3"), concept("C4")])
             return ai_reply(split_json([objective("O1", bare), second]))
+        if request.job == "split" and (named := NAMED.search(data)):
+            return ai_reply(split_json(session_name=named[1].decode()))
         return await super().send(request, on_text)
+
+
+class RunningClock(FixedClock):
+    """Two requests never start at the same time, as with the real clock."""
+
+    def now(self) -> datetime:
+        self.time += timedelta(milliseconds=1)
+        return self.time
 
 
 async def main() -> None:
     with tempfile.TemporaryDirectory() as folder:
         outside = OutsideServices(
-            ai=BrowserAi(), clock=FixedClock(), storage=LocalStorage(Path(folder))
+            ai=BrowserAi(), clock=RunningClock(), storage=LocalStorage(Path(folder))
         )
         app = create_app(
             Database(await prepare_test_database("suro_browser_test")),

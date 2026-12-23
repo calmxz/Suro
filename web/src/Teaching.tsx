@@ -12,6 +12,7 @@ import {
   workOnGap,
 } from './api.ts';
 import type { Teaching as TeachingView } from './api.ts';
+import type { Drafts } from './box.ts';
 import { ConceptPanel } from './ConceptPanel.tsx';
 import { GapWork } from './Gap.tsx';
 import { Message } from './Message.tsx';
@@ -38,10 +39,17 @@ const noObjectives: TeachingView['objectives'] = [];
 export function Teaching({
   materialId,
   start,
+  drafts,
+  notice,
+  onSessions,
   onReview,
 }: {
   materialId: number;
   start: boolean;
+  drafts: Drafts;
+  /** What Suro says about the material that the learner gave again. */
+  notice: string | null;
+  onSessions: () => void;
   /** Back to the objectives, which stay open to a change until the teaching has started. */
   onReview: () => void;
 }) {
@@ -51,6 +59,7 @@ export function Teaching({
   const { teaching, pending, busy, alert, setAlert, text, setText, reply, act } = useTeaching(
     materialId,
     start,
+    drafts,
   );
   const turns = teaching?.turns ?? [];
   const state = teaching?.state;
@@ -108,6 +117,9 @@ export function Teaching({
     <div className="teaching">
       <header className="teaching-top">
         <h1>Suro</h1>
+        <button type="button" onClick={onSessions}>
+          Your sessions
+        </button>
         <button
           type="button"
           aria-expanded={panelOpen}
@@ -117,6 +129,11 @@ export function Teaching({
           Concepts
         </button>
       </header>
+      {notice !== null && (
+        <p className="next notice" role="status">
+          {notice}
+        </p>
+      )}
       <div className="teaching-body">
         <main className="conversation" inert={!isWide && panelOpen}>
           <div className="log" role="log" aria-label="Conversation" ref={log}>

@@ -14,6 +14,8 @@ import {
   unreachable,
 } from './api.ts';
 import type { Answer, Material, PracticeType } from './api.ts';
+import { sentOf } from './box.ts';
+import type { Drafts, Sent } from './box.ts';
 import './base.css';
 import './review.css';
 
@@ -54,6 +56,11 @@ function changeWords(change: Change): string {
     case 'broken':
       return `Suro could not make this change. ${stay} Try again.`;
   }
+}
+
+/** The last change that Suro knows is this request, and not the one before it. */
+function isTaken({ said, before, isRefused }: Sent, { change }: Material): boolean {
+  return said !== null && !isRefused && change !== null && change.started_at !== before;
 }
 
 /** "“A”", or "“A” and “B”". */
@@ -100,26 +107,84 @@ function Notices({ objective }: { objective: Objective }) {
  */
 export function Review({
   first,
+  drafts,
   onStart,
   onStarted,
 }: {
   first: Material;
+  drafts: Drafts;
   onStart: () => void;
   /** The teaching or a quiz has started already. */
   onStarted: () => void;
 }) {
   const [material, setMaterial] = useState(first);
   const [alert, setAlert] = useState<string | null>(null);
-  const [text, setText] = useState('');
+  const [draft] = useState(() => drafts.get(first.id));
+  const [text, setText] = useState(draft?.box === 'change' ? draft.text : '');
+  // The last request for a change, or a first start that the learner left.
+  const [sent, setSent] = useState(
+    draft?.box === 'change' || draft?.sent?.said === null ? draft.sent : null,
+  );
   const [opening, setOpening] = useState(false);
   // The newest objectives, for a click that waited for the request before it.
   const latest = useRef(first);
   // What the learner clicked, the running step first. A click during a request waits for its turn:
   // a button that turns off would lose the focus of the keyboard at each click.
   const steps = useRef<Array<() => Promise<boolean>>>([]);
+  // The learner's clicks. A view from before one of them is out of date.
+  const clicks = useRef(0);
   const running = material.change?.state === 'running';
   const kept = material.objectives.filter((objective) => !objective.removed);
   const removed = material.objectives.filter((objective) => objective.removed);
+
+  // Whatever brought the view: a request that Suro carried out leaves the box. The learner can have
+  // written another one after it.
+  if (sent !== null && isTaken(sent, material) && material.change?.state === 'changed') {
+    setSent(null);
+    if (text === sent.said) {
+      setText('');
+    }
+  }
+
+  useEffect(() => {
+    drafts.set(first.id, { box: 'change', text, sent });
+  }, [drafts, first.id, text, sent]);
+
+  useEffect(() => {
+    if (sent === null || sent.told) {
+      return undefined;
+    }
+    // The learner left before a screen could say how this ended. The screen does not wait for it,
+    // because its connection can be dead.
+    let current = true;
+    const before = clicks.current;
+    const isNeeded = () => current && clicks.current === before;
+    void sent.ended.then(async (problem) => {
+      const now = isNeeded() ? await getMaterial(first.id).catch(() => null) : null;
+      if (!isNeeded()) {
+        return;
+      }
+      if (sent.said === null && problem === null) {
+        onStarted();
+        return;
+      }
+      if (now?.ok === true) {
+        show(now.value);
+      } else if (problem === null || problem === noAnswer) {
+        setAlert(unreachable);
+        return;
+      }
+      setSent({ ...sent, told: true });
+      // Suro can have taken a request whose answer was lost.
+      if (problem !== noAnswer || (now?.ok === true && !isTaken(sent, now.value))) {
+        setAlert(problem);
+      }
+    });
+    return () => {
+      current = false;
+    };
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- It runs once, for what the learner left.
+  }, []);
 
   useEffect(
     () => () => {
@@ -153,9 +218,6 @@ export function Review({
           failures = 0;
           if (answer.value.change?.state !== 'running') {
             show(answer.value);
-            if (answer.value.change?.state === 'changed') {
-              setText('');
-            }
           }
         });
     }, askEvery);
@@ -174,6 +236,7 @@ export function Review({
 
   /** Runs what the learner clicked, one step after another. After a false, the rest is dropped. */
   async function inTurn(step: () => Promise<boolean>) {
+    clicks.current += 1;
     steps.current.push(step);
     if (steps.current.length > 1) {
       return;
@@ -191,6 +254,7 @@ export function Review({
   function act<T>(
     request: (now: Material) => Promise<Answer<T>>,
     done: (value: T) => boolean,
+    failed = () => {},
   ): Promise<void> {
     return inTurn(async () => {
       setAlert(null);
@@ -210,8 +274,13 @@ export function Review({
       }
       // Last: a click after the learner reads this must not be dropped with the steps before it.
       setAlert(answer === null ? noAnswer : answer.message);
+      failed();
       return false;
     });
+  }
+
+  function setTold() {
+    setSent((now) => now && { ...now, told: true });
   }
 
   function move(objective: Objective, step: -1 | 1) {
@@ -253,7 +322,21 @@ export function Review({
       setAlert(emptyRequest);
       return;
     }
-    void act(() => changeObjectives(material.id, text), show);
+    void act(
+      () => {
+        const request = changeObjectives(material.id, text);
+        const isRetry = sent?.said === text && !sent.isRefused && !isTaken(sent, latest.current);
+        const before = isRetry ? sent.before : (latest.current.change?.started_at ?? null);
+        const about = { said: text, after: 0, isReply: false, before };
+        setSent(sentOf(request, about, () => null, isRetry));
+        return request;
+      },
+      (now) => {
+        setTold();
+        return show(now);
+      },
+      setTold,
+    );
   }
 
   return (

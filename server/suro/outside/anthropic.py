@@ -8,7 +8,7 @@ from collections.abc import Callable
 from dataclasses import replace
 from typing import Any, cast
 
-from anthropic import APIStatusError, AsyncAnthropic, omit
+from anthropic import APIStatusError, AsyncAnthropic, NotFoundError, omit
 from anthropic.lib.streaming import BetaAsyncMessageStream
 from anthropic.types.beta import (
     BetaFallbackBlock,
@@ -34,6 +34,8 @@ log = logging.getLogger(__name__)
 
 # A cautious estimate of the output of a reply that broke off.
 CHARACTERS_PER_TOKEN = 3
+# Seconds for one try of a deletion. The SDK waits 10 minutes by default.
+DELETE_TIMEOUT = 30
 
 
 class AnthropicAi:
@@ -55,6 +57,13 @@ class AnthropicAi:
     async def upload(self, name: str, data: bytes, media_type: str) -> str:
         refuse_inside_a_transaction()
         return (await self.client().files.upload(file=(name, data, media_type))).id
+
+    async def delete_file(self, file_id: str) -> None:
+        refuse_inside_a_transaction()
+        try:
+            await self.client().files.delete(file_id, timeout=DELETE_TIMEOUT)
+        except NotFoundError:
+            log.warning("A file that Suro deletes is already gone at Anthropic.")
 
     async def send(
         self, request: AiRequest, on_text: Callable[[str], None] | None = None

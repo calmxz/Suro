@@ -1,11 +1,19 @@
 import { expect } from '@playwright/test';
-import type { Locator, Page } from '@playwright/test';
+import type { Locator, Page, Response, Route } from '@playwright/test';
 
 // The scripted tutor of the browser server: see server/tests/browser_server.py.
 export const firstMessage = 'Cells make energy from food.\nWhat do cells make?';
 export const strong = 'Suro rates this strong: cells make energy.';
 // A material whose first objective has four concepts, so that two strong answers bring the offer.
 export const fourConcepts = 'Suro splits this in four. Cells make energy from food.';
+
+/**
+ * The text as a new material. The tests share one owner, and Suro continues the session of a
+ * material that the owner gave before.
+ */
+export function unique(text: string): string {
+  return `${text} ${crypto.randomUUID()}`;
+}
 
 export function tutor(page: Page) {
   return page.getByRole('article', { name: 'Suro' });
@@ -40,8 +48,7 @@ export async function startWriting(page: Page, start: Locator) {
 /** Gives a material, and waits until the learner can review its objectives. */
 export async function giveMaterial(page: Page, material = 'Cells make energy from food.') {
   await page.goto('/');
-  await page.getByLabel('Or paste the text').fill(material);
-  await page.getByRole('button', { name: 'Give Suro this material' }).click();
+  await give(page, unique(material));
   await expect(page.getByRole('button', { name: 'Start learning' })).toBeVisible();
 }
 
@@ -94,4 +101,133 @@ export async function answerAll(page: Page, answers: [string, string, string]) {
   for (const text of answers) {
     await send(page, text, answerBox(page));
   }
+}
+
+/** A name that no other session has. */
+export function newName(start = 'Cells'): string {
+  return `${start} ${crypto.randomUUID().slice(0, 8)}`;
+}
+
+/** A material whose session gets this name. */
+export function named(name: string): string {
+  return `Suro names this ${name}. Cells make energy from food.`;
+}
+
+export function sessions(page: Page) {
+  return page.getByRole('region', { name: 'Your sessions' });
+}
+
+export function session(page: Page, name: string) {
+  return sessions(page).getByRole('listitem', { name, exact: true });
+}
+
+export async function toSessions(page: Page) {
+  await page.getByRole('button', { name: 'Your sessions' }).click();
+  await expect(sessions(page)).toBeVisible();
+}
+
+export async function give(page: Page, text: string) {
+  await page.getByLabel('Or paste the text').fill(text);
+  await page.getByRole('button', { name: 'Give Suro this material' }).click();
+}
+
+/** Gives a material whose reading fails, and returns the name of its session. */
+export async function giveFailing(page: Page): Promise<string> {
+  // The whole text is short enough to be the name.
+  const text = unique('Suro fails this split.');
+  await page.goto('/');
+  await give(page, text);
+  await expect(page.getByRole('alert')).toContainText('Suro could not finish reading');
+  return text;
+}
+
+/** Types the name of a session, and sends its deletion. */
+export async function sendDeletion(page: Page, name: string) {
+  await session(page, name).getByRole('button', { name: 'Delete' }).click();
+  await page.getByLabel('Name of the session').fill(name);
+  await page.getByRole('button', { name: 'Delete for good' }).click();
+}
+
+/** Holds the requests to this address. The result waits for the first one, and gives it. */
+export async function hold(page: Page, url: string | RegExp): Promise<() => Promise<Route>> {
+  let held: Route | undefined;
+  await page.route(url, (route) => {
+    held ??= route;
+  });
+  return async () => {
+    await expect.poll(() => held).toBeDefined();
+    if (held === undefined) {
+      throw new Error('The page sent no request to hold.');
+    }
+    return held;
+  };
+}
+
+/** Waits until the page has handled this answer. */
+export async function settled(page: Page, answer: Promise<Response>) {
+  await (await answer).finished();
+  await page.evaluate(
+    () =>
+      new Promise((resolve) => {
+        setTimeout(resolve, 100);
+      }),
+  );
+}
+
+export function changeBox(page: Page) {
+  return page.getByLabel('Ask Suro for a change');
+}
+
+/** The address of the open session on the server. */
+export async function apiOf(page: Page): Promise<string> {
+  const request = page.waitForRequest(/\/api\/materials\/\d+$/);
+  await page.reload();
+  return (await request).url();
+}
+
+export async function openSession(page: Page, name: string) {
+  await session(page, name).getByRole('button', { name: 'Open' }).click();
+}
+
+/** Sends a message, and goes to the list while the server writes. It gives the teaching's URL. */
+export async function leaveWhileSuroWrites(page: Page, message: string): Promise<string> {
+  const request = page.waitForRequest('**/teaching/messages');
+  await messageBox(page).fill(message);
+  await page.getByRole('button', { name: 'Send' }).click();
+  const teaching = (await request).url().replace(/\/messages$/, '');
+  await isWriting(page, teaching, true);
+  await toSessions(page);
+  return teaching;
+}
+
+export async function isWriting(page: Page, teaching: string, writing: boolean) {
+  await expect
+    .poll(async () => (await page.request.get(teaching)).text(), { intervals: [100] })
+    .toContain(`"writing":${writing}`);
+}
+
+/** Sends each request to the server, and never answers the page, as a dead connection does. */
+export async function loseAnswers(page: Page, url: string) {
+  await page.route(url, (route) => {
+    void route.fetch().catch(() => null);
+  });
+}
+
+/** Sends each request to the server, and breaks the connection of the page. */
+export async function breakAnswers(page: Page, url: string) {
+  await page.route(url, async (route) => {
+    void route.fetch().catch(() => null);
+    await route.abort();
+  });
+}
+
+export async function noConnection(page: Page) {
+  await page.route('**/teaching', (route) => route.abort());
+  await page.route(/\/api\/materials\/\d+$/, (route) => route.abort());
+}
+
+export async function hasState(page: Page, url: string, state: string) {
+  await expect
+    .poll(async () => (await page.request.get(url)).text(), { intervals: [100] })
+    .toContain(`"state":"${state}"`);
 }

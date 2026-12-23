@@ -27,6 +27,10 @@ class LocalStorage:
         refuse_inside_a_transaction()
         return await asyncio.to_thread(Path(path).read_bytes)
 
+    async def delete(self, path: str) -> None:
+        refuse_inside_a_transaction()
+        await asyncio.to_thread(Path(path).unlink, missing_ok=True)
+
 
 def _write_new_file(path: Path, data: bytes) -> None:
     # Mode "x" never overwrites a file.

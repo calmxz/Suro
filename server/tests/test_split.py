@@ -11,6 +11,7 @@ from tests.support import (
     concept,
     give_pdf,
     ledger_lines,
+    make_pdf,
     objective,
     split_json,
 )
@@ -36,7 +37,7 @@ async def test_an_unusable_reply_saves_nothing_and_still_writes_a_ledger_line(
     material_id = await give_pdf(client)
 
     shown = (await client.get(f"/api/materials/{material_id}")).json()
-    assert (shown["state"], shown["session_name"], shown["objectives"]) == ("failed", None, [])
+    assert (shown["state"], shown["session_name"], shown["objectives"]) == ("failed", "a", [])
     async with empty_database.transaction() as db:
         assert await db.scalar(select(func.count()).select_from(Objective)) == 0
     [line] = await ledger_lines(empty_database, job="split")
@@ -206,12 +207,18 @@ async def test_a_material_too_long_for_the_model_shows_as_too_long(
 ) -> None:
     ai.replies = [ai_reply(stop_reason=stop_reason), ai_reply()]
 
-    material_id = await give_pdf(client)
+    pdf = make_pdf()
+    material_id = await give_pdf(client, pdf)
     shown = (await client.get(f"/api/materials/{material_id}")).json()
-    again = await give_pdf(client)
+    asked = len(ai.requests)
+    again = await give_pdf(client, pdf)
+    other = await give_pdf(client)
 
     assert (shown["state"], shown["objectives"]) == ("too_long", [])
-    assert (await client.get(f"/api/materials/{again}")).json()["state"] == "ready"
+    # The same material would be too long again, so Suro pays for no second reading.
+    assert (again, ai.jobs().count("split")) == (material_id, 2)
+    assert len(ai.requests) == 2 * asked
+    assert (await client.get(f"/api/materials/{other}")).json()["state"] == "ready"
 
 
 async def test_a_nul_character_and_a_page_outside_the_material_do_not_throw_the_split_away(

@@ -1,3 +1,4 @@
+import asyncio
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 
@@ -6,12 +7,14 @@ from fastapi.middleware.cors import CORSMiddleware
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from suro.database import Database
+from suro.deleting import delete_files
 from suro.gap import add_gap_routes
 from suro.guard import RequestGuard
 from suro.materials import add_material_routes
 from suro.outside import OutsideServices
 from suro.quiz import add_quiz_routes
 from suro.review import add_review_routes
+from suro.sessions import add_session_routes
 from suro.teaching import add_teaching_routes
 from suro.tutor import TutorForm
 from suro.tutor_reply import TutorReplies
@@ -27,7 +30,11 @@ def create_app(
 ) -> FastAPI:
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncGenerator[None]:
+        # The files whose deletion failed before. A start does not wait for them.
+        files = asyncio.create_task(delete_files(database, outside))
         yield
+        files.cancel()
+        await asyncio.wait([files])
         await database.close()
 
     app = FastAPI(title="Suro", lifespan=lifespan)
@@ -44,4 +51,5 @@ def create_app(
     add_teaching_routes(app, database, outside, replies)
     add_quiz_routes(app, database, outside, replies)
     add_gap_routes(app, database, outside, replies)
+    add_session_routes(app, database, outside)
     return app

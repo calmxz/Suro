@@ -10,6 +10,7 @@ from sqlalchemy import select
 
 from suro import objective_change
 from suro.database import Database
+from suro.deleting import delete_files
 from suro.ledger import ask
 from suro.materials import Claim, end_step
 from suro.models import ChangeFailure, Concept, Material, Objective, Page, QuizQuestion
@@ -74,6 +75,8 @@ async def run_change(database: Database, outside: OutsideServices, claim: Claim,
         # A change that the database refuses leaves the objectives as they were, and says so.
         if not await _save(database, claim, result) and isinstance(result, Changed):
             await _save(database, claim, "broken")
+    # A change replaces the conversation of a failed start, and its file goes with it.
+    await delete_files(database, outside)
 
 
 async def _save(

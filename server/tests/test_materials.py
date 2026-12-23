@@ -219,6 +219,15 @@ async def test_two_copies_with_one_name_are_both_kept(storage: LocalStorage) -> 
     assert await asyncio.to_thread(Path(second).read_bytes) == b"second"
 
 
+async def test_a_deleted_copy_is_gone_and_a_second_deletion_passes(storage: LocalStorage) -> None:
+    path = await storage.save("material-1.txt", b"first")
+
+    await storage.delete(path)
+    await storage.delete(path)
+
+    assert not await asyncio.to_thread(Path(path).exists)
+
+
 async def test_a_copy_never_overwrites_a_file(
     storage: LocalStorage, monkeypatch: pytest.MonkeyPatch
 ) -> None:
