@@ -141,9 +141,13 @@ async def end_step(db: AsyncSession, learner_id: int, started_at: datetime) -> N
     )
 
 
+def step_expired(material: Material, now: datetime) -> bool:
+    return now - material.step_started_at >= STEP_EXPIRY
+
+
 def state_of(material: Material, now: datetime) -> State:
     """The state for the learner. A reading that a server stop cut off has failed."""
-    if material.status == "reading" and now - material.step_started_at >= STEP_EXPIRY:
+    if material.status == "reading" and step_expired(material, now):
         return "failed"
     return cast("State", material.status)
 
@@ -182,7 +186,7 @@ async def material_view_in(db: AsyncSession, now: datetime, material_id: int) ->
             if reason is not None
         ],
         question_types=cast("list[PracticeType]", material.question_types),
-        change=change_view(material, expired=now - material.step_started_at >= STEP_EXPIRY),
+        change=change_view(material, expired=step_expired(material, now)),
     )
 
 
@@ -264,10 +268,11 @@ def add_material_routes(app: FastAPI, database: Database, outside: OutsideServic
 
             async def write() -> None:
                 async with database.transaction() as db:
+                    # The learner comes first in the order of the locks, as in a rename.
+                    await end_step(db, learner_id, started_at)
                     await db.execute(
                         update(Material).where(Material.id == material_id).values(status=status)
                     )
-                    await end_step(db, learner_id, started_at)
 
             await save(
                 write,

@@ -6,9 +6,9 @@ from pathlib import Path
 
 import httpx
 import pytest
-from sqlalchemy import func, select, text, update
+from sqlalchemy import func, select, update
 
-from suro import deleting, teaching
+from suro import deleting, sessions, teaching
 from suro.app import create_app
 from suro.database import Database
 from suro.materials import STEP_EXPIRY
@@ -25,7 +25,7 @@ from suro.models import (
 from suro.outside import OutsideServices
 from suro.outside.storage import LocalStorage
 from tests.gap_support import at_try_question
-from tests.quiz_support import answer, in_quiz, judged, saved_answers
+from tests.quiz_support import answer, in_quiz, judged, saved_answers, view
 from tests.review_support import CHANGE, change_json, in_review, kept
 from tests.support import (
     FixedClock,
@@ -38,6 +38,7 @@ from tests.support import (
     ledger_lines,
     open_client,
     refuse,
+    until_a_request_waits_for,
 )
 from tests.teaching_support import START, ready_material, rows, said
 
@@ -73,7 +74,7 @@ async def test_a_deletion_removes_every_record_and_both_files_and_keeps_the_spen
     before = await row_counts(empty_database)
     spent = [(line.job, line.cost, line.learner_id) for line in await ledger_lines(empty_database)]
     # A table with no row here would prove nothing. A new table of a session joins this test, and
-    # delete_session.
+    # clear_session.
     assert [name for name, count in before.items() if count == 0] == []
 
     response = await client.delete(SESSION.format(material_id))
@@ -91,16 +92,24 @@ async def test_a_deletion_removes_every_record_and_both_files_and_keeps_the_spen
 async def test_a_deletion_leaves_the_other_sessions(
     client: httpx.AsyncClient, empty_database: Database, ai: ScriptedAi, storage: LocalStorage
 ) -> None:
-    stays = await ready_material(client, ai)
-    goes = await give_text(client)
+    stays = await at_try_question(client, ai)
+    await checks_ended()
+    before = await row_counts(empty_database)
+    shown, uploads = await view(client, stays), len(ai.uploads)
+    ai.scripts["tutor"] = [said()]
+    goes = await ready_material(client, ai)
+    await client.post(START.format(goes))
+    await checks_ended()
 
     await client.delete(SESSION.format(goes))
 
+    assert await row_counts(empty_database) == before
+    assert await view(client, stays) == shown
     assert (await client.get(SESSION.format(stays))).json()["state"] == "ready"
-    assert ai.deleted == ["file_scripted_2"]
-    assert [copy.suffix for copy in copies(storage)] == [".pdf"]
+    assert ai.deleted == [f"file_scripted_{n}" for n in range(uploads + 1, len(ai.uploads) + 1)]
+    assert len(copies(storage)) == 1
     lines = await ledger_lines(empty_database)
-    assert [line.material_id for line in lines] == [stays, stays, None, None]
+    assert {line.material_id for line in lines} == {stays, None}
 
 
 async def test_a_file_that_anthropic_does_not_delete_is_tried_again_at_the_next_deletion(
@@ -117,7 +126,7 @@ async def test_a_file_that_anthropic_does_not_delete_is_tried_again_at_the_next_
     assert (await client.get(SESSION.format(first))).status_code == 404
     assert len(copies(storage)) == 1
     [left] = await rows(empty_database, FileToDelete)
-    assert (left.place, left.name) == ("anthropic", "file_scripted_1")
+    assert (left.service, left.name) == ("anthropic", "file_scripted_1")
 
     ai.keeps = set()
     await client.delete(SESSION.format(second))
@@ -143,7 +152,7 @@ async def test_a_copy_that_the_storage_does_not_delete_stays_listed_and_the_othe
 
     [copy] = copies(storage)
     [left] = await rows(empty_database, FileToDelete)
-    assert (left.place, left.name) == ("storage", str(copy))
+    assert (left.service, left.name) == ("storage", str(copy))
     assert ai.deleted == ["file_scripted_1"]
 
 
@@ -151,7 +160,7 @@ async def test_a_start_of_the_server_tries_the_left_files_again(
     empty_database: Database, ai: ScriptedAi, clock: FixedClock, storage: LocalStorage
 ) -> None:
     async with empty_database.transaction() as db:
-        db.add(FileToDelete(place="anthropic", name="file_left"))
+        db.add(FileToDelete(service="anthropic", name="file_left"))
     app = create_app(
         empty_database,
         OutsideServices(ai=ai, clock=clock, storage=storage),
@@ -185,6 +194,18 @@ async def test_records_that_the_database_does_not_delete_leave_the_whole_session
     assert (await client.get(SESSION.format(material_id))).json()["state"] == "ready"
     assert (ai.deleted, len(copies(storage))) == ([], 1)
     assert await rows(empty_database, FileToDelete) == []
+
+
+async def test_a_database_that_does_not_answer_says_that_the_session_is_not_deleted(
+    ai: ScriptedAi, clock: FixedClock, storage: LocalStorage
+) -> None:
+    # Nothing listens on this port.
+    closed = Database("postgresql+asyncpg://suro:suro@127.0.0.1:1/suro")
+    async with open_client(closed, OutsideServices(ai=ai, clock=clock, storage=storage)) as client:
+        response = await client.delete(SESSION.format(1))
+    await closed.close()
+
+    assert (response.status_code, response.json()["detail"]) == (503, sessions.NOT_DELETED)
 
 
 async def test_a_second_deletion_of_a_session_changes_nothing(
@@ -296,17 +317,7 @@ async def test_a_verdict_that_is_being_saved_does_not_stop_a_deletion(
             deletion = asyncio.create_task(
                 client.delete(SESSION.format(material_id)), context=outer
             )
-            async with asyncio.timeout(5):
-                while True:
-                    # The deletion waits for this transaction.
-                    if await db.scalar(
-                        text(
-                            "SELECT count(*) FROM pg_locks WHERE NOT granted "
-                            "AND pg_backend_pid() = ANY(pg_blocking_pids(pid))"
-                        )
-                    ):
-                        break
-                    await asyncio.sleep(0.01)
+            await until_a_request_waits_for(db)
         response = await deletion
         held.release.set()
 

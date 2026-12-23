@@ -20,7 +20,7 @@ from alembic.config import Config
 from pypdf import PdfReader, PdfWriter
 from sqlalchemy import make_url, select, text
 from sqlalchemy.exc import DBAPIError
-from sqlalchemy.ext.asyncio import create_async_engine
+from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 
 from suro import doubt_check
 from suro.app import create_app
@@ -408,6 +408,20 @@ async def spend(database: Database, dollars: str, at: datetime) -> None:
                 created_at=at,
             )
         )
+
+
+async def until_a_request_waits_for(db: AsyncSession) -> None:
+    """Waits until another transaction waits for a lock of this one."""
+    async with asyncio.timeout(5):
+        while True:
+            if await db.scalar(
+                text(
+                    "SELECT count(*) FROM pg_locks WHERE NOT granted "
+                    "AND pg_backend_pid() = ANY(pg_blocking_pids(pid))"
+                )
+            ):
+                return
+            await asyncio.sleep(0.01)
 
 
 def check_tasks() -> list[asyncio.Task]:

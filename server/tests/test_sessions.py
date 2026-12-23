@@ -9,7 +9,7 @@ import pytest
 
 from suro import sessions
 from suro.database import Database
-from suro.materials import STEP_EXPIRY
+from suro.materials import STEP_EXPIRY, lock_learner
 from suro.models import FileToDelete, Material
 from suro.outside import OutsideServices
 from suro.outside.storage import LocalStorage
@@ -20,6 +20,7 @@ from tests.support import (
     HeldAi,
     ScriptedAi,
     ai_reply,
+    checks_ended,
     give_pdf,
     give_text,
     make_pdf,
@@ -27,8 +28,9 @@ from tests.support import (
     saved_pages,
     spend,
     split_json,
+    until_a_request_waits_for,
 )
-from tests.teaching_support import START, ready_material, rows, said, start_ended
+from tests.teaching_support import START, events, ready_material, rows, said, start_ended
 
 SESSIONS = "/api/materials"
 NAME = "/api/materials/{}/name"
@@ -136,6 +138,10 @@ async def test_a_pdf_has_the_name_of_its_file_until_suro_has_read_it(
     [
         ("\n  Cells make\nenergy from the food they eat.", "Cells make energy from the food"),
         ("x" * 5000, "x" * 100),
+        # A soft hyphen of a PDF, and a mark for the direction of the text.
+        ("\u200ePhoto\u00adsynthesis makes sugar.", "Photosynthesis makes sugar."),
+        # The joiner of an emoji stays.
+        ("Cells \U0001f469\u200d\U0001f52c", "Cells \U0001f469\u200d\U0001f52c"),
     ],
 )
 async def test_a_text_has_its_first_words_as_its_name_until_suro_has_read_it(
@@ -202,6 +208,7 @@ async def test_a_name_from_the_learner_during_the_reading_stays_after_it(
     [
         (" \n\t ", 400, sessions.NO_NAME),
         ("\u0000", 400, sessions.NO_NAME),
+        ("\u200b \u200d", 400, sessions.NO_NAME),
         ("x" * 101, 413, sessions.TOO_LONG_NAME[1]),
         ("x" * 5000, 413, sessions.TOO_LONG_NAME[1]),
     ],
@@ -401,6 +408,45 @@ async def test_a_reply_keeps_running_in_one_session_while_the_learner_archives_a
             await held.asked.wait()
         archived = await archive(client, other)
         held.release.set()
-        await start
+        replied = events(await start)
+        await checks_ended()
 
     assert archived.status_code == 200
+    assert replied[-1]["type"] == "replied"
+    assert len(replied[-1]["teaching"]["turns"]) == 1
+
+
+@pytest.mark.usefixtures("fast_retries")
+async def test_a_reading_that_ends_during_a_rename_takes_the_locks_in_the_same_order(
+    empty_database: Database,
+    clock: FixedClock,
+    storage: LocalStorage,
+    caplog: pytest.LogCaptureFixture,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    saving, go_on = asyncio.Event(), asyncio.Event()
+
+    async def fails(name: str, data: bytes) -> str:
+        saving.set()
+        await go_on.wait()
+        raise OSError("The disk is full.")
+
+    # The reading fails before any AI call, so the end of the step is its next write.
+    monkeypatch.setattr(storage, "save", fails)
+    outside = OutsideServices(ai=ScriptedAi(), clock=clock, storage=storage)
+    async with open_client(empty_database, outside) as client:
+        give = asyncio.create_task(post_text(client))
+        async with asyncio.timeout(5):
+            await saving.wait()
+        [session] = await listed(client)
+        # The rename locks the learner, and then writes the material.
+        async with empty_database.transaction() as db:
+            await lock_learner(db)
+            go_on.set()
+            await until_a_request_waits_for(db)
+            (await db.get_one(Material, session["id"])).session_name = "My cells"
+        await give
+        [after] = await listed(client)
+
+    assert (after["state"], after["session_name"]) == ("failed", "My cells")
+    assert "deadlock" not in caplog.text

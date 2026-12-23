@@ -8,11 +8,26 @@ WORDS_OF_TEXT = 6
 ENOUGH = 1000
 
 
-def one_line(name: str) -> str:
-    """The name with no control character and no lone surrogate, and one space between words."""
+# The joiners change how the characters beside them look, such as in an emoji.
+JOINERS = "\u200c\u200d"
+
+
+def _visible(character: str) -> str:
+    category = unicodedata.category(character)
     # Postgres refuses a NUL and a surrogate.
-    plain = (" " if unicodedata.category(c) in {"Cc", "Cs"} else c for c in name)
-    return " ".join("".join(plain).split())
+    if category in {"Cc", "Cs"}:
+        return " "
+    # Nobody can type a character that nobody sees, such as the soft hyphen of a PDF.
+    return "" if category == "Cf" and character not in JOINERS else character
+
+
+def one_line(name: str) -> str:
+    """The name on one line, with one space between words and only what a reader sees.
+
+    It is empty when a reader sees nothing.
+    """
+    plain = " ".join("".join(map(_visible, name)).split())
+    return plain if plain.strip(JOINERS + " ") else ""
 
 
 def _short(name: str) -> str:

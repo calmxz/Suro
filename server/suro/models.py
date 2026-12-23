@@ -39,8 +39,8 @@ ChangeFailure = Literal["broken", "refused", "cut_off", "too_long"]
 # The learner's last request to change the objectives: still running, or its result.
 ChangeState = Literal["running", "changed", "declined", ChangeFailure]
 
-# Where a file of a session is: at Anthropic, or in Suro's own storage.
-FilePlace = Literal["anthropic", "storage"]
+# The service that keeps a file of a session: Anthropic, or Suro's own storage.
+FileService = Literal["anthropic", "storage"]
 
 
 class Base(DeclarativeBase):
@@ -369,6 +369,6 @@ class FileToDelete(Base):
     __tablename__ = "files_to_delete"
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    place: Mapped[FilePlace] = mapped_column(String)
+    service: Mapped[FileService] = mapped_column(String)
     # The file_id at Anthropic, or the path of Suro's own copy.
     name: Mapped[str]

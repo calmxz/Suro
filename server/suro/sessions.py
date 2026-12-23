@@ -6,7 +6,7 @@ from datetime import datetime
 from fastapi import BackgroundTasks, FastAPI, HTTPException
 from pydantic import BaseModel
 from sqlalchemy import select
-from sqlalchemy.exc import DBAPIError
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from suro.database import Database
@@ -125,7 +125,8 @@ def add_session_routes(app: FastAPI, database: Database, outside: OutsideService
                     await delete_session(db, material)
                     await db.flush()
                 shown = await sessions_of(db, now)
-        except DBAPIError:
+        except SQLAlchemyError, OSError:
+            # An OSError is a database that does not answer.
             log.exception("Suro could not delete the session %d.", material_id)
             raise HTTPException(503, NOT_DELETED) from None
         tasks.add_task(delete_files, database, outside)

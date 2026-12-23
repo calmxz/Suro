@@ -24,7 +24,7 @@ def upgrade() -> None:
     op.create_table(
         "files_to_delete",
         sa.Column("id", sa.Integer(), nullable=False),
-        sa.Column("place", sa.String(), nullable=False),
+        sa.Column("service", sa.String(), nullable=False),
         sa.Column("name", sa.String(), nullable=False),
         sa.PrimaryKeyConstraint("id", name=op.f("pk_files_to_delete")),
     )

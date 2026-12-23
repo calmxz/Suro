@@ -16,7 +16,7 @@ from suro.models import (
     Concept,
     DoubtCheck,
     DoubtedStatement,
-    FilePlace,
+    FileService,
     FileToDelete,
     LedgerLine,
     MasteryRecord,
@@ -35,9 +35,9 @@ from suro.outside import OutsideServices
 log = logging.getLogger(__name__)
 
 
-def list_files(db: AsyncSession, place: FilePlace, names: Iterable[str | None]) -> None:
+def list_files(db: AsyncSession, service: FileService, names: Iterable[str | None]) -> None:
     """Lists files that no record names any more, for delete_files after the transaction."""
-    db.add_all(FileToDelete(place=place, name=name) for name in names if name is not None)
+    db.add_all(FileToDelete(service=service, name=name) for name in names if name is not None)
 
 
 async def clear_session(db: AsyncSession, material: Material) -> None:
@@ -111,7 +111,7 @@ async def delete_files(database: Database, outside: OutsideServices) -> None:
         return
     for file in files:
         try:
-            if file.place == "anthropic":
+            if file.service == "anthropic":
                 await outside.ai.delete_file(file.name)
             else:
                 await outside.storage.delete(file.name)
@@ -121,5 +121,5 @@ async def delete_files(database: Database, outside: OutsideServices) -> None:
             log.exception(
                 "Suro could not delete the file %d of its list (%s). It tries again later.",
                 file.id,
-                file.place,
+                file.service,
             )
