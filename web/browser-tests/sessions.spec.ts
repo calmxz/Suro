@@ -2,18 +2,19 @@ import { expect, test } from '@playwright/test';
 import type { Route } from '@playwright/test';
 import {
   give,
+  giveFailing,
   giveMaterial,
   messageBox,
   named,
   newName,
   send,
+  sendDeletion,
   session,
   sessions,
   startTeaching,
   startWriting,
   toSessions,
   tutor,
-  unique,
 } from './support.ts';
 
 // The tests share one server and one owner, who can have one step at a time, so they run in order.
@@ -26,7 +27,7 @@ test('the learner leaves a session for another one, and comes back to the same p
   await startTeaching(page, named(first));
   await send(page, 'What is a cell?');
   await toSessions(page);
-  await give(page, unique(named(second)));
+  await give(page, named(second));
   await expect(page.getByRole('heading', { name: second })).toBeVisible();
   await toSessions(page);
 
@@ -129,9 +130,7 @@ test('a deletion whose answer is lost can be sent again', async ({ page }) => {
     await route.fetch();
     return route.abort();
   });
-  await session(page, name).getByRole('button', { name: 'Delete' }).click();
-  await page.getByLabel('Name of the session').fill(name);
-  await page.getByRole('button', { name: 'Delete for good' }).click();
+  await sendDeletion(page, name);
 
   await expect(page.getByRole('alert')).toHaveText('Suro did not answer. Try again.');
   await expect(page.getByLabel('Name of the session')).toHaveValue(name);
@@ -145,9 +144,7 @@ test('a deletion while Suro writes is refused, and the session stays', async ({ 
   await giveMaterial(page, `Suro refuses the first start slowly. ${named(name)}`);
   await startWriting(page, page.getByRole('button', { name: 'Start learning' }));
   await toSessions(page);
-  await session(page, name).getByRole('button', { name: 'Delete' }).click();
-  await page.getByLabel('Name of the session').fill(name);
-  await page.getByRole('button', { name: 'Delete for good' }).click();
+  await sendDeletion(page, name);
 
   await expect(page.getByRole('alert')).toContainText('Suro is still working on a reply');
   await expect(session(page, name)).toBeVisible();
@@ -159,7 +156,7 @@ test('a deletion while Suro writes is refused, and the session stays', async ({ 
 });
 
 test('a material that the learner gives again opens its session and says so', async ({ page }) => {
-  const text = unique(named(newName()));
+  const text = named(newName());
   const notice = page.getByText('You gave Suro this material before');
   await page.goto('/');
   await give(page, text);
@@ -206,7 +203,7 @@ test('an act on one session keeps the open form of another one and says what fai
   const [first, second] = [newName(), newName()];
   await giveMaterial(page, named(first));
   await toSessions(page);
-  await give(page, unique(named(second)));
+  await give(page, named(second));
   await expect(page.getByRole('heading', { name: second })).toBeVisible();
   await toSessions(page);
   await session(page, first).getByRole('button', { name: 'Rename' }).click();
@@ -228,15 +225,8 @@ test('an act on one session keeps the open form of another one and says what fai
 test('the message about a failed session goes with the session, also after a reload', async ({
   page,
 }) => {
-  await page.goto('/');
-  await give(page, unique('Suro fails this split.'));
-  await expect(page.getByRole('alert')).toContainText('Suro could not finish reading');
-  const failed = sessions(page).getByRole('listitem').first();
-  const name = (await failed.getByRole('heading').textContent()) ?? '';
-  expect(name).toContain('Suro fails this split.');
-  await failed.getByRole('button', { name: 'Delete' }).click();
-  await page.getByLabel('Name of the session').fill(name);
-  await page.getByRole('button', { name: 'Delete for good' }).click();
+  const name = await giveFailing(page);
+  await sendDeletion(page, name);
 
   await expect(session(page, name)).toHaveCount(0);
   await expect(page.getByRole('alert')).toHaveCount(0);

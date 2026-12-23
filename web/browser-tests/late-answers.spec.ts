@@ -3,10 +3,13 @@ import type { Route } from '@playwright/test';
 import {
   answerBox,
   give,
+  giveFailing,
   giveMaterial,
+  hold,
   messageBox,
   named,
   newName,
+  sendDeletion,
   session,
   sessions,
   settled,
@@ -22,19 +25,16 @@ test('a late answer about a session does not take the learner away from the list
 }) => {
   const name = newName();
   await giveMaterial(page, named(name));
-  let held: Route | undefined;
-  await page.route(/\/api\/materials\/\d+$/, (route) => {
-    held = route;
-  });
+  const heldRequest = await hold(page, /\/api\/materials\/\d+$/);
   await toSessions(page);
   await session(page, name).getByRole('button', { name: 'Open' }).click();
-  await expect.poll(() => held).toBeDefined();
+  const held = await heldRequest();
   await expect(page.getByRole('status')).toHaveText('Suro is opening your session.');
 
   await toSessions(page);
   // The last answer of the opening is that of the teaching.
   const answered = page.waitForResponse('**/teaching');
-  await held?.continue();
+  await held.continue();
   await settled(page, answered);
 
   await expect(session(page, name)).toBeVisible();
@@ -46,16 +46,13 @@ test('a late quiz of an objective does not take the learner away from the list',
 }) => {
   const name = newName();
   await giveMaterial(page, named(name));
-  let held: Route | undefined;
-  await page.route('**/objectives/know', (route) => {
-    held = route;
-  });
+  const heldRequest = await hold(page, '**/objectives/know');
   await page.getByRole('button', { name: 'I know this' }).first().click();
-  await expect.poll(() => held).toBeDefined();
+  const held = await heldRequest();
   await toSessions(page);
 
   const answered = page.waitForResponse('**/objectives/know');
-  await held?.continue();
+  await held.continue();
   await settled(page, answered);
 
   await expect(session(page, name)).toBeVisible();
@@ -67,12 +64,9 @@ test('a late answer about a new material shows it in the list and opens nothing'
 }) => {
   const [first, second] = [newName(), newName()];
   await giveMaterial(page, named(first));
-  let held: Route | undefined;
-  await page.route('**/api/materials/text', (route) => {
-    held = route;
-  });
-  await give(page, unique(named(second)));
-  await expect.poll(() => held).toBeDefined();
+  const heldRequest = await hold(page, '**/api/materials/text');
+  await give(page, named(second));
+  const held = await heldRequest();
   await page.getByRole('button', { name: 'Start learning' }).click();
   // The reply holds the one step of the owner.
   await expect(messageBox(page)).toBeVisible();
@@ -81,7 +75,7 @@ test('a late answer about a new material shows it in the list and opens nothing'
   const count = await sessions(page).getByRole('listitem').count();
 
   const answered = page.waitForResponse('**/api/materials/text');
-  await held?.continue();
+  await held.continue();
   await settled(page, answered);
 
   await expect(sessions(page).getByRole('listitem')).toHaveCount(count + 1);
@@ -98,12 +92,9 @@ test('a late answer about a material keeps the text that the learner typed after
   page,
 }) => {
   await giveMaterial(page);
-  let held: Route | undefined;
-  await page.route('**/api/materials/text', (route) => {
-    held = route;
-  });
+  const heldRequest = await hold(page, '**/api/materials/text');
   await give(page, unique('Cells make energy from food.'));
-  await expect.poll(() => held).toBeDefined();
+  const held = await heldRequest();
   await page.getByRole('button', { name: 'Start learning' }).click();
   await expect(messageBox(page)).toBeVisible();
   await toSessions(page);
@@ -111,7 +102,7 @@ test('a late answer about a material keeps the text that the learner typed after
   await box.fill('My next material.');
 
   const answered = page.waitForResponse('**/api/materials/text');
-  await held?.continue();
+  await held.continue();
   await settled(page, answered);
 
   await expect(box).toHaveValue('My next material.');
@@ -152,12 +143,9 @@ test('a late answer about one material leaves the screen to the material that th
 test('a new material whose late answer is lost can be in the list', async ({ page }) => {
   const name = newName();
   await giveMaterial(page, named(name));
-  let held: Route | undefined;
-  await page.route('**/api/materials/text', (route) => {
-    held = route;
-  });
+  const heldRequest = await hold(page, '**/api/materials/text');
   await give(page, unique('Suro fails this split.'));
-  await expect.poll(() => held).toBeDefined();
+  const held = await heldRequest();
   await page.getByRole('button', { name: 'Start learning' }).click();
   await expect(messageBox(page)).toBeVisible();
   await toSessions(page);
@@ -165,8 +153,8 @@ test('a new material whose late answer is lost can be in the list', async ({ pag
   const count = await sessions(page).getByRole('listitem').count();
 
   // Suro takes the material, and its answer is lost.
-  await held?.fetch();
-  await held?.abort();
+  await held.fetch();
+  await held.abort();
 
   await expect(page.getByRole('status')).toHaveText(
     'Suro did not answer about the material that you gave. Look for it in your sessions, or give it again.',
@@ -177,11 +165,7 @@ test('a new material whose late answer is lost can be in the list', async ({ pag
 test('a late answer about a deletion does not stop the material that the learner gives', async ({
   page,
 }) => {
-  await page.goto('/');
-  await give(page, unique('Suro fails this split.'));
-  await expect(page.getByRole('alert')).toContainText('Suro could not finish reading');
-  const failed = sessions(page).getByRole('listitem').first();
-  const name = (await failed.getByRole('heading').textContent()) ?? '';
+  const name = await giveFailing(page);
   let deletion: Route | undefined;
   await page.route('**/api/materials/*', (route) => {
     if (route.request().method() !== 'DELETE') {
@@ -189,39 +173,25 @@ test('a late answer about a deletion does not stop the material that the learner
     }
     deletion = route;
   });
-  let given: Route | undefined;
-  await page.route('**/api/materials/text', (route) => {
-    given = route;
-  });
-  await failed.getByRole('button', { name: 'Delete' }).click();
-  await page.getByLabel('Name of the session').fill(name);
-  await page.getByRole('button', { name: 'Delete for good' }).click();
+  const givenRequest = await hold(page, '**/api/materials/text');
+  await sendDeletion(page, name);
   await expect.poll(() => deletion).toBeDefined();
   await give(page, unique('Cells make energy from food.'));
-  await expect.poll(() => given).toBeDefined();
+  const given = await givenRequest();
 
   await deletion?.continue();
   await expect(session(page, name)).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Give Suro this material' })).toBeDisabled();
-  await given?.continue();
+  await given.continue();
 
   await expect(page.getByRole('button', { name: 'Start learning' })).toBeVisible();
 });
 
 test('a late answer about a deletion keeps the refusal of the next material', async ({ page }) => {
-  await page.goto('/');
-  await give(page, unique('Suro fails this split.'));
-  await expect(page.getByRole('alert')).toContainText('Suro could not finish reading');
-  const failed = sessions(page).getByRole('listitem').first();
-  const name = (await failed.getByRole('heading').textContent()) ?? '';
-  let deletion: Route | undefined;
-  await page.route(/\/api\/materials\/\d+$/, (route) => {
-    deletion = route;
-  });
-  await failed.getByRole('button', { name: 'Delete' }).click();
-  await page.getByLabel('Name of the session').fill(name);
-  await page.getByRole('button', { name: 'Delete for good' }).click();
-  await expect.poll(() => deletion).toBeDefined();
+  const name = await giveFailing(page);
+  const deletionRequest = await hold(page, /\/api\/materials\/\d+$/);
+  await sendDeletion(page, name);
+  const deletion = await deletionRequest();
   await page.getByLabel('PDF file').setInputFiles({
     name: 'notes.docx',
     mimeType: 'application/pdf',
@@ -230,7 +200,7 @@ test('a late answer about a deletion keeps the refusal of the next material', as
   await page.getByRole('button', { name: 'Give Suro this material' }).click();
   await expect(page.getByRole('alert')).toContainText('does not end in .pdf');
 
-  await deletion?.continue();
+  await deletion.continue();
 
   await expect(session(page, name)).toHaveCount(0);
   await expect(page.getByRole('alert')).toContainText('does not end in .pdf');
@@ -240,16 +210,13 @@ test('a late answer about a deletion keeps the refusal of the next material', as
 test('a late refusal of a new material shows in the list', async ({ page }) => {
   const name = newName();
   await giveMaterial(page, named(name));
-  let held: Route | undefined;
-  await page.route('**/api/materials/text', (route) => {
-    held = route;
-  });
+  const heldRequest = await hold(page, '**/api/materials/text');
   await give(page, 'Another material.');
-  await expect.poll(() => held).toBeDefined();
+  const held = await heldRequest();
   await page.getByRole('button', { name: 'Start learning' }).click();
   await toSessions(page);
 
-  await held?.fulfill({ status: 409, json: { detail: 'Suro is busy.' } });
+  await held.fulfill({ status: 409, json: { detail: 'Suro is busy.' } });
 
   await expect(page.getByRole('status')).toHaveText(
     'Suro did not take the material that you gave. Suro is busy.',
@@ -263,15 +230,12 @@ test('an answer about a session does not take the cursor out of the next materia
   const name = newName();
   await giveMaterial(page, named(name));
   await toSessions(page);
-  let held: Route | undefined;
-  await page.route('**/archived', (route) => {
-    held = route;
-  });
+  const heldRequest = await hold(page, '**/archived');
   await session(page, name).getByRole('button', { name: 'Archive' }).click();
-  await expect.poll(() => held).toBeDefined();
+  const held = await heldRequest();
   await page.getByLabel('Or paste the text').click();
 
-  await held?.continue();
+  await held.continue();
 
   await expect(session(page, name)).toBeHidden();
   await expect(page.getByLabel('Or paste the text')).toBeFocused();

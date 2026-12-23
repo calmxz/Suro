@@ -69,10 +69,6 @@ function pageNames(pages: Array<UnreadablePage>): string {
   return `${pages.length === 1 ? 'page' : 'pages'} ${numbers}`;
 }
 
-function isGiving(view: View): boolean {
-  return view.name === 'ready' && view.giving === true;
-}
-
 /** The material in the address, or 0. A reload finds it again. */
 function addressed(): number {
   return Number(new URLSearchParams(window.location.search).get('material'));
@@ -119,16 +115,15 @@ export function App() {
   // What Suro says about the material that the learner gave, also on the screens after it.
   const [notice, setNotice] = useState<string | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
-  // The session of the material that the form holds, or null for one that is not given yet.
-  const given = useRef<number | null>(null);
-  // It counts the changes of the form by the learner.
-  const edits = useRef(0);
+  // The material that the form holds, with its session once Suro has taken it. Each edit makes a
+  // new object, so a late answer about the old one does not mark what the learner typed after it.
+  const inForm = useRef<{ session: number | null }>({ session: null });
   // The view on the screen now, for an answer that comes late.
   const latest = useRef(view);
   // It changes when the list of sessions is out of date.
   const [listAge, setListAge] = useState(0);
   const words = countWords(text);
-  const giving = isGiving(view);
+  const giving = view.name === 'ready' && view.giving === true;
   const busy = view.name === 'sending' || view.name === 'reading' || giving;
   // A session is open. Otherwise the page shows the list of sessions.
   const isOpen =
@@ -157,7 +152,7 @@ export function App() {
             }
             // The form keeps the material until Suro has read it, so a failure needs no new paste.
             const isRead = next.name === 'ready' || next.name === 'teaching';
-            if (isRead && given.current === view.id) {
+            if (isRead && inForm.current.session === view.id) {
               setText('');
               clearFile();
             }
@@ -185,8 +180,7 @@ export function App() {
   }
 
   function onEdit() {
-    given.current = null;
-    edits.current += 1;
+    inForm.current = { session: null };
   }
 
   function openSession(id: number, opening = true) {
@@ -263,17 +257,16 @@ export function App() {
         ? { name: 'ready', material: before.material, giving: true }
         : { name: 'sending' };
     setView(sent);
-    const edit = edits.current;
+    const sentForm = inForm.current;
     try {
       const answer = file === null ? await giveText(text) : await givePdf(file);
       const hasLeft = latest.current !== sent;
+      if (answer.ok) {
+        sentForm.session = answer.value.id;
+      }
       if (answer.ok && hasLeft) {
         setListAge((age) => age + 1);
-        if (edit === edits.current) {
-          given.current = answer.value.id;
-        }
       } else if (answer.ok) {
-        given.current = answer.value.id;
         openSession(answer.value.id, answer.value.given_before);
         setNotice(answer.value.given_before ? givenBefore : null);
       } else if (hasLeft) {

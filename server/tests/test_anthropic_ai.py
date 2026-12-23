@@ -107,6 +107,8 @@ def anthropic(
             return httpx2.Response(200, json=metadata)
         if status != 200:
             return httpx2.Response(status, json={"type": "error", "error": error})
+        if request.method == "DELETE":
+            return httpx2.Response(200, json={"id": "file_1", "type": "file_deleted"})
         headers = {"content-type": "text/event-stream", "request-id": "req_1"}
         return httpx2.Response(200, headers=headers, content=body())
 
@@ -194,25 +196,11 @@ async def test_a_400_for_another_cause_still_raises() -> None:
         await anthropic([], status=400, error=error).send(split_request())
 
 
-def deleting_with(status: int, sent: list[httpx2.Request]) -> AnthropicAi:
-    """A client whose Files API answers each deletion with this status."""
-
-    def handle(request: httpx2.Request) -> httpx2.Response:
-        sent.append(request)
-        if status != 200:
-            error = {"type": "error", "error": {"type": "an_error", "message": "No."}}
-            return httpx2.Response(status, json=error)
-        return httpx2.Response(200, json={"id": "file_1", "type": "file_deleted"})
-
-    client = httpx2.AsyncClient(transport=httpx2.MockTransport(handle))
-    return AnthropicAi(AsyncAnthropic(api_key="test", http_client=client, max_retries=0))
-
-
 @pytest.mark.parametrize("status", [200, 404])
 async def test_a_deletion_ends_when_the_file_is_gone_now_or_was_gone_before(status: int) -> None:
     sent: list[httpx2.Request] = []
 
-    await deleting_with(status, sent).delete_file("file_1")
+    await anthropic([], status=status, sent=sent).delete_file("file_1")
 
     assert [(request.method, request.url.path) for request in sent] == [
         ("DELETE", "/v1/files/file_1")
@@ -221,7 +209,7 @@ async def test_a_deletion_ends_when_the_file_is_gone_now_or_was_gone_before(stat
 
 async def test_a_deletion_that_anthropic_refuses_raises() -> None:
     with pytest.raises(InternalServerError):
-        await deleting_with(500, []).delete_file("file_1")
+        await anthropic([], status=500).delete_file("file_1")
 
 
 async def test_a_reply_that_broke_off_counts_toward_the_owners_budget(

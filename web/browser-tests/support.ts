@@ -1,5 +1,5 @@
 import { expect } from '@playwright/test';
-import type { Locator, Page, Response } from '@playwright/test';
+import type { Locator, Page, Response, Route } from '@playwright/test';
 
 // The scripted tutor of the browser server: see server/tests/browser_server.py.
 export const firstMessage = 'Cells make energy from food.\nWhat do cells make?';
@@ -48,8 +48,7 @@ export async function startWriting(page: Page, start: Locator) {
 /** Gives a material, and waits until the learner can review its objectives. */
 export async function giveMaterial(page: Page, material = 'Cells make energy from food.') {
   await page.goto('/');
-  await page.getByLabel('Or paste the text').fill(unique(material));
-  await page.getByRole('button', { name: 'Give Suro this material' }).click();
+  await give(page, unique(material));
   await expect(page.getByRole('button', { name: 'Start learning' })).toBeVisible();
 }
 
@@ -130,6 +129,38 @@ export async function toSessions(page: Page) {
 export async function give(page: Page, text: string) {
   await page.getByLabel('Or paste the text').fill(text);
   await page.getByRole('button', { name: 'Give Suro this material' }).click();
+}
+
+/** Gives a material whose reading fails, and returns the name of its session. */
+export async function giveFailing(page: Page): Promise<string> {
+  // The whole text is short enough to be the name.
+  const text = unique('Suro fails this split.');
+  await page.goto('/');
+  await give(page, text);
+  await expect(page.getByRole('alert')).toContainText('Suro could not finish reading');
+  return text;
+}
+
+/** Types the name of a session, and sends its deletion. */
+export async function sendDeletion(page: Page, name: string) {
+  await session(page, name).getByRole('button', { name: 'Delete' }).click();
+  await page.getByLabel('Name of the session').fill(name);
+  await page.getByRole('button', { name: 'Delete for good' }).click();
+}
+
+/** Holds the requests to this address. The result waits for the first one, and gives it. */
+export async function hold(page: Page, url: string | RegExp): Promise<() => Promise<Route>> {
+  let held: Route | undefined;
+  await page.route(url, (route) => {
+    held ??= route;
+  });
+  return async () => {
+    await expect.poll(() => held).toBeDefined();
+    if (held === undefined) {
+      throw new Error('The page sent no request to hold.');
+    }
+    return held;
+  };
 }
 
 /** Waits until the page has handled this answer. */

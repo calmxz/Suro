@@ -89,7 +89,6 @@ def add_session_routes(app: FastAPI, database: Database, outside: OutsideService
         async with database.transaction() as db:
             material = await owned_material(db, await lock_learner(db), material_id)
             material.session_name, material.renamed = name, True
-            await db.flush()
             return await sessions_of(db, outside.clock.now())
 
     @app.post(
@@ -103,7 +102,6 @@ def add_session_routes(app: FastAPI, database: Database, outside: OutsideService
         async with database.transaction() as db:
             material = await owned_material(db, await lock_learner(db), material_id)
             material.archived_at = now if body.archived else None
-            await db.flush()
             return await sessions_of(db, now)
 
     @app.delete(
@@ -123,7 +121,6 @@ def add_session_routes(app: FastAPI, database: Database, outside: OutsideService
                     if step_held(learner, now):
                         raise HTTPException(409, BUSY)
                     await delete_session(db, material)
-                    await db.flush()
                 shown = await sessions_of(db, now)
         except SQLAlchemyError, OSError:
             # An OSError is a database that does not answer.

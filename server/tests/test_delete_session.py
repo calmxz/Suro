@@ -32,6 +32,7 @@ from tests.support import (
     HeldAi,
     ScriptedAi,
     ai_reply,
+    app_tasks_ended,
     checks_ended,
     doubts_json,
     give_text,
@@ -168,13 +169,11 @@ async def test_a_start_of_the_server_tries_the_left_files_again(
         allowed_hosts=["suro.test"],
     )
 
-    async with app.router.lifespan_context(app), asyncio.timeout(5):
-        while True:
-            if not await rows(empty_database, FileToDelete):
-                break
-            await asyncio.sleep(0.01)
+    async with app.router.lifespan_context(app):
+        await app_tasks_ended()
 
     assert ai.deleted == ["file_left"]
+    assert await rows(empty_database, FileToDelete) == []
 
 
 async def test_records_that_the_database_does_not_delete_leave_the_whole_session(

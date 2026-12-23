@@ -50,8 +50,8 @@ async def clear_session(db: AsyncSession, material: Material) -> None:
     # that saves now finish first, in the order of the locks. A later one finds no row.
     await db.refresh(material, with_for_update=True)
     conversations = (
-        await db.scalars(
-            select(TutorConversation)
+        await db.execute(
+            select(TutorConversation.id, TutorConversation.file_id)
             .where(TutorConversation.material_id == material.id)
             .order_by(TutorConversation.id)
             .with_for_update()
