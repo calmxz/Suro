@@ -24,14 +24,18 @@ const dates = new Intl.DateTimeFormat('en', { dateStyle: 'long' });
  * quotes and short dashes, and a phone starts with a capital letter.
  */
 function sameName(name: string): string {
-  return name
-    .normalize('NFKC')
-    .replaceAll(/[‘’]/g, "'")
-    .replaceAll(/[“”]/g, '"')
-    .replaceAll(/[‐-―]/g, '-')
-    .trim()
-    .replaceAll(/\s+/g, ' ')
-    .toLowerCase();
+  return (
+    name
+      .normalize('NFKC')
+      // A character that nobody sees.
+      .replaceAll(/\p{Cf}/gu, '')
+      .replaceAll(/[‘’′]/g, "'")
+      .replaceAll(/[“”″]/g, '"')
+      .replaceAll(/[‐-―−]/g, '-')
+      .trim()
+      .replaceAll(/\s+/g, ' ')
+      .toLowerCase()
+  );
 }
 
 /** The form that is open under a session. Only one is open at a time, with its typed text. */
@@ -42,60 +46,94 @@ type Open = { id: number; form: 'rename' | 'delete'; text: string };
  * renames, archives, or deletes one. Each reply of the server is the whole list.
  */
 export function Sessions({
+  age,
   disabled,
   onOpen,
+  onDeleted,
 }: {
+  /** Another age loads the list again. */
+  age: number;
   /** The page sends a material now. */
   disabled: boolean;
   onOpen: (id: number) => void;
+  onDeleted: (id: number) => void;
 }) {
   const [sessions, setSessions] = useState<Array<Session> | null>(null);
-  const [alert, setAlert] = useState<string | null>(null);
+  // The ID is that of the session that the learner acted on, or null for the whole list.
+  const [alert, setAlert] = useState<{ id: number | null; message: string } | null>(null);
   const [open, setOpen] = useState<Open | null>(null);
   const [sending, setSending] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
+  // The acts that ended. A list from before one of them is out of date.
+  const acts = useRef(0);
   const busy = disabled || sending;
 
   useEffect(() => {
+    const before = acts.current;
     let current = true;
+    const isNeeded = () => current && before === acts.current;
     listSessions().then(
-      (answer) => current && (answer.ok ? setSessions(answer.value) : setAlert(answer.message)),
-      () => current && setAlert(noList),
+      (answer) => {
+        if (isNeeded()) {
+          if (answer.ok) {
+            setSessions(answer.value);
+          } else {
+            setAlert({ id: null, message: answer.message });
+          }
+        }
+      },
+      () => isNeeded() && setAlert({ id: null, message: noList }),
     );
     return () => {
       current = false;
     };
-  }, []);
+  }, [age]);
 
-  /** Sends one request. A refusal keeps the open form and its text. */
-  async function act(request: () => Promise<Answer<Array<Session>>>) {
+  useEffect(() => {
+    // The button that the learner used is gone. A learner who moved on keeps their place.
+    if (acts.current > 0 && document.activeElement === document.body) {
+      heading.current?.focus();
+    }
+  }, [sessions]);
+
+  /**
+   * Sends one request about a session. A refusal keeps the open form and its text, and so does an
+   * act on another session.
+   */
+  async function act(id: number, request: () => Promise<Answer<Array<Session>>>) {
     setSending(true);
     setAlert(null);
     try {
       const answer = await request();
       if (answer.ok) {
+        acts.current += 1;
         setSessions(answer.value);
-        setOpen(null);
-        // The button that the learner used is gone.
-        heading.current?.focus();
-      } else {
-        setAlert(answer.message);
+        setOpen((now) => (now?.id === id ? null : now));
+        return true;
       }
+      setAlert({ id, message: answer.message });
     } catch {
-      setAlert(noAnswer);
+      setAlert({ id, message: noAnswer });
     } finally {
       setSending(false);
+    }
+    return false;
+  }
+
+  async function remove(id: number) {
+    if (await act(id, () => deleteSession(id))) {
+      onDeleted(id);
     }
   }
 
   function submit(event: FormEvent<HTMLFormElement>, session: Session, now: Open) {
     event.preventDefault();
     if (now.form === 'rename') {
-      void act(() => renameSession(session.id, now.text));
+      void act(session.id, () => renameSession(session.id, now.text));
     } else if (sameName(now.text) === sameName(session.session_name)) {
-      void act(() => deleteSession(session.id));
+      void remove(session.id);
     } else {
-      setAlert(notTheName);
+      setAlert({ id: session.id, message: notTheName });
     }
   }
 
@@ -127,7 +165,7 @@ export function Sessions({
           <button
             type="button"
             disabled={busy}
-            onClick={() => void act(() => archiveSession(id, !archived))}
+            onClick={() => void act(id, () => archiveSession(id, !archived))}
           >
             {archived ? 'Bring back' : 'Archive'}
           </button>
@@ -170,9 +208,9 @@ export function Sessions({
               readOnly={busy}
               onChange={(event) => setOpen({ ...mine, text: event.target.value })}
             />
-            {alert !== null && (
+            {alert?.id === id && (
               <p className="problem" role="alert">
-                {alert}
+                {alert.message}
               </p>
             )}
             <div className="actions">
@@ -200,9 +238,9 @@ export function Sessions({
       <h2 id="sessions-title" ref={heading} tabIndex={-1}>
         Your sessions
       </h2>
-      {open === null && alert !== null && (
+      {alert !== null && (open === null || alert.id !== open.id) && (
         <p className="problem" role="alert">
-          {alert}
+          {alert.message}
         </p>
       )}
       {sessions !== null && current.length === 0 && (

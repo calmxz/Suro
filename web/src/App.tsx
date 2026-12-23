@@ -39,6 +39,7 @@ const tooLargeFile = 'This file is larger than 25 MB. Choose a file of 25 MB or 
 const tooLongText = 'This text is larger than 25 MB. Paste a shorter text.';
 const notAPdfName =
   'The name of this file does not end in .pdf. Choose a PDF file, or paste the text.';
+const notTaken = 'Suro did not take the material that you gave.';
 const givenBefore = 'You gave Suro this material before. This is your session on it.';
 const reasons: Record<UnreadablePage['reason'], string> = {
   picture: 'a picture with no text that Suro can read, such as a scan, a photo, or a drawing',
@@ -66,9 +67,25 @@ function pageNames(pages: Array<UnreadablePage>): string {
   return `${pages.length === 1 ? 'page' : 'pages'} ${numbers}`;
 }
 
+function isGiving(view: View): boolean {
+  return view.name === 'ready' && view.giving === true;
+}
+
+/**
+ * The learner left the page on which they gave a material: from the review, they can start the
+ * teaching, or go to another session.
+ */
+function hasLeft(now: View): boolean {
+  return now.name !== 'sending' && !isGiving(now);
+}
+
+/** The material in the address, or 0. A reload finds it again. */
+function addressed(): number {
+  return Number(new URLSearchParams(window.location.search).get('material'));
+}
+
 function firstView(): View {
-  // The address holds the material, so a reload finds it again.
-  const id = Number(new URLSearchParams(window.location.search).get('material'));
+  const id = addressed();
   return id > 0 ? { name: 'reading', id, wait: 0, failures: 0 } : { name: 'start' };
 }
 
@@ -110,8 +127,12 @@ export function App() {
   const fileInput = useRef<HTMLInputElement>(null);
   // The session of the material that the form holds, or null for one that is not given yet.
   const given = useRef<number | null>(null);
+  // The view on the screen now, for an answer that comes late.
+  const latest = useRef(view);
+  // It changes when the list of sessions is out of date.
+  const [listAge, setListAge] = useState(0);
   const words = countWords(text);
-  const giving = view.name === 'ready' && view.giving === true;
+  const giving = isGiving(view);
   const busy = view.name === 'sending' || view.name === 'reading' || giving;
   // A session is open. Otherwise the page shows the list of sessions.
   const isOpen =
@@ -119,6 +140,10 @@ export function App() {
     view.name === 'ready' ||
     view.name === 'unreadable_pages' ||
     (view.name === 'sending' && view.continuing === true);
+
+  useEffect(() => {
+    latest.current = view;
+  }, [view]);
 
   useEffect(() => {
     if (view.name !== 'reading') {
@@ -175,6 +200,13 @@ export function App() {
     setView({ name: 'start' });
   }
 
+  /** A deleted session leaves no message about it, and no address that a reload opens. */
+  function onDeleted(id: number) {
+    if (addressed() === id) {
+      showSessions();
+    }
+  }
+
   async function continueWithout(material: Material) {
     setView({ name: 'sending', continuing: true });
     try {
@@ -202,14 +234,13 @@ export function App() {
     // What waits for the learner stays, with the problem beside it: a list of pages, or the
     // review. The review also stays on the screen while the request runs, with its typed text.
     const before = view;
-    const refuse = (message: string, otherwise: View) =>
-      setView((now) => {
-        if (before.name === 'ready') {
-          // The learner can have started the teaching meanwhile.
-          return now.name === 'ready' ? { ...now, giving: false, message } : now;
-        }
-        return before.name === 'unreadable_pages' ? { ...before, message } : otherwise;
-      });
+    const refuse = (message: string, otherwise: View) => {
+      if (before.name === 'ready') {
+        setView({ ...before, giving: false, message });
+      } else {
+        setView(before.name === 'unreadable_pages' ? { ...before, message } : otherwise);
+      }
+    };
     setNotice(null);
     const problem = problemOf(file, text);
     if (problem !== null) {
@@ -223,7 +254,10 @@ export function App() {
     );
     try {
       const answer = file === null ? await giveText(text) : await givePdf(file);
-      if (answer.ok) {
+      if (hasLeft(latest.current)) {
+        setListAge((age) => age + 1);
+        setNotice(answer.ok ? null : `${notTaken} ${answer.message}`);
+      } else if (answer.ok) {
         given.current = answer.value.id;
         openSession(answer.value.id, answer.value.given_before);
         setNotice(answer.value.given_before ? givenBefore : null);
@@ -231,7 +265,11 @@ export function App() {
         refuse(answer.message, { name: 'refused', message: answer.message });
       }
     } catch {
-      refuse(noAnswer, { name: 'unreachable' });
+      if (hasLeft(latest.current)) {
+        setNotice(`${notTaken} ${noAnswer}`);
+      } else {
+        refuse(noAnswer, { name: 'unreachable' });
+      }
     }
   }
 
@@ -360,11 +398,25 @@ export function App() {
             key={view.material.id}
             first={view.material}
             onStart={() => setView({ name: 'teaching', id: view.material.id, start: true })}
-            onStarted={() => setView({ name: 'teaching', id: view.material.id, start: false })}
+            onStarted={() =>
+              // The answer can come after the learner left this review.
+              setView((now) =>
+                now.name === 'ready' && now.material.id === view.material.id
+                  ? { name: 'teaching', id: now.material.id, start: false }
+                  : now,
+              )
+            }
           />
         </>
       )}
-      {!isOpen && <Sessions disabled={busy} onOpen={(id) => openSession(id)} />}
+      {!isOpen && (
+        <Sessions
+          age={listAge}
+          disabled={busy}
+          onOpen={(id) => openSession(id)}
+          onDeleted={onDeleted}
+        />
+      )}
     </main>
   );
 }
