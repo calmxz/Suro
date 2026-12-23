@@ -42,7 +42,7 @@ The paid run of [Review the objectives before the teaching starts](https://githu
 - The hint after a quiz answer follows that answer alone, so an answer of one English term can get an English hint.
 - After a pause, a text can be both in the last messages of the handoff and in the quotes. Both label an answer to a quiz question as a `quiz_answer`. The last messages also label a saved question that Suro showed as a `suro_question`, so that the tutor does not take its language for its own.
 - The quotes hold the first 300 characters of a message. If a learner pastes a long text and then writes in another language, the quotes lack the learner's own words. The owner accepted this limit on 2026-12-23, because it is rare, and the tutor's latest message usually still shows the language.
-- A word alone, such as "Bakit?", is no phrase, so the tutor can answer it in its own latest language. The other choice has a risk too: a "yes" or an "ok" could change the language to English. The paid run of #145 tests this case.
+- A word alone, such as "Bakit?", is no phrase, so the tutor can answer it in its own latest language. The other choice has a risk too: a "yes" or an "ok" could change the language to English. No run has tested this case yet, and the paid run of #145 must include it.
 - The fixed sentences of Suro, such as the one in place of an empty hint, stay in English.
 - The guard of the hidden words knows only the English words. A text in another language can hold a word that means "criterion".
 - v1 still accepts a material in English, in Filipino, or in both mixed. Code does not check it.

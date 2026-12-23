@@ -295,7 +295,10 @@ async def test_after_a_pause_in_a_skipped_objective_the_tutor_gets_the_learners_
 
     await explain(client, material_id, None)
 
-    assert handoff(tutor_requests(ai)[-1]).endswith(
+    request = tutor_requests(ai)[-1]
+    # Only the first message has the quotes, and not also the note.
+    assert "Opo, sa selula." not in note_of(request)
+    assert handoff(request).endswith(
         sample(
             ("learner_message", "Gumagawa ito ng enerhiya."),
             ("learner_message", "Opo, sa selula."),

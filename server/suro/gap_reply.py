@@ -125,6 +125,9 @@ async def explain(replies: TutorReplies, claim: Claim, text: str | None, emit: E
         # A new first message has them already.
         if not history.opens and await _another_started(db, conversation):
             quotes = await language_quotes(db, claim.material_id)
+            if quotes and text is not None:
+                # The quotes call themselves the latest texts.
+                quotes = f" The learner's message above is newer than the texts below.{quotes}"
     state = conversation.state
     counted = concept.counted()
     # The quiz question that the try counts for.

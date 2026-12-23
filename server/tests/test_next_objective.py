@@ -407,6 +407,23 @@ async def test_work_on_an_open_idea_gets_the_messages_from_another_objective(
     )
 
 
+async def test_the_note_says_that_what_is_unclear_is_newer_than_the_messages_below_it(
+    client: httpx.AsyncClient, ai: ScriptedAi
+) -> None:
+    material_id = await quizzed_known(client, ai, "probe")
+    await know(client, material_id, "O2")
+    await take_quiz(client, material_id)
+    ai.scripts["tutor"] = [said(asks=False, new_try=("A?", "Yes.", "It."))]
+    await work(client, material_id, "Concept C1")
+
+    await explain(client, material_id, "Hindi ko maintindihan.")
+
+    assert note_of(tutor_requests(ai)[-1]).endswith(
+        " The learner's message above is newer than the texts below."
+        + sample(*[("quiz_answer", "My answer.")] * 7)
+    )
+
+
 async def test_work_on_an_open_idea_gets_no_messages_when_no_other_objective_started(
     client: httpx.AsyncClient, ai: ScriptedAi
 ) -> None:
