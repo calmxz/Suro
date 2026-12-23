@@ -7,7 +7,7 @@ These locations override any global rule.
 - **Decisions:** `docs/adr/`, one numbered file per decision.
 - **Pending work:** GitHub Issues.
 - **Technical reference:** the file that it is about, such as `README.md`, `AGENTS.md`, or a file in `docs/agents/`.
-- **Handoff context:** `HANDOFF.md`, overwritten each session. Git ignores it. It names the ticket and the pull request. Before a session ends, put each known fault and each open decision in an issue, first in an open one that fits, and link to it. For the state of the branch, the next session runs `git fetch` and `git status -sb`. "Good to know" holds only what the next session needs and no file of the repo says.
+- **Handoff context:** `HANDOFF.md`, overwritten each session. Git ignores it. It names the ticket and the pull request. Before a session ends, put each fault that is neither fixed nor accepted, and each open decision, in an open issue that fits. Open a new issue only when none fits. Link to it. For the state of the branch, the next session runs `git fetch` and `git status -sb`. "Good to know" holds only what the next session needs and no file of the repo says.
 
 ## Checks and tests
 
