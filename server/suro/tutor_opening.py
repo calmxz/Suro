@@ -19,7 +19,7 @@ from suro.tutor_queries import ObjectiveConcepts, index_of, objectives_of
 
 @dataclass(frozen=True)
 class Reading:
-    """What the tutor reads of the material to teach one objective."""
+    """What the first message on an objective holds, at its start and again after a pause."""
 
     material: Material
     taught: ObjectiveConcepts
@@ -28,9 +28,11 @@ class Reading:
     numbers: list[int]
     # The pages of the objective's own concepts.
     own: list[int]
+    # Quotes for the learner's language, or nothing: see ADR 0021.
+    quotes: str
 
     def first_message(self, file_id: str, ending: str) -> dict[str, Any]:
-        """The user message with the pages, the index, and the instructions with their ending."""
+        """The user message: the pages, the index, the instructions, their ending, and the quotes."""
         return {
             "role": "user",
             "content": tutor.first_message(
@@ -41,7 +43,7 @@ class Reading:
                 objective=self.taught.objective.title,
                 concepts=[concept.name for concept in self.taught.concepts],
                 question_types=self.material.question_types,
-                ending=ending,
+                ending=ending + self.quotes,
             ),
         }
 
@@ -52,7 +54,10 @@ async def reading_of(
     objectives: list[ObjectiveConcepts],
     taught: ObjectiveConcepts,
 ) -> Reading:
-    """The pages and the index for this objective. They stay the same once the review is closed."""
+    """The pages, the index, and the quotes for this objective.
+
+    The pages and the index stay the same once the review is closed.
+    """
     pages = (
         await db.execute(
             select(
@@ -71,7 +76,14 @@ async def reading_of(
     readable = {page.number for page in pages if page.unreadable_reason is None}
     own = {n for c in taught.concepts for n in c.pages} & readable
     before = {n for c in taught.builds_on for n in c.pages} & readable
-    return Reading(material, taught, index_of(objectives, pages), sorted(own | before), sorted(own))
+    return Reading(
+        material,
+        taught,
+        index_of(objectives, pages),
+        sorted(own | before),
+        sorted(own),
+        await _language_quotes(db, material.id),
+    )
 
 
 @dataclass(frozen=True)
@@ -110,7 +122,7 @@ async def _upload(
     return await outside.ai.upload(name, data, media_type)
 
 
-async def language_quotes(db: AsyncSession, material_id: int) -> str:
+async def _language_quotes(db: AsyncSession, material_id: int) -> str:
     """The end of a first message: quotes for the learner's language, from all objectives.
 
     The learner's latest messages and quiz answers come first, the oldest first, and then the
@@ -182,7 +194,6 @@ async def open_conversation(
         objectives = await objectives_of(db, material.id)
         taught = next(e for e in objectives if e.objective.id == objective_id)
         reading = await reading_of(db, material, objectives, taught)
-        quotes = await language_quotes(db, material.id)
     objective, concepts = taught.objective, taught.concepts
     if not reading.numbers:
         raise TurnFailed("no_pages")
@@ -218,5 +229,5 @@ async def open_conversation(
         pasted_text=material.kind == "text",
     )
     ending = tutor.KNOWN if known else tutor.START_NOW.format(first=concepts[0].name)
-    first = reading.first_message(conversation.file_id, ending + quotes)
+    first = reading.first_message(conversation.file_id, ending)
     return Opened(conversation, first, len(concepts), pages_to_check)

@@ -28,7 +28,7 @@ from suro.models import (
     TutorTurn,
 )
 from suro.outside import text_of
-from suro.tutor_opening import language_quotes, reading_of
+from suro.tutor_opening import reading_of
 from suro.tutor_queries import objectives_of, speaker
 
 # A pause is this time with no new turn. A trial rule: see the owner's decisions on #64.
@@ -93,8 +93,7 @@ async def _opening(db: AsyncSession, conversation: TutorConversation) -> dict[st
         records=await _records(db, material.id),
         messages=await _last_messages(db, conversation),
     )
-    quotes = await language_quotes(db, material.id)
-    return reading.first_message(conversation.file_id, text + quotes)
+    return reading.first_message(conversation.file_id, text)
 
 
 def _place(conversation: TutorConversation, names: list[str]) -> str:

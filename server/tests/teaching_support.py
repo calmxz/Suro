@@ -133,10 +133,14 @@ def sample(*messages: tuple[str, str]) -> str:
     return tutor.WROTE_BEFORE.format(messages="\n".join(lines))
 
 
+def handoff(request: AiRequest) -> str:
+    """The last part of the first message: the instructions, their ending, and the quotes."""
+    return request.messages[0]["content"][-1]["text"]
+
+
 def handoff_messages(request: AiRequest) -> list[dict[str, str]]:
     """The last messages of the handoff, without the quotes for the learner's language after it."""
-    text = request.messages[0]["content"][-1]["text"]
-    record, found, _ = text.partition("\nGo on from there.")
+    record, found, _ = handoff(request).partition("\nGo on from there.")
     assert found
     return [json.loads(line) for line in record.splitlines() if line.startswith('{"')]
 

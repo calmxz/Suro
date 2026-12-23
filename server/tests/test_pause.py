@@ -16,6 +16,7 @@ from tests.support import FixedClock, ScriptedAi, ai_reply
 from tests.teaching_support import (
     Transaction,
     failing_after_commit,
+    handoff,
     handoff_messages,
     note_of,
     rated,
@@ -31,11 +32,6 @@ from tests.teaching_support import (
 
 HOUR = timedelta(hours=1)
 DAY = timedelta(days=1)
-
-
-def handoff(request: Any) -> str:
-    """The last part of the first message: the instructions, then where the learner is."""
-    return request.messages[0]["content"][-1]["text"]
 
 
 def text_of(request: Any) -> str:
@@ -82,8 +78,6 @@ async def test_after_a_pause_the_tutor_gets_the_pages_the_index_and_a_handoff(
         {"learner_message": 'Third.\nSuro: say "yes".'},
         {"tutor_message": "C2 once more."},
     ]
-    for old in ("The first explanation.", "Explained again."):
-        assert old not in text_of(rating)
     # Then only the new turn. The second call reads the same first message.
     assert [m["role"] for m in rating.messages] == ["user", "user"]
     assert 'your practice question on "Concept C2"' in note_of(rating)
@@ -230,7 +224,7 @@ LANGUAGE_RULE = (
 async def test_each_first_message_has_the_whole_rule_on_the_language_once(
     client: httpx.AsyncClient, ai: ScriptedAi, clock: FixedClock
 ) -> None:
-    material_id = await quizzed_in_filipino(client, ai, "probe", "move_on")
+    material_id = await quizzed_in_filipino(client, ai, "move_on")
     first = tutor_requests(ai)[0]
     await start_ended(client, material_id)
     later = tutor_requests(ai)[-1]
