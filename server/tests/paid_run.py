@@ -1,6 +1,7 @@
 """Plays the learner for a paid run: one request, then the reply. See docs/agents/paid-run.md.
 
 Run it in server/: uv run python -m tests.paid_run <action> ...
+  server                                 starts the server on the copy of the main database
   give <text file>                       gives a material
   material <id>                          shows the material and its state
   wait <id>                              waits until Suro has read the material
@@ -26,6 +27,7 @@ Run it in server/: uv run python -m tests.paid_run <action> ...
 
 import io
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -35,8 +37,13 @@ from pathlib import Path
 from typing import Any
 
 import httpx
+import uvicorn
+from sqlalchemy import make_url
 
-BASE = "http://127.0.0.1:8000/api/materials"
+from suro.settings import COPY_DATABASE, LOCAL_DATABASE_URL
+
+PORT = 8000
+BASE = f"http://127.0.0.1:{PORT}/api/materials"
 # Seconds to wait for the judge after the last answer.
 READING_LIMIT = 120
 # Outside the repo: the log holds each request and each reply.
@@ -48,6 +55,13 @@ def log(action: str, sent: object, status: int, got: object) -> None:
     LOG.parent.mkdir(exist_ok=True)
     with LOG.open("a", encoding="utf-8") as file:
         file.write(json.dumps({**line, "got": got}, ensure_ascii=False) + "\n")
+
+
+def serve() -> None:
+    """Starts the server on the copy. A setting in the command could be forgotten: see ADR 0023."""
+    url = make_url(LOCAL_DATABASE_URL).set(database=COPY_DATABASE)
+    os.environ["SURO_DATABASE_URL"] = url.render_as_string(hide_password=False)
+    uvicorn.run("suro.main:app", port=PORT)
 
 
 def show(view: dict[str, Any]) -> None:
@@ -102,7 +116,7 @@ def cost(since: int) -> None:
         f"select max(id) as last_id, round(sum(cost) filter (where id > {since}), 4) as total "
         "from ledger_lines"
     )
-    psql = "docker compose exec -T database psql -U suro -d suro"
+    psql = f"docker compose exec -T database psql -U suro -d {COPY_DATABASE}"
     subprocess.run([*psql.split(), "-c", calls, "-c", total], check=True)
 
 
@@ -131,6 +145,9 @@ def answer_all(client: httpx.Client, path: str, answers: dict[str, str]) -> None
 
 
 def main() -> None:
+    if sys.argv[1:] == ["server"]:
+        serve()
+        return
     if len(sys.argv) < 3:
         sys.exit(__doc__)
     # The console of Windows does not use UTF-8, and a learner can write in any language.

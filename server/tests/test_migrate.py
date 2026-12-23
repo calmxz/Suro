@@ -79,7 +79,7 @@ async def test_a_dump_that_fails_leaves_the_database_and_no_file(
     assert os.listdir(tmp_path) == []
 
 
-async def test_the_copy_has_the_rows_of_the_main_database() -> None:
+async def test_the_copy_has_the_rows_of_the_main_database(tmp_path: Path) -> None:
     main = await prepare_test_database("suro_main_test")
     copy = await prepare_test_database("suro_copied_test")
     names = [make_url(url).database or "" for url in (main, copy)]
@@ -88,7 +88,7 @@ async def test_the_copy_has_the_rows_of_the_main_database() -> None:
         await connection.execute(text("INSERT INTO learners (spends_owner_budget) VALUES (false)"))
     await engine.dispose()
 
-    await asyncio.to_thread(migrate.copy_main, *names)
+    await asyncio.to_thread(migrate.copy_main, *names, tmp_path)
 
     engine = sqlalchemy_asyncio.create_async_engine(copy)
     async with engine.connect() as connection:
@@ -97,14 +97,67 @@ async def test_the_copy_has_the_rows_of_the_main_database() -> None:
     assert rows == 2
 
 
+async def test_a_new_copy_keeps_the_newest_dumps_of_the_old_copies(tmp_path: Path) -> None:
+    main = await prepare_test_database("suro_main_test")
+    copy = await prepare_test_database("suro_copied_test")
+    names = [make_url(url).database or "" for url in (main, copy)]
+    old = [f"{names[1]}-20260101-0000{n:02}.dump" for n in range(migrate.KEPT_COPIES)]
+    of_main = f"{names[0]}-20250101-000000.dump"
+    for name in [*old, of_main]:
+        (tmp_path / name).touch()
+
+    file = await asyncio.to_thread(migrate.copy_main, *names, tmp_path)
+
+    assert file is not None
+    assert file.stat().st_size > 0
+    assert sorted(os.listdir(tmp_path)) == sorted([*old[1:], file.name, of_main])
+
+
+async def test_a_dump_that_fails_leaves_the_old_copy(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    main = await prepare_test_database("suro_main_test")
+    copy = await prepare_test_database("suro_copied_test")
+    names = [make_url(url).database or "" for url in (main, copy)]
+    emptied: list[str] = []
+
+    def fail(name: str, folder: Path) -> Path:
+        raise subprocess.CalledProcessError(1, name, str(folder))
+
+    monkeypatch.setattr(migrate, "dump", fail)
+    monkeypatch.setattr(migrate, "make_empty", emptied.append)
+    with pytest.raises(subprocess.CalledProcessError):
+        await asyncio.to_thread(migrate.copy_main, *names, tmp_path)
+    assert emptied == []
+
+
+async def test_the_first_copy_needs_no_dump(tmp_path: Path) -> None:
+    main = await prepare_test_database("suro_main_test")
+    name = make_url(main).database or ""
+    drop = 'DROP DATABASE IF EXISTS "suro_first_copy_test" WITH (FORCE)'
+    psql = [*migrate.IN_CONTAINER, "psql", "-q", "-U", "suro", "-d", "postgres", "-c", drop]
+    await asyncio.to_thread(subprocess.run, psql, check=True, cwd=SERVER_FOLDER)
+
+    assert (
+        await asyncio.to_thread(migrate.copy_main, name, "suro_first_copy_test", tmp_path) is None
+    )
+    assert os.listdir(tmp_path) == []
+
+
 @pytest.mark.parametrize("main", ["suro", "suro_dev"])
-def test_no_copy_deletes_the_main_database(monkeypatch: pytest.MonkeyPatch, main: str) -> None:
+def test_no_copy_deletes_the_main_database_or_its_dumps(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, main: str
+) -> None:
+    dumps = [f"suro-20260101-0000{n:02}.dump" for n in range(migrate.KEPT_COPIES + 1)]
+    for name in dumps:
+        (tmp_path / name).touch()
     ran: list[object] = []
     # If the guard breaks, this test must not reach the real database.
     monkeypatch.setattr(subprocess, "run", lambda *args, **_: ran.append(args))
     with pytest.raises(ValueError, match="suro"):
-        migrate.copy_main(main, "suro")
+        migrate.copy_main(main, "suro", tmp_path)
     assert ran == []
+    assert sorted(os.listdir(tmp_path)) == dumps
 
 
 def test_a_database_is_never_its_own_copy(monkeypatch: pytest.MonkeyPatch) -> None:
