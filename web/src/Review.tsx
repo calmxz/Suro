@@ -330,11 +330,12 @@ export function Review({
       setAlert(emptyRequest);
       return;
     }
+    // A request that has ended, such as a declined one, is a new one when it comes again. The click
+    // decides that, and not its turn: the click before it can have shown the end of the request.
+    const last = sent !== null && isTaken(sent, latest.current) ? null : sent;
+    const about = requestFor(text, last);
     void act(
       () => {
-        // A request that has ended, such as a declined one, is a new one when it comes again.
-        const last = sent !== null && isTaken(sent, latest.current) ? null : sent;
-        const about = requestFor(text, last);
         const request = changeObjectives(material.id, about.id, text);
         setSent(sentOf(request, about));
         return request;

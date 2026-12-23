@@ -448,3 +448,28 @@ test('a change that Suro made leaves the box also after a refused second try', a
   await expect(page.getByText('Suro changed the objectives.')).toBeVisible();
   await expect(changeBox(page)).toHaveValue('');
 });
+
+test('a double click that repeats a change that Suro made asks for no second one', async ({
+  page,
+}) => {
+  await giveMaterial(page);
+  const api = await apiOf(page);
+  await expect(changeBox(page)).toBeVisible();
+  const ask = page.getByRole('button', { name: 'Ask for this change' });
+  await breakAnswers(page, '**/objectives/change');
+  await noConnection(page);
+  await changeBox(page).fill('Suro joins them, please.');
+  await ask.click();
+  await expect(page.getByRole('alert')).toHaveText('Suro did not answer. Try again.');
+  await hasState(page, api, 'changed');
+  await page.unroute('**/teaching');
+  await page.unroute(/\/api\/materials\/\d+$/);
+  await page.unroute('**/objectives/change');
+
+  await ask.dblclick();
+
+  await expect(changeBox(page)).toHaveValue('');
+  await page.waitForTimeout(500);
+  const material = await (await page.request.get(api)).json();
+  expect(material.change.message_ids).toHaveLength(1);
+});
