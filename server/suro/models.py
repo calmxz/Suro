@@ -39,6 +39,9 @@ ChangeFailure = Literal["broken", "refused", "cut_off", "too_long"]
 # The learner's last request to change the objectives: still running, or its result.
 ChangeState = Literal["running", "changed", "declined", ChangeFailure]
 
+# Where a file of a session is: at Anthropic, or in Suro's own storage.
+FilePlace = Literal["anthropic", "storage"]
+
 
 class Base(DeclarativeBase):
     # Fixed names, so that a later migration can refer to a constraint.
@@ -64,11 +67,17 @@ class Learner(Base):
 
 
 class Material(Base):
+    """A material, and the session on it."""
+
     __tablename__ = "materials"
+    # Suro recognizes a material that the learner gives again.
+    __table_args__ = (UniqueConstraint("learner_id", "fingerprint"),)
 
     id: Mapped[int] = mapped_column(primary_key=True)
     learner_id: Mapped[int] = mapped_column(ForeignKey("learners.id"))
     kind: Mapped[str]  # "pdf" or "text"
+    # Of the bytes that the learner gave. None for a material from before the fingerprints.
+    fingerprint: Mapped[str | None]
     page_count: Mapped[int]
     # "reading", "failed", "too_long", "unreadable", "unreadable_pages", or "ready"
     status: Mapped[str]
@@ -78,7 +87,12 @@ class Material(Base):
     step_started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     copy_path: Mapped[str | None]
     file_id: Mapped[str | None]
-    session_name: Mapped[str | None]
+    # The name of the file or the first words, then the name from the split, or the learner's.
+    session_name: Mapped[str]
+    # The learner chose the name, so the split does not replace it.
+    renamed: Mapped[bool] = mapped_column(default=False, server_default=false())
+    # None: the session is not archived.
+    archived_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     conflicts: Mapped[list[str]] = mapped_column(ARRAY(String), default=list)
     broken_rules: Mapped[list[str]] = mapped_column(ARRAY(String), default=list)
     # The types of practice question that the learner prefers. Empty: Suro chooses.
@@ -347,3 +361,14 @@ class QuestionVerdict(Base):
     verdict: Mapped[str]
     # The answer that got the verdict, with its reason and its date.
     answer_id: Mapped[int] = mapped_column(ForeignKey("quiz_answers.id"))
+
+
+class FileToDelete(Base):
+    """A file of a deleted session, until its service has deleted it: see ADR 0024."""
+
+    __tablename__ = "files_to_delete"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    place: Mapped[FilePlace] = mapped_column(String)
+    # The file_id at Anthropic, or the path of Suro's own copy.
+    name: Mapped[str]

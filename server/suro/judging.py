@@ -149,21 +149,28 @@ class QuizJudges:
 
         async def write() -> None:
             async with self.database.transaction() as db:
-                conversation_id, try_question_id = (
+                found = (
                     await db.execute(
                         select(QuizAnswer.conversation_id, QuizAnswer.try_question_id).where(
                             QuizAnswer.id == claim.answer_id
                         )
                     )
-                ).one()
+                ).one_or_none()
+                if found is None:
+                    # The learner deleted the session during the call.
+                    return
+                conversation_id, try_question_id = found
                 # The verdict on a new try can move the conversation, which comes first in the
                 # order of the locks.
                 conversation = None
                 if try_question_id is not None:
-                    conversation = await db.get_one(
+                    conversation = await db.get(
                         TutorConversation, conversation_id, with_for_update=True
                     )
-                answer = await db.get_one(QuizAnswer, claim.answer_id, with_for_update=True)
+                answer = await db.get(QuizAnswer, claim.answer_id, with_for_update=True)
+                if answer is None:
+                    # The deletion ended while this save waited for its locks.
+                    return
                 # A commit can succeed and still report a failure, and a later claim can read
                 # the answer again. Either way, this call saves nothing more.
                 if (

@@ -92,6 +92,10 @@ class Ai(Protocol):
         """Uploads a file once, with no expiry, and returns its file_id."""
         ...
 
+    async def delete_file(self, file_id: str) -> None:
+        """Deletes an uploaded file. A file that is gone already counts as deleted."""
+        ...
+
 
 class Storage(Protocol):
     async def save(self, name: str, data: bytes) -> str:
@@ -100,6 +104,10 @@ class Storage(Protocol):
 
     async def load(self, path: str) -> bytes:
         """Reads Suro's own copy of a material."""
+        ...
+
+    async def delete(self, path: str) -> None:
+        """Deletes Suro's own copy of a material. A copy that is gone counts as deleted."""
         ...
 
 

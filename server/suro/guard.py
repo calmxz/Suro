@@ -5,7 +5,7 @@ from starlette.datastructures import Headers
 from starlette.responses import JSONResponse
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-from suro import intake, teaching
+from suro import intake, sessions, teaching
 
 SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
 
@@ -25,6 +25,8 @@ BODY_LIMITS_BY_END = {
     "/teaching/messages": (6 * teaching.MESSAGE_LIMIT + 1024, teaching.TOO_LONG_MESSAGE),
     "/teaching/offer": (1024, teaching.TOO_LONG_MESSAGE),
     "/quiz/answers": (6 * teaching.MESSAGE_LIMIT + 1024, teaching.TOO_LONG_MESSAGE),
+    "/name": (6 * 1024, sessions.TOO_LONG_NAME),
+    "/archived": (1024, sessions.TOO_LONG_NAME),
     "/gap/work": (1024, teaching.TOO_LONG_MESSAGE),
     "/gap/explain": (6 * teaching.MESSAGE_LIMIT + 1024, teaching.TOO_LONG_MESSAGE),
     "/gap/answers": (6 * teaching.MESSAGE_LIMIT + 1024, teaching.TOO_LONG_MESSAGE),

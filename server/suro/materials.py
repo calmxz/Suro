@@ -1,6 +1,7 @@
 """The owner gives a material, and Suro reads it into objectives in a background step."""
 
 import asyncio
+import hashlib
 import logging
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
@@ -14,8 +15,9 @@ from pydantic import BaseModel
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from suro import intake, reading, replies, split, text_layer
+from suro import intake, reading, replies, session_name, split, text_layer
 from suro.database import Database
+from suro.deleting import clear_session, delete_files
 from suro.ledger import OWNER_BUDGET, next_reset, owner_spending
 from suro.models import Learner, Material, Page
 from suro.objective_saving import save_split
@@ -44,6 +46,11 @@ class MaterialStarted(BaseModel):
     id: int
 
 
+class MaterialGiven(MaterialStarted):
+    # The learner gave this material before, so its session goes on.
+    given_before: bool
+
+
 State = Literal["reading", "failed", "too_long", "unreadable", "unreadable_pages", "ready"]
 
 
@@ -55,7 +62,7 @@ class UnreadablePage(BaseModel):
 class MaterialView(BaseModel):
     id: int
     state: State
-    session_name: str | None
+    session_name: str
     objectives: list[ObjectiveView]
     # The pages that Suro could not read. It does not teach or check them.
     unreadable_pages: list[UnreadablePage]
@@ -134,6 +141,19 @@ async def end_step(db: AsyncSession, learner_id: int, started_at: datetime) -> N
     )
 
 
+def state_of(material: Material, now: datetime) -> State:
+    """The state for the learner. A reading that a server stop cut off has failed."""
+    if material.status == "reading" and now - material.step_started_at >= STEP_EXPIRY:
+        return "failed"
+    return cast("State", material.status)
+
+
+def fingerprint_of(kind: str, data: bytes) -> str:
+    """The mark by which Suro recognizes a material. The kind counts: a text can have the bytes
+    of a PDF."""
+    return f"{kind}:{hashlib.sha256(data).hexdigest()}"
+
+
 async def material_view_in(db: AsyncSession, now: datetime, material_id: int) -> MaterialView:
     """The material with its objectives, as the screens before the teaching show it."""
     material = await db.scalar(
@@ -151,13 +171,9 @@ async def material_view_in(db: AsyncSession, now: datetime, material_id: int) ->
             .order_by(Page.number)
         )
     ).all()
-    state = cast("State", material.status)
-    expired = now - material.step_started_at >= STEP_EXPIRY
-    if state == "reading" and expired:
-        state = "failed"
     return MaterialView(
         id=material.id,
-        state=state,
+        state=state_of(material, now),
         session_name=material.session_name,
         objectives=objectives,
         unreadable_pages=[
@@ -166,7 +182,7 @@ async def material_view_in(db: AsyncSession, now: datetime, material_id: int) ->
             if reason is not None
         ],
         question_types=cast("list[PracticeType]", material.question_types),
-        change=change_view(material, expired=expired),
+        change=change_view(material, expired=now - material.step_started_at >= STEP_EXPIRY),
     )
 
 
@@ -182,23 +198,46 @@ def add_material_routes(app: FastAPI, database: Database, outside: OutsideServic
     async def refuse(_: Request, refusal: intake.Refusal) -> JSONResponse:
         return JSONResponse({"detail": refusal.message}, status_code=refusal.status)
 
-    async def start(kind: str, data: bytes, page_count: int, tasks: BackgroundTasks) -> int:
+    async def start(
+        kind: str, data: bytes, page_count: int, name: str, tasks: BackgroundTasks
+    ) -> MaterialGiven:
+        """Starts the reading of a new material, or continues the session that the learner has."""
         now = outside.clock.now()
+        fingerprint = await asyncio.to_thread(fingerprint_of, kind, data)
         async with database.transaction() as db:
             learner = await lock_learner(db)
-            await claim_step(db, learner, now)
-            material = Material(
-                learner_id=learner.id,
-                kind=kind,
-                page_count=page_count,
-                status="reading",
-                created_at=now,
-                step_started_at=now,
+            material = await db.scalar(
+                select(Material).where(
+                    Material.learner_id == learner.id, Material.fingerprint == fingerprint
+                )
             )
-            db.add(material)
-            await db.flush()
+            given_before = material is not None
+            if material is not None:
+                material.archived_at = None
+                # Only a failed reading can end in another way with the same material.
+                if state_of(material, now) != "failed":
+                    return MaterialGiven(id=material.id, given_before=True)
+                await claim_step(db, learner, now)
+                await clear_session(db, material)
+                material.status, material.step_started_at = "reading", now
+            else:
+                await claim_step(db, learner, now)
+                material = Material(
+                    learner_id=learner.id,
+                    kind=kind,
+                    fingerprint=fingerprint,
+                    page_count=page_count,
+                    status="reading",
+                    created_at=now,
+                    step_started_at=now,
+                    session_name=name,
+                )
+                db.add(material)
+                await db.flush()
         tasks.add_task(run_step, learner.id, material.id, now, partial(read, data))
-        return material.id
+        if given_before:
+            tasks.add_task(delete_files, database, outside)
+        return MaterialGiven(id=material.id, given_before=given_before)
 
     async def update_material(material_id: int, **values: str) -> None:
         async with database.transaction() as db:
@@ -349,10 +388,10 @@ def add_material_routes(app: FastAPI, database: Database, outside: OutsideServic
     )
     async def give_pdf(
         file: Annotated[UploadFile, File()], tasks: BackgroundTasks
-    ) -> MaterialStarted:
+    ) -> MaterialGiven:
         data = await file.read(intake.SIZE_LIMIT + 1)
         page_count = await intake.pdf_pages(data)
-        return MaterialStarted(id=await start("pdf", data, page_count, tasks))
+        return await start("pdf", data, page_count, session_name.of_file(file.filename), tasks)
 
     @app.post(
         "/api/materials/text",
@@ -360,9 +399,10 @@ def add_material_routes(app: FastAPI, database: Database, outside: OutsideServic
         operation_id="giveText",
         responses=REFUSALS,
     )
-    async def give_text(pasted: PastedText, tasks: BackgroundTasks) -> MaterialStarted:
+    async def give_text(pasted: PastedText, tasks: BackgroundTasks) -> MaterialGiven:
         page_count = intake.text_pages(pasted.text)
-        return MaterialStarted(id=await start("text", pasted.text.encode(), page_count, tasks))
+        name = session_name.of_text(pasted.text)
+        return await start("text", pasted.text.encode(), page_count, name, tasks)
 
     @app.get(
         "/api/materials/{material_id}",

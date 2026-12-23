@@ -113,7 +113,9 @@ async def _save(
                 return
             # After a failed start, the learner can change the objectives while the check runs. The
             # material comes first in the order of the locks, as in the save of a change.
-            await db.get_one(Material, pages.material_id, with_for_update=True)
+            if await db.get(Material, pages.material_id, with_for_update=True) is None:
+                # The learner deleted the session during the check.
+                return
             if await db.get(Objective, pages.objective_id) is None:
                 log.warning("A change replaced the objective %d of a check.", pages.objective_id)
                 return

@@ -23,10 +23,10 @@ async def test_two_requests_at_once_read_one_material(
     outside = OutsideServices(ai=held, clock=clock, storage=storage)
     async with open_client(empty_database, outside) as client:
 
-        async def give() -> httpx.Response:
-            return await client.post("/api/materials/text", json={"text": "Cells."})
+        async def give(text: str) -> httpx.Response:
+            return await client.post("/api/materials/text", json={"text": text})
 
-        first, second = asyncio.create_task(give()), asyncio.create_task(give())
+        first, second = asyncio.create_task(give("Cells.")), asyncio.create_task(give("Food."))
         async with asyncio.timeout(5):
             done, _ = await asyncio.wait([first, second], return_when=asyncio.FIRST_COMPLETED)
         refused = done.pop().result()
@@ -43,7 +43,7 @@ async def test_a_failed_step_frees_the_owner(client: httpx.AsyncClient, ai: Scri
     ai.replies = [RuntimeError("Something broke."), ai_reply()]
 
     failed = await client.post("/api/materials/text", json={"text": "Cells."})
-    again = await client.post("/api/materials/text", json={"text": "Cells."})
+    again = await client.post("/api/materials/text", json={"text": "Food."})
 
     assert (await client.get(f"/api/materials/{failed.json()['id']}")).json()["state"] == "failed"
     assert again.status_code == 202
@@ -86,6 +86,7 @@ async def test_a_step_that_a_server_stop_cut_off_expires_and_frees_the_owner(
             status="reading",
             created_at=started,
             step_started_at=started,
+            session_name="Cells.",
         )
         db.add(material)
     cut_off = f"/api/materials/{material.id}"

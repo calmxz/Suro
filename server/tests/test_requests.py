@@ -35,6 +35,17 @@ async def test_a_post_from_the_learner_app_or_with_no_origin_passes(
     assert from_app.headers["access-control-allow-origin"] == "http://web.test"
 
 
+async def test_a_deletion_from_another_origin_is_refused(client: httpx.AsyncClient) -> None:
+    material_id = (await client.post(TEXT, json={"text": "Cells."})).json()["id"]
+
+    response = await client.delete(
+        f"/api/materials/{material_id}", headers={"Origin": "http://evil.example"}
+    )
+
+    assert response.status_code == 403
+    assert (await client.get(f"/api/materials/{material_id}")).status_code == 200
+
+
 async def test_a_get_from_another_origin_passes(client: httpx.AsyncClient) -> None:
     started = await client.post(TEXT, json={"text": "Cells."})
 

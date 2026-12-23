@@ -3,7 +3,8 @@
 from sqlalchemy import delete
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from suro import split
+from suro import session_name, split
+from suro.deleting import list_files
 from suro.models import (
     BuildsOn,
     Concept,
@@ -49,8 +50,10 @@ async def add_concept(
 async def save_split(
     db: AsyncSession, material_id: int, result: split.Split, broken: list[str]
 ) -> None:
-    material = await db.get_one(Material, material_id)
-    material.session_name = result.session_name
+    # With the lock, a rename at the same moment is not lost.
+    material = await db.get_one(Material, material_id, with_for_update=True)
+    if not material.renamed:
+        material.session_name = session_name.of_split(result.session_name) or material.session_name
     material.conflicts = result.conflicts
     material.broken_rules = broken
     material.status = "ready"
@@ -83,7 +86,12 @@ async def save_change(db: AsyncSession, material_id: int, change: Changed) -> No
     while it holds the same concepts.
     """
     # A start that failed leaves a conversation with no turn, on the pages of before the change.
-    await db.execute(delete(TutorConversation).where(TutorConversation.material_id == material_id))
+    files = await db.scalars(
+        delete(TutorConversation)
+        .where(TutorConversation.material_id == material_id)
+        .returning(TutorConversation.file_id)
+    )
+    list_files(db, "anthropic", files)
     # The rows of this transaction, by the IDs of the call: the change holds those of an earlier one.
     entries = {e.objective.id: e for e in await objectives_of(db, material_id)}
     concept_rows = {c.id: c for e in entries.values() for c in e.concepts}
