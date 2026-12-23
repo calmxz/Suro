@@ -7,7 +7,8 @@ export const askEvery = Number(import.meta.env.VITE_ASK_EVERY_MS) || 2000;
 // Asking stops after this many failed requests in a row.
 export const askFailures = 3;
 export const noAnswer = 'Suro did not answer. Try again.';
-// Not "Try again": the work can still run on the server, and a second request would pay twice.
+// Not "Try again": the work can still run on the server, and a second request with no ID would pay
+// twice.
 export const unreachable = 'Suro did not answer. Reload the page later.';
 // The tries of a concept that is not explained yet. `TRIES` in `server/suro/judge.py` is the source.
 export const TRIES = 3;
@@ -127,14 +128,15 @@ export async function getMaterial(id: number): Promise<Answer<Material>> {
   return send(`/api/materials/${id}`);
 }
 
-/** The headers of a request with a JSON body, and with the ID of a request that can get lost. */
-function headersOf(messageId?: string): Record<string, string> {
+/** A POST with a JSON body, and with the ID of a request that can get lost. */
+function postOf(value: object, messageId?: string): RequestInit {
   const type = { 'Content-Type': 'application/json' };
-  return messageId === undefined ? type : { ...type, 'Message-Id': messageId };
+  const headers = messageId === undefined ? type : { ...type, 'Message-Id': messageId };
+  return { method: 'POST', body: JSON.stringify(value), headers };
 }
 
 async function post<T>(path: Path, value: object, messageId?: string): Promise<Answer<T>> {
-  return send(path, { method: 'POST', body: JSON.stringify(value), headers: headersOf(messageId) });
+  return send(path, postOf(value, messageId));
 }
 
 /** The learner's sessions, the newest first. */
@@ -227,12 +229,8 @@ export async function sendMessage(
   text: string,
   onText: (text: string) => void,
 ): Promise<Answer<ReplyEnd | null>> {
-  const body = JSON.stringify({ text } satisfies components['schemas']['LearnerMessage']);
-  return stream(
-    `/api/materials/${id}/teaching/messages`,
-    { method: 'POST', body, headers: headersOf(messageId) },
-    onText,
-  );
+  const body = { text } satisfies components['schemas']['LearnerMessage'];
+  return stream(`/api/materials/${id}/teaching/messages`, postOf(body, messageId), onText);
 }
 
 /** The learner takes the quiz now, or goes on learning. */
@@ -289,11 +287,7 @@ export async function explainGap(
   onText: (text: string) => void,
 ): Promise<Answer<ReplyEnd | null>> {
   const unclear = { concept_id: conceptId, text } satisfies components['schemas']['Unclear'];
-  return stream(
-    `/api/materials/${id}/gap/explain`,
-    { method: 'POST', body: JSON.stringify(unclear), headers: headersOf(messageId) },
-    onText,
-  );
+  return stream(`/api/materials/${id}/gap/explain`, postOf(unclear, messageId), onText);
 }
 
 /** Saves the answer to the question of the try. Suro reads it after the reply. */

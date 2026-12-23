@@ -105,7 +105,7 @@ class Material(Base):
     change_state: Mapped[ChangeState | None] = mapped_column(String)
     # For "declined": the model's reason, for the learner.
     change_reason: Mapped[str | None]
-    # The ID of each such request, from the screen or from code. The last one is the last request.
+    # The ID that the screen gave each such request.
     change_message_ids: Mapped[list[UUID]] = mapped_column(
         ARRAY(Uuid), default=list, server_default="{}"
     )

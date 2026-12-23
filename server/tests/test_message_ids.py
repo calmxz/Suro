@@ -25,13 +25,13 @@ from tests.quiz_support import (
     judge_requests,
     saved_answers,
     settled,
+    until,
     view,
 )
 from tests.review_support import CHANGE, O1, O2, change_json, declined, in_review
-from tests.support import FixedClock, HeldAi, ScriptedAi, ai_reply, open_client, refuse
+from tests.support import FixedClock, HeldAi, Scripted, ScriptedAi, ai_reply, open_client, refuse
 from tests.teaching_support import (
     MESSAGES,
-    SPLIT,
     START,
     events,
     rated,
@@ -42,10 +42,6 @@ from tests.teaching_support import (
 )
 
 
-def with_id(message_id: str) -> dict[str, str]:
-    return {"Message-Id": message_id}
-
-
 def new_id() -> str:
     return str(uuid.uuid4())
 
@@ -53,7 +49,27 @@ def new_id() -> str:
 async def post(
     client: httpx.AsyncClient, path: str, body: dict[str, Any] | None, message_id: str
 ) -> httpx.Response:
-    return await client.post(path, json=body, headers=with_id(message_id))
+    return await client.post(path, json=body, headers={"Message-Id": message_id})
+
+
+async def sent_again_during_its_reply(
+    database: Database, clock: FixedClock, storage: LocalStorage, rating: Scripted
+) -> tuple[HeldAi, httpx.Response, httpx.Response]:
+    """Sends one message twice, the second time while Suro rates the first one."""
+    held = HeldAi("tutor_rating")
+    held.scripts["tutor_rating"] = [rating]
+    outside = OutsideServices(ai=held, clock=clock, storage=storage)
+    async with open_client(database, outside) as client:
+        material_id = await started(client, held)
+        path, message_id = MESSAGES.format(material_id), new_id()
+        first = asyncio.create_task(post(client, path, {"text": "Energy."}, message_id))
+        async with asyncio.timeout(5):
+            await held.asked.wait()
+        second = asyncio.create_task(post(client, path, {"text": "Energy."}, message_id))
+        # The second request has the time to be refused or to make a call of its own.
+        await asyncio.sleep(0.2)
+        held.release.set()
+        return held, await first, await second
 
 
 async def test_a_message_that_arrives_again_gets_the_saved_reply_and_no_ai_call(
@@ -91,28 +107,13 @@ async def test_a_start_that_arrives_again_opens_nothing_more(
 async def test_a_message_that_arrives_again_during_its_reply_waits_for_that_reply(
     empty_database: Database, clock: FixedClock, storage: LocalStorage
 ) -> None:
-    held = HeldAi()
-    held.release.set()
-    held.replies = [ai_reply(SPLIT)]
-    held.scripts["tutor_rating"] = rated("weak")
-    outside = OutsideServices(ai=held, clock=clock, storage=storage)
-    async with open_client(empty_database, outside) as client:
-        material_id = await started(client, held)
-        path, message_id = MESSAGES.format(material_id), new_id()
-        held.release.clear()
-        held.asked.clear()
-        first = asyncio.create_task(post(client, path, {"text": "Energy."}, message_id))
-        async with asyncio.timeout(5):
-            await held.asked.wait()
-        second = asyncio.create_task(post(client, path, {"text": "Energy."}, message_id))
-        # The second request has the time to be refused or to make a call of its own.
-        await asyncio.sleep(0.2)
-        held.release.set()
-        replies = await asyncio.gather(first, second)
+    [rating] = rated("weak")
 
-    assert [reply.status_code for reply in replies] == [200, 200]
-    assert events(replies[1])[-1] == events(replies[0])[-1]
-    assert events(replies[1])[-1]["type"] == "replied"
+    held, first, second = await sent_again_during_its_reply(empty_database, clock, storage, rating)
+
+    assert (first.status_code, second.status_code) == (200, 200)
+    assert events(second)[-1] == events(first)[-1]
+    assert events(second)[-1]["type"] == "replied"
     assert [r.job for r in tutor_requests(held)] == ["tutor", "tutor_rating", "tutor_move"]
 
 
@@ -254,17 +255,13 @@ async def test_a_message_that_arrives_again_after_the_save_waits_until_suro_is_d
     )
     path, message_id = MESSAGES.format(material_id), new_id()
     first = asyncio.create_task(post(client, path, {"text": "Energy."}, message_id))
-    async with asyncio.timeout(5):
-        while True:
-            during = await view(client, material_id)
-            if message_id in during["message_ids"]:
-                break
-            await asyncio.sleep(0.01)
+    await until(lambda: not failures)
+    during = await view(client, material_id)
 
     again = events(await post(client, path, {"text": "Energy."}, message_id))
     await first
 
-    assert during["writing"] is True
+    assert (during["message_ids"], during["writing"]) == ([message_id], True)
     assert again[-1]["type"] == "replied"
     # Otherwise Suro refuses the learner's next message.
     assert again[-1]["teaching"]["writing"] is False
@@ -273,26 +270,12 @@ async def test_a_message_that_arrives_again_after_the_save_waits_until_suro_is_d
 async def test_a_message_that_waits_for_a_reply_that_fails_gets_the_reason(
     empty_database: Database, clock: FixedClock, storage: LocalStorage
 ) -> None:
-    held = HeldAi()
-    held.release.set()
-    held.replies = [ai_reply(SPLIT)]
-    outside = OutsideServices(ai=held, clock=clock, storage=storage)
-    async with open_client(empty_database, outside) as client:
-        material_id = await started(client, held)
-        held.scripts["tutor_rating"] = [ai_reply("", stop_reason="refusal")]
-        path, message_id = MESSAGES.format(material_id), new_id()
-        held.release.clear()
-        held.asked.clear()
-        first = asyncio.create_task(post(client, path, {"text": "Energy."}, message_id))
-        async with asyncio.timeout(5):
-            await held.asked.wait()
-        second = asyncio.create_task(post(client, path, {"text": "Energy."}, message_id))
-        await asyncio.sleep(0.2)
-        held.release.set()
-        replies = [events(reply) for reply in await asyncio.gather(first, second)]
+    refusal = ai_reply("", stop_reason="refusal")
 
-    assert replies[0][-1]["type"] == "failed"
-    assert replies[1] == [replies[0][-1]]
+    held, first, second = await sent_again_during_its_reply(empty_database, clock, storage, refusal)
+
+    assert events(first)[-1]["type"] == "failed"
+    assert events(second) == [events(first)[-1]]
     assert held.jobs().count("tutor_rating") == 1
 
 

@@ -105,7 +105,7 @@ export function Teaching({
   // The panel keeps the same callback while a reply streams: the view does not change then.
   const workOn = useCallback(
     (conceptId: number) => void act(() => workOnGap(materialId, conceptId)),
-    // oxlint-disable-next-line react-hooks/exhaustive-deps -- act reads only the view.
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- act with no text needs only the view.
     [materialId, teaching],
   );
   // The box is the answer of a quiz question or of a try, what is unclear, or a message.

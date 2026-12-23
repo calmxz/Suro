@@ -116,6 +116,7 @@ export function useTeaching(materialId: number, start: boolean, drafts: Drafts) 
         const asked = mine?.sent ?? null;
         const isKnown = asked === null || asked.told || isSaved(answer.value, asked.id);
         const left = isKnown ? null : asked;
+        const failure = left === null ? null : failureOf(answer.value, left.id);
         if (mine !== null) {
           setTextBox(mine.box);
           setText(mine.text);
@@ -138,8 +139,8 @@ export function useTeaching(materialId: number, start: boolean, drafts: Drafts) 
               setAlert(end.failure);
             }
           });
-        } else if (left !== null && failureOf(answer.value, left.id) !== null) {
-          tell(failureOf(answer.value, left.id), true);
+        } else if (failure !== null) {
+          tell(failure, true);
         } else if (start && answer.value.state === 'not_started' && !started.current) {
           started.current = true;
           void reply(null);
@@ -420,19 +421,18 @@ export function useTeaching(materialId: number, start: boolean, drafts: Drafts) 
         setAlert(stillWriting);
       } else if (end === 'unreachable') {
         setAlert(noAnswer);
+      } else if (end !== undefined && said !== null) {
+        if (!isSaved(end, id)) {
+          tell(noAnswer, false);
+        }
       } else if (end !== undefined) {
         // A request with no text that reached Suro moves the state, adds a turn, or leaves fewer
         // unread answers.
         const isDone =
-          said === null
-            ? end.state !== state ||
-              (!opening &&
-                (end.turns.length !== turns.length ||
-                  (end.quiz?.unread ?? 0) < (quiz?.unread ?? 0)))
-            : isSaved(end, id);
-        if (!isDone && said !== null) {
-          tell(noAnswer, false);
-        } else if (!isDone) {
+          end.state !== state ||
+          (!opening &&
+            (end.turns.length !== turns.length || (end.quiz?.unread ?? 0) < (quiz?.unread ?? 0)));
+        if (!isDone) {
           setAlert((opening ? end.failure : null) ?? noAnswer);
         }
       }

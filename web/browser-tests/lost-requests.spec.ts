@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import type { Request, Route } from '@playwright/test';
+import type { Route } from '@playwright/test';
 import {
   answerAll,
   answerBox,
@@ -195,25 +195,20 @@ test('a message that reaches Suro only after the learner sent it again is saved 
   page,
 }) => {
   await startTeaching(page);
-  let first: Request | undefined;
-  await page.route('**/teaching/messages', async (route) => {
-    if (first === undefined) {
-      first = route.request();
-      await route.abort();
-    } else {
-      await route.continue();
-    }
-  });
+  const request = page.waitForRequest('**/teaching/messages');
+  await page.route('**/teaching/messages', (route) => route.abort());
   await send(page, 'What is a cell?');
   await expect(page.getByRole('alert')).toHaveText('Suro did not answer. Try again.');
+  const first = await request;
+  await page.unroute('**/teaching/messages');
   await page.getByRole('button', { name: 'Send' }).click();
   // The box empties once Suro has saved the reply.
   await expect(messageBox(page)).toHaveValue('');
 
   // The network delivers the first request now.
-  const late = await page.request.post(first?.url() ?? '', {
-    headers: await first?.allHeaders(),
-    data: first?.postData() ?? '',
+  const late = await page.request.post(first.url(), {
+    headers: await first.allHeaders(),
+    data: first.postData() ?? '',
   });
   expect(late.ok()).toBe(true);
   await page.reload();
