@@ -238,8 +238,8 @@ async def test_the_judge_gets_the_question_the_criterion_the_answer_and_the_conc
         "learner's answer, whatever language that is: an English answer gets an English hint, and "
         "an answer that mixes languages gets the same mix. If the answer shows no language, such "
         "as a number, use the language of the question. "
-        "If the hint names the passage, it says that it is the learner's own material, in the "
-        "language of the hint. "
+        "If the hint names the passage, call it the learner's own material, in the language of "
+        'the hint: in English, "your material". '
         "Never "
         "state the full correct answer in the hint, "
         'and never use the words "mastery" or "gap". If the verdict is move_on, write "Nothing".'

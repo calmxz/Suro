@@ -28,9 +28,12 @@ type LostReply =
   | { status: 'none'; failure: string | null }
   | { status: 'writing' | 'unreachable' };
 
-/** The learner's text as the server saves it: see `clean` in `server/suro/text_layer.py`. */
-function asSaved(text: string): string {
-  return text.replaceAll('\0', '').replaceAll(/\p{Surrogate}/gu, '\uFFFD');
+/**
+ * After a lost request: the learner's text is one of the new turns. More turns alone say nothing,
+ * because another tab can add them.
+ */
+function holds(view: TeachingView, turnCount: number, said: string): boolean {
+  return view.turns.slice(turnCount).some((turn) => turn.role === 'learner' && turn.text === said);
 }
 
 /** The quiz is over, and the learner chooses what comes next or is on a break. */
@@ -239,12 +242,7 @@ export function useTeaching(materialId: number, start: boolean) {
     if (end === 'timeout') {
       return { status: 'writing' };
     }
-    // Another tab can add turns too, so a message counts as saved only when it is one of them.
-    const added = end.turns.slice(turnCount);
-    const isSaved =
-      said === null
-        ? added.length > 0
-        : added.some((turn) => turn.role === 'learner' && turn.text === asSaved(said));
+    const isSaved = said === null ? end.turns.length > turnCount : holds(end, turnCount, said);
     return isSaved ? { status: 'saved' } : { status: 'none', failure: end.failure };
   }
 
@@ -298,8 +296,11 @@ export function useTeaching(materialId: number, start: boolean) {
     }
   }
 
-  /** Sends a request whose reply is the whole view, and shows the view, or the problem. */
-  async function act(request: () => Promise<Answer<TeachingView>>) {
+  /**
+   * Sends a request whose reply is the whole view, and shows the view, or the problem. Said is the
+   * learner's text, if the request sends one.
+   */
+  async function act(request: () => Promise<Answer<TeachingView>>, said: string | null = null) {
     setBusy(true);
     setAlert(null);
     try {
@@ -323,12 +324,16 @@ export function useTeaching(materialId: number, start: boolean) {
       } else if (end === 'unreachable') {
         setAlert(noAnswer);
       } else if (end !== undefined) {
-        // A request that reached Suro moves the state, adds a turn, or leaves fewer unread answers.
-        if (
-          end.state === state &&
-          (opening ||
-            (end.turns.length === turns.length && (end.quiz?.unread ?? 0) >= (quiz?.unread ?? 0)))
-        ) {
+        // A request with no text that reached Suro moves the state, adds a turn, or leaves fewer
+        // unread answers.
+        const isDone =
+          said === null
+            ? end.state !== state ||
+              (!opening &&
+                (end.turns.length !== turns.length ||
+                  (end.quiz?.unread ?? 0) < (quiz?.unread ?? 0)))
+            : holds(end, turns.length, said);
+        if (!isDone) {
           setAlert((opening ? end.failure : null) ?? noAnswer);
         }
       }

@@ -84,9 +84,9 @@ export function Teaching({
       setAlert(tooLongMessage);
     } else if (question !== null) {
       const questionId = question.id;
-      void act(() => answerQuiz(materialId, questionId, text));
+      void act(() => answerQuiz(materialId, questionId, text), text);
     } else if (state === 'gap_question') {
-      void act(() => answerGap(materialId, text));
+      void act(() => answerGap(materialId, text), text);
     } else if (state === 'gap_unclear') {
       void reply(text, turns.length, true);
     } else {

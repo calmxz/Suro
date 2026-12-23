@@ -34,7 +34,7 @@ def failure_with_no_text(failure: Failure, *, last: bool) -> str:
         if last:
             return "Suro cannot teach this concept again now. Come back to it later."
         return "Suro cannot reply to this. Write what is unclear to you instead."
-    # The other failures have to do with the whole conversation.
+    # Only these two invite another try. The others have to do with the whole conversation.
     return failure_detail(failure, first=failure in ("cut_off", "broken"))
 
 

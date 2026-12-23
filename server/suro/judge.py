@@ -74,8 +74,8 @@ LATER_HINT = (
 # where the concept does not use the word.
 PLAIN_HINT = "Your answer did not show the whole idea yet."
 _NO_FULL_ANSWER = (
-    "If the hint names the passage, it says that it is the learner's own material, in the language of "
-    "the hint. "
+    "If the hint names the passage, call it the learner's own material, in the language of the "
+    'hint: in English, "your material". '
     'Never state the full correct answer in the hint, and never use the words "mastery" or "gap"'
 )
 _MOVE_ON = 'If the verdict is move_on, write "Nothing".'

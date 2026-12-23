@@ -213,3 +213,17 @@ test('an answer that a short outage lost stays in the box, and the screen says s
   await expect(page.getByRole('alert')).toHaveText('Suro did not answer. Try again.');
   await expect(answerBox(page)).toHaveValue('My lost answer.');
 });
+
+test('an answer that was lost while a second tab answered says so', async ({ page, context }) => {
+  await startQuiz(page);
+  const other = await context.newPage();
+  await other.goto(page.url());
+  await send(other, 'The answer of the other tab.', answerBox(other));
+  await page.route('**/quiz/answers', (route) => route.abort());
+
+  await send(page, 'The answer that was lost.', answerBox(page));
+
+  await expect(page.getByRole('alert')).toHaveText('Suro did not answer. Try again.');
+  await expect(tutor(page).last()).toHaveText('Question 1 on C2?');
+  await expect(answerBox(page)).toHaveValue('');
+});

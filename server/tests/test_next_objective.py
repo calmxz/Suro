@@ -278,7 +278,11 @@ async def test_a_later_objective_starts_with_the_learners_latest_messages_for_th
 async def test_a_skipped_objective_keeps_the_learners_latest_messages_for_its_open_ideas(
     client: httpx.AsyncClient, ai: ScriptedAi
 ) -> None:
-    material_id = await quizzed_known(client, ai)
+    material_id = await in_review(client, ai)
+    await know(client, material_id, "O1")
+    for text in ("One.", "Two.", "Three."):
+        await answer(client, material_id, text)
+        await settled(client, material_id)
     ai.scripts["tutor"] = [said(asks=False, new_try=("A?", "Yes.", "It."))]
     ai.scripts["judge"] = [judged("probe")]
     await know(client, material_id, "O2")
@@ -288,7 +292,7 @@ async def test_a_skipped_objective_keeps_the_learners_latest_messages_for_its_op
     await explain(client, material_id, None)
 
     ending = tutor_requests(ai)[-1].messages[0]["content"][-1]["text"]
-    assert ending.endswith(sample("My answer.", "My answer.", "My answer."))
+    assert ending.endswith(sample("One.", "Two.", "Three."))
 
 
 async def test_the_first_objective_has_no_sample_of_the_learners_language(
