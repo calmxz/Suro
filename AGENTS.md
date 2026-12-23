@@ -33,7 +33,7 @@ These rules are for a ticket with the label `ready-for-agent`.
 
 ## Finish a ticket
 
-1. Run `mattpocock-skills:code-review` before the full check, with no word limit on its two reports, and fix the findings. Then run `uv run check.py` once.
+1. The code review of `/implement` comes before the full check, with no word limit on its two reports. Fix the findings, and then run `uv run check.py` once. For work without `/implement`, run `mattpocock-skills:code-review` yourself.
    - A finding is a claim. Confirm it in the code before you fix it, and reject a wrong one with a reason.
    - A fix that changes what the code does gets a test that fails without it.
    - After you confirm a finding, look for the same fault in the rest of the change.
