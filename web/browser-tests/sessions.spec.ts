@@ -303,6 +303,96 @@ test('a late answer about a new material shows it in the list and opens nothing'
 
   await expect(sessions(page).getByRole('listitem')).toHaveCount(count + 1);
   await expect(session(page, first)).toBeVisible();
+  // Suro has the text, so the form is free for the next one.
+  await expect(page.getByLabel('Or paste the text')).toHaveValue('');
+});
+
+test('a late answer about one material leaves the screen to the material that the learner gave after it', async ({
+  page,
+}) => {
+  await giveMaterial(page);
+  const held: Array<Route> = [];
+  await page.route('**/api/materials/text', (route) => {
+    held.push(route);
+  });
+  await give(page, 'The first material.');
+  await expect.poll(() => held.length).toBe(1);
+  await page.getByRole('button', { name: 'Start learning' }).click();
+  await expect(messageBox(page)).toBeVisible();
+  await toSessions(page);
+  await give(page, 'The second material.');
+  await expect.poll(() => held.length).toBe(2);
+
+  const first = page.waitForResponse('**/api/materials/text');
+  await held[0]?.fulfill({ status: 409, json: { detail: 'Suro is busy.' } });
+  await settled(page, first);
+
+  await expect(page.getByRole('button', { name: 'Give Suro this material' })).toBeDisabled();
+  await expect(page.getByLabel('Or paste the text')).toHaveValue('The second material.');
+
+  await held[1]?.fulfill({ status: 409, json: { detail: 'Suro is still busy.' } });
+
+  await expect(page.getByRole('alert')).toHaveText('Suro is still busy.');
+  await expect(page.getByLabel('Or paste the text')).toHaveValue('The second material.');
+});
+
+test('a new material whose late answer is lost can be in the list', async ({ page }) => {
+  const name = newName();
+  await giveMaterial(page, named(name));
+  let held: Route | undefined;
+  await page.route('**/api/materials/text', (route) => {
+    held = route;
+  });
+  await give(page, unique('Suro fails this split.'));
+  await expect.poll(() => held).toBeDefined();
+  await page.getByRole('button', { name: 'Start learning' }).click();
+  await expect(messageBox(page)).toBeVisible();
+  await toSessions(page);
+  await expect(session(page, name)).toBeVisible();
+  const count = await sessions(page).getByRole('listitem').count();
+
+  // Suro takes the material, and its answer is lost.
+  await held?.fetch();
+  await held?.abort();
+
+  await expect(page.getByRole('status')).toHaveText(
+    'Suro did not answer about the material that you gave. Look for it in your sessions, or give it again.',
+  );
+  await expect(sessions(page).getByRole('listitem')).toHaveCount(count + 1);
+});
+
+test('a late answer about a deletion does not stop the material that the learner gives', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await give(page, unique('Suro fails this split.'));
+  await expect(page.getByRole('alert')).toContainText('Suro could not finish reading');
+  const failed = sessions(page).getByRole('listitem').first();
+  const name = (await failed.getByRole('heading').textContent()) ?? '';
+  let deletion: Route | undefined;
+  await page.route('**/api/materials/*', (route) => {
+    if (route.request().method() !== 'DELETE') {
+      return route.fallback();
+    }
+    deletion = route;
+  });
+  let given: Route | undefined;
+  await page.route('**/api/materials/text', (route) => {
+    given = route;
+  });
+  await failed.getByRole('button', { name: 'Delete' }).click();
+  await page.getByLabel('Name of the session').fill(name);
+  await page.getByRole('button', { name: 'Delete for good' }).click();
+  await expect.poll(() => deletion).toBeDefined();
+  await give(page, unique('Cells make energy from food.'));
+  await expect.poll(() => given).toBeDefined();
+
+  await deletion?.continue();
+  await expect(session(page, name)).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Give Suro this material' })).toBeDisabled();
+  await given?.continue();
+
+  await expect(page.getByRole('button', { name: 'Start learning' })).toBeVisible();
 });
 
 test('a late refusal of a new material shows in the list', async ({ page }) => {

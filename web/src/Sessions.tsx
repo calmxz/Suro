@@ -27,8 +27,8 @@ function sameName(name: string): string {
   return (
     name
       .normalize('NFKC')
-      // A character that nobody sees.
-      .replaceAll(/\p{Cf}/gu, '')
+      // The characters that nobody sees: see session_name.py on the server.
+      .replaceAll(/[\u00AD\u200B-\u200F\u202A-\u202E\u2060-\u2064\u2066-\u2069\uFEFF]/gu, '')
       .replaceAll(/[‘’′]/g, "'")
       .replaceAll(/[“”″]/g, '"')
       .replaceAll(/[‐-―−]/g, '-')

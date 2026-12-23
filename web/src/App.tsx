@@ -40,6 +40,8 @@ const tooLongText = 'This text is larger than 25 MB. Paste a shorter text.';
 const notAPdfName =
   'The name of this file does not end in .pdf. Choose a PDF file, or paste the text.';
 const notTaken = 'Suro did not take the material that you gave.';
+const lostMaterial =
+  'Suro did not answer about the material that you gave. Look for it in your sessions, or give it again.';
 const givenBefore = 'You gave Suro this material before. This is your session on it.';
 const reasons: Record<UnreadablePage['reason'], string> = {
   picture: 'a picture with no text that Suro can read, such as a scan, a photo, or a drawing',
@@ -69,14 +71,6 @@ function pageNames(pages: Array<UnreadablePage>): string {
 
 function isGiving(view: View): boolean {
   return view.name === 'ready' && view.giving === true;
-}
-
-/**
- * The learner left the page on which they gave a material: from the review, they can start the
- * teaching, or go to another session.
- */
-function hasLeft(now: View): boolean {
-  return now.name !== 'sending' && !isGiving(now);
 }
 
 /** The material in the address, or 0. A reload finds it again. */
@@ -127,6 +121,8 @@ export function App() {
   const fileInput = useRef<HTMLInputElement>(null);
   // The session of the material that the form holds, or null for one that is not given yet.
   const given = useRef<number | null>(null);
+  // It counts the changes of the form by the learner.
+  const edits = useRef(0);
   // The view on the screen now, for an answer that comes late.
   const latest = useRef(view);
   // It changes when the list of sessions is out of date.
@@ -188,6 +184,11 @@ export function App() {
     }
   }
 
+  function onEdit() {
+    given.current = null;
+    edits.current += 1;
+  }
+
   function openSession(id: number, opening = true) {
     window.history.replaceState(null, '', `?material=${id}`);
     setNotice(null);
@@ -202,7 +203,13 @@ export function App() {
 
   /** A deleted session leaves no message about it, and no address that a reload opens. */
   function onDeleted(id: number) {
-    if (addressed() === id) {
+    if (addressed() !== id) {
+      return;
+    }
+    if (latest.current.name === 'sending') {
+      // The learner gives the next material already.
+      window.history.replaceState(null, '', window.location.pathname);
+    } else {
       showSessions();
     }
   }
@@ -227,6 +234,11 @@ export function App() {
     }
   }
 
+  /**
+   * Gives Suro the material of the form. From the review, the learner can go to the teaching, to
+   * the list, or to another session during the request, and give one more material there. So the
+   * answer moves the screen only when the screen still shows the view of this request.
+   */
   async function give(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const entry = new FormData(event.currentTarget).get('pdf');
@@ -247,28 +259,37 @@ export function App() {
       refuse(problem, { name: 'refused', message: problem });
       return;
     }
-    setView(
+    const sent: View =
       before.name === 'ready'
         ? { name: 'ready', material: before.material, giving: true }
-        : { name: 'sending' },
-    );
+        : { name: 'sending' };
+    setView(sent);
+    const edit = edits.current;
     try {
       const answer = file === null ? await giveText(text) : await givePdf(file);
-      if (hasLeft(latest.current)) {
+      const hasLeft = latest.current !== sent;
+      if (answer.ok && hasLeft) {
         setListAge((age) => age + 1);
-        setNotice(answer.ok ? null : `${notTaken} ${answer.message}`);
+        if (edit === edits.current) {
+          setText('');
+          clearFile();
+        }
       } else if (answer.ok) {
         given.current = answer.value.id;
         openSession(answer.value.id, answer.value.given_before);
         setNotice(answer.value.given_before ? givenBefore : null);
+      } else if (hasLeft) {
+        setNotice(`${notTaken} ${answer.message}`);
       } else {
         refuse(answer.message, { name: 'refused', message: answer.message });
       }
     } catch {
-      if (hasLeft(latest.current)) {
-        setNotice(`${notTaken} ${noAnswer}`);
-      } else {
+      if (latest.current === sent) {
         refuse(noAnswer, { name: 'unreachable' });
+      } else {
+        // Suro can have taken the material.
+        setListAge((age) => age + 1);
+        setNotice(lostMaterial);
       }
     }
   }
@@ -308,7 +329,7 @@ export function App() {
             accept="application/pdf,.pdf"
             onChange={() => {
               setText('');
-              given.current = null;
+              onEdit();
             }}
           />
         </label>
@@ -324,7 +345,7 @@ export function App() {
               // One material at a time: a text replaces the chosen file.
               setText(event.target.value);
               clearFile();
-              given.current = null;
+              onEdit();
             }}
           />
         </label>

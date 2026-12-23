@@ -140,6 +140,11 @@ async def test_a_pdf_has_the_name_of_its_file_until_suro_has_read_it(
         ("x" * 5000, "x" * 100),
         # A soft hyphen of a PDF, and a mark for the direction of the text.
         ("\u200ePhoto\u00adsynthesis makes sugar.", "Photosynthesis makes sugar."),
+        # The flag of Scotland, and a sign of the Quran: a reader sees them.
+        (
+            "\U0001f3f4\U000e0067\U000e0062\U000e0073\U000e0063\U000e0074\U000e007f 5\u06dd",
+            "\U0001f3f4\U000e0067\U000e0062\U000e0073\U000e0063\U000e0074\U000e007f 5\u06dd",
+        ),
         # The joiner of an emoji stays.
         ("Cells \U0001f469\u200d\U0001f52c", "Cells \U0001f469\u200d\U0001f52c"),
     ],

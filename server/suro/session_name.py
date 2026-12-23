@@ -10,15 +10,21 @@ ENOUGH = 1000
 
 # The joiners change how the characters beside them look, such as in an emoji.
 JOINERS = "\u200c\u200d"
+# Nobody can type a character that nobody sees: the soft hyphen of a PDF, the spaces with no width,
+# and the marks for the direction of a text. Another format character can be a part of a flag.
+UNSEEN = {
+    *(0xAD, 0x200B, 0x200E, 0x200F, 0xFEFF),
+    *range(0x202A, 0x202F),
+    *range(0x2060, 0x2065),
+    *range(0x2066, 0x206A),
+}
 
 
 def _visible(character: str) -> str:
-    category = unicodedata.category(character)
+    if ord(character) in UNSEEN:
+        return ""
     # Postgres refuses a NUL and a surrogate.
-    if category in {"Cc", "Cs"}:
-        return " "
-    # Nobody can type a character that nobody sees, such as the soft hyphen of a PDF.
-    return "" if category == "Cf" and character not in JOINERS else character
+    return " " if unicodedata.category(character) in {"Cc", "Cs"} else character
 
 
 def one_line(name: str) -> str:
