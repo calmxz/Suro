@@ -270,8 +270,11 @@ def add_material_routes(app: FastAPI, database: Database, outside: OutsideServic
                 async with database.transaction() as db:
                     # The learner comes first in the order of the locks, as in a rename.
                     await end_step(db, learner_id, started_at)
+                    # A repeated write can come after the learner gave a failed material again.
                     await db.execute(
-                        update(Material).where(Material.id == material_id).values(status=status)
+                        update(Material)
+                        .where(Material.id == material_id, Material.step_started_at == started_at)
+                        .values(status=status)
                     )
 
             await save(
