@@ -10,8 +10,8 @@ import {
   unreachable,
 } from './api.ts';
 import type { Answer, ReplyEnd, Teaching as TeachingView } from './api.ts';
-import { boxFor, idFor, sentOf } from './box.ts';
-import type { Drafts, Sent } from './box.ts';
+import { boxFor, requestFor, sentOf } from './box.ts';
+import type { Drafts, Request, Sent } from './box.ts';
 import { isBetween } from './Next.tsx';
 
 const stillWriting = 'Suro is still writing its reply. Reload the page later to see it.';
@@ -175,17 +175,19 @@ export function useTeaching(materialId: number, start: boolean, drafts: Drafts) 
   }, [reading, quiz?.read_again_at]);
 
   /**
-   * Says why the last request did not succeed. When its reply failed, it has ended: the same text
-   * again is a new request, and this failure says nothing about it.
+   * Says why the last request did not succeed. When the reply to its only try failed, it has
+   * ended: the same text again is a new request, and this failure says nothing about it. After a
+   * repeat, the failure can be that of one try while another one is on its way. The ID then stays,
+   * so that Suro does not pay for both.
    */
   function tell(problem: string | null, hasFailed: boolean) {
     setAlert(problem);
-    setSent((now) => (hasFailed ? null : now && { ...now, told: true }));
+    setSent((now) => (hasFailed && now?.isRepeat !== true ? null : now && { ...now, told: true }));
   }
 
   /** Notes a request before its answer, so that the next screen of the session can tell its end. */
   function note<T>(
-    about: Pick<Sent, 'id' | 'said'>,
+    about: Request,
     request: Promise<Answer<T>>,
     problemOf?: (value: T) => string | null,
   ): Promise<Answer<T>> {
@@ -259,7 +261,8 @@ export function useTeaching(materialId: number, start: boolean, drafts: Drafts) 
    * view, so the screen never works out what the reply moved.
    */
   async function reply(said: string | null, conceptId?: number) {
-    const id = idFor(said, sent);
+    const about = requestFor(said, sent);
+    const { id } = about;
     setAlert(null);
     await writing(said, async () => {
       try {
@@ -271,7 +274,7 @@ export function useTeaching(materialId: number, start: boolean, drafts: Drafts) 
         } else {
           request = sendMessage(materialId, id, said, appendText);
         }
-        const answer = await note({ id, said }, request, (end) =>
+        const answer = await note(about, request, (end) =>
           end?.type === 'failed' ? end.detail : null,
         );
         const event = answer.ok ? answer.value : null;
@@ -393,11 +396,12 @@ export function useTeaching(materialId: number, start: boolean, drafts: Drafts) 
     request: (id: string) => Promise<Answer<TeachingView>>,
     said: string | null = null,
   ) {
-    const id = idFor(said, sent);
+    const about = requestFor(said, sent);
+    const { id } = about;
     setBusy(true);
     setAlert(null);
     try {
-      const result = await (said === null ? request(id) : note({ id, said }, request(id)));
+      const result = await (said === null ? request(id) : note(about, request(id)));
       if (result.ok) {
         show(result.value);
       } else {

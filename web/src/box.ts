@@ -7,6 +7,8 @@ export type Sent = {
   id: string;
   /** The learner's text, or null for a start with no text. */
   said: string | null;
+  /** An earlier try had the same ID. That one, or this one, can still be on its way. */
+  isRepeat: boolean;
   /** Waits for the answer, and gives the problem, or null if Suro took the request. */
   ended: Promise<string | null>;
   /** Suro refused it. An earlier try of it can still be saved. */
@@ -15,18 +17,22 @@ export type Sent = {
   told: boolean;
 };
 
+/** What the screen knows of a request before it sends it. */
+export type Request = Pick<Sent, 'id' | 'said' | 'isRepeat'>;
+
 /**
- * The ID for a request with this text: that of the last request if it is the same one again. A
- * request that Suro saved, or whose reply failed, has ended, so it is not the last one any more.
+ * The request with this text. It has the ID of the last request if it is the same one again. The
+ * caller gives no last request when that one has ended.
  */
-export function idFor(said: string | null, last: Sent | null): string {
-  return last !== null && last.said === said ? last.id : crypto.randomUUID();
+export function requestFor(said: string | null, last: Sent | null): Request {
+  const isRepeat = last !== null && last.said === said;
+  return { id: isRepeat ? last.id : crypto.randomUUID(), said, isRepeat };
 }
 
 /** Notes a request that runs, so that the next screen of the session can tell how it ended. */
 export function sentOf<T>(
   request: Promise<Answer<T>>,
-  about: Pick<Sent, 'id' | 'said'>,
+  about: Request,
   problemOf: (value: T) => string | null = () => null,
 ): Sent {
   const sent: Sent = {

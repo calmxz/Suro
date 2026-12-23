@@ -14,7 +14,7 @@ import {
   unreachable,
 } from './api.ts';
 import type { Answer, Material, PracticeType } from './api.ts';
-import { idFor, sentOf } from './box.ts';
+import { requestFor, sentOf } from './box.ts';
 import type { Drafts, Sent } from './box.ts';
 import './base.css';
 import './review.css';
@@ -334,9 +334,9 @@ export function Review({
       () => {
         // A request that has ended, such as a declined one, is a new one when it comes again.
         const last = sent !== null && isTaken(sent, latest.current) ? null : sent;
-        const id = idFor(text, last);
-        const request = changeObjectives(material.id, id, text);
-        setSent(sentOf(request, { id, said: text }));
+        const about = requestFor(text, last);
+        const request = changeObjectives(material.id, about.id, text);
+        setSent(sentOf(request, about));
         return request;
       },
       (now) => {

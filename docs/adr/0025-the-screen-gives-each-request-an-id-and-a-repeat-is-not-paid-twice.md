@@ -14,7 +14,7 @@ The owner proposed the ID on 2026-12-23, in the comments of [Handle a refusal by
 2. **The first turn that a request saves holds its ID,** in the transaction of its turns. A request to change the objectives saves no turn, so the row of the material holds the ID of each one.
 3. **A repeat gets the result of the first request.** If the first one is saved, Suro sends the view of the screen. If its reply still runs, the repeat waits for the end of that reply. If the reply of the tutor failed, Suro saved nothing, so the repeat runs. A change of the objectives never runs twice with one ID, also when it failed, because its result is saved. The view shows the state of the last change only, so the learner app takes a request as carried out only when its ID is the last one.
 4. **The view lists the saved IDs, and names the ID of the last failure.** The learner app finds a lost request by its ID. Before, it compared the text of the message and the number of turns, and it could show the failure of an older message as the reason for a lost one.
-5. **The learner app keeps the ID while the text stays the same and the end of the request is not known.** A saved request, a failed reply, and a change that ended have ended, so the same words after them get a new ID. Other words always get a new ID. Otherwise the failure of a first try could show as the reason for a lost second try.
+5. **The learner app keeps the ID while the text stays the same and the end of the request is not known.** A saved request, a failed reply, and a change that ended have ended, so the same words after them get a new ID. A failed reply does not end a request that was sent more than once: another try can still be on its way, and Suro would pay for that one and for a new one. Its ID stays until Suro saves it. Other words always get a new ID. Otherwise the failure of a first try could show as the reason for a lost second try.
 6. **A text for a new try names what the screen shows.** What is unclear names its concept, and an answer names its question. Suro refuses a text for another one, because a second tab can have moved the learner on.
 
 ## Considered options
@@ -26,6 +26,7 @@ The owner proposed the ID on 2026-12-23, in the comments of [Handle a refusal by
 
 - The ID of a change replaces the time of its start in the view. A change that another tab makes in the same moment no longer empties the box of a lost request. [Keep, archive, and delete sessions](https://github.com/calmxz/Suro/issues/65) had accepted that fault.
 - The learner app remembers only the last request. If the learner sends other words after a lost message, and then writes the lost message again, it is a new message.
+- After a repeat, a lost try can show the failure of an earlier try as its reason. We accept this, because a second paid reply is worse.
 - If a change of another tab follows a change that Suro made, before the learner app saw the first one, the text stays in the box. The learner can delete it.
 - A first start has a new ID after the learner left the teaching and came back. A second start is refused while the first one runs, so nothing is paid twice.
 - A request with no text and no reply, such as "Take a break", "Read again", or "I know this", has no ID. After a lost answer, the learner app still compares the state from before with the state after it.

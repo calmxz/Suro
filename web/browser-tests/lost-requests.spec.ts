@@ -217,6 +217,44 @@ test('a message that reaches Suro only after the learner sent it again is saved 
   await expect(tutor(page)).toHaveCount(2);
 });
 
+test('a second try that arrives late is saved once, also after the failure of the first try', async ({
+  page,
+}) => {
+  await startTeaching(page);
+  const request = page.waitForRequest('**/teaching/messages');
+  await page.route('**/teaching/messages', (route) => route.abort());
+  await page.route('**/teaching', (route) => route.abort());
+  await send(page, 'What is a cell?');
+  await expect(page.getByRole('alert')).toHaveText('Suro did not answer. Reload the page later.');
+  const id = (await request).headers()['message-id'];
+  await page.unroute('**/teaching');
+  // The first try failed on the server while the page had no connection.
+  await page.route('**/teaching', async (route) => {
+    const response = await route.fetch();
+    const view = await response.json();
+    const failed = { failure: 'The first try failed.', failed_message_id: id };
+    await route.fulfill({ response, json: { ...view, ...failed } });
+  });
+  const again = page.waitForRequest('**/teaching/messages');
+  await page.getByRole('button', { name: 'Send' }).click();
+  await expect(page.getByRole('alert')).toHaveText('The first try failed.');
+  const second = await again;
+  await page.unroute('**/teaching');
+  await page.unroute('**/teaching/messages');
+
+  // The network delivers the second try now.
+  const late = await page.request.post(second.url(), {
+    headers: await second.allHeaders(),
+    data: second.postData() ?? '',
+  });
+  expect(late.ok()).toBe(true);
+  await page.getByRole('button', { name: 'Send' }).click();
+  await expect(messageBox(page)).toHaveValue('');
+
+  await expect(learner(page)).toHaveText(['What is a cell?']);
+  await expect(tutor(page)).toHaveCount(2);
+});
+
 test('the same words after a reply are a new message', async ({ page }) => {
   await startTeaching(page);
 
