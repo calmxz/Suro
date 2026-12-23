@@ -95,12 +95,8 @@ async def test_the_new_question_counts_for_the_first_quiz_question_with_no_move_
     assert counted.question == "Question 1 on C2?"
     assert (saved.try_number, saved.question) == (2, TRY_QUESTION)
     assert (saved.short_answer, saved.mastery_criterion) == (TRY_ANSWER, TRY_CRITERION)
-    assert replied[-1] == {
-        "type": "replied",
-        "message": f"Food is fuel.\n\n{TRY_QUESTION}",
-        "state": "gap_question",
-    }
     shown = await view(client, material_id)
+    assert replied[-1] == {"type": "replied", "teaching": shown}
     assert shown["turns"][-1] == {"role": "tutor", "text": f"Food is fuel.\n\n{TRY_QUESTION}"}
     assert (shown["state"], shown["gap"]["try_number"], shown["gap"]["answered"]) == (
         "gap_question",

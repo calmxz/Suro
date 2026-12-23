@@ -137,7 +137,7 @@ async def test_a_conversation_from_before_the_field_still_parses_its_replies(
 
     replied = await send(client, material_id, "Energy.")
 
-    assert replied[-1]["message"] == "Second."
+    assert replied[-1]["teaching"]["turns"][-1]["text"] == "Second."
     assert tutor_requests(ai)[1].output_schema == old_schema
     assert await marks(empty_database) == []
 
@@ -154,7 +154,8 @@ async def run_a_teaching(client: httpx.AsyncClient, ai: ScriptedAi, *, doubts: b
     answered = await send(client, material_id, "A strong answer.")
     shown = (await client.get(TEACHING.format(material_id))).json()
     # Each material has its own concepts.
-    for objective in shown["objectives"]:
+    views = [shown, started_events[-1]["teaching"], answered[-1]["teaching"]]
+    for objective in [objective for each in views for objective in each["objectives"]]:
         for concept in objective["concepts"]:
             del concept["id"]
     return started_events, answered, shown

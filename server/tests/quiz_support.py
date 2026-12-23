@@ -107,7 +107,7 @@ async def taught(client: httpx.AsyncClient, ai: ScriptedAi) -> int:
     await client.post(OFFER.format(material_id), json={"accept": False})
     await send(client, material_id, "Strong.")
     states = await send(client, material_id, "Strong.")
-    assert states[-1]["state"] == "ended"
+    assert states[-1]["teaching"]["state"] == "ended"
     return material_id
 
 

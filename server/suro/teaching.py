@@ -4,23 +4,23 @@ The routes check the limits and claim the learner's step. Each reply then runs i
 see tutor_reply.
 """
 
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Awaitable, Callable
 from datetime import datetime
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import Depends, FastAPI, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from suro.database import Database
-from suro.gap_rules import objective_over
+from suro.gap_rules import GAP_STATES, objective_over
 from suro.materials import Claim, Problem, claim_step, lock_learner, step_held
 from suro.models import ConversationState, Learner, Material, Objective
 from suro.outside import OutsideServices
 from suro.quiz_queries import begin_quiz
 from suro.replies import Text
 from suro.teaching_view import TeachingView, owned_material, teaching_view
-from suro.tutor_events import Events, TutorEvent
+from suro.tutor_events import Events, Failed, Replied, TextPiece, TutorEvent
 from suro.tutor_queries import conversation_of, next_of, objectives_of
 from suro.tutor_reply import TutorReplies
 
@@ -34,6 +34,7 @@ NOT_READY = "Suro has not finished reading this material."
 STARTED = (
     "Suro works on an objective of this material with you now. The next one opens after its quiz."
 )
+IN_A_TRY = "You work on an open idea now. Finish it, or come back to it later."
 NO_NEXT = "You went through every objective of this material, so Suro has no next one."
 NOT_STARTED = "The teaching of this material has not started yet."
 QUIZ_STARTED = "The quiz of this objective has started. Answer the question of the quiz."
@@ -53,6 +54,17 @@ NO_OFFER = "Suro has no open offer of the quiz."
 NO_QUESTION = "This objective has no quiz question, so its quiz cannot start."
 BUSY = "Suro is still working on a reply or a material. Wait until it is done, then try again."
 USED_UP = "It can teach again on"
+
+
+class SavedReply(BaseModel):
+    """The reply is saved. The screen shows the view, so it never works out what else moved."""
+
+    type: Literal["replied"] = "replied"
+    teaching: TeachingView
+
+
+# What the learner app gets of a streamed reply.
+StreamedEvent = Annotated[TextPiece | SavedReply | Failed, Field(discriminator="type")]
 
 
 class LearnerMessage(BaseModel):
@@ -84,7 +96,7 @@ async def objective_to_open(db: AsyncSession, material_id: int, now: datetime) -
     """The first objective, or the next one. Refuses before the quiz of the current one is over."""
     conversation = await conversation_of(db, material_id)
     if conversation is not None and not await objective_over(db, conversation, now):
-        raise HTTPException(409, STARTED)
+        raise HTTPException(409, IN_A_TRY if conversation.state in GAP_STATES else STARTED)
     entry = await next_of(db, material_id, await objectives_of(db, material_id))
     if entry is None:
         raise HTTPException(409, NO_NEXT)
@@ -94,6 +106,15 @@ async def objective_to_open(db: AsyncSession, material_id: int, now: datetime) -
 async def events_of(events: Events) -> AsyncIterator[TutorEvent]:
     while (event := await events.get()) is not None:
         yield event
+
+
+async def streamed(
+    events: Events, view: Callable[[], Awaitable[TeachingView]]
+) -> AsyncIterator[StreamedEvent]:
+    """The events for the learner app. If the view fails, the stream breaks off: the reply is
+    saved, and the screen asks for it, as after each lost connection."""
+    async for event in events_of(events):
+        yield SavedReply(teaching=await view()) if isinstance(event, Replied) else event
 
 
 def add_teaching_routes(
@@ -140,13 +161,13 @@ def add_teaching_routes(
         responses={status: {"model": Problem} for status in (404, 409, 429)},
     )
     async def start_teaching(
-        events: Annotated[Events, Depends(claim_start)],
-    ) -> AsyncIterator[TutorEvent]:
+        material_id: int, events: Annotated[Events, Depends(claim_start)]
+    ) -> AsyncIterator[StreamedEvent]:
         """Starts the first objective, or the next one after a quiz.
 
         Streams the tutor's first reply on it, as newline-delimited JSON.
         """
-        async for event in events_of(events):
+        async for event in streamed(events, lambda: view(material_id)):
             yield event
 
     @app.post(
@@ -155,10 +176,10 @@ def add_teaching_routes(
         responses={status: {"model": Problem} for status in (400, 404, 409, 413, 429)},
     )
     async def send_message(
-        events: Annotated[Events, Depends(claim_answer)],
-    ) -> AsyncIterator[TutorEvent]:
+        material_id: int, events: Annotated[Events, Depends(claim_answer)]
+    ) -> AsyncIterator[StreamedEvent]:
         """Streams the tutor's reply to the learner's message, as newline-delimited JSON."""
-        async for event in events_of(events):
+        async for event in streamed(events, lambda: view(material_id)):
             yield event
 
     @app.post(

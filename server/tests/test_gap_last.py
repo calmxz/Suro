@@ -111,7 +111,9 @@ async def test_after_a_third_try_with_no_move_on_the_tutor_teaches_the_concept_a
     assert "stays open for now, after 3 tries" in note
     assert "with no blame" in note
     assert "Ask no question" in note
-    assert replied[-1] == {"type": "replied", "message": "Here it is again.", "state": "results"}
+    assert replied[-1]["type"] == "replied"
+    assert replied[-1]["teaching"]["state"] == "results"
+    assert replied[-1]["teaching"]["turns"][-1]["text"] == "Here it is again."
 
 
 async def test_the_full_teaching_after_the_last_try_takes_no_message(

@@ -34,9 +34,9 @@ from suro.outside import OutsideServices
 from suro.quiz import USED_UP as JUDGE_USED_UP
 from suro.quiz_queries import add_turn, save_answer
 from suro.replies import Text
-from suro.teaching import BUSY, USED_UP, check_text, events_of
+from suro.teaching import BUSY, USED_UP, StreamedEvent, check_text, streamed
 from suro.teaching_view import TeachingView, owned_material, teaching_view
-from suro.tutor_events import Events, TutorEvent, failure_detail
+from suro.tutor_events import Events, failure_detail
 from suro.tutor_queries import conversation_of
 from suro.tutor_reply import TutorReplies
 
@@ -209,10 +209,10 @@ def add_gap_routes(
         responses={status: {"model": Problem} for status in (400, 404, 409, 413, 429)},
     )
     async def explain_gap(
-        events: Annotated[Events, Depends(claim_explain)],
-    ) -> AsyncIterator[TutorEvent]:
+        material_id: int, events: Annotated[Events, Depends(claim_explain)]
+    ) -> AsyncIterator[StreamedEvent]:
         """Streams the tutor's new explanation of the concept, as newline-delimited JSON."""
-        async for event in events_of(events):
+        async for event in streamed(events, lambda: view(material_id)):
             yield event
 
     @app.post(

@@ -145,7 +145,9 @@ async def test_a_message_after_the_teaching_ended_gets_one_call_and_moves_no_rec
     [request] = tutor_requests(ai)[asked:]
     assert request.job == "tutor"
     assert note_of(request) == "Suro: " + tutor.ENDED_NOTE
-    assert replied[-1] == {"type": "replied", "message": "More.", "state": "ended"}
+    assert replied[-1]["type"] == "replied"
+    assert replied[-1]["teaching"]["state"] == "ended"
+    assert replied[-1]["teaching"]["turns"][-1]["text"] == "More."
     async with empty_database.transaction() as db:
         after = (await db.scalars(select(TutorConversation))).one()
     record = ("state", "concept_position", "strong_in_row", "practice_open")
@@ -235,8 +237,8 @@ async def test_the_judge_gets_the_question_the_criterion_the_answer_and_the_conc
         "short, and does not say what fills it. Write the hint in the language of the "
         "learner's answer, whatever language that is: an English answer gets an English hint, and "
         "an answer that mixes languages gets the same mix. If the answer shows no language, such "
-        "as a number, use the language of the question. Never state the full correct answer in "
-        "the hint, "
+        'as a number, use the language of the question. Call the passage "your material". Never '
+        "state the full correct answer in the hint, "
         'and never use the words "mastery" or "gap". If the verdict is move_on, write "Nothing".'
     )
 

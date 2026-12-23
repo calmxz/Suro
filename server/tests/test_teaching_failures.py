@@ -263,7 +263,9 @@ async def test_a_save_that_fails_once_keeps_the_reply_and_its_turns_once(
 
     replied = await send(client, material_id, "Energy.")
 
-    assert replied[-1] == {"type": "replied", "message": "Kept.", "state": "teaching"}
+    assert replied[-1]["type"] == "replied"
+    assert replied[-1]["teaching"]["state"] == "teaching"
+    assert replied[-1]["teaching"]["turns"][-1]["text"] == "Kept."
     assert [turn.position for turn in await saved_turns(empty_database)] == [0, 1, 2, 3, 4, 5]
     assert await tutor_jobs(empty_database) == ["tutor", "tutor_rating", "tutor_move"]
 
@@ -286,8 +288,8 @@ async def test_a_save_that_reported_a_failure_after_its_commit_counts_once(
         real_record(*args)
 
     @asynccontextmanager
-    async def transaction() -> AsyncGenerator[AsyncSession]:
-        async with real_transaction() as db:
+    async def transaction(*, snapshot: bool = False) -> AsyncGenerator[AsyncSession]:
+        async with real_transaction(snapshot=snapshot) as db:
             yield db
         if len(recorded) == 1 and len(await saved_turns_now(real_transaction)) == 6:
             recorded.append("reported")

@@ -25,6 +25,7 @@ The owner decided points 1 to 6 on 2026-12-22, at the start of the work on [Go t
 13. **The saved state "not_started" marks a conversation with no turn.** Each reader used to count the turns.
 14. **The learner is in the newest conversation that started, or in the one with a gap in work.** The conversations of all objectives show as one, in the order of time.
 15. **"Read again" covers every quiz of the material.** Otherwise, an answer that Suro could not read would be out of reach after "Go on". The open question of a new try is the exception: it says that Suro reads, and offers "Read again", only for its own answer.
+16. **Each streamed reply ends with the whole view of the teaching.** The screen shows it and asks for nothing more. Before, the last event held only the message and the state, so the screen sent a second request after some replies, and had to guess when that request failed. Seven faults of this ticket came from fixes to that part of the screen. If the server cannot build the view, the stream breaks off, and the screen waits for the saved reply as after each lost connection. The owner agreed to this on 2026-12-23.
 
 ## Considered options
 

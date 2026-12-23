@@ -74,6 +74,7 @@ LATER_HINT = (
 # where the concept does not use the word.
 PLAIN_HINT = "Your answer did not show the whole idea yet."
 _NO_FULL_ANSWER = (
+    'Call the passage "your material". '
     'Never state the full correct answer in the hint, and never use the words "mastery" or "gap"'
 )
 _MOVE_ON = 'If the verdict is move_on, write "Nothing".'

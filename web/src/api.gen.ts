@@ -497,6 +497,8 @@ export interface components {
             answered: boolean;
             /** Reading */
             reading: boolean;
+            /** Read Again At */
+            read_again_at: string | null;
             /** Can Read Again */
             can_read_again: boolean;
         };
@@ -669,28 +671,22 @@ export interface components {
             /** Removed */
             removed: boolean;
         };
+        /** RequestedChange */
+        RequestedChange: {
+            /** Text */
+            text: string;
+        };
         /**
-         * Replied
-         * @description The reply is saved. The message is the whole message, cleaned.
+         * SavedReply
+         * @description The reply is saved. The screen shows the view, so it never works out what else moved.
          */
-        Replied: {
+        SavedReply: {
             /**
              * @description discriminator enum property added by openapi-typesafe
              * @enum {string}
              */
             type: "replied";
-            /** Message */
-            message: string;
-            /**
-             * State
-             * @enum {string}
-             */
-            state: "results" | "not_started" | "teaching" | "offer_open" | "ended" | "quiz" | "gap_unclear" | "gap_question" | "gap_last" | "on_break";
-        };
-        /** RequestedChange */
-        RequestedChange: {
-            /** Text */
-            text: string;
+            teaching: components["schemas"]["TeachingView"];
         };
         /** Suggestion */
         Suggestion: {
@@ -1389,7 +1385,7 @@ export interface operations {
                     "application/jsonl": unknown;
                 };
                 itemContent: {
-                    "application/jsonl": components["schemas"]["TextPiece"] | components["schemas"]["Replied"] | components["schemas"]["Failed"];
+                    "application/jsonl": components["schemas"]["TextPiece"] | components["schemas"]["SavedReply"] | components["schemas"]["Failed"];
                 };
             };
             /** @description Not Found */
@@ -1454,7 +1450,7 @@ export interface operations {
                     "application/jsonl": unknown;
                 };
                 itemContent: {
-                    "application/jsonl": components["schemas"]["TextPiece"] | components["schemas"]["Replied"] | components["schemas"]["Failed"];
+                    "application/jsonl": components["schemas"]["TextPiece"] | components["schemas"]["SavedReply"] | components["schemas"]["Failed"];
                 };
             };
             /** @description Bad Request */
@@ -1879,7 +1875,7 @@ export interface operations {
                     "application/jsonl": unknown;
                 };
                 itemContent: {
-                    "application/jsonl": components["schemas"]["TextPiece"] | components["schemas"]["Replied"] | components["schemas"]["Failed"];
+                    "application/jsonl": components["schemas"]["TextPiece"] | components["schemas"]["SavedReply"] | components["schemas"]["Failed"];
                 };
             };
             /** @description Bad Request */

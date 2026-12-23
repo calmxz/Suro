@@ -11,7 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from suro import doubting, intake, text_layer, tutor
 from suro.database import Database
 from suro.materials import FILE_TYPES, Claim
-from suro.models import Material, Page, TutorConversation
+from suro.models import Material, Page, TutorConversation, TutorTurn
 from suro.outside import OutsideServices
 from suro.tutor_events import TurnFailed
 from suro.tutor_queries import ObjectiveConcepts, index_of, objectives_of
@@ -110,6 +110,24 @@ async def _upload(
     return await outside.ai.upload(name, data, media_type)
 
 
+async def _latest_words(db: AsyncSession, material_id: int) -> str | None:
+    """The latest message or answer of the learner on the material."""
+    return await db.scalar(
+        select(TutorTurn.shown)
+        .join(TutorConversation, TutorConversation.id == TutorTurn.conversation_id)
+        .where(
+            TutorConversation.material_id == material_id,
+            TutorTurn.role == "user",
+            TutorTurn.shown.is_not(None),
+            TutorTurn.shown_as.is_(None),
+        )
+        .order_by(
+            TutorTurn.created_at.desc(), TutorTurn.conversation_id.desc(), TutorTurn.position.desc()
+        )
+        .limit(1)
+    )
+
+
 async def open_conversation(
     database: Database,
     outside: OutsideServices,
@@ -135,6 +153,7 @@ async def open_conversation(
         objectives = await objectives_of(db, material.id)
         taught = next(e for e in objectives if e.objective.id == objective_id)
         reading = await reading_of(db, material, objectives, taught)
+        wrote = await _latest_words(db, material.id)
     objective, concepts = taught.objective, taught.concepts
     if not reading.numbers:
         raise TurnFailed("no_pages")
@@ -170,5 +189,8 @@ async def open_conversation(
         pasted_text=material.kind == "text",
     )
     ending = tutor.KNOWN if known else tutor.START_NOW.format(first=concepts[0].name)
+    if wrote is not None:
+        words = json.dumps(wrote[: tutor.SAMPLE], ensure_ascii=False)
+        ending += tutor.WROTE_BEFORE.format(words=words)
     first = reading.first_message(conversation.file_id, ending)
     return Opened(conversation, first, len(concepts), pages_to_check)

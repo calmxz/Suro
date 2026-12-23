@@ -1,4 +1,5 @@
 import asyncio
+from datetime import timedelta
 
 import httpx
 import pytest
@@ -10,7 +11,7 @@ from suro.database import Database
 from suro.judge import PLAIN_HINT
 from suro.judging import STUCK_AFTER
 from suro.models import Concept, MasteryRecord, Page, QuizAnswer
-from suro.outside import OutsideServices
+from suro.outside import BROKEN_OFF, OutsideServices
 from suro.outside.storage import LocalStorage
 from tests.gap_support import (
     C1_HINT,
@@ -19,11 +20,14 @@ from tests.gap_support import (
     answer_try,
     at_try_question,
     concept_ids,
+    explain,
     later,
     quizzed,
+    tried,
     work,
 )
 from tests.quiz_support import (
+    READ_AGAIN,
     REFUSED,
     judge_tasks,
     judged,
@@ -32,7 +36,7 @@ from tests.quiz_support import (
     until,
     view,
 )
-from tests.support import FixedClock, HeldAi, ScriptedAi, open_client
+from tests.support import FixedClock, HeldAi, ScriptedAi, ai_reply, open_client
 
 
 async def test_the_results_name_the_gaps_and_suggest_one_with_its_reason(
@@ -315,3 +319,26 @@ async def test_a_concept_with_a_question_with_no_verdict_gets_no_new_try(
     assert (c2["state"], c2["can_work"]) == ("not_yet", False)
     assert (refused.status_code, refused.json()["detail"]) == (409, gap.CANNOT_TRY)
     assert shown["quiz"]["suggestion"] == {"concept_id": None, "because": "cannot_ask"}
+
+
+async def test_the_time_to_read_a_try_again_is_its_own_and_not_that_of_another_answer(
+    client: httpx.AsyncClient, ai: ScriptedAi, clock: FixedClock
+) -> None:
+    # The first question of C2 stays unread, and the try is on C1.
+    verdicts = [judged("probe"), ai_reply("", stop_reason=BROKEN_OFF), *[judged()] * 5]
+    material_id = await quizzed(client, ai, verdicts)
+    await work(client, material_id, "Concept C1")
+    ai.scripts["tutor"] = [tried()]
+    await explain(client, material_id, None)
+    # A server that stops during a judge call cancels it, and nothing saves a failure.
+    ai.scripts["judge"] = [asyncio.CancelledError(), asyncio.CancelledError()]
+    await answer_try(client, material_id, "Less.")
+    await until(lambda: not judge_tasks())
+    clock.time += timedelta(minutes=20)
+
+    assert (await client.post(READ_AGAIN.format(material_id))).status_code == 200
+    await until(lambda: not judge_tasks())
+
+    shown = await view(client, material_id)
+    assert shown["gap"]["read_again_at"] == "2026-01-01T00:25:00Z"
+    assert shown["quiz"]["read_again_at"] == "2026-01-01T00:45:00Z"

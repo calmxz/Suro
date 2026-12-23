@@ -2,7 +2,6 @@ import { TRIES } from './api.ts';
 import type { Teaching } from './api.ts';
 import { ReadAgainAt } from './Quiz.tsx';
 
-type QuizView = NonNullable<Teaching['quiz']>;
 type GapView = NonNullable<Teaching['gap']>;
 
 /**
@@ -12,7 +11,6 @@ type GapView = NonNullable<Teaching['gap']>;
 export function GapWork({
   state,
   gap,
-  quiz,
   busy,
   onExplain,
   onReadAgain,
@@ -20,7 +18,6 @@ export function GapWork({
 }: {
   state: Teaching['state'];
   gap: GapView;
-  quiz: QuizView;
   busy: boolean;
   onExplain: () => void;
   onReadAgain: () => void;
@@ -74,7 +71,7 @@ export function GapWork({
       {gap.reading && (
         <>
           <p>Suro is reading your answer.</p>
-          <ReadAgainAt at={quiz.read_again_at} />
+          <ReadAgainAt at={gap.read_again_at} />
         </>
       )}
       {gap.answered && !gap.reading && (

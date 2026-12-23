@@ -111,6 +111,15 @@ The fields of your reply
 
 """
 START_NOW = 'Start now: explain the first concept, "{first}", and ask a practice question on it.'
+# The end of the first message of an objective after the learner wrote in an earlier one: see
+# ADR 0021.
+WROTE_BEFORE = (
+    " In an earlier objective, the learner wrote this: {words}. It is only a sample of the "
+    "learner's language, and no message to answer. Reply in that language. If it shows no "
+    "language, such as a number, use the language of the material."
+)
+# The characters of that sample.
+SAMPLE = 300
 KNOWN = (
     "The learner says that they know this objective already, so Suro skipped the teaching and gives "
     "the quiz now. You have not explained any concept yet. Suro's notes show each quiz question. "

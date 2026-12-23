@@ -136,6 +136,8 @@ class GapView(BaseModel):
     answered: bool
     # Suro reads that answer now. The fields of the quiz cover every other answer too.
     reading: bool
+    # While Suro reads that answer, the time from which the learner can ask Suro to read it again.
+    read_again_at: datetime | None
     # The learner can have that answer read again.
     can_read_again: bool
 
@@ -252,6 +254,7 @@ def gap_view(
     elif concept.pending is not None:
         try_number = concept.pending.try_number
     answer = concept.pending_answer if conversation.state == "gap_question" else None
+    reading = answer is not None and being_read(answer, now)
     return GapView(
         concept_id=concept.id,
         concept=concept.name,
@@ -259,7 +262,8 @@ def gap_view(
         missing=missing.get(concept.id),
         can_skip=conversation.state == "gap_unclear" and not concept.no_move_on_at_second_try,
         answered=answer is not None,
-        reading=answer is not None and being_read(answer, now),
+        reading=reading,
+        read_again_at=lost_at(answer) if answer is not None and reading else None,
         can_read_again=answer is not None and readable_again(answer, now),
     )
 

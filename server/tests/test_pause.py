@@ -215,7 +215,7 @@ async def test_a_gap_after_a_pause_gets_the_records_of_every_quiz(
 
     [request] = tutor_requests(ai)
     text = handoff(request)
-    assert explained[-1]["state"] == "gap_question"
+    assert explained[-1]["teaching"]["state"] == "gap_question"
     assert 'You teach the objective "Objective O2"' in text
     assert "skipped the teaching" in text
     assert (

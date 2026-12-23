@@ -202,7 +202,9 @@ async def test_the_reply_streams_in_pieces_and_only_the_message_reaches_the_lear
     texts = [event["text"] for event in sent if event["type"] == "text"]
     assert len(texts) > 3
     assert "".join(texts) == "Cells make energy."
-    assert sent[-1] == {"type": "replied", "message": "Cells make energy.", "state": "teaching"}
+    assert sent[-1]["type"] == "replied"
+    assert sent[-1]["teaching"]["state"] == "teaching"
+    assert sent[-1]["teaching"]["turns"][-1]["text"] == "Cells make energy."
 
 
 async def test_every_turn_is_saved_and_the_screen_after_a_reload_shows_them_as_the_learner_saw(

@@ -13,6 +13,8 @@ export default defineConfig({
   // Every test file shares one server and one owner, who has one step at a time.
   workers: 1,
   reporter: 'list',
+  // The full check runs these tests beside the behavior tests, so an answer can take a while.
+  expect: { timeout: 10_000 },
   use: { baseURL: webUrl, trace: 'retain-on-failure' },
   projects: [{ name: 'chromium', use: devices['Desktop Chrome'] }],
   webServer: [

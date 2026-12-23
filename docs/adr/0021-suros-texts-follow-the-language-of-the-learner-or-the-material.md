@@ -13,7 +13,7 @@ The paid run of [Review the objectives before the teaching starts](https://githu
 1. **The reason for a declined change follows the learner's request.** If the language of the request is not clear, the reason is in English.
 2. **The hint after a quiz answer follows the learner's answer.** If the answer shows no language, such as a number, the hint is in the language of the question. The rule is in the instruction of the hint, at the end of the judge's message. The judge's system text does not change: see ADR 0004 and ADR 0017.
 3. **The split follows the material:** the name of the session, the objectives, the concepts, the quiz questions, the short answers, and the mastery criteria. A change of the objectives gets the rules of the split, so its new texts follow the material too.
-4. **The tutor follows the learner's messages.** Before the learner writes, it uses the language of the material. A conversation keeps the instruction of its start: see ADR 0014.
+4. **The tutor follows the learner's messages.** Before the learner writes, it uses the language of the material. A conversation keeps the instruction of its start: see ADR 0014. Each objective has its own conversation, so the first message of a later one quotes the start of the learner's latest words as a sample of their language. The agent added this on 2026-12-23, after a review showed that the tutor would go back to the language of the material.
 5. **The rules of points 1 and 2 name English as an example.** "The language of the request" alone was the instruction that gave the reason in German.
 
 ## Considered options
