@@ -110,11 +110,11 @@ async def _upload(
     return await outside.ai.upload(name, data, media_type)
 
 
-async def _latest_messages(db: AsyncSession, material_id: int) -> list[dict[str, str]]:
-    """The start of each message that shows the learner's language, from the whole material.
+async def wrote_before(db: AsyncSession, material_id: int) -> str:
+    """The end of a first message: the texts that show the learner's language, from all objectives.
 
     The learner's latest messages and quiz answers come first, the oldest first, and then the
-    tutor's latest message. The list is empty when the learner wrote nothing.
+    tutor's latest message. It is empty when the learner wrote nothing.
     """
     # The turn of an answer does not name it, so its time and its text do: see save_answer. The
     # tutor writes the question of a new try, so the answer to one is a message like any other.
@@ -147,11 +147,14 @@ async def _latest_messages(db: AsyncSession, material_id: int) -> list[dict[str,
         for text, quizzed in wrote
         if text is not None
     ]
+    if not messages:
+        return ""
     messages.reverse()
     reply = await db.scalar(newest_first.where(TutorTurn.role == "assistant").limit(1))
-    if messages and reply is not None:
+    if reply is not None:
         messages.append({"tutor_message": reply[: tutor.SAMPLE_LENGTH]})
-    return messages
+    lines = (json.dumps(message, ensure_ascii=False) for message in messages)
+    return tutor.WROTE_BEFORE.format(messages="\n".join(lines))
 
 
 async def open_conversation(
@@ -179,7 +182,7 @@ async def open_conversation(
         objectives = await objectives_of(db, material.id)
         taught = next(e for e in objectives if e.objective.id == objective_id)
         reading = await reading_of(db, material, objectives, taught)
-        latest = await _latest_messages(db, material.id)
+        quotes = await wrote_before(db, material.id)
     objective, concepts = taught.objective, taught.concepts
     if not reading.numbers:
         raise TurnFailed("no_pages")
@@ -215,8 +218,5 @@ async def open_conversation(
         pasted_text=material.kind == "text",
     )
     ending = tutor.KNOWN if known else tutor.START_NOW.format(first=concepts[0].name)
-    if latest:
-        lines = (json.dumps(message, ensure_ascii=False) for message in latest)
-        ending += tutor.WROTE_BEFORE.format(messages="\n".join(lines))
-    first = reading.first_message(conversation.file_id, ending)
+    first = reading.first_message(conversation.file_id, ending + quotes)
     return Opened(conversation, first, len(concepts), pages_to_check)

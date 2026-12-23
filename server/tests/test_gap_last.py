@@ -21,7 +21,7 @@ from tests.gap_support import (
 )
 from tests.quiz_support import judged, settled, view
 from tests.support import FixedClock, ScriptedAi
-from tests.teaching_support import note_of, said, tutor_requests
+from tests.teaching_support import handoff_messages, note_of, said, tutor_requests
 
 THIRD_QUESTION = "Why does a cell need food?"
 
@@ -65,10 +65,8 @@ async def test_after_a_pause_the_handoff_quotes_every_new_explanation_of_the_con
 
     await explain(client, material_id, None)
 
-    text = tutor_requests(ai)[-1].messages[0]["content"][-1]["text"]
-    quoted = [json.loads(line) for line in text.splitlines() if line.startswith('{"')]
     # From the first new explanation, and no message before it.
-    assert quoted == [
+    assert handoff_messages(tutor_requests(ai)[-1]) == [
         {"tutor_message": f"Think of food as fuel.\n\n{TRY_QUESTION}"},
         {"learner_message": "It stops."},
         {"learner_message": "Why food?"},

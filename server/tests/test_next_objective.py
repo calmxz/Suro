@@ -1,7 +1,6 @@
 """After the quiz of an objective, the next one opens in the learner's order."""
 
 import asyncio
-import json
 from datetime import timedelta
 
 import httpx
@@ -35,6 +34,7 @@ from tests.teaching_support import (
     rated,
     rows,
     said,
+    sample,
     send,
     start_ended,
     started,
@@ -243,12 +243,6 @@ async def test_the_panel_keeps_the_state_of_each_quizzed_concept_during_a_later_
     shown = await view(client, material_id)
     panel = {o["title"]: [c["state"] for c in o["concepts"]] for o in shown["objectives"]}
     assert panel[f"Objective {title}"] == ["not_yet", "explained"]
-
-
-def sample(*messages: tuple[str, str]) -> str:
-    """The end of a first message that quotes these messages: the kind of each one and its text."""
-    lines = (json.dumps({kind: text}, ensure_ascii=False) for kind, text in messages)
-    return tutor.WROTE_BEFORE.format(messages="\n".join(lines))
 
 
 async def test_a_later_objective_starts_with_the_latest_messages_for_the_learners_language(
