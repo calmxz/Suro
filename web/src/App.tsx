@@ -9,6 +9,7 @@ import {
   givePdf,
   giveText,
   noAnswer,
+  splitAgain,
 } from './api.ts';
 import type { Answer, Material, UnreadablePage } from './api.ts';
 import type { Drafts } from './box.ts';
@@ -29,6 +30,8 @@ type View =
   | { name: 'unreadable' }
   // The message is the server's refusal of a continue.
   | { name: 'unreadable_pages'; material: Material; message?: string }
+  // The model refused the split. Each click on "Delete" makes a new object.
+  | { name: 'split_refused'; material: Material; message?: string; toDelete?: { id: number } }
   | { name: 'refused'; message: string }
   | { name: 'unreachable' }
   // Start is true when the learner asked to start the teaching on this page.
@@ -93,6 +96,9 @@ function viewOf(answer: Answer<Material>): View {
   }
   if (material.state === 'unreadable_pages') {
     return { name: 'unreadable_pages', material };
+  }
+  if (material.state === 'refused') {
+    return { name: 'split_refused', material };
   }
   return material.state === 'ready' ? { name: 'ready', material } : { name: 'failed' };
 }
@@ -205,28 +211,33 @@ export function App() {
     }
     window.history.replaceState(null, '', window.location.pathname);
     // The learner can have given the next material already. What the screen says is then about it.
-    if (['failed', 'too_long', 'unreadable'].includes(latest.current.name)) {
+    if (['failed', 'split_refused', 'too_long', 'unreadable'].includes(latest.current.name)) {
       showSessions();
     }
   }
 
-  async function continueWithout(material: Material) {
+  /** Starts the next step of a material that waits for the learner on this view. */
+  async function goOn(
+    waiting: Extract<View, { name: 'unreadable_pages' | 'split_refused' }>,
+    request: (id: number) => Promise<Answer<unknown>>,
+  ) {
+    const { material } = waiting;
     setView({ name: 'sending', continuing: true });
     try {
-      const answer = await continueMaterial(material.id);
+      const answer = await request(material.id);
       if (answer.ok) {
         setView({ name: 'reading', id: material.id, wait: 0, failures: 0 });
         return;
       }
-      // Suro can have taken an earlier continue whose answer was lost: ask where the material is.
+      // Suro can have taken an earlier request whose answer was lost: ask where the material is.
       const now = await getMaterial(material.id);
       setView(
-        now.ok && now.value.state !== 'unreadable_pages'
+        now.ok && now.value.state !== material.state
           ? viewOf(now)
-          : { name: 'unreadable_pages', material, message: answer.message },
+          : { ...waiting, message: answer.message },
       );
     } catch {
-      setView({ name: 'unreadable_pages', material, message: noAnswer });
+      setView({ ...waiting, message: noAnswer });
     }
   }
 
@@ -368,6 +379,26 @@ export function App() {
           give the material again.
         </p>
       )}
+      {view.name === 'split_refused' && (
+        <section aria-labelledby="split-refused">
+          <h2 id="split-refused">Suro could not prepare this material</h2>
+          <p>
+            Suro read the pages, but it could not split them into objectives. That is no fault of
+            yours, and it does not mean that something is wrong with the material. You can try again
+            now or on another day.
+          </p>
+          <button type="button" onClick={() => void goOn(view, splitAgain)}>
+            Try again
+          </button>{' '}
+          <button
+            type="button"
+            onClick={() => setView({ ...view, toDelete: { id: view.material.id } })}
+          >
+            Delete
+          </button>
+          {view.message !== undefined && <p role="alert">{view.message}</p>}
+        </section>
+      )}
       {view.name === 'too_long' && (
         <p role="alert">This material is too long for Suro. Give a shorter part of it.</p>
       )}
@@ -393,7 +424,7 @@ export function App() {
             file, or paste a corrected text of the whole material, in the form above. Or you can
             continue without these pages: Suro then does not teach or check them.
           </p>
-          <button type="button" onClick={() => void continueWithout(view.material)}>
+          <button type="button" onClick={() => void goOn(view, continueMaterial)}>
             Continue without these pages
           </button>
           {view.message !== undefined && <p role="alert">{view.message}</p>}
@@ -432,6 +463,7 @@ export function App() {
           disabled={busy}
           onOpen={(id) => openSession(id)}
           onDeleted={onDeleted}
+          toDelete={view.name === 'split_refused' ? (view.toDelete ?? null) : null}
         />
       )}
     </main>

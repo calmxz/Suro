@@ -75,4 +75,4 @@ class CheckReply(BaseModel):
 
 def read(reply: AiReply) -> CheckReply | CheckFailure:
     """The doubts, or the failure of the call."""
-    return replies.read(reply, JOB, CheckReply)
+    return replies.read_small(reply, JOB, CheckReply)

@@ -180,4 +180,4 @@ class JudgeReply(BaseModel):
 
 def read(reply: AiReply) -> JudgeReply | JudgeFailure:
     """The verdict with its reason and hint, or the failure of the call."""
-    return replies.read(reply, JOB, JudgeReply)
+    return replies.read_small(reply, JOB, JudgeReply)

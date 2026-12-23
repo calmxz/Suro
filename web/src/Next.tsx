@@ -1,4 +1,5 @@
 import type { Teaching } from './api.ts';
+import { WaitsInPanel } from './Quiz.tsx';
 
 type Suggestion = NonNullable<NonNullable<Teaching['quiz']>['suggestion']>;
 
@@ -8,6 +9,7 @@ const because: Record<Suggestion['because'], string> = {
   close: 'because your answer was already close',
   first: 'because it is the first open idea of this objective',
   no_tries_left: 'because each open idea had its three tries',
+  not_checked: 'because Suro could not check your answer on it',
   cannot_ask: 'because Suro cannot ask a new question on an open idea now',
 };
 
@@ -18,6 +20,13 @@ export function isBetween(teaching: Teaching | null): teaching is Teaching {
   return teaching !== null && (teaching.next !== null || teaching.every_objective_done);
 }
 
+/** Suro can explain a concept now, or ask a new question on it, after a model refused that. */
+export function hasRefused(teaching: Teaching, except?: number): boolean {
+  return teaching.objectives.some((objective) =>
+    objective.concepts.some((concept) => concept.can_try_again && concept.id !== except),
+  );
+}
+
 /**
  * Between two objectives: Suro's one suggestion with its reason, the next objective with the open
  * ideas that it builds on, and the choices. The results above name each open idea of the quiz.
@@ -26,6 +35,7 @@ export function WhatNext({
   teaching,
   busy,
   onWork,
+  onTryAgain,
   onGoOn,
   onKnow,
   onBreak,
@@ -33,6 +43,7 @@ export function WhatNext({
   teaching: Teaching;
   busy: boolean;
   onWork: (conceptId: number) => void;
+  onTryAgain: (conceptId: number) => void;
   onGoOn: () => void;
   onKnow: (objectiveId: number) => void;
   onBreak: () => void;
@@ -71,9 +82,16 @@ export function WhatNext({
       {target === undefined && openIdeas && (
         <p>The open ideas wait under &ldquo;Come back to these&rdquo; in the concept panel.</p>
       )}
+      {hasRefused(teaching, target?.id) && <WaitsInPanel />}
       {target !== undefined && (
-        <button type="button" disabled={busy} onClick={() => onWork(target.id)}>
-          Work on {target.name} now
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => (target.can_try_again ? onTryAgain(target.id) : onWork(target.id))}
+        >
+          {target.can_try_again
+            ? `Get a new question on ${target.name}`
+            : `Work on ${target.name} now`}
         </button>
       )}
       {next !== null && (

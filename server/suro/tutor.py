@@ -111,6 +111,15 @@ The fields of your reply
 
 """
 START_NOW = 'Start now: explain the first concept, "{first}", and ask a practice question on it.'
+# The same after a refusal: see ADR 0026.
+START_LATER = (
+    '{left_out} Start now: explain the concept "{first}", and ask a practice question on it.'
+)
+LEFT_OUT = (
+    "Suro cannot explain these: {names}. Suro told the learner so. Leave them out, unless a later "
+    "note asks for one."
+)
+START_NOTHING = "{left_out} That is every concept of this objective. Reply when a note asks you to."
 # The end of a first message, also after a pause, once the learner wrote something on the material.
 # Also the end of the note on a gap, when another objective started.
 # The rule on the language is in the instructions: see ADR 0021.
@@ -270,6 +279,25 @@ ENDED_NOTE = (
 )
 
 
+def quoted(names: list[str]) -> str:
+    """The names of concepts in a note, such as "A"; "B"."""
+    return "; ".join(json.dumps(name, ensure_ascii=False) for name in names)
+
+
+def left_out(names: list[str]) -> str:
+    """Words about the concepts that Suro cannot explain. Empty for none."""
+    return LEFT_OUT.format(names=quoted(names)) if names else ""
+
+
+def start_ending(first: str | None, skipped: list[str]) -> str:
+    """The end of the first message: the concept to explain first, and the refused ones before it."""
+    if first is None:
+        return START_NOTHING.format(left_out=left_out(skipped))
+    if not skipped:
+        return START_NOW.format(first=first)
+    return START_LATER.format(left_out=left_out(skipped), first=first)
+
+
 def rating_note(current: str) -> str:
     return (
         f'Rate the message above as an answer to your practice question on "{current}". '
@@ -277,8 +305,13 @@ def rating_note(current: str) -> str:
     )
 
 
-def move_note(rating: Rating, current: str, following: str | None) -> str:
-    """Code's note for the second call, with the move that code chose."""
+def move_note(
+    rating: Rating, current: str, following: str | None, skipped: list[str] | None = None
+) -> str:
+    """Code's note for the second call, with the move that code chose.
+
+    Skipped are the concepts before the following one that a model refused to explain.
+    """
     if rating == "weak":
         move = (
             "The answer was weak. First tell the learner, in one or two sentences, what in the "
@@ -290,6 +323,8 @@ def move_note(rating: Rating, current: str, following: str | None) -> str:
             "The answer was strong. First tell the learner so in one sentence, and correct any "
             f"detail of the answer that was wrong. Then {_go_on(following)}"
         )
+        if skipped:
+            move += f" {left_out(skipped)}"
     else:
         move = f'Respond to the learner\'s message above, and stay on "{current}".'
     return f'{move} Write to the learner as "you". Set rating to "none".'

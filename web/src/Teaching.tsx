@@ -16,7 +16,7 @@ import type { Drafts } from './box.ts';
 import { ConceptPanel } from './ConceptPanel.tsx';
 import { GapWork } from './Gap.tsx';
 import { Message } from './Message.tsx';
-import { isBetween, WhatNext } from './Next.tsx';
+import { hasRefused, isBetween, WhatNext } from './Next.tsx';
 import { OpenQuestion, QuizOffer, QuizResults, QuizStart } from './Quiz.tsx';
 import { isAfterQuiz, useTeaching } from './useTeaching.ts';
 import './base.css';
@@ -108,6 +108,11 @@ export function Teaching({
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- act with no text needs only the view.
     [materialId, teaching],
   );
+  const tryAgain = useCallback(
+    (conceptId: number) => void reply(null, conceptId, true),
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- reply with no text needs only the view.
+    [materialId, teaching],
+  );
   // The box is the answer of a quiz question or of a try, what is unclear, or a message.
   const answering = question !== null || state === 'gap_question';
   const askingUnclear = state === 'gap_unclear';
@@ -159,6 +164,7 @@ export function Teaching({
               teaching={teaching}
               busy={busy}
               onWork={workOn}
+              onTryAgain={tryAgain}
               onGoOn={() => void reply(null)}
               onKnow={(objectiveId) => void act(() => knowObjective(materialId, objectiveId))}
               onBreak={() => void act(() => takeBreak(materialId))}
@@ -171,6 +177,7 @@ export function Teaching({
               busy={busy}
               onExplain={() => void reply(null, gap.concept_id)}
               onReadAgain={() => void act(() => readQuizAgain(materialId))}
+              onTryAgain={() => tryAgain(gap.concept_id)}
               onLater={() => void act(() => leaveGap(materialId))}
             />
           )}
@@ -191,7 +198,11 @@ export function Teaching({
             />
           )}
           {state === 'ended' && !isBetween(teaching) && (
-            <QuizStart busy={busy} onStart={() => void act(() => startQuiz(materialId))} />
+            <QuizStart
+              busy={busy}
+              waits={teaching !== null && hasRefused(teaching)}
+              onStart={() => void act(() => startQuiz(materialId))}
+            />
           )}
           {question !== null && <OpenQuestion question={question} />}
           {alert !== null && (
@@ -233,6 +244,7 @@ export function Teaching({
           inWork={gap?.concept_id ?? null}
           busy={busy}
           onWork={workOn}
+          onTryAgain={tryAgain}
         />
       </div>
     </div>

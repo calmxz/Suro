@@ -24,6 +24,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/materials/{material_id}/split-again": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Try Split Again
+         * @description Tries the split again after the model refused it.
+         */
+        post: operations["splitAgain"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/materials/pdf": {
         parameters: {
             query?: never;
@@ -387,6 +407,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/materials/{material_id}/gap/again": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Try Again
+         * @description Streams the tutor's reply on a concept that a model refused: see ADR 0026.
+         *
+         *     It explains a concept that Suro could not explain, or it asks a new question in place of
+         *     one whose answer Suro could not check. Newline-delimited JSON.
+         */
+        post: operations["tryAgain"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/materials/{material_id}/gap/answers": {
         parameters: {
             query?: never;
@@ -573,6 +616,8 @@ export interface components {
             read_again_at: string | null;
             /** Can Read Again */
             can_read_again: boolean;
+            /** Can Try Again */
+            can_try_again: boolean;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -609,7 +654,7 @@ export interface components {
              * State
              * @enum {string}
              */
-            state: "reading" | "failed" | "too_long" | "unreadable" | "unreadable_pages" | "ready";
+            state: "reading" | "failed" | "refused" | "too_long" | "unreadable" | "unreadable_pages" | "ready";
             /** Session Name */
             session_name: string;
             /** Objectives */
@@ -673,7 +718,7 @@ export interface components {
              * State
              * @enum {string}
              */
-            state: "explained" | "not_yet" | "not_asked" | "skipped";
+            state: "explained" | "not_yet" | "not_asked" | "skipped" | "unavailable";
             /** Move Ons */
             move_ons: number;
             /** Question Count */
@@ -688,6 +733,8 @@ export interface components {
             tries: number;
             /** Can Work */
             can_work: boolean;
+            /** Can Try Again */
+            can_try_again: boolean;
         };
         /** PanelObjective */
         PanelObjective: {
@@ -761,6 +808,21 @@ export interface components {
             text: string;
         };
         /**
+         * Restarted
+         * @description The text of the reply so far goes, and this text takes its place.
+         *
+         *     A model refused to explain a concept, and Suro goes on with the next one in the same reply.
+         */
+        Restarted: {
+            /**
+             * @description discriminator enum property added by openapi-typesafe
+             * @enum {string}
+             */
+            type: "restarted";
+            /** Text */
+            text: string;
+        };
+        /**
          * SavedReply
          * @description The reply is saved. The screen shows the view, so it never works out what else moved.
          */
@@ -782,7 +844,7 @@ export interface components {
              * State
              * @enum {string}
              */
-            state: "reading" | "failed" | "too_long" | "unreadable" | "unreadable_pages" | "ready";
+            state: "reading" | "failed" | "refused" | "too_long" | "unreadable" | "unreadable_pages" | "ready";
             /** Archived */
             archived: boolean;
             /**
@@ -799,7 +861,7 @@ export interface components {
              * Because
              * @enum {string}
              */
-            because: "close" | "first" | "no_tries_left" | "cannot_ask";
+            because: "close" | "first" | "not_checked" | "no_tries_left" | "cannot_ask";
         };
         /** TeachingView */
         TeachingView: {
@@ -889,6 +951,64 @@ export interface components {
 export type $defs = Record<string, never>;
 export interface operations {
     continueMaterial: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                material_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MaterialStarted"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    splitAgain: {
         parameters: {
             query?: never;
             header?: never;
@@ -1547,7 +1667,7 @@ export interface operations {
                     "application/jsonl": unknown;
                 };
                 itemContent: {
-                    "application/jsonl": components["schemas"]["TextPiece"] | components["schemas"]["SavedReply"] | components["schemas"]["Failed"];
+                    "application/jsonl": components["schemas"]["TextPiece"] | components["schemas"]["Restarted"] | components["schemas"]["SavedReply"] | components["schemas"]["Failed"];
                 };
             };
             /** @description Not Found */
@@ -1614,7 +1734,7 @@ export interface operations {
                     "application/jsonl": unknown;
                 };
                 itemContent: {
-                    "application/jsonl": components["schemas"]["TextPiece"] | components["schemas"]["SavedReply"] | components["schemas"]["Failed"];
+                    "application/jsonl": components["schemas"]["TextPiece"] | components["schemas"]["Restarted"] | components["schemas"]["SavedReply"] | components["schemas"]["Failed"];
                 };
             };
             /** @description Bad Request */
@@ -2043,7 +2163,7 @@ export interface operations {
                     "application/jsonl": unknown;
                 };
                 itemContent: {
-                    "application/jsonl": components["schemas"]["TextPiece"] | components["schemas"]["SavedReply"] | components["schemas"]["Failed"];
+                    "application/jsonl": components["schemas"]["TextPiece"] | components["schemas"]["Restarted"] | components["schemas"]["SavedReply"] | components["schemas"]["Failed"];
                 };
             };
             /** @description Bad Request */
@@ -2075,6 +2195,73 @@ export interface operations {
             };
             /** @description Content Too Large */
             413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    tryAgain: {
+        parameters: {
+            query?: never;
+            header?: {
+                "message-id"?: string | null;
+            };
+            path: {
+                material_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GapChoice"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/jsonl": unknown;
+                };
+                itemContent: {
+                    "application/jsonl": components["schemas"]["TextPiece"] | components["schemas"]["Restarted"] | components["schemas"]["SavedReply"] | components["schemas"]["Failed"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

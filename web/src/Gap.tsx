@@ -14,6 +14,7 @@ export function GapWork({
   busy,
   onExplain,
   onReadAgain,
+  onTryAgain,
   onLater,
 }: {
   state: Teaching['state'];
@@ -21,6 +22,7 @@ export function GapWork({
   busy: boolean;
   onExplain: () => void;
   onReadAgain: () => void;
+  onTryAgain: () => void;
   onLater: () => void;
 }) {
   const later = (
@@ -80,6 +82,11 @@ export function GapWork({
           {gap.can_read_again && (
             <button type="button" disabled={busy} onClick={onReadAgain}>
               Read again
+            </button>
+          )}
+          {gap.can_try_again && (
+            <button type="button" disabled={busy} onClick={onTryAgain}>
+              Get a new question
             </button>
           )}
         </p>

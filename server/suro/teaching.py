@@ -13,6 +13,7 @@ from fastapi import Depends, FastAPI, Header, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from suro import teaching_reply
 from suro.database import Database
 from suro.gap_rules import GAP_STATES, objective_over
 from suro.materials import Claim, Problem, claim_step, lock_learner, step_held
@@ -21,7 +22,7 @@ from suro.outside import OutsideServices
 from suro.quiz_queries import begin_quiz
 from suro.replies import Text
 from suro.teaching_view import TeachingView, owned_material, teaching_view
-from suro.tutor_events import Events, Failed, Replied, TextPiece, TutorEvent
+from suro.tutor_events import Events, Failed, Replied, Restarted, TextPiece, TutorEvent
 from suro.tutor_queries import conversation_of, next_of, objectives_of
 from suro.tutor_reply import TutorReplies
 
@@ -69,7 +70,7 @@ class SavedReply(BaseModel):
 MessageId = Annotated[UUID | None, Header()]
 
 # What the learner app gets of a streamed reply.
-StreamedEvent = Annotated[TextPiece | SavedReply | Failed, Field(discriminator="type")]
+StreamedEvent = Annotated[TextPiece | Restarted | SavedReply | Failed, Field(discriminator="type")]
 
 
 class LearnerMessage(BaseModel):
@@ -134,7 +135,9 @@ def add_teaching_routes(
             objective = await objective_to_open(db, material_id, now)
             await claim_step(db, learner, now, used_up=USED_UP, busy=BUSY)
         # After the transaction: the task of the reply must not start inside it.
-        return replies.start(Claim(learner.id, material_id, now, message_id), objective.id)
+        return teaching_reply.start(
+            replies, Claim(learner.id, material_id, now, message_id), objective.id
+        )
 
     async def claim_answer(
         material_id: int, message: LearnerMessage, message_id: MessageId = None
@@ -152,7 +155,9 @@ def add_teaching_routes(
             if state not in MESSAGE_STATES:
                 raise HTTPException(409, NO_MESSAGE_NOW[state])
             await claim_step(db, learner, now, used_up=USED_UP, busy=BUSY)
-        return replies.answer(Claim(learner.id, material_id, now, message_id), message.text)
+        return teaching_reply.answer(
+            replies, Claim(learner.id, material_id, now, message_id), message.text
+        )
 
     async def view(material_id: int) -> TeachingView:
         return await teaching_view(database, replies, outside.clock, material_id)

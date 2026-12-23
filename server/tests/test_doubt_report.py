@@ -235,8 +235,8 @@ async def test_an_objective_with_two_conversations_counts_once(
     client: httpx.AsyncClient, empty_database: Database, ai: ScriptedAi
 ) -> None:
     ai.scripts["tutor"] = [
-        ai_reply(stop_reason="refusal"),
-        ai_reply(stop_reason="refusal"),
+        ai_reply("", stop_reason=BROKEN_OFF),
+        ai_reply("", stop_reason=BROKEN_OFF),
         said(),
     ]
     material_id = await in_review(client, ai)

@@ -57,6 +57,7 @@ async def _ask(
         ),
         learner_id=claim.learner_id,
         material_id=material.id,
+        after_refusal="stayed",
     )
     result = objective_change.read(reply)
     if isinstance(result, objective_change.ChangeReply):

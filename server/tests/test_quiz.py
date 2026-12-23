@@ -5,7 +5,7 @@ import json
 import httpx
 from sqlalchemy import delete, func, select
 
-from suro import judge, quiz, teaching, tutor, tutor_reply
+from suro import judge, quiz, teaching, teaching_reply, tutor
 from suro.database import Database
 from suro.models import Learner, QuizQuestion, TutorConversation, TutorTurn
 from suro.outside import OutsideServices
@@ -159,7 +159,7 @@ def test_a_reply_after_the_teaching_ended_changes_nothing_of_codes_record() -> N
         state="ended", concept_position=4, strong_in_row=0, practice_open=False, offered_quiz=True
     )
 
-    tutor_reply.record(conversation, "strong", True, 4)
+    teaching_reply.record(conversation, "strong", True, None, 4)
 
     assert (conversation.strong_in_row, conversation.concept_position) == (0, 4)
     assert (conversation.practice_open, conversation.state) == (False, "ended")

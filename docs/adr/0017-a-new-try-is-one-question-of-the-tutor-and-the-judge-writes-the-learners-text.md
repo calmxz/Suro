@@ -24,7 +24,7 @@ The build of [Work on a gap with up to three tries](https://github.com/calmxz/Su
 11. **The learner can come back later at any try.** A new question with no answer waits, and Suro shows it again with no new call. A try is used only when its answer gets a verdict, as in ADR 0015. The learner can also leave while Suro reads the answer, and the verdict still counts the try.
 12. **Plain code picks the one suggestion and its reason.** It suggests the first gap that still has a try. The reason is that the answer was close, when each verdict of the gap that is not a move on is a probe. Otherwise, the reason is that the gap is the first one. When no gap has a try left, it suggests to go on. When a gap has a try left and Suro can ask a new question on none now, for example after an answer that it could not check, it suggests to go on and says so.
 13. **The judge of a new try gets what the judge of the quiz gets.** It does not get the earlier tries or Suro's explanation yet, as in point 6 of ADR 0015.
-14. **A concept with a quiz question that has no verdict yet gets no new try.** The judge call of that question broke, was refused, or was lost. Otherwise the new try would count for the second question while the first one is not checked.
+14. **A concept with a quiz question that has no verdict yet gets no new try.** The judge call of that question broke, was refused, or was lost. After a refusal, the learner first gets a new question for it: see ADR 0026. Otherwise the new try would count for the second question while the first one is not checked.
 
 ## Considered options
 
@@ -41,7 +41,7 @@ The build of [Work on a gap with up to three tries](https://github.com/calmxz/Su
 - The judge's reply and message changed, and no judge test ran with them. The paid run of the ticket counts the verdicts, the two words, and the learner's texts that give the full answer.
 - The tutor's reply format and instructions changed for every new conversation, also for the teaching.
 - The missing idea of the spec is not built: after a second try with no move on, Suro asks what is unclear, and it does not check for a missing idea. [Explain a missing idea with a source](https://github.com/calmxz/Suro/issues/76) builds it.
-- After a refused or cut-off verdict on a new try, the concept cannot get a new try until [Handle a refusal by a model](https://github.com/calmxz/Suro/issues/66).
+- After a refused or cut-off verdict on a new try, the learner can get a new question for the same try since 2026-12-24: see ADR 0026.
 - When the guard of point 5 shows the fixed sentence after a second or a third try, the learner reads less than after the first try.
 - On a concept whose name or passage holds a hidden word, the guard lets that word through also where the hint uses it for the learner's state. Only the judge's instruction forbids it there. The passage is the full text of the concept's pages, so one word in passing, such as "a gap in research", is enough.
 - The judge's instruction for such a concept had no paid run when it was built. The paid run of #125 counts the hints that the guard replaced, on a material with a concept whose name or passage holds a hidden word. It also counts the concepts that get the new instruction only from a word in passing.

@@ -223,6 +223,11 @@ def reply_from_message(
                 cache_read_tokens=usage.cache_read_input_tokens or 0,
             )
         ]
+    fallbacks = [n for n, block in enumerate(message.content) if block.type == "fallback"]
+    refused_by = [b.from_.model for b in message.content if b.type == "fallback"]
+    if message.stop_reason == "refusal":
+        refused_by.append(message.model)
+    before = message.content[: fallbacks[0]] if fallbacks else message.content
     # After a fallback served the reply, only its fallback blocks name the category.
     categories = [message.stop_details.category if message.stop_details else None] + [
         block.trigger.category for block in message.content if block.type == "fallback"
@@ -234,4 +239,6 @@ def reply_from_message(
         model=message.model,
         request_id=request_id,
         attempts=attempts,
+        refused_by=tuple(dict.fromkeys(refused_by)),
+        refused_in_part=bool(refused_by) and any(b.type == "text" and b.text for b in before),
     )

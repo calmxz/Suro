@@ -11,7 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from suro import doubting, intake, text_layer, tutor
 from suro.database import Database
 from suro.materials import FILE_TYPES, Claim
-from suro.models import Material, Page, TutorConversation, TutorTurn
+from suro.models import Concept, Material, Page, TutorConversation, TutorTurn
 from suro.outside import OutsideServices
 from suro.tutor_events import TurnFailed
 from suro.tutor_queries import IN_QUIZ, ObjectiveConcepts, index_of, objectives_of
@@ -91,10 +91,16 @@ class Opened:
     """A conversation with no turn yet, and what its first turn needs."""
 
     conversation: TutorConversation
-    # The user message with the pages, the index, and the instructions.
-    first: dict[str, Any]
-    concept_count: int
+    reading: Reading
     pages_to_check: doubting.PagesToCheck
+
+    @property
+    def concepts(self) -> list[Concept]:
+        return self.reading.taught.concepts
+
+    def first(self, ending: str) -> dict[str, Any]:
+        """The user message with the pages, the index, and the instructions with this ending."""
+        return self.reading.first_message(self.conversation.file_id, ending)
 
 
 async def _upload(
@@ -169,12 +175,10 @@ async def open_conversation(
     form: tutor.TutorForm,
     claim: Claim,
     objective_id: int,
-    *,
-    known: bool = False,
 ) -> Opened:
     """Opens the conversation on the objective, which the route chose with the claim.
 
-    Known means that the learner skips its teaching. It raises TurnFailed.
+    It raises TurnFailed.
     """
     async with database.transaction() as db:
         material = await db.get_one(Material, claim.material_id)
@@ -188,7 +192,7 @@ async def open_conversation(
         objectives = await objectives_of(db, material.id)
         taught = next(e for e in objectives if e.objective.id == objective_id)
         reading = await reading_of(db, material, objectives, taught)
-    objective, concepts = taught.objective, taught.concepts
+    objective = taught.objective
     if not reading.numbers:
         raise TurnFailed("no_pages")
     # The conversation of a failed start is for another objective if the learner changed the
@@ -222,6 +226,4 @@ async def open_conversation(
         reading.own,
         pasted_text=material.kind == "text",
     )
-    ending = tutor.KNOWN if known else tutor.START_NOW.format(first=concepts[0].name)
-    first = reading.first_message(conversation.file_id, ending)
-    return Opened(conversation, first, len(concepts), pages_to_check)
+    return Opened(conversation, reading, pages_to_check)

@@ -193,11 +193,9 @@ test('a review that another tab ended opens the teaching', async ({ page, contex
 test('after a start that failed, the learner goes back to the objectives and changes them', async ({
   page,
 }) => {
-  await giveMaterial(page, 'Suro refuses the first start. Cells make energy from food.');
+  await giveMaterial(page, 'Suro breaks the first start. Cells make energy from food.');
   await page.getByRole('button', { name: 'Start learning' }).click();
-  await expect(page.getByRole('alert')).toHaveText(
-    'Suro could not start the teaching of this objective.',
-  );
+  await expect(page.getByRole('alert')).toHaveText("Suro's reply broke off. Try again.");
 
   await page.getByRole('button', { name: 'Back to the objectives' }).click();
 
@@ -206,15 +204,13 @@ test('after a start that failed, the learner goes back to the objectives and cha
 });
 
 test('a reload during a start that then fails says why nothing started', async ({ page }) => {
-  await giveMaterial(page, 'Suro refuses the first start slowly. Cells make energy from food.');
+  await giveMaterial(page, 'Suro breaks the first start slowly. Cells make energy from food.');
   await startWriting(page, page.getByRole('button', { name: 'Start learning' }));
 
   await page.reload();
 
   await expect(page.getByText('Suro is writing.')).toBeVisible();
-  await expect(page.getByRole('alert')).toHaveText(
-    'Suro could not start the teaching of this objective.',
-  );
+  await expect(page.getByRole('alert')).toHaveText("Suro's reply broke off. Try again.");
   await expect(page.getByRole('button', { name: 'Back to the objectives' })).toBeVisible();
 });
 

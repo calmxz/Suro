@@ -12,7 +12,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from suro.database import Database
-from suro.models import Learner, LedgerLine, Material, Objective
+from suro.models import Concept, Learner, LedgerLine, Material, Objective, RefusalStep
 from suro.outside import (
     NO_REPLY,
     AiReply,
@@ -68,12 +68,15 @@ async def ask(
     *,
     learner_id: int,
     material_id: int | None,
+    after_refusal: RefusalStep,
+    concept_id: int | None = None,
     objective_id: int | None = None,
     on_text: Callable[[str], None] | None = None,
 ) -> AiReply:
     """Calls the AI. With on_text, the reply streams: each piece of its text goes to on_text.
 
-    The objective is for a call whose failure a report must match to its objective.
+    The step after a refusal and the concept are for the log of the refusals: see ADR 0026. The
+    objective is for a call whose failure a report must match to its objective.
     """
     reply = AiReply([], NO_REPLY, None, None, None, [])
     try:
@@ -84,12 +87,16 @@ async def ask(
         raise
     finally:
         attempts = reply.attempts
+        step = None
+        if reply.refused_by:
+            step = after_refusal if reply.stop_reason == "refusal" else "served_by_fallback"
         await _write_line(
             database,
             {
                 "learner_id": learner_id,
                 "material_id": material_id,
                 "objective_id": objective_id,
+                "concept_id": concept_id,
                 "job": request.job,
                 "model_asked": request.model,
                 "model_served": reply.model,
@@ -102,6 +109,9 @@ async def ask(
                 "cost": sum((cost(a) for a in attempts), Decimal(0)),
                 "stop_reason": reply.stop_reason,
                 "refusal_category": reply.refusal_category,
+                "refused_by": list(reply.refused_by),
+                "refused_in_part": reply.refused_in_part if reply.refused_by else None,
+                "refusal_step": step,
                 "request_id": reply.request_id,
                 "created_at": outside.clock.now(),
             },
@@ -112,13 +122,15 @@ async def _write_line(database: Database, line: dict[str, Any]) -> None:
     """Writes a ledger line, and tries again when the database fails. It never raises."""
     # A commit can succeed and still report a failure. The key keeps the retry from a second line.
     line = {**line, "call_key": uuid.uuid4().hex}
-    # During the call, a change can replace the objective, and the learner can delete the session.
+    # During the call, a change can replace the objective and its concepts, and the learner can
+    # delete the session.
     # The line must not fail for that.
     objective = select(Objective.id).where(Objective.id == line["objective_id"]).scalar_subquery()
     material = select(Material.id).where(Material.id == line["material_id"]).scalar_subquery()
+    concept = select(Concept.id).where(Concept.id == line["concept_id"]).scalar_subquery()
     insert_once = (
         insert(LedgerLine)
-        .values({**line, "objective_id": objective, "material_id": material})
+        .values({**line, "objective_id": objective, "material_id": material, "concept_id": concept})
         .on_conflict_do_nothing(index_elements=["call_key"])
     )
 

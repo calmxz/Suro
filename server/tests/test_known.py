@@ -7,7 +7,7 @@ import pytest
 
 from suro.database import Database
 from suro.models import DoubtCheck, MasteryRecord, TutorConversation
-from suro.outside import OutsideServices
+from suro.outside import BROKEN_OFF, OutsideServices
 from suro.outside.storage import LocalStorage
 from tests.gap_support import explain, work
 from tests.objective_support import know
@@ -183,7 +183,7 @@ async def test_i_know_this_after_a_failed_start_uses_its_upload(
     client: httpx.AsyncClient, empty_database: Database, ai: ScriptedAi
 ) -> None:
     material_id = await in_review(client, ai)
-    ai.scripts["tutor"] = [ai_reply(stop_reason="refusal")]
+    ai.scripts["tutor"] = [ai_reply("", stop_reason=BROKEN_OFF)]
     await start_ended(client, material_id)
     uploads = len(ai.uploads)
 

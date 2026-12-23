@@ -57,7 +57,7 @@ async def review_objectives(db: AsyncSession, material_id: int) -> list[Objectiv
             select(Concept.objective_id)
             .join(QuizQuestion, QuizQuestion.concept_id == Concept.id)
             .join(Objective, Objective.id == Concept.objective_id)
-            .where(Objective.material_id == material_id)
+            .where(Objective.material_id == material_id, ~Concept.unavailable)
         )
     )
     objectives = [entry.objective for entry in entries]

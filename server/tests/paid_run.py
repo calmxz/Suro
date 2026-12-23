@@ -22,6 +22,7 @@ Run it in server/: uv run python -m tests.paid_run <action> ...
   gap-explain <id> [skip]                sends what is unclear on stdin, or skips it
   gap-answer <id>                        sends the answer of the new try on stdin
   gap-later <id>                         comes back to the gap later
+  again <id> <concept id>                tries a concept again after a refusal
   cost <since id>                        shows the AI calls after this line of the ledger
 """
 
@@ -199,6 +200,9 @@ def main() -> None:
             concept_id = client.get(f"{path}/teaching").json()["gap"]["concept_id"]
             body = {"concept_id": concept_id, "text": text}
             stream(client, action, f"{path}/gap/explain", body)
+            return
+        if action == "again":
+            stream(client, action, f"{path}/gap/again", {"concept_id": int(sys.argv[3])})
             return
         review = f"{path}/objectives"
         if action in ("change", "order", "remove", "types"):

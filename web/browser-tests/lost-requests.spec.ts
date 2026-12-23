@@ -368,9 +368,9 @@ test('a click with no text on a dead connection does not hold the screen after a
 
 test('an old failure is not the end of a start that is on its way', async ({ page }) => {
   const name = newName();
-  await giveMaterial(page, `Suro refuses the first start. ${named(name)}`);
+  await giveMaterial(page, `Suro breaks the first start. ${named(name)}`);
   await page.getByRole('button', { name: 'Start learning' }).click();
-  await expect(page.getByRole('alert')).toContainText('Suro could not start');
+  await expect(page.getByRole('alert')).toContainText("Suro's reply broke off");
   await page.getByRole('button', { name: 'Back to the objectives' }).click();
   const heldRequest = await hold(page, '**/teaching/start');
   await page.getByRole('button', { name: 'Start learning' }).click();

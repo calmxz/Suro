@@ -7,6 +7,7 @@ import {
   noAnswer,
   sendMessage,
   startTeaching,
+  tryAgain,
   unreachable,
 } from './api.ts';
 import type { Answer, ReplyEnd, Teaching as TeachingView } from './api.ts';
@@ -259,23 +260,25 @@ export function useTeaching(materialId: number, start: boolean, drafts: Drafts) 
     }
   }
 
-  function appendText(piece: string) {
-    setPending((now) => now && { ...now, text: now.text + piece });
+  function appendText(piece: string, isNew: boolean) {
+    setPending((now) => now && { ...now, text: isNew ? `${piece}\n\n` : now.text + piece });
   }
 
   /**
    * Streams the tutor's reply to the learner's message, or the first reply on an objective when
-   * there is none. On an open idea, it streams the new explanation. The reply ends with the whole
-   * view, so the screen never works out what the reply moved.
+   * there is none. On an open idea, it streams the new explanation, or what Suro does again after a
+   * refusal. The reply ends with the whole view, so the screen never works out what the reply moved.
    */
-  async function reply(said: string | null, conceptId?: number) {
-    const about = requestFor(said, unended);
+  async function reply(said: string | null, conceptId?: number, isAgain = false) {
+    const about = requestFor(said, unended, isAgain ? `again ${conceptId}` : '');
     const { id } = about;
     setAlert(null);
     await writing(said, async () => {
       try {
         let request: Promise<Answer<ReplyEnd | null>>;
-        if (conceptId !== undefined) {
+        if (conceptId !== undefined && isAgain) {
+          request = tryAgain(materialId, id, conceptId, appendText);
+        } else if (conceptId !== undefined) {
           request = explainGap(materialId, id, conceptId, said, appendText);
         } else if (said === null) {
           request = startTeaching(materialId, id, appendText);

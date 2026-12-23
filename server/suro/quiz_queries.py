@@ -21,6 +21,8 @@ class QuizItem:
     concept: str
     number: int
     types: list[str]
+    # The concept is unavailable, so the quiz does not ask the question.
+    unavailable: bool
 
 
 async def quiz_order(db: AsyncSession, objective_id: int) -> list[QuizItem]:
@@ -30,20 +32,21 @@ async def quiz_order(db: AsyncSession, objective_id: int) -> list[QuizItem]:
     """
     rows = (
         await db.execute(
-            select(Concept.id, Concept.name, QuizQuestion)
+            select(Concept.id, Concept.name, Concept.unavailable, QuizQuestion)
             .join(QuizQuestion, QuizQuestion.concept_id == Concept.id)
             .where(Concept.objective_id == objective_id)
             .order_by(Concept.position, QuizQuestion.position)
         )
     ).all()
-    by_concept: dict[int, tuple[str, list[QuizQuestion]]] = {}
-    for concept_id, name, question in rows:
-        by_concept.setdefault(concept_id, (name, []))[1].append(question)
+    by_concept: dict[int, tuple[str, bool, list[QuizQuestion]]] = {}
+    for concept_id, name, unavailable, question in rows:
+        by_concept.setdefault(concept_id, (name, unavailable, []))[2].append(question)
     items = []
-    for name, group in by_concept.values():
+    for name, unavailable, group in by_concept.values():
         types = [question.type for question in group]
         items.extend(
-            QuizItem(question, name, number, types) for number, question in enumerate(group, 1)
+            QuizItem(question, name, number, types, unavailable)
+            for number, question in enumerate(group, 1)
         )
     return items
 
@@ -73,9 +76,17 @@ async def lock_answers(db: AsyncSession, material_id: int) -> list[QuizAnswer]:
 
 
 def open_item(items: list[QuizItem], answers: list[QuizAnswer]) -> QuizItem | None:
-    """The first question of the quiz with no answer."""
+    """The first question of the quiz with no answer. A quiz leaves out an unavailable concept."""
     answered = {answer.quiz_question_id for answer in answers}
-    return next((item for item in items if item.question.id not in answered), None)
+    return next(
+        (i for i in items if not i.unavailable and i.question.id not in answered),
+        None,
+    )
+
+
+async def has_quiz(db: AsyncSession, objective_id: int) -> bool:
+    """The quiz of an objective that did not start has a question."""
+    return open_item(await quiz_order(db, objective_id), []) is not None
 
 
 async def add_turn(
@@ -172,13 +183,15 @@ async def show_question(
 
 
 async def begin_quiz(db: AsyncSession, conversation: TutorConversation, now: datetime) -> bool:
-    """Starts the quiz of the conversation's objective with its first question.
+    """Starts the quiz of the conversation's objective with its first open question.
 
-    Returns False, and changes nothing, when the objective has no quiz question.
+    After "Try again", that is the first question on the concept that Suro explained now.
+    Returns False, and changes nothing, when the objective has no open question.
     """
     items = await quiz_order(db, conversation.objective_id)
-    if not items:
+    item = open_item(items, await answers_of(db, conversation.id))
+    if item is None:
         return False
     conversation.state = "quiz"
-    await show_question(db, conversation.id, items[0], now)
+    await show_question(db, conversation.id, item, now)
     return True

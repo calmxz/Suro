@@ -94,6 +94,7 @@ async def test_work_on_a_gap_shows_what_was_missing_and_makes_no_ai_call(
         "reading": False,
         "read_again_at": None,
         "can_read_again": False,
+        "can_try_again": False,
     }
     assert {c["can_work"] for c in shown["quiz"]["results"]} == {False}
     assert len(ai.requests) == asked

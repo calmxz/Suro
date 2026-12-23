@@ -12,6 +12,7 @@ const stateWords: Record<Session['state'], string> = {
   reading: 'Suro is reading the material.',
   failed: 'Suro could not finish reading the material.',
   too_long: 'The material is too long for Suro.',
+  refused: 'Suro could not split the material.',
   unreadable: 'Suro could not read any page.',
   unreadable_pages: 'Suro waits for your choice about some pages.',
   ready: '',
@@ -51,6 +52,7 @@ export function Sessions({
   disabled,
   onOpen,
   onDeleted,
+  toDelete,
 }: {
   /** Another age loads the list again. */
   age: number;
@@ -58,6 +60,8 @@ export function Sessions({
   disabled: boolean;
   onOpen: (id: number) => void;
   onDeleted: (id: number) => void;
+  /** The page asks to delete this session. A new object asks again. */
+  toDelete: { id: number } | null;
 }) {
   const [sessions, setSessions] = useState<Array<Session> | null>(null);
   // The ID is that of the session that the learner acted on, or null for the whole list.
@@ -68,6 +72,14 @@ export function Sessions({
   // The acts that ended. A list from before one of them is out of date.
   const acts = useRef(0);
   const busy = disabled || sending;
+  const [asked, setAsked] = useState(toDelete);
+  if (toDelete !== asked) {
+    setAsked(toDelete);
+    if (toDelete !== null) {
+      setAlert(null);
+      setOpen({ id: toDelete.id, form: 'delete', text: '' });
+    }
+  }
 
   useEffect(() => {
     const before = acts.current;

@@ -126,6 +126,7 @@ def ai_reply(
         model="claude-sonnet-5-5",
         request_id="req_scripted",
         attempts=attempts or [Attempt("claude-sonnet-5-5", 1000, 1000, 0, 0)],
+        refused_by=("claude-sonnet-5-5",) if stop_reason == "refusal" else (),
     )
 
 

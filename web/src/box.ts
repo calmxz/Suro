@@ -7,6 +7,8 @@ export type Sent = {
   id: string;
   /** The learner's text, or null for a start with no text. */
   said: string | null;
+  /** What a request with no text is for, such as one concept. Another one is another request. */
+  target: string;
   /** An earlier try had the same ID. That one, or this one, can still be on its way. */
   isRepeat: boolean;
   /** Waits for the answer, and gives the problem, or null if Suro took the request. */
@@ -18,15 +20,15 @@ export type Sent = {
 };
 
 /** What the screen knows of a request before it sends it. */
-export type Request = Pick<Sent, 'id' | 'said' | 'isRepeat'>;
+export type Request = Pick<Sent, 'id' | 'said' | 'target' | 'isRepeat'>;
 
 /**
- * The request with this text. If the end of an earlier one with this text is not known, it is the
- * same one again, and has its ID.
+ * The request with this text and target. If the end of an earlier one like it is not known, it is
+ * the same one again, and has its ID.
  */
-export function requestFor(said: string | null, unended: Array<Request>): Request {
-  const earlier = unended.find((request) => request.said === said);
-  return { id: earlier?.id ?? crypto.randomUUID(), said, isRepeat: earlier !== undefined };
+export function requestFor(said: string | null, unended: Array<Request>, target = ''): Request {
+  const earlier = unended.find((request) => request.said === said && request.target === target);
+  return { id: earlier?.id ?? crypto.randomUUID(), said, target, isRepeat: earlier !== undefined };
 }
 
 /** The requests whose end is not known, with this one, which the screen sends now. */

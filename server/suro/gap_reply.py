@@ -12,17 +12,17 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from suro import tutor
 from suro.gap_rules import NOT_MOVE_ON, GapConcept, concept_in_work
-from suro.handoff import history_of
+from suro.handoff import History, history_of
 from suro.judge import TRIES
 from suro.materials import Claim
 from suro.models import TryQuestion, TutorConversation
 from suro.tutor_events import Emit, Failure, TurnFailed, TutorEvent, failure_detail
 from suro.tutor_opening import language_quotes
 from suro.tutor_queries import conversation_of
-from suro.tutor_reply import Rules, TutorReplies, assistant
+from suro.tutor_reply import Rules, Turn, TutorReplies, assistant
 
 # The fields of the tutor's reply stay as they are. A rating means nothing here.
-_NO_RATING = 'Set rating to "none" and asks_practice_question to false.'
+NO_RATING = 'Set rating to "none" and asks_practice_question to false.'
 # The words of a note that asks for the question of a new try, and of the note after the last
 # try. The scripted tutor of the browser tests reads them.
 NEW_QUESTION = "Then write one new question"
@@ -71,7 +71,7 @@ def try_note(concept: GapConcept, try_number: int, *, said: bool) -> str:
         f"The answers on it that did not show the idea yet:\n{_verdicts(concept)}\n"
         f"{_close_job(concept.name) if concept.close() else _reteach_job(concept.name)} Put the "
         "question in new_try_question and not in message, with its short_answer, and a "
-        f"mastery_criterion that states what a full answer must show. {_NO_RATING}"
+        f"mastery_criterion that states what a full answer must show. {NO_RATING}"
     )
 
 
@@ -99,7 +99,7 @@ def last_note(concept: GapConcept) -> str:
         f"The answers on it that did not show the idea yet:\n{_verdicts(concept)}\n"
         f'Tell the learner so with no blame, and teach "{concept.name}" again in full, from its '
         f"pages. {ASKS_NO_QUESTION}: leave new_try_question, short_answer, and mastery_criterion "
-        f"empty. {_NO_RATING}"
+        f"empty. {NO_RATING}"
     )
 
 
@@ -113,21 +113,37 @@ async def _another_started(db: AsyncSession, conversation: TutorConversation) ->
     return bool(await db.scalar(select(other)))
 
 
+async def read_history(
+    db: AsyncSession, conversation: TutorConversation, claim: Claim
+) -> tuple[History, str]:
+    """The messages before the new turn, and the quotes for the learner's language, if any."""
+    history = await history_of(db, conversation, claim.started_at)
+    # A new first message has them already.
+    if history.opens or not await _another_started(db, conversation):
+        return history, ""
+    return history, await language_quotes(db, claim.material_id)
+
+
+def question_in(fields: tutor.TutorReply) -> str:
+    """The question of a new try. It raises TurnFailed if the reply has none that Suro can use."""
+    question = fields.new_try_question.strip()
+    # A try needs its question, and the judge needs its criterion.
+    if not (question and fields.short_answer.strip() and fields.mastery_criterion.strip()):
+        raise TurnFailed("broken")
+    return question
+
+
 async def explain(replies: TutorReplies, claim: Claim, text: str | None, emit: Emit) -> TutorEvent:
     """The tutor's reply on the concept of the conversation. Text None: the learner skipped."""
     async with replies.database.transaction() as db:
         conversation = await conversation_of(db, claim.material_id)
         if conversation is None:
             raise RuntimeError(f"The material {claim.material_id} has no conversation.")
-        history = await history_of(db, conversation, claim.started_at)
+        history, quotes = await read_history(db, conversation, claim)
         concept = await concept_in_work(db, conversation)
-        quotes = ""
-        # A new first message has them already.
-        if not history.opens and await _another_started(db, conversation):
-            quotes = await language_quotes(db, claim.material_id)
-            if quotes and text is not None:
-                # The quotes call themselves the latest texts.
-                quotes = f" The learner's message above is newer than the texts below.{quotes}"
+        if quotes and text is not None:
+            # The quotes call themselves the latest texts.
+            quotes = f" The learner's message above is newer than the texts below.{quotes}"
     state = conversation.state
     counted = concept.counted()
     # The quiz question that the try counts for.
@@ -143,7 +159,13 @@ async def explain(replies: TutorReplies, claim: Claim, text: str | None, emit: E
     said = [] if text is None else [tutor.learner_said(text)]
     asked = {"role": "user", "content": [*said, tutor.note(note + quotes)]}
     reply, fields = await replies.call(
-        claim, conversation, [*history.messages, asked], "tutor", emit
+        claim,
+        conversation,
+        [*history.messages, asked],
+        "tutor",
+        emit,
+        concept_id=concept.id,
+        after_refusal="stayed",
     )
 
     def unchanged(now: TutorConversation) -> bool:
@@ -159,10 +181,7 @@ async def explain(replies: TutorReplies, claim: Claim, text: str | None, emit: E
                 now.end_gap_work()
 
     else:
-        question = fields.new_try_question.strip()
-        # A try needs its question, and the judge needs its criterion.
-        if not (question and fields.short_answer.strip() and fields.mastery_criterion.strip()):
-            raise TurnFailed("broken")
+        question = question_in(fields)
         shown = f"{fields.message}\n\n{question}"
 
         async def rules(db: AsyncSession, now: TutorConversation) -> None:
@@ -182,6 +201,6 @@ async def explain(replies: TutorReplies, claim: Claim, text: str | None, emit: E
             )
             now.state = "gap_question"
 
-    turns = [(asked, text), (assistant(reply), shown)]
+    turns = [Turn(asked, text), Turn(assistant(reply), shown)]
     doubts = fields.doubted_statements
     return await replies.save_reply(claim, conversation.id, history, turns, doubts, rules)

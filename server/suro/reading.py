@@ -14,7 +14,7 @@ from sqlalchemy import update
 from suro import intake, text_layer
 from suro.database import Database
 from suro.ledger import ask
-from suro.models import Page
+from suro.models import Page, RefusalStep
 from suro.outside import AiRequest, OutsideServices
 from suro.replies import MaterialTooLong, Text, parsed
 from suro.text_layer import PageText
@@ -115,7 +115,7 @@ async def check_reading(
     """
 
     async def read(
-        job: str, document: dict, task: str, numbers: list[int]
+        job: str, document: dict, task: str, numbers: list[int], after_refusal: RefusalStep
     ) -> dict[int, PageReading]:
         """The reading of each page, by its number in the material."""
         request = AiRequest(
@@ -142,7 +142,12 @@ async def check_reading(
             max_tokens=MAX_TOKENS,
         )
         reply = await ask(
-            database, outside, request, learner_id=learner_id, material_id=material_id
+            database,
+            outside,
+            request,
+            learner_id=learner_id,
+            material_id=material_id,
+            after_refusal=after_refusal,
         )
         if reply.stop_reason == "max_tokens":
             # The reading of every page did not fit, so a new try would fail the same way.
@@ -162,6 +167,7 @@ async def check_reading(
         {"type": "document", "source": {"type": "file", "file_id": file_id}},
         TASK,
         list(range(1, len(pages) + 1)),
+        "reading_failed",
     )
     checked = await asyncio.to_thread(check_pages, first, pages, seen)
     await save(database, material_id, checked)
@@ -200,6 +206,7 @@ async def check_reading(
             {"type": "document", "source": source},
             f"{AGAIN}\n{not_found}",
             again,
+            "went_on",
         )
         rechecked = await asyncio.to_thread(check_pages, second, pages, again)
         for n in again:

@@ -25,6 +25,16 @@ class TextPiece(BaseModel):
     text: str
 
 
+class Restarted(BaseModel):
+    """The text of the reply so far goes, and this text takes its place.
+
+    A model refused to explain a concept, and Suro goes on with the next one in the same reply.
+    """
+
+    type: Literal["restarted"] = "restarted"
+    text: str
+
+
 class Replied(BaseModel):
     """The reply is saved. The learner app gets it with the view of the teaching: see teaching."""
 
@@ -38,7 +48,7 @@ class Failed(BaseModel):
     detail: str
 
 
-TutorEvent = Annotated[TextPiece | Replied | Failed, Field(discriminator="type")]
+TutorEvent = Annotated[TextPiece | Restarted | Replied | Failed, Field(discriminator="type")]
 type Emit = Callable[[TutorEvent], None]
 type Events = asyncio.Queue[TutorEvent | None]
 
@@ -52,16 +62,14 @@ class TurnFailed(Exception):
 def failure_detail(failure: Failure, *, first: bool) -> str:
     """Words that blame neither the learner nor the material, and name no refusal category.
 
-    First is true for the first reply, and false for a reply to a learner's message. A later
-    reply to no text passes true for cut_off and broken only: see failure_with_no_text in
-    gap_reply.
+    First is true for the first reply, and false for a reply to a learner's message. A refused
+    first reply is no failure: see teaching_reply. A later reply to no text passes true for
+    cut_off and broken only: see failure_with_no_text in gap_reply.
     """
     again = TRY_AGAIN if first else SEND_AGAIN
     if failure == "no_pages":
         return "Suro found no page of this material that it can teach this objective from."
     if failure == "refused":
-        if first:
-            return "Suro could not start the teaching of this objective."
         return "Suro cannot reply to this message. Write it in other words."
     if failure == "cut_off":
         return f"Suro's reply grew too long and stopped. {again}"

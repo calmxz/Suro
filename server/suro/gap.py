@@ -11,29 +11,32 @@ from uuid import UUID
 
 from fastapi import Depends, FastAPI, HTTPException
 from pydantic import BaseModel
-from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from suro import tutor
+from suro.again_reply import again_failure, ask_again, teach_again
 from suro.database import Database
 from suro.gap_reply import explain, failure_with_no_text
 from suro.gap_rules import (
     AFTER_QUIZ,
+    AGAIN_STATES,
     EXPLAIN_STATES,
     GAP_STATES,
     WORK_STATES,
     can_ask_new_tries,
+    can_open_again,
     concept_in_work,
+    conversation_with,
     gap_concepts,
     objective_over,
     quiz_state,
 )
 from suro.judging import JudgeClaim, QuizJudges
 from suro.materials import Claim, Problem, check_budget, claim_step, lock_learner, step_held
-from suro.models import Concept, Learner, Material, TutorConversation
+from suro.models import Learner, Material, TutorConversation
 from suro.outside import OutsideServices
 from suro.quiz import USED_UP as JUDGE_USED_UP
-from suro.quiz_queries import add_turn, save_answer
+from suro.quiz_queries import add_turn, answers_of, save_answer
 from suro.replies import Text
 from suro.teaching import BUSY, USED_UP, MessageId, StreamedEvent, check_text, streamed
 from suro.teaching_view import TeachingView, owned_material, teaching_view
@@ -55,6 +58,10 @@ NO_OPEN_QUESTION = "Suro has no open question of a new try."
 OTHER_CONCEPT = "You work on another concept now, so Suro did not take this."
 OTHER_QUESTION = "This is not the open question any more, so Suro did not take this answer."
 NOT_IN_A_TRY = "Suro is not working on a concept with you now."
+CANNOT_TRY_AGAIN = "Suro cannot try this concept again now."
+QUESTION_OPEN = (
+    "You can try this concept again after the teaching of this objective, or after its quiz."
+)
 
 
 class GapChoice(BaseModel):
@@ -86,16 +93,7 @@ def add_gap_routes(
         db: AsyncSession, material_id: int, concept_id: int
     ) -> TutorConversation:
         """The conversation on the objective of the concept, locked. Refuses if none started."""
-        found = await db.scalar(
-            select(TutorConversation)
-            .join(Concept, Concept.objective_id == TutorConversation.objective_id)
-            .where(
-                Concept.id == concept_id,
-                TutorConversation.material_id == material_id,
-                TutorConversation.state.in_(WORK_STATES),
-            )
-            .with_for_update(of=TutorConversation)
-        )
+        found = await conversation_with(db, material_id, concept_id, WORK_STATES)
         if found is None:
             raise HTTPException(409, CANNOT_TRY)
         return found
@@ -167,9 +165,10 @@ def add_gap_routes(
                 raise HTTPException(409, CANNOT_TRY)
             conversation.gap_concept_id = concept.id
             conversation.state = "gap_unclear"
-            if concept.can_teach_again():
-                conversation.state = "gap_last"
-            elif concept.pending is not None:
+            if concept.pending is None:
+                if concept.can_teach_again():
+                    conversation.state = "gap_last"
+            else:
                 # The learner left this question with no answer: it shows again, word for word.
                 conversation.state = "gap_question"
                 question = concept.pending.question
@@ -225,6 +224,54 @@ def add_gap_routes(
         material_id: int, events: Annotated[Events, Depends(claim_explain)]
     ) -> AsyncIterator[StreamedEvent]:
         """Streams the tutor's new explanation of the concept, as newline-delimited JSON."""
+        async for event in streamed(events, lambda: view(material_id)):
+            yield event
+
+    async def claim_again(
+        material_id: int, body: GapChoice, message_id: MessageId = None
+    ) -> Events:
+        now = outside.clock.now()
+        async with database.transaction() as db:
+            learner, _, current = await locked(db, material_id, CANNOT_TRY_AGAIN)
+            if (earlier := await replies.earlier(db, material_id, message_id)) is not None:
+                return earlier
+            conversation = current
+            # A new question for the answer that Suro could not check, or a concept from a list.
+            if current.state != "gap_question" or current.gap_concept_id != body.concept_id:
+                if not await can_open_again(db, current, now):
+                    raise HTTPException(409, QUESTION_OPEN)
+                conversation = await conversation_with(
+                    db, material_id, body.concept_id, AGAIN_STATES
+                )
+            again = None
+            if conversation is not None:
+                answers = await answers_of(db, conversation.id)
+                gaps = await gap_concepts(db, conversation, answers)
+                again = next(gap.again() for gap in gaps if gap.id == body.concept_id)
+            if conversation is None or again is None:
+                raise HTTPException(409, CANNOT_TRY_AGAIN)
+            await claim_step(db, learner, now, used_up=USED_UP, busy=BUSY)
+        claim = Claim(learner.id, material_id, now, message_id)
+        reply = teach_again if again == "teach" else ask_again
+        return replies.run(
+            claim,
+            lambda emit: reply(replies, claim, conversation.id, body.concept_id, emit),
+            words=partial(again_failure, teaches=again == "teach"),
+        )
+
+    @app.post(
+        "/api/materials/{material_id}/gap/again",
+        operation_id="tryAgain",
+        responses={status: {"model": Problem} for status in (404, 409, 429)},
+    )
+    async def try_again(
+        material_id: int, events: Annotated[Events, Depends(claim_again)]
+    ) -> AsyncIterator[StreamedEvent]:
+        """Streams the tutor's reply on a concept that a model refused: see ADR 0026.
+
+        It explains a concept that Suro could not explain, or it asks a new question in place of
+        one whose answer Suro could not check. Newline-delimited JSON.
+        """
         async for event in streamed(events, lambda: view(material_id)):
             yield event
 

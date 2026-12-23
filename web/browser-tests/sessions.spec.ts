@@ -160,7 +160,7 @@ test('a deletion whose answer is lost can be sent again', async ({ page }) => {
 
 test('a deletion while Suro writes is refused, and the session stays', async ({ page }) => {
   const name = newName();
-  await giveMaterial(page, `Suro refuses the first start slowly. ${named(name)}`);
+  await giveMaterial(page, `Suro breaks the first start slowly. ${named(name)}`);
   await startWriting(page, page.getByRole('button', { name: 'Start learning' }));
   await toSessions(page);
   await sendDeletion(page, name);
