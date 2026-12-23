@@ -12,7 +12,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from suro.database import Database
-from suro.models import Concept, Learner, LedgerLine, Material, Objective, RefusalStep
+from suro.models import AfterRefusal, Concept, Learner, LedgerLine, Material, Objective
 from suro.outside import (
     NO_REPLY,
     AiReply,
@@ -68,14 +68,14 @@ async def ask(
     *,
     learner_id: int,
     material_id: int | None,
-    after_refusal: RefusalStep,
+    after_refusal: AfterRefusal,
     concept_id: int | None = None,
     objective_id: int | None = None,
     on_text: Callable[[str], None] | None = None,
 ) -> AiReply:
     """Calls the AI. With on_text, the reply streams: each piece of its text goes to on_text.
 
-    The step after a refusal and the concept are for the log of the refusals: see ADR 0026. The
+    What Suro does after a refusal, and the concept, are for the log of the refusals: see ADR 0026. The
     objective is for a call whose failure a report must match to its objective.
     """
     reply = AiReply([], NO_REPLY, None, None, None, [])
@@ -111,7 +111,7 @@ async def ask(
                 "refusal_category": reply.refusal_category,
                 "refused_by": list(reply.refused_by),
                 "refused_in_part": reply.refused_in_part if reply.refused_by else None,
-                "refusal_step": step,
+                "after_refusal": step,
                 "request_id": reply.request_id,
                 "created_at": outside.clock.now(),
             },

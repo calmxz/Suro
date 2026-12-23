@@ -106,6 +106,7 @@ def add_quiz_routes(
                 body.text,
                 now,
                 message_id=message_id,
+                after_results=conversation.gap_concept_id is not None,
             )
             if (following := open_item(items, [*answers, answer])) is not None:
                 await show_question(db, conversation.id, following, now, position=position + 1)

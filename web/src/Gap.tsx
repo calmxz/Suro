@@ -4,6 +4,27 @@ import { ReadAgainAt } from './Quiz.tsx';
 
 type GapView = NonNullable<Teaching['gap']>;
 
+/** After "Try again": the learner can leave the concept that Suro explains, until its quiz starts. */
+export function LeaveTryAgain({
+  concept,
+  busy,
+  onLater,
+}: {
+  concept: string;
+  busy: boolean;
+  onLater: () => void;
+}) {
+  return (
+    <section className="next offer" aria-labelledby="try-again-title">
+      <h2 id="try-again-title">You try {concept} again</h2>
+      <p>You can also leave it for now. Suro then keeps its questions for later.</p>
+      <button type="button" disabled={busy} onClick={onLater}>
+        Come back to this later
+      </button>
+    </section>
+  );
+}
+
 /**
  * The work on one open idea: what is unclear, the question of the try, or the end of the last
  * try. The text box of the first two is the composer below.

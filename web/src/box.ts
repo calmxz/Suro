@@ -7,7 +7,10 @@ export type Sent = {
   id: string;
   /** The learner's text, or null for a start with no text. */
   said: string | null;
-  /** What a request with no text is for, such as one concept. Another one is another request. */
+  /**
+   * Tells two requests with no text apart that the same screen can send: "Try again" on each
+   * concept, and the start of the next objective. Empty for every other request.
+   */
   target: string;
   /** An earlier try had the same ID. That one, or this one, can still be on its way. */
   isRepeat: boolean;

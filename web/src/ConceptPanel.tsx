@@ -106,7 +106,9 @@ function ComeBack({
             {concept.reason !== null && <p className="reason">{concept.reason}</p>}
             {concept.tries >= TRIES && <p className="reason">It had its three tries.</p>}
             {concept.state === 'unavailable' && !concept.can_try_again && (
-              <p className="reason">You can try it again when no question is open.</p>
+              <p className="reason">
+                You can try it again after the teaching of its objective, or after a quiz.
+              </p>
             )}
             {(concept.can_work || concept.can_try_again) && (
               <button

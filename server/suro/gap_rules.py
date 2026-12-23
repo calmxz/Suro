@@ -39,6 +39,8 @@ EXPLAIN_STATES: tuple[ConversationState, ...] = ("gap_unclear", "gap_last")
 WORK_STATES: tuple[ConversationState, ...] = ("quiz", "on_break")
 # The states of a conversation with a concept that the learner can try again after a refusal.
 AGAIN_STATES: tuple[ConversationState, ...] = (*WORK_STATES, "ended")
+# The states in which the learner can leave a concept after "Try again": before its quiz.
+LEAVE_STATES: tuple[ConversationState, ...] = ("teaching", "ended")
 # The fields of the tutor's reply that a question for a new try needs.
 TRY_FIELDS = ("new_try_question", "short_answer", "mastery_criterion")
 NOT_MOVE_ON = ("probe", "reteach")
@@ -90,6 +92,7 @@ class GapConcept:
     # The conversation can ask a new try: see can_ask_new_tries.
     can_ask: bool
     unavailable: bool
+    for_later: bool
     # A quiz question of the concept has an answer, so the learner knows the concept.
     answered: bool
     # The first quiz question whose newest answer needs a new question.
@@ -152,10 +155,11 @@ class GapConcept:
 def quiz_over(items: list[QuizItem], answers: list[QuizAnswer], now: datetime) -> bool:
     """Every quiz question has an answer, and Suro reads no answer of the quiz itself.
 
-    An answer of a new try that Suro reads does not hide the results of the quiz.
+    An answer of a new try that Suro reads does not hide the results of the quiz, and neither does
+    an answer of the quiz after "Try again".
     """
     return open_item(items, answers) is None and not any(
-        a.try_question_id is None and being_read(a, now) for a in answers
+        a.try_question_id is None and not a.after_results and being_read(a, now) for a in answers
     )
 
 
@@ -256,6 +260,7 @@ async def gap_concepts(
                 Concept.id,
                 Concept.name,
                 Concept.unavailable,
+                Concept.for_later,
                 MasteryRecord.state,
                 MasteryRecord.tries,
             )
@@ -321,7 +326,7 @@ async def gap_concepts(
         return None
 
     gaps = []
-    for concept_id, name, unavailable, state, tries in concepts:
+    for concept_id, name, unavailable, for_later, state, tries in concepts:
         pending = newest.get(concept_id)
         pending_answer = None if pending is None else answer_of_try.get(pending.id)
         if pending_answer is not None and pending_answer.verdict is not None:
@@ -340,6 +345,7 @@ async def gap_concepts(
                 concept_id in waiting,
                 can_ask,
                 unavailable,
+                for_later,
                 any(q.question.id in latest for q in of_concept),
                 failed_of(of_concept),
             )

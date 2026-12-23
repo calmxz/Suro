@@ -21,7 +21,7 @@ export function isBetween(teaching: Teaching | null): teaching is Teaching {
 }
 
 /** Suro can explain a concept now, or ask a new question on it, after a model refused that. */
-export function hasRefused(teaching: Teaching, except?: number): boolean {
+export function canTryAgain(teaching: Teaching, except?: number): boolean {
   return teaching.objectives.some((objective) =>
     objective.concepts.some((concept) => concept.can_try_again && concept.id !== except),
   );
@@ -52,7 +52,7 @@ export function WhatNext({
   const suggestion = quiz?.suggestion ?? null;
   const target = quiz?.results.find((concept) => concept.id === suggestion?.concept_id);
   const openIdeas = teaching.objectives.some((objective) =>
-    objective.concepts.some((concept) => concept.state === 'not_yet'),
+    objective.concepts.some((concept) => concept.state === 'not_yet' || concept.can_work),
   );
   return (
     <section className="next offer" aria-labelledby="next-title">
@@ -82,7 +82,7 @@ export function WhatNext({
       {target === undefined && openIdeas && (
         <p>The open ideas wait under &ldquo;Come back to these&rdquo; in the concept panel.</p>
       )}
-      {hasRefused(teaching, target?.id) && <WaitsInPanel />}
+      {canTryAgain(teaching, target?.id) && <WaitsInPanel />}
       {target !== undefined && (
         <button
           type="button"

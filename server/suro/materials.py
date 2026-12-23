@@ -224,7 +224,7 @@ def add_material_routes(app: FastAPI, database: Database, outside: OutsideServic
             given_before = material is not None
             if material is not None:
                 material.archived_at = None
-                # Only a failed reading can end in another way with the same material.
+                # Only a failed reading starts again. After a refused split, the learner chooses.
                 if state_of(material, now) != "failed":
                     return MaterialGiven(id=material.id, given_before=True)
                 await claim_step(db, learner, now)
@@ -258,9 +258,10 @@ def add_material_routes(app: FastAPI, database: Database, outside: OutsideServic
         material_id: int,
         started_at: datetime,
         work: Callable[[Material], Awaitable[State]],
+        if_broken: State = "failed",
     ) -> None:
         """Runs the work of a step in the background, then saves the state and ends the step."""
-        status: State = "failed"
+        status = if_broken
         try:
             async with database.transaction() as db:
                 material = await db.get_one(Material, material_id)
@@ -393,6 +394,7 @@ def add_material_routes(app: FastAPI, database: Database, outside: OutsideServic
         *,
         waits: State,
         refusal: str,
+        if_broken: State = "failed",
     ) -> MaterialStarted:
         """Starts the next step of a material that waits for the learner in this state."""
         now = outside.clock.now()
@@ -410,7 +412,7 @@ def add_material_routes(app: FastAPI, database: Database, outside: OutsideServic
             await claim_step(db, learner, now)
             material.status = "reading"
             material.step_started_at = now
-        tasks.add_task(run_step, learner.id, material_id, now, work)
+        tasks.add_task(run_step, learner.id, material_id, now, work, if_broken)
         return MaterialStarted(id=material_id)
 
     @app.post(
@@ -443,6 +445,8 @@ def add_material_routes(app: FastAPI, database: Database, outside: OutsideServic
             split_again,
             waits="refused",
             refusal="Suro cannot try this material again now.",
+            # The reading is paid, so the learner can still try only the split.
+            if_broken="refused",
         )
 
     @app.post(

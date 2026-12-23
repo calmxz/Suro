@@ -1,8 +1,8 @@
 """handle a refusal by a model
 
-Revision ID: 913bf0206f13
+Revision ID: 1de8bb98bcf6
 Revises: 16690687e664
-Create Date: 2026-12-24 00:52:55.193834
+Create Date: 2026-12-24 01:29:57.653901
 
 """
 
@@ -12,7 +12,7 @@ import sqlalchemy as sa
 from alembic import op
 
 # revision identifiers, used by Alembic.
-revision: str = "913bf0206f13"
+revision: str = "1de8bb98bcf6"
 down_revision: str | Sequence[str] | None = "16690687e664"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
@@ -25,13 +25,17 @@ def upgrade() -> None:
         "concepts",
         sa.Column("unavailable", sa.Boolean(), server_default=sa.text("false"), nullable=False),
     )
+    op.add_column(
+        "concepts",
+        sa.Column("for_later", sa.Boolean(), server_default=sa.text("false"), nullable=False),
+    )
     op.add_column("ledger_lines", sa.Column("concept_id", sa.Integer(), nullable=True))
     op.add_column(
         "ledger_lines",
         sa.Column("refused_by", sa.ARRAY(sa.String()), server_default="{}", nullable=False),
     )
     op.add_column("ledger_lines", sa.Column("refused_in_part", sa.Boolean(), nullable=True))
-    op.add_column("ledger_lines", sa.Column("refusal_step", sa.String(), nullable=True))
+    op.add_column("ledger_lines", sa.Column("after_refusal", sa.String(), nullable=True))
     op.create_foreign_key(
         op.f("fk_ledger_lines_concept_id_concepts"),
         "ledger_lines",
@@ -39,6 +43,10 @@ def upgrade() -> None:
         ["concept_id"],
         ["id"],
         ondelete="SET NULL",
+    )
+    op.add_column(
+        "quiz_answers",
+        sa.Column("after_results", sa.Boolean(), server_default=sa.text("false"), nullable=False),
     )
     op.drop_constraint(op.f("uq_quiz_answers_conversation_id"), "quiz_answers", type_="unique")
     op.create_unique_constraint(
@@ -70,12 +78,14 @@ def downgrade() -> None:
         ["conversation_id", "quiz_question_id", "try_number"],
         postgresql_nulls_not_distinct=False,
     )
+    op.drop_column("quiz_answers", "after_results")
     op.drop_constraint(
         op.f("fk_ledger_lines_concept_id_concepts"), "ledger_lines", type_="foreignkey"
     )
-    op.drop_column("ledger_lines", "refusal_step")
+    op.drop_column("ledger_lines", "after_refusal")
     op.drop_column("ledger_lines", "refused_in_part")
     op.drop_column("ledger_lines", "refused_by")
     op.drop_column("ledger_lines", "concept_id")
+    op.drop_column("concepts", "for_later")
     op.drop_column("concepts", "unavailable")
     # ### end Alembic commands ###

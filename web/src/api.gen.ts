@@ -379,6 +379,7 @@ export interface paths {
          *
          *     A concept with no try left gets the tutor's full teaching again. The concept can be of an
          *     earlier objective: its own conversation then goes on, until the learner leaves the concept.
+         *     A concept that the learner left after "Try again" goes on with its quiz questions.
          */
         post: operations["workOnGap"];
         delete?: never;
@@ -463,7 +464,8 @@ export interface paths {
          * Leave Gap
          * @description The learner comes back to the concept later. Its open question waits for that.
          *
-         *     An answer that the judge still reads gets its verdict, which counts the try.
+         *     An answer that the judge still reads gets its verdict, which counts the try. After "Try
+         *     again", the quiz questions of the concept wait: see ADR 0026.
          */
         post: operations["leaveGap"];
         delete?: never;
@@ -884,6 +886,8 @@ export interface components {
             message_ids: string[];
             quiz: components["schemas"]["QuizView"] | null;
             gap: components["schemas"]["GapView"] | null;
+            /** Try Again On */
+            try_again_on: string | null;
             next: components["schemas"]["NextObjective"] | null;
             /** Every Objective Done */
             every_objective_done: boolean;

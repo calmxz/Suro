@@ -120,6 +120,24 @@ async def test_after_the_last_concept_is_refused_the_teaching_ends_and_the_quiz_
     assert (after["objectives"][0]["explained"], after["objectives"][0]["concept_count"]) == (2, 2)
 
 
+async def test_the_tutor_never_says_that_every_concept_was_taught_after_a_refusal(
+    client: httpx.AsyncClient, ai: ScriptedAi
+) -> None:
+    material_id = await ready(client, ai)
+    # C2 is refused. C3 and C4 are taught.
+    ai.scripts["tutor_move"] = [REFUSED, said("Here is C3."), said("Here is C4."), said("Done.")]
+    await send(client, material_id, "Strong.")
+    await send(client, material_id, "Strong.")
+    await client.post(f"/api/materials/{material_id}/teaching/offer", json={"accept": False})
+
+    await send(client, material_id, "Strong.")
+
+    note = note_of(tutor_requests(ai)[-1])
+    assert "every concept of this objective is taught" not in note
+    assert "the quiz is the next step" in note
+    assert 'Suro cannot explain these: "Concept C2".' in note
+
+
 async def test_an_objective_whose_concepts_are_all_refused_does_not_hold_the_next_one(
     client: httpx.AsyncClient, empty_database: Database, ai: ScriptedAi
 ) -> None:
@@ -138,7 +156,36 @@ async def test_an_objective_whose_concepts_are_all_refused_does_not_hold_the_nex
     assert len(await ledger_lines(empty_database, "tutor")) == 3
 
 
-async def test_the_log_of_a_refused_explanation_names_its_concept_and_the_step(
+async def test_a_message_after_every_concept_was_refused_hears_of_no_quiz(
+    client: httpx.AsyncClient, ai: ScriptedAi
+) -> None:
+    ai.scripts["tutor"] = [REFUSED, REFUSED, said("Hello.", asks=False)]
+    material_id = await in_review(client, ai)
+    await start_ended(client, material_id)
+
+    replied = await send(client, material_id, "Why?")
+
+    assert replied[-1]["type"] == "replied"
+    note = note_of(tutor_requests(ai)[-1])
+    assert "the quiz is the next step" not in note
+    assert "Ask no practice question" in note
+
+
+async def test_a_reply_that_breaks_after_a_refusal_in_the_teaching_keeps_the_mark(
+    client: httpx.AsyncClient, empty_database: Database, ai: ScriptedAi
+) -> None:
+    material_id = await ready(client, ai)
+    ai.scripts["tutor_move"] = [REFUSED, BROKEN, said("Here is C3.")]
+
+    failed = await send(client, material_id, "Strong.")
+    replied = await send(client, material_id, "Strong.")
+
+    assert (failed[-1]["type"], replied[-1]["type"]) == ("failed", "replied")
+    assert replied[-1]["teaching"]["turns"][-2]["text"] == notice("C2")
+    assert len(await ledger_lines(empty_database, "tutor_move")) == 3
+
+
+async def test_the_log_of_a_refused_explanation_names_its_concept_and_what_followed(
     client: httpx.AsyncClient, empty_database: Database, ai: ScriptedAi
 ) -> None:
     ai.scripts["tutor"] = [REFUSED, said()]
@@ -147,11 +194,11 @@ async def test_the_log_of_a_refused_explanation_names_its_concept_and_the_step(
     refused, served = await ledger_lines(empty_database, "tutor")
     names = {c.id: c.name for c in await rows(empty_database, Concept)}
 
-    assert (names[refused.concept_id or 0], refused.refusal_step) == (
+    assert (names[refused.concept_id or 0], refused.after_refusal) == (
         "Concept C1",
         "concept_unavailable",
     )
-    assert (names[served.concept_id or 0], served.refusal_step) == ("Concept C2", None)
+    assert (names[served.concept_id or 0], served.after_refusal) == ("Concept C2", None)
 
 
 async def test_a_reply_that_breaks_after_a_refusal_never_asks_for_the_refused_concept_again(
@@ -185,7 +232,7 @@ async def test_a_refused_reply_to_a_message_stays_in_place_and_makes_nothing_una
     assert "cannot reply to this message" in failed[-1]["detail"]
     assert after == before | {"failure": failed[-1]["detail"]}
     [line] = await ledger_lines(empty_database, "tutor_move")
-    assert line.refusal_step == "stayed"
+    assert line.after_refusal == "stayed"
 
 
 async def test_a_step_that_ran_for_long_makes_no_further_call_after_a_refusal(
@@ -221,7 +268,7 @@ async def test_the_learner_can_still_change_the_objectives_after_a_refusal_and_a
     assert changed["change"]["state"] == "changed"
     assert [t["text"] for t in replied[-1]["teaching"]["turns"]] == ["Here is C2."]
     refused, *_ = await ledger_lines(empty_database, "tutor")
-    assert (refused.refusal_step, refused.concept_id) == ("concept_unavailable", None)
+    assert (refused.after_refusal, refused.concept_id) == ("concept_unavailable", None)
 
 
 async def test_after_a_pause_the_handoff_names_what_suro_could_not_explain(

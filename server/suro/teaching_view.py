@@ -17,6 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from suro.database import Database
 from suro.gap_rules import (
     GAP_STATES,
+    LEAVE_STATES,
     GapConcept,
     QuizState,
     can_open_again,
@@ -84,7 +85,8 @@ class GapView(BaseModel):
 
     concept_id: int
     concept: str
-    # The try of the next or the open question: 2 or 3. 3 after the last try.
+    # The try of the next or the open question. 1 for a new question in place of one of the quiz, and
+    # 3 after the last try.
     try_number: int
     # What the learner reads of what was missing, as the panel shows it.
     missing: str | None
@@ -120,6 +122,9 @@ class TeachingView(BaseModel):
     # None before the quiz of the current objective starts.
     quiz: QuizView | None
     gap: GapView | None
+    # The concept that Suro explains after "Try again", which the learner can leave for later. None
+    # at any other time, also in the quiz on that concept.
+    try_again_on: str | None
     # The objective that opens when the learner goes on. None before the quiz of the current one is
     # over, and after the last one.
     next: NextObjective | None
@@ -273,20 +278,26 @@ async def teaching_view(
         if conversation is not None and await can_open_again(db, conversation, now):
             earlier = await earlier_concepts(db, material_id, quizzes, quizzed)
             again = {gap.id for gap in [*gaps, *earlier] if gap.again()}
-            if between:
-                workable = {gap.id for gap in [*gaps, *earlier] if gap.workable()}
+            workable = {
+                gap.id for gap in [*gaps, *earlier] if gap.for_later or (between and gap.workable())
+            }
 
     state: TeachingState = "not_started"
     quiz = None
-    # An objective whose quiz is not over shows nothing that a verdict changed. An earlier quiz has
-    # been over, also while Suro reads one of its answers again. After "Try again", the quiz asks
-    # about one concept, and the learner has seen the results of the others.
     concept_of = {i.question.id: i.question.concept_id for q in quizzes for i in q.items}
-    hidden: set[int] = set()
+    # The quiz after "Try again" asks about one concept, also of an earlier objective. Only that
+    # concept hides until Suro has read its last answer.
+    hidden = {
+        concept_of[a.quiz_question_id]
+        for q in quizzes
+        for a in q.answers
+        if a.after_results and being_read(a, now)
+    }
+    # Any other quiz that is not over hides everything that a verdict changed in its objective.
     if quizzed is not None and not quizzed.over:
         tried = quizzed.conversation.gap_concept_id
         whole = tried is None or quizzed.conversation.state != "quiz"
-        hidden = {i.question.concept_id for i in quizzed.items} if whole else {tried}
+        hidden |= {i.question.concept_id for i in quizzed.items} if whole else {tried}
     # A quiz question is unchecked while its newest answer has no verdict and Suro does not read it.
     newest = {a.quiz_question_id: a for q in quizzes for a in q.answers}
     unchecked = Counter(
@@ -322,6 +333,17 @@ async def teaching_view(
             suggestion=suggestion(gaps) if quizzed.over else None,
         )
 
+    try_again_on = None
+    if conversation is not None and conversation.state in LEAVE_STATES:
+        try_again_on = next(
+            (
+                c.name
+                for o in panel.values()
+                for c in o.concepts
+                if c.id == conversation.gap_concept_id
+            ),
+            None,
+        )
     gap = None
     if quiz is not None and quizzed is not None:
         results = panel[quizzed.conversation.objective_id].concepts
@@ -338,6 +360,7 @@ async def teaching_view(
         message_ids=message_ids,
         quiz=quiz,
         gap=gap,
+        try_again_on=try_again_on,
         next=following,
         every_objective_done=between and following is None,
     )

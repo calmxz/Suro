@@ -9,7 +9,7 @@ from sqlalchemy import select
 from suro import gap
 from suro.database import Database
 from suro.models import QuizAnswer, TryQuestion
-from suro.outside import AiReply
+from suro.outside import BROKEN_OFF, AiReply
 from tests.gap_support import (
     TRY_QUESTION,
     answer_try,
@@ -30,7 +30,7 @@ from tests.quiz_support import (
     view,
 )
 from tests.refusal_support import again, ask_again, can_try_again, concept_of
-from tests.support import ScriptedAi, ledger_lines
+from tests.support import ScriptedAi, ai_reply, ledger_lines
 from tests.teaching_support import note_of, rows, tutor_requests
 
 CUT_OFF = judged(stop_reason="max_tokens")
@@ -120,7 +120,7 @@ async def test_a_second_refused_verdict_makes_the_concept_unavailable(
     # No verdict, so no try.
     assert await mastery_records(empty_database) == [("mastery", 1)] * 3
     lines = [line for line in await ledger_lines(empty_database, "judge") if line.refused_by]
-    assert [line.refusal_step for line in lines] == ["offered_new_question", "concept_unavailable"]
+    assert [line.after_refusal for line in lines] == ["offered_new_question", "concept_unavailable"]
     assert {line.concept_id for line in lines} == {c1["id"]}
 
 
@@ -202,10 +202,30 @@ async def test_a_refused_new_question_makes_the_concept_unavailable(
     }
     assert (shown["state"], concept_of(shown, "C1")["state"]) == ("results", "unavailable")
     [line] = [line for line in await ledger_lines(empty_database, "tutor") if line.refused_by]
-    assert (line.refusal_step, line.concept_id) == (
+    assert (line.after_refusal, line.concept_id) == (
         "concept_unavailable",
         concept_of(shown, "C1")["id"],
     )
+
+
+@pytest.mark.parametrize(
+    "reply",
+    [ai_reply("", stop_reason=BROKEN_OFF), tried(question=" ")],
+    ids=["broken off", "no question"],
+)
+async def test_a_new_question_that_fails_leaves_the_concept_as_it_was(
+    client: httpx.AsyncClient, empty_database: Database, ai: ScriptedAi, reply: AiReply
+) -> None:
+    material_id = await quizzed(client, ai, C1_REFUSED)
+    before = await view(client, material_id)
+    lines = len(await ledger_lines(empty_database))
+    ai.scripts["tutor"] = [reply]
+
+    failed = await again(client, material_id, "C1")
+
+    assert failed[-1]["detail"] == "Suro's reply broke off. Try again."
+    assert await view(client, material_id) == before | {"failure": failed[-1]["detail"]}
+    assert len(await ledger_lines(empty_database)) == lines + 1
 
 
 async def test_a_refused_new_question_during_a_try_goes_back_to_the_results(

@@ -78,6 +78,17 @@ test('a "Try again" whose answer is lost says so, and the material still waits',
   await expect(page.getByRole('button', { name: 'Try again' })).toBeEnabled();
 });
 
+test('a refused split still waits after the learner sends an empty form', async ({ page }) => {
+  await page.goto('/');
+  await give(page, unique('Suro refuses this split. Cells make energy from food.'));
+  await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
+
+  await give(page, '');
+
+  await expect(page.getByRole('alert')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
+});
+
 test('"Delete" after a refused split asks for the name of the session', async ({ page }) => {
   const text = unique('Suro refuses this split.');
   await page.goto('/');
@@ -111,7 +122,9 @@ test('the text of a refused explanation goes, and the next concept comes in the 
     'Concept C1 UnavailableSuro cannot explain or check this concept now.',
   );
   // A practice question is open, so there is no button yet.
-  await expect(comeBack(page)).toContainText('You can try it again when no question is open.');
+  await expect(comeBack(page)).toContainText(
+    'You can try it again after the teaching of its objective, or after a quiz.',
+  );
   await expect(comeBack(page).getByRole('button')).toHaveCount(0);
 });
 
@@ -134,6 +147,32 @@ test('"Try again" before the quiz teaches the concept, and the quiz then asks ab
   await send(page, strong);
   await page.getByRole('button', { name: 'Start the quiz' }).click();
   await expect(tutor(page).last()).toHaveText('Question 1 on C1?');
+});
+
+test('the learner leaves a concept of "Try again" for later, and comes back to its quiz', async ({
+  page,
+}) => {
+  await giveMaterial(page, 'Suro refuses to explain C1. Cells make energy from food.');
+  await page.getByRole('button', { name: 'Start learning' }).click();
+  await expect(messageBox(page)).toBeEnabled();
+  await send(page, strong);
+  await page.getByRole('button', { name: 'Start the quiz' }).click();
+  await send(page, fine, answerBox(page));
+  await send(page, fine, answerBox(page));
+  await expect(choices(page)).toBeVisible();
+  await comeBack(page).getByRole('button', { name: 'Try again' }).click();
+  await expect(page.getByRole('region', { name: 'You try Concept C1 again' })).toBeVisible();
+  await expect(choices(page)).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Come back to this later' }).click();
+
+  await expect(choices(page).getByRole('button', { name: 'Go on' })).toBeEnabled();
+  await comeBack(page).getByRole('button', { name: 'Work on this now' }).click();
+  await page.getByRole('button', { name: 'Start the quiz' }).click();
+  await expect(tutor(page).last()).toHaveText('Question 1 on C1?');
+  await expect(page.getByRole('button', { name: 'Come back to this later' })).toHaveCount(0);
+  await send(page, fine, answerBox(page));
+  await expect(results(page).locator('li').first()).toHaveText('Concept C1 Explained');
 });
 
 test('a "Try again" that is refused says so, and the concept keeps its button', async ({

@@ -24,7 +24,7 @@ The build of [Work on a gap with up to three tries](https://github.com/calmxz/Su
 11. **The learner can come back later at any try.** A new question with no answer waits, and Suro shows it again with no new call. A try is used only when its answer gets a verdict, as in ADR 0015. The learner can also leave while Suro reads the answer, and the verdict still counts the try.
 12. **Plain code picks the one suggestion and its reason.** It suggests the first gap that still has a try. The reason is that the answer was close, when each verdict of the gap that is not a move on is a probe. Otherwise, the reason is that the gap is the first one. When no gap has a try left, it suggests to go on. When a gap has a try left and Suro can ask a new question on none now, for example after an answer that it could not check, it suggests to go on and says so.
 13. **The judge of a new try gets what the judge of the quiz gets.** It does not get the earlier tries or Suro's explanation yet, as in point 6 of ADR 0015.
-14. **A concept with a quiz question that has no verdict yet gets no new try.** The judge call of that question broke, was refused, or was lost. After a refusal, the learner first gets a new question for it: see ADR 0026. Otherwise the new try would count for the second question while the first one is not checked.
+14. **A concept with a quiz question that has no verdict yet gets no new try.** The judge call of that question broke, was refused, or was lost. After a refused or cut-off call, the learner first gets a new question for it: see ADR 0026. Otherwise the new try would count for the second question while the first one is not checked.
 
 ## Considered options
 

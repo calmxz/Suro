@@ -250,14 +250,15 @@ export function App() {
     event.preventDefault();
     const entry = new FormData(event.currentTarget).get('pdf');
     const file = typeof entry !== 'string' && entry !== null && entry.size > 0 ? entry : null;
-    // What waits for the learner stays, with the problem beside it: a list of pages, or the
-    // review. The review also stays on the screen while the request runs, with its typed text.
+    // What waits for the learner stays, with the problem beside it: a list of pages, a refused
+    // split, or the review. The review also stays on the screen while the request runs, with its typed text.
     const before = view;
     const refuse = (message: string, otherwise: View) => {
       if (before.name === 'ready') {
         setView({ ...before, giving: false, message });
       } else {
-        setView(before.name === 'unreadable_pages' ? { ...before, message } : otherwise);
+        const waits = before.name === 'unreadable_pages' || before.name === 'split_refused';
+        setView(waits ? { ...before, message } : otherwise);
       }
     };
     setNotice(null);

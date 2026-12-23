@@ -22,7 +22,7 @@ from suro.handoff import History
 from suro.judging import make_unavailable
 from suro.ledger import ask
 from suro.materials import STEP_EXPIRY, Claim, end_step
-from suro.models import RefusalStep, TutorConversation, TutorTurn
+from suro.models import AfterRefusal, TutorConversation, TutorTurn
 from suro.outside import CALL_TIME_LIMIT, AiReply, OutsideServices
 from suro.replies import read
 from suro.saving import Lost, save
@@ -183,11 +183,11 @@ class TutorReplies:
         emit: Emit | None,
         *,
         concept_id: int | None,
-        after_refusal: RefusalStep,
+        after_refusal: AfterRefusal,
     ) -> tuple[AiReply, tutor.TutorReply]:
         """One call of the conversation. It raises TurnFailed.
 
-        The concept and the step after a refusal are for the ledger.
+        The concept and what Suro does after a refusal are for the ledger.
         """
         if self.outside.clock.now() - claim.started_at > LAST_CALL_AFTER:
             log.warning("A tutor step on the material %d ran for too long.", claim.material_id)

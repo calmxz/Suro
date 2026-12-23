@@ -7,7 +7,8 @@ import pytest
 
 from suro import gap
 from suro.database import Database
-from suro.outside import BROKEN_OFF
+from suro.outside import BROKEN_OFF, OutsideServices
+from suro.outside.storage import LocalStorage
 from tests.gap_support import take_break, tried
 from tests.objective_support import know, take_quiz
 from tests.quiz_support import QUIZ_START, REFUSED, answer, judged, ready, settled, view
@@ -17,30 +18,13 @@ from tests.refusal_support import (
     can_try_again,
     concept_of,
     quiz_questions,
+    quizzed_but_c1,
     states,
+    taught_but_c1,
 )
 from tests.review_support import in_review
-from tests.support import FixedClock, ScriptedAi, ai_reply, ledger_lines
+from tests.support import FixedClock, HeldAi, ScriptedAi, ai_reply, ledger_lines, open_client
 from tests.teaching_support import handoff, note_of, rated, said, send, start_ended, tutor_requests
-
-
-async def taught_but_c1(client: httpx.AsyncClient, ai: ScriptedAi) -> int:
-    """A material whose first objective is taught, but for C1, whose explanation was refused."""
-    ai.scripts["tutor"] = [REFUSED, said("Here is C2.")]
-    ai.scripts["tutor_rating"] = rated("strong")
-    ai.scripts["judge"] = [judged()]
-    material_id = await in_review(client, ai)
-    await start_ended(client, material_id)
-    ai.scripts["tutor_move"] = [said("All done.", asks=False)]
-    ended = await send(client, material_id, "Strong.")
-    assert ended[-1]["teaching"]["state"] == "ended"
-    return material_id
-
-
-async def quizzed_but_c1(client: httpx.AsyncClient, ai: ScriptedAi) -> int:
-    material_id = await taught_but_c1(client, ai)
-    assert await quiz_questions(client, material_id) == ["Question 1 on C2?", "Question 2 on C2?"]
-    return material_id
 
 
 async def test_try_again_before_the_quiz_teaches_the_concept_and_its_question_joins_the_quiz(
@@ -58,7 +42,7 @@ async def test_try_again_before_the_quiz_teaches_the_concept_and_its_question_jo
     # A strong answer ends it, and C2 is not taught a second time.
     ended = (await send(client, material_id, "Strong."))[-1]["teaching"]
     assert ended["state"] == "ended"
-    assert "every concept of this objective is taught" in note_of(tutor_requests(ai)[-1])
+    assert "the quiz is the next step" in note_of(tutor_requests(ai)[-1])
     assert await quiz_questions(client, material_id) == [
         "Question 1 on C1?",
         "Question 1 on C2?",
@@ -86,6 +70,72 @@ async def test_try_again_after_the_quiz_asks_only_the_saved_questions_of_that_co
     after = await settled(client, material_id)
     assert (after["state"], states(after)) == ("results", ["explained", "explained"])
     assert after["next"]["title"] == "Objective O2"
+
+
+async def test_while_suro_reads_the_quiz_after_try_again_the_other_results_stay(
+    empty_database: Database, clock: FixedClock, storage: LocalStorage
+) -> None:
+    held = HeldAi("judge")
+    held.release.set()
+    outside = OutsideServices(ai=held, clock=clock, storage=storage)
+    async with open_client(empty_database, outside) as client:
+        material_id = await quizzed_but_c1(client, held)
+        held.scripts["tutor"] = [said("Here is C1.")]
+        await again(client, material_id, "C1")
+        await send(client, material_id, "Strong.")
+        await client.post(QUIZ_START.format(material_id))
+        held.release.clear()
+
+        await answer(client, material_id, "Energy.")
+        during = await view(client, material_id)
+        held.release.set()
+        after = await settled(client, material_id)
+
+    assert during["quiz"]["reading"] is True
+    assert [c["state"] for c in during["quiz"]["results"]] == ["not_asked", "explained"]
+    assert states(during) == ["not_asked", "explained"]
+    assert states(after) == ["explained", "explained"]
+
+
+async def test_no_verdict_shows_before_the_quiz_on_a_concept_of_an_earlier_objective_is_over(
+    empty_database: Database, clock: FixedClock, storage: LocalStorage
+) -> None:
+    held = HeldAi("judge")
+    held.release.set()
+    outside = OutsideServices(ai=held, clock=clock, storage=storage)
+    async with open_client(empty_database, outside) as client:
+        # Suro explains C1, and not C2, which has two quiz questions.
+        held.scripts |= {
+            "tutor": [said("Here is C1.")],
+            "tutor_rating": rated("strong"),
+            "tutor_move": [REFUSED, said("Done.", asks=False)],
+            "judge": [judged()],
+        }
+        material_id = await in_review(client, held)
+        await start_ended(client, material_id)
+        await send(client, material_id, "Strong.")
+        await quiz_questions(client, material_id)
+        await know(client, material_id, "O2")
+        await take_quiz(client, material_id)
+        held.scripts["tutor"] = [said("Here is C2.")]
+        await again(client, material_id, "C2")
+        await send(client, material_id, "Strong.")
+        await client.post(QUIZ_START.format(material_id))
+        await answer(client, material_id, "First.")
+        between = await settled(client, material_id)
+        held.release.clear()
+
+        await answer(client, material_id, "Second.")
+        during = await view(client, material_id)
+        held.release.set()
+        after = await settled(client, material_id)
+
+    shown = [concept_of(v, "C2") for v in (between, during, after)]
+    assert [(c["state"], c["move_ons"]) for c in shown] == [
+        ("not_asked", 0),
+        ("not_asked", 0),
+        ("explained", 2),
+    ]
 
 
 async def test_a_weak_answer_after_try_again_stays_on_the_concept(
@@ -120,7 +170,7 @@ async def test_a_concept_that_is_refused_again_stays_unavailable_and_can_be_trie
     }
     assert after == before | {"failure": failed[-1]["detail"]}
     assert passed[-1]["type"] == "replied"
-    steps = [line.refusal_step for line in await ledger_lines(empty_database, "tutor")]
+    steps = [line.after_refusal for line in await ledger_lines(empty_database, "tutor")]
     assert steps.count("concept_unavailable") == 2
 
 
@@ -180,7 +230,7 @@ async def test_try_again_on_an_objective_of_which_suro_could_explain_nothing_bri
     assert can_try_again(after) == ["C1"]
 
 
-async def test_after_try_again_on_the_only_objective_with_nothing_explained_its_quiz_comes(
+async def test_after_try_again_on_the_current_objective_with_nothing_explained_its_quiz_comes(
     client: httpx.AsyncClient, ai: ScriptedAi
 ) -> None:
     material_id = await in_review(client, ai)

@@ -42,7 +42,7 @@ ChangeFailure = Literal["broken", "refused", "cut_off", "too_long"]
 ChangeState = Literal["running", "changed", "declined", ChangeFailure]
 
 # What Suro does after a model refused a call, for the log.
-RefusalStep = Literal[
+AfterRefusal = Literal[
     # The API's fallback asked another model, and it served the reply.
     "served_by_fallback",
     # The learner sees that Suro could not do it, and stays where they are.
@@ -169,6 +169,9 @@ class Concept(Base):
     # Suro cannot explain it, or cannot check it, because the model refused: see ADR 0026. The
     # record of its verdicts stays as it is.
     unavailable: Mapped[bool] = mapped_column(default=False, server_default=false())
+    # The learner left it after "Try again" and before its quiz questions, which wait until the
+    # learner comes back. No quiz asks them meanwhile.
+    for_later: Mapped[bool] = mapped_column(default=False, server_default=false())
 
 
 class BuildsOn(Base):
@@ -229,7 +232,7 @@ class LedgerLine(Base):
     refused_by: Mapped[list[str]] = mapped_column(ARRAY(String), default=list, server_default="{}")
     # A text came before the refusal. None when no model refused.
     refused_in_part: Mapped[bool | None]
-    refusal_step: Mapped[RefusalStep | None] = mapped_column(String)
+    after_refusal: Mapped[AfterRefusal | None] = mapped_column(String)
     request_id: Mapped[str | None]
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
@@ -386,6 +389,9 @@ class QuizAnswer(Base):
     hint: Mapped[str | None]
     # The question of a new try that the answer answers. None for a quiz question.
     try_question_id: Mapped[int | None] = mapped_column(ForeignKey("try_questions.id"))
+    # The answer is of the quiz on one concept after "Try again". The learner has seen the results
+    # of the other concepts, so only this concept hides while Suro reads the answer.
+    after_results: Mapped[bool] = mapped_column(default=False, server_default=false())
 
 
 class MasteryRecord(Base):

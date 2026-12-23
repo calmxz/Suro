@@ -4,6 +4,7 @@ import httpx
 
 from suro.database import Database
 from suro.models import Page
+from suro.outside import BROKEN_OFF
 from suro.outside.anthropic import reply_from_message
 from tests.quiz_support import REFUSED
 from tests.review_support import material
@@ -46,6 +47,21 @@ async def test_a_split_that_is_refused_again_can_be_tried_once_more(
     assert ai.jobs().count("split") == 3
 
 
+async def test_a_second_try_of_the_split_that_breaks_does_not_pay_for_the_reading_again(
+    client: httpx.AsyncClient, ai: ScriptedAi
+) -> None:
+    ai.replies = [REFUSED, ai_reply("", stop_reason=BROKEN_OFF), ai_reply()]
+    material_id = await give_text(client)
+
+    await client.post(SPLIT_AGAIN.format(material_id))
+    broken = await material(client, material_id)
+    again = await client.post(SPLIT_AGAIN.format(material_id))
+
+    assert (broken["state"], again.status_code) == ("refused", 202)
+    assert (await material(client, material_id))["state"] == "ready"
+    assert ai.jobs() == ["reading_check", "split", "split", "split"]
+
+
 async def test_the_split_of_a_material_that_was_not_refused_cannot_be_tried_again(
     client: httpx.AsyncClient, ai: ScriptedAi
 ) -> None:
@@ -84,7 +100,7 @@ async def test_a_refused_material_that_the_learner_gives_again_waits_for_their_c
     assert ai.jobs().count("split") == 1
 
 
-async def test_the_log_of_a_refused_split_names_the_model_and_the_step(
+async def test_the_log_of_a_refused_split_names_the_model_and_what_followed(
     client: httpx.AsyncClient, empty_database: Database, ai: ScriptedAi
 ) -> None:
     ai.replies = [REFUSED]
@@ -98,13 +114,13 @@ async def test_the_log_of_a_refused_split_names_the_model_and_the_step(
         None,
         "req_scripted",
     )
-    assert (line.refused_by, line.refused_in_part, line.refusal_category, line.refusal_step) == (
+    assert (line.refused_by, line.refused_in_part, line.refusal_category, line.after_refusal) == (
         ["claude-sonnet-5-5"],
         False,
         "bio",
         "offered_try_again",
     )
-    assert (reading.refused_by, reading.refused_in_part, reading.refusal_step) == ([], None, None)
+    assert (reading.refused_by, reading.refused_in_part, reading.after_refusal) == ([], None, None)
 
 
 async def test_the_log_holds_a_refusal_after_which_the_fallback_served_the_reply(
@@ -119,7 +135,7 @@ async def test_the_log_holds_a_refusal_after_which_the_fallback_served_the_reply
     assert (await material(client, material_id))["state"] == "ready"
     [line] = await ledger_lines(empty_database, "split")
     # Sonnet 5.5 wrote the first 40 characters, and then it refused.
-    assert (line.refused_by, line.refused_in_part, line.model_served, line.refusal_step) == (
+    assert (line.refused_by, line.refused_in_part, line.model_served, line.after_refusal) == (
         ["claude-sonnet-5-5"],
         True,
         "claude-sonnet-5",

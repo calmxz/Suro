@@ -14,7 +14,7 @@ from sqlalchemy import update
 from suro import intake, text_layer
 from suro.database import Database
 from suro.ledger import ask
-from suro.models import Page, RefusalStep
+from suro.models import AfterRefusal, Page
 from suro.outside import AiRequest, OutsideServices
 from suro.replies import MaterialTooLong, Text, parsed
 from suro.text_layer import PageText
@@ -115,7 +115,7 @@ async def check_reading(
     """
 
     async def read(
-        job: str, document: dict, task: str, numbers: list[int], after_refusal: RefusalStep
+        job: str, document: dict, task: str, numbers: list[int], after_refusal: AfterRefusal
     ) -> dict[int, PageReading]:
         """The reading of each page, by its number in the material."""
         request = AiRequest(

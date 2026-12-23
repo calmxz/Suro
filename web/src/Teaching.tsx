@@ -14,9 +14,9 @@ import {
 import type { Teaching as TeachingView } from './api.ts';
 import type { Drafts } from './box.ts';
 import { ConceptPanel } from './ConceptPanel.tsx';
-import { GapWork } from './Gap.tsx';
+import { GapWork, LeaveTryAgain } from './Gap.tsx';
 import { Message } from './Message.tsx';
-import { hasRefused, isBetween, WhatNext } from './Next.tsx';
+import { canTryAgain, isBetween, WhatNext } from './Next.tsx';
 import { OpenQuestion, QuizOffer, QuizResults, QuizStart } from './Quiz.tsx';
 import { isAfterQuiz, useTeaching } from './useTeaching.ts';
 import './base.css';
@@ -181,6 +181,13 @@ export function Teaching({
               onLater={() => void act(() => leaveGap(materialId))}
             />
           )}
+          {teaching !== null && teaching.try_again_on !== null && (
+            <LeaveTryAgain
+              concept={teaching.try_again_on}
+              busy={busy}
+              onLater={() => void act(() => leaveGap(materialId))}
+            />
+          )}
           {state === 'not_started' && !busy && (
             <p className="next">
               <button type="button" onClick={() => void reply(null)}>
@@ -200,7 +207,7 @@ export function Teaching({
           {state === 'ended' && !isBetween(teaching) && (
             <QuizStart
               busy={busy}
-              waits={teaching !== null && hasRefused(teaching)}
+              waits={teaching !== null && canTryAgain(teaching)}
               onStart={() => void act(() => startQuiz(materialId))}
             />
           )}

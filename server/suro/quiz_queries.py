@@ -21,8 +21,8 @@ class QuizItem:
     concept: str
     number: int
     types: list[str]
-    # The concept is unavailable, so the quiz does not ask the question.
-    unavailable: bool
+    # The concept is unavailable, or the learner left it for later, so no quiz asks the question.
+    left_out: bool
 
 
 async def quiz_order(db: AsyncSession, objective_id: int) -> list[QuizItem]:
@@ -32,20 +32,20 @@ async def quiz_order(db: AsyncSession, objective_id: int) -> list[QuizItem]:
     """
     rows = (
         await db.execute(
-            select(Concept.id, Concept.name, Concept.unavailable, QuizQuestion)
+            select(Concept.id, Concept.name, Concept.unavailable | Concept.for_later, QuizQuestion)
             .join(QuizQuestion, QuizQuestion.concept_id == Concept.id)
             .where(Concept.objective_id == objective_id)
             .order_by(Concept.position, QuizQuestion.position)
         )
     ).all()
     by_concept: dict[int, tuple[str, bool, list[QuizQuestion]]] = {}
-    for concept_id, name, unavailable, question in rows:
-        by_concept.setdefault(concept_id, (name, unavailable, []))[2].append(question)
+    for concept_id, name, left_out, question in rows:
+        by_concept.setdefault(concept_id, (name, left_out, []))[2].append(question)
     items = []
-    for name, unavailable, group in by_concept.values():
+    for name, left_out, group in by_concept.values():
         types = [question.type for question in group]
         items.extend(
-            QuizItem(question, name, number, types, unavailable)
+            QuizItem(question, name, number, types, left_out)
             for number, question in enumerate(group, 1)
         )
     return items
@@ -76,10 +76,10 @@ async def lock_answers(db: AsyncSession, material_id: int) -> list[QuizAnswer]:
 
 
 def open_item(items: list[QuizItem], answers: list[QuizAnswer]) -> QuizItem | None:
-    """The first question of the quiz with no answer. A quiz leaves out an unavailable concept."""
+    """The first question of the quiz with no answer. See QuizItem.left_out."""
     answered = {answer.quiz_question_id for answer in answers}
     return next(
-        (i for i in items if not i.unavailable and i.question.id not in answered),
+        (i for i in items if not i.left_out and i.question.id not in answered),
         None,
     )
 
@@ -135,6 +135,7 @@ async def save_answer(
     *,
     message_id: UUID | None,
     try_question_id: int | None = None,
+    after_results: bool = False,
 ) -> tuple[QuizAnswer, int]:
     """Saves the learner's answer as the claim of its judge call, and its turn.
 
@@ -146,6 +147,7 @@ async def save_answer(
         quiz_question_id=quiz_question_id,
         try_number=try_number,
         try_question_id=try_question_id,
+        after_results=after_results,
         answer=text,
         created_at=now,
         judging_started_at=now,
