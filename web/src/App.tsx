@@ -206,10 +206,9 @@ export function App() {
     if (addressed() !== id) {
       return;
     }
-    if (latest.current.name === 'sending') {
-      // The learner gives the next material already.
-      window.history.replaceState(null, '', window.location.pathname);
-    } else {
+    window.history.replaceState(null, '', window.location.pathname);
+    // The learner can have given the next material already. What the screen says is then about it.
+    if (['failed', 'too_long', 'unreadable'].includes(latest.current.name)) {
       showSessions();
     }
   }
@@ -271,8 +270,7 @@ export function App() {
       if (answer.ok && hasLeft) {
         setListAge((age) => age + 1);
         if (edit === edits.current) {
-          setText('');
-          clearFile();
+          given.current = answer.value.id;
         }
       } else if (answer.ok) {
         given.current = answer.value.id;

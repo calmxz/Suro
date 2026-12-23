@@ -1,5 +1,5 @@
 import { expect } from '@playwright/test';
-import type { Locator, Page } from '@playwright/test';
+import type { Locator, Page, Response } from '@playwright/test';
 
 // The scripted tutor of the browser server: see server/tests/browser_server.py.
 export const firstMessage = 'Cells make energy from food.\nWhat do cells make?';
@@ -102,4 +102,43 @@ export async function answerAll(page: Page, answers: [string, string, string]) {
   for (const text of answers) {
     await send(page, text, answerBox(page));
   }
+}
+
+/** A name that no other session has. */
+export function newName(start = 'Cells'): string {
+  return `${start} ${crypto.randomUUID().slice(0, 8)}`;
+}
+
+/** A material whose session gets this name. */
+export function named(name: string): string {
+  return `Suro names this ${name}. Cells make energy from food.`;
+}
+
+export function sessions(page: Page) {
+  return page.getByRole('region', { name: 'Your sessions' });
+}
+
+export function session(page: Page, name: string) {
+  return sessions(page).getByRole('listitem', { name, exact: true });
+}
+
+export async function toSessions(page: Page) {
+  await page.getByRole('button', { name: 'Your sessions' }).click();
+  await expect(sessions(page)).toBeVisible();
+}
+
+export async function give(page: Page, text: string) {
+  await page.getByLabel('Or paste the text').fill(text);
+  await page.getByRole('button', { name: 'Give Suro this material' }).click();
+}
+
+/** Waits until the page has handled this answer. */
+export async function settled(page: Page, answer: Promise<Response>) {
+  await (await answer).finished();
+  await page.evaluate(
+    () =>
+      new Promise((resolve) => {
+        setTimeout(resolve, 100);
+      }),
+  );
 }

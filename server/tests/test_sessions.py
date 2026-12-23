@@ -138,6 +138,9 @@ async def test_a_pdf_has_the_name_of_its_file_until_suro_has_read_it(
     [
         ("\n  Cells make\nenergy from the food they eat.", "Cells make energy from the food"),
         ("x" * 5000, "x" * 100),
+        # A reader sees nothing in the part that fits in a name.
+        ("\u200d" * 100 + "cells", "Text"),
+        ("\u061cCells make energy.", "Cells make energy."),
         # A soft hyphen of a PDF, and a mark for the direction of the text.
         ("\u200ePhoto\u00adsynthesis makes sugar.", "Photosynthesis makes sugar."),
         # The flag of Scotland, and a sign of the Quran: a reader sees them.

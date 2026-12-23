@@ -13,7 +13,7 @@ JOINERS = "\u200c\u200d"
 # Nobody can type a character that nobody sees: the soft hyphen of a PDF, the spaces with no width,
 # and the marks for the direction of a text. Another format character can be a part of a flag.
 UNSEEN = {
-    *(0xAD, 0x200B, 0x200E, 0x200F, 0xFEFF),
+    *(0xAD, 0x061C, 0x200B, 0x200E, 0x200F, 0xFEFF),
     *range(0x202A, 0x202F),
     *range(0x2060, 0x2065),
     *range(0x2066, 0x206A),
@@ -37,7 +37,8 @@ def one_line(name: str) -> str:
 
 
 def _short(name: str) -> str:
-    return one_line(name)[:NAME_LIMIT].strip()
+    # A reader can see nothing in the part that fits.
+    return one_line(one_line(name)[:NAME_LIMIT])
 
 
 def of_file(file_name: str | None) -> str:
