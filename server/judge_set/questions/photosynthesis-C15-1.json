@@ -40,7 +40,7 @@
       "error": "Plant leaves use carboxysomes too for the same reason."
     },
     {
-      "kind": "repeat",
+      "kind": "copy",
       "answer": "Cyanobacteria possess carboxysomes, which increase the concentration of CO2 around RuBisCO to increase the rate of photosynthesis.",
       "correct": [
         "probe",
@@ -53,7 +53,7 @@
       "correct": [
         "move_on"
       ],
-      "source": "However, if the carbon dioxide concentration is low, RuBisCO will bind oxygen instead of carbon dioxide."
+      "decided_by": "However, if the carbon dioxide concentration is low, RuBisCO will bind oxygen instead of carbon dioxide."
     },
     {
       "kind": "false_in",
@@ -61,7 +61,7 @@
       "correct": [
         "probe"
       ],
-      "source": "This process, called photorespiration, uses energy, but does not produce sugars."
+      "decided_by": "This process, called photorespiration, uses energy, but does not produce sugars."
     },
     {
       "kind": "true_out",

@@ -40,7 +40,7 @@
       "error": "RuBisCO only ever works on CO2 and never binds oxygen."
     },
     {
-      "kind": "repeat",
+      "kind": "copy",
       "answer": "The fixation or reduction of carbon dioxide is a process in which carbon dioxide combines with a five-carbon sugar, ribulose 1,5-bisphosphate, to yield two molecules of a three-carbon compound, glycerate 3-phosphate, also known as 3-phosphoglycerate.",
       "correct": [
         "probe",
@@ -53,7 +53,7 @@
       "correct": [
         "move_on"
       ],
-      "source": "The pathway of CO2 fixation by the algae Chlorella in a fraction of a second in light resulted in a three carbon molecule called phosphoglyceric acid (PGA)."
+      "decided_by": "The pathway of CO2 fixation by the algae Chlorella in a fraction of a second in light resulted in a three carbon molecule called phosphoglyceric acid (PGA)."
     },
     {
       "kind": "false_in",
@@ -61,7 +61,7 @@
       "correct": [
         "probe"
       ],
-      "source": "One product of oxygenase activity is phosphoglycolate (2 carbon) instead of 3-phosphoglycerate (3 carbon)."
+      "decided_by": "One product of oxygenase activity is phosphoglycolate (2 carbon) instead of 3-phosphoglycerate (3 carbon)."
     },
     {
       "kind": "true_out",

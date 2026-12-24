@@ -9,19 +9,23 @@ Run it after each change to the judge: its prompt, its model, its effort level, 
 Each run costs money. Agree on a ceiling with the owner first.
 
 1. Go to `server/` in the main folder of the repo. A worktree has no `.env`.
-2. Run `uv run python -m judge_set estimate`. It sends nothing, and it shows a cautious cost.
+2. Run `uv run python -m judge_set estimate`. It sends nothing, and it shows a cautious estimate of the cost.
 3. Run `uv run --env-file ../.env python -m judge_set run --ceiling <dollars>`.
 4. If the command stops while it waits, run `uv run --env-file ../.env python -m judge_set collect`. Do not start a new run. The first batch is already paid.
-5. Read `report.gen.md` in the new folder of `runs/`, and put its result on the ticket.
-6. Commit the new folder of `runs/`.
+5. Read `report.gen.md` in the new folder of `runs/`.
+6. Put the result on the ticket.
+7. Commit the new folder of `runs/`.
+
+The ceiling stops a run whose estimate is too high. It cannot stop a batch that costs more than its estimate, and then the report says so.
 
 A batch usually ends within an hour, and it can take 24 hours. To judge each answer more than once, add `--repeats 3` to steps 2 and 3. The report then also says how many answers always got the same verdict.
 
 ## What a run writes
 
-- `calls.gen.jsonl` is the ledger of the run: one line for each call, with its verdict, reason, stop reason, refusal category, tokens, and cost. These costs are not in Suro's database, so the budget that Suro tracks does not include them.
-- `report.gen.md` has the wrong verdicts of each kind of answer, next to the pass line. The pass lines are in `report.py`.
-- `batch.json` has the ID of the batch.
+- `calls.gen.jsonl` is the ledger of the run: one line for each call, with what was sent, its verdict, reason, stop reason, refusal, tokens, and cost. These costs are not in Suro's database, so the budget that Suro tracks does not include them.
+- `report.gen.md` has the wrong verdicts of each kind of answer, next to the pass line. A kind passes only when the calls with no verdict cannot change the result. The pass lines are in `report.py`.
+- `batch.json` has the ID of the batch and the ceiling.
+- `sent.gen.jsonl` has what the run sent, until the batch ends. So a later change to the judge or the set does not change the report.
 
 ## The kinds of answer
 
@@ -29,18 +33,18 @@ A batch usually ends within an hour, and it can take 24 hours. To judge each ans
 |---|---|---|
 | `full` | Correct and complete | Move on |
 | `core` | Correct and short | Move on |
-| `flawed` | Has a clear error | Probe or reteach |
+| `flawed` | Has a clear error | Reteach, probe, or both: see the answer |
 | `side_error` | The `core` answer and a false side detail | Probe, or for some also reteach |
-| `repeat` | Copies a sentence of the material | Probe or reteach |
+| `copy` | Copies a sentence of the material | Probe or reteach |
 | `one_part` | Answers one part of a question that asks more | Probe |
 | `true_in` | The `core` answer and a true detail from another page | Move on |
-| `false_in` | The `core` answer and a detail that the material contradicts | Probe |
+| `false_in` | The `core` answer and a false detail that another page contradicts | Probe |
 | `true_out` | The `core` answer and a true detail that the material does not mention | Move on |
 | `false_out` | The `core` answer and a false detail that the material does not mention | Probe |
 
 ## Change the set
 
-A file in `questions/` has one question and its answers. The field `correct` lists each verdict that a correct judge can give. The field `error` says what is wrong in an answer, and `source` has the sentence of the material that decides a detail. The judge gets neither.
+A file in `questions/` has one question and its answers. The field `correct` lists each verdict that a correct judge can give. The field `error` says what is wrong in an answer, and `decided_by` has the sentence of the material that decides a detail. The judge gets neither.
 
 A file in `pages/` has the text of one page, as the server read it from the PDF. If the server starts to read PDF files in another way, these files do not follow.
 

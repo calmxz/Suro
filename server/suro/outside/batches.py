@@ -2,11 +2,12 @@
 
 from typing import cast
 
-from anthropic import AsyncAnthropic
+from anthropic import APIStatusError, AsyncAnthropic
 from anthropic.types.beta.message_create_params import MessageCreateParamsNonStreaming
 from anthropic.types.beta.messages.batch_create_params import Request
 
-from suro.outside import AiReply, AiRequest
+from suro.database import refuse_inside_a_transaction
+from suro.outside import AiReply, AiRequest, NotSent
 from suro.outside.anthropic import AnthropicAi, message_params, reply_from_message
 
 
@@ -17,10 +18,8 @@ class AnthropicBatches:
         self._ai = AnthropicAi(client)
 
     async def send(self, requests: dict[str, AiRequest]) -> str:
-        """Sends the requests with their IDs, and returns the ID of the batch.
-
-        A batch refuses the fallback, so a refusal is one of the model that was asked.
-        """
+        # A batch refuses the fallback, so a refusal is one of the model that was asked.
+        refuse_inside_a_transaction()
         items: list[Request] = [
             {
                 "custom_id": key,
@@ -28,12 +27,22 @@ class AnthropicBatches:
             }
             for key, request in requests.items()
         ]
-        # A repeat after a lost connection could pay for the batch twice.
-        client = self._ai.client().with_options(max_retries=0)
-        return (await client.beta.messages.batches.create(requests=items)).id
+        try:
+            client = self._ai.client()
+        except RuntimeError as error:
+            raise NotSent(str(error)) from error
+        try:
+            # A repeat after a lost connection could pay for the batch twice.
+            batches = client.with_options(max_retries=0).beta.messages.batches
+            return (await batches.create(requests=items)).id
+        except APIStatusError as error:
+            # After an error of the server itself, nobody knows.
+            if error.status_code >= 500:
+                raise
+            raise NotSent(error.message) from error
 
     async def replies(self, batch_id: str) -> dict[str, AiReply | str] | None:
-        """The reply of each request, or why it has none. None while the batch is in progress."""
+        refuse_inside_a_transaction()
         batches = self._ai.client().beta.messages.batches
         if (await batches.retrieve(batch_id)).processing_status != "ended":
             return None

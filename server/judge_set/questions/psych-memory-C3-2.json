@@ -40,7 +40,7 @@
       "error": "Abstract words like 'truth' are actually easier to remember than concrete ones like 'dog'."
     },
     {
-      "kind": "repeat",
+      "kind": "copy",
       "answer": "Words that had been encoded semantically were better remembered than those encoded visually or acoustically. Semantic encoding involves a deeper level of processing than the shallower visual or acoustic encoding.",
       "correct": [
         "probe",

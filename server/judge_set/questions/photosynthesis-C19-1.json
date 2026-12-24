@@ -41,7 +41,7 @@
       "error": "Chloroplasts don't have any DNA of their own anymore though."
     },
     {
-      "kind": "repeat",
+      "kind": "copy",
       "answer": "The endosymbiotic theory suggests that photosynthetic bacteria were acquired (by endocytosis) by early eukaryotic cells to form the first plant cells.",
       "correct": [
         "probe",
@@ -61,7 +61,7 @@
       "correct": [
         "move_on"
       ],
-      "source": "Archaeplastida and the photosynthetic Paulinella got their plastids, which are surrounded by two membranes, through primary endosymbiosis in two separate events, by engulfing a cyanobacterium."
+      "decided_by": "Archaeplastida and the photosynthetic Paulinella got their plastids, which are surrounded by two membranes, through primary endosymbiosis in two separate events, by engulfing a cyanobacterium."
     },
     {
       "kind": "false_in",
@@ -69,7 +69,7 @@
       "correct": [
         "probe"
       ],
-      "source": "In dinoflagellates and euglenids the plastids are surrounded by three membranes, and in the remaining lines by four."
+      "decided_by": "In dinoflagellates and euglenids the plastids are surrounded by three membranes, and in the remaining lines by four."
     },
     {
       "kind": "true_out",

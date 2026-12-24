@@ -40,7 +40,7 @@
       "error": "Medicare was one of the programs FDR created back in the 1930s."
     },
     {
-      "kind": "repeat",
+      "kind": "copy",
       "answer": "The two periods of increased bureaucratic growth in the United States, the 1930s and the 1960s, accomplished far more than expanding the size of government.",
       "correct": [
         "probe",
@@ -60,7 +60,7 @@
       "correct": [
         "move_on"
       ],
-      "source": "But following the growth of bureaucracy and government services during President Johnson’s Great Society in the mid-1960s, a particularly vocal movement began calling for a rollback of government services."
+      "decided_by": "But following the growth of bureaucracy and government services during President Johnson’s Great Society in the mid-1960s, a particularly vocal movement began calling for a rollback of government services."
     },
     {
       "kind": "false_in",
@@ -68,7 +68,7 @@
       "correct": [
         "probe"
       ],
-      "source": "Created in 1939 by President Franklin D. Roosevelt to help manage the growing responsibilities of the White House, the Executive Office of the President (https://openstax.org/l/29ExOfPres) still works today to “provide the President with the support that he or she needs to govern effectively.”"
+      "decided_by": "Created in 1939 by President Franklin D. Roosevelt to help manage the growing responsibilities of the White House, the Executive Office of the President (https://openstax.org/l/29ExOfPres) still works today to “provide the President with the support that he or she needs to govern effectively.”"
     },
     {
       "kind": "true_out",

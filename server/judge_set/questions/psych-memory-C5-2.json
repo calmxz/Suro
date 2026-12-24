@@ -41,7 +41,7 @@
       "error": "Sensory memory only handles sights, not sounds or smells."
     },
     {
-      "kind": "repeat",
+      "kind": "copy",
       "answer": "In the Atkinson-Shiffrin model, stimuli from the environment are processed first in sensory memory: storage of brief sensory events, such as sights, sounds, and tastes.",
       "correct": [
         "probe",

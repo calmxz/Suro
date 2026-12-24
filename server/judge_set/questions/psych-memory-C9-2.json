@@ -41,7 +41,7 @@
       "error": "Both of these are types of implicit memory."
     },
     {
-      "kind": "repeat",
+      "kind": "copy",
       "answer": "Episodic memory is information about events we have personally experienced.",
       "correct": [
         "probe",

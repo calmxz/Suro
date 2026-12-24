@@ -41,7 +41,7 @@
       "error": "This happened only around 500 million years ago, just before the Cambrian."
     },
     {
-      "kind": "repeat",
+      "kind": "copy",
       "answer": "The biochemical capacity to use water as the source for electrons in photosynthesis evolved once, in a common ancestor of extant cyanobacteria (formerly called blue-green algae).",
       "correct": [
         "probe",
@@ -54,7 +54,7 @@
       "correct": [
         "move_on"
       ],
-      "source": "Cyanobacteria, the only prokaryotes performing oxygenic photosynthesis and the only prokaryotes that contain two types of photosystems (type I (RCI), also known as Fe-S type, and type II (RCII), also known as quinone type)."
+      "decided_by": "Cyanobacteria, the only prokaryotes performing oxygenic photosynthesis and the only prokaryotes that contain two types of photosystems (type I (RCI), also known as Fe-S type, and type II (RCII), also known as quinone type)."
     },
     {
       "kind": "false_in",
@@ -62,7 +62,7 @@
       "correct": [
         "probe"
       ],
-      "source": "Fossils of what are thought to be filamentous photosynthetic organisms have been dated at 3.4 billion years old."
+      "decided_by": "Fossils of what are thought to be filamentous photosynthetic organisms have been dated at 3.4 billion years old."
     },
     {
       "kind": "true_out",

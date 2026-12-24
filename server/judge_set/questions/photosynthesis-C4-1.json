@@ -40,7 +40,7 @@
       "error": "Respiration can only burn carbohydrates though, it can't use fats or amino acids."
     },
     {
-      "kind": "repeat",
+      "kind": "copy",
       "answer": "In general outline, photosynthesis is the opposite of cellular respiration: while photosynthesis is a process of reduction of carbon dioxide to carbohydrates, cellular respiration is the oxidation of carbohydrates or other nutrients to carbon dioxide.",
       "correct": [
         "probe",
@@ -53,7 +53,7 @@
       "correct": [
         "move_on"
       ],
-      "source": "Oxygen is a waste product of light-dependent reactions, but the majority of organisms on Earth use oxygen and its energy for cellular respiration, including photosynthetic organisms."
+      "decided_by": "Oxygen is a waste product of light-dependent reactions, but the majority of organisms on Earth use oxygen and its energy for cellular respiration, including photosynthetic organisms."
     },
     {
       "kind": "false_in",
@@ -61,7 +61,7 @@
       "correct": [
         "probe"
       ],
-      "source": "In plants and algae, photosynthesis takes place in organelles called chloroplasts."
+      "decided_by": "In plants and algae, photosynthesis takes place in organelles called chloroplasts."
     },
     {
       "kind": "true_out",

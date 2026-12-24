@@ -40,7 +40,7 @@
       "error": "Relearning only works if you've used the info within about the last year."
     },
     {
-      "kind": "repeat",
+      "kind": "copy",
       "answer": "There are three ways you can retrieve information out of your long-term memory storage system: recall, recognition, and relearning.",
       "correct": [
         "probe",

@@ -40,7 +40,7 @@
       "error": "A typical plant cell only has one or two chloroplasts."
     },
     {
-      "kind": "repeat",
+      "kind": "copy",
       "answer": "Enclosed by the membrane is an aqueous fluid called the stroma. Embedded within the stroma are stacks of thylakoids (grana), which are the site of photosynthesis.",
       "correct": [
         "probe",
@@ -60,7 +60,7 @@
       "correct": [
         "move_on"
       ],
-      "source": "Like mitochondria, chloroplasts possess their own DNA, separate from the nuclear DNA of their plant host cells and the genes in this chloroplast DNA resemble those found in cyanobacteria."
+      "decided_by": "Like mitochondria, chloroplasts possess their own DNA, separate from the nuclear DNA of their plant host cells and the genes in this chloroplast DNA resemble those found in cyanobacteria."
     },
     {
       "kind": "false_in",
@@ -68,7 +68,7 @@
       "correct": [
         "probe"
       ],
-      "source": "Archaeplastida and the photosynthetic Paulinella got their plastids, which are surrounded by two membranes, through primary endosymbiosis in two separate events, by engulfing a cyanobacterium."
+      "decided_by": "Archaeplastida and the photosynthetic Paulinella got their plastids, which are surrounded by two membranes, through primary endosymbiosis in two separate events, by engulfing a cyanobacterium."
     },
     {
       "kind": "true_out",

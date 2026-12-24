@@ -41,7 +41,7 @@
       "error": "Blocking happens because the memory never got stored in the first place."
     },
     {
-      "kind": "repeat",
+      "kind": "copy",
       "answer": "We are all prone to committing the memory error known as absentmindedness. These lapses in memory are caused by breaks in attention or our focus being somewhere else.",
       "correct": [
         "probe",

@@ -39,7 +39,7 @@
       "error": "That's why most plant species on Earth use C4."
     },
     {
-      "kind": "repeat",
+      "kind": "copy",
       "answer": "The physical separation of RuBisCO from the oxygen-generating light reactions reduces photorespiration and increases CO2 fixation and, thus, the photosynthetic capacity of the leaf.",
       "correct": [
         "probe",
@@ -52,7 +52,7 @@
       "correct": [
         "move_on"
       ],
-      "source": "This type of anatomy was termed Kranz anatomy in the 19th century by the botanist Gottlieb Haberlandt while studying leaf anatomy of sugarcane."
+      "decided_by": "This type of anatomy was termed Kranz anatomy in the 19th century by the botanist Gottlieb Haberlandt while studying leaf anatomy of sugarcane."
     },
     {
       "kind": "false_in",
@@ -60,7 +60,7 @@
       "correct": [
         "probe"
       ],
-      "source": "This higher rate in maize was almost double of those observed in other species such as wheat and soybean, indicating that large differences in photosynthesis exist among higher plants."
+      "decided_by": "This higher rate in maize was almost double of those observed in other species such as wheat and soybean, indicating that large differences in photosynthesis exist among higher plants."
     },
     {
       "kind": "true_out",

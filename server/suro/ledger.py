@@ -1,4 +1,7 @@
-"""Every AI call goes through ask(), so that each one writes its ledger line."""
+"""Every AI call of the server goes through ask(), so that each one writes its ledger line.
+
+The test set of the judge has a ledger of its own: see ADR 0027.
+"""
 
 import logging
 import uuid

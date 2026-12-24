@@ -39,7 +39,7 @@
       "error": "Interference happens because the info was never stored in memory in the first place."
     },
     {
-      "kind": "repeat",
+      "kind": "copy",
       "answer": "proactive interference: when old information hinders the recall of newly learned information.",
       "correct": [
         "probe",

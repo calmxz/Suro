@@ -40,7 +40,7 @@
       "error": "This model was created by Max Weber, the German sociologist."
     },
     {
-      "kind": "repeat",
+      "kind": "copy",
       "answer": "The acquisitive model proposes that bureaucracies are naturally competitive and power-hungry.",
       "correct": [
         "probe",
@@ -53,7 +53,7 @@
       "correct": [
         "move_on"
       ],
-      "source": "The ability for bureaucracies to develop their own rules and in many ways control their own budgets has often been a matter of great concern for elected leaders."
+      "decided_by": "The ability for bureaucracies to develop their own rules and in many ways control their own budgets has often been a matter of great concern for elected leaders."
     },
     {
       "kind": "false_in",
@@ -61,7 +61,7 @@
       "correct": [
         "probe"
       ],
-      "source": "This is in part due to the sheer size of the federal budget, approximately $4.48 trillion as of 2019."
+      "decided_by": "This is in part due to the sheer size of the federal budget, approximately $4.48 trillion as of 2019."
     },
     {
       "kind": "true_out",

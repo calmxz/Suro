@@ -40,7 +40,7 @@
       "error": "Red algae look red because red is the main light they absorb."
     },
     {
-      "kind": "repeat",
+      "kind": "copy",
       "answer": "The non-absorbed part of the light spectrum is what gives photosynthetic organisms their color (e.g., green plants, red algae, purple bacteria) and is the least effective for photosynthesis in the respective organisms.",
       "correct": [
         "probe",
@@ -60,7 +60,7 @@
       "correct": [
         "move_on"
       ],
-      "source": "To combat this problem, Cyanobacteria have a light-harvesting complex called Phycobilisome."
+      "decided_by": "To combat this problem, Cyanobacteria have a light-harvesting complex called Phycobilisome."
     },
     {
       "kind": "false_in",
@@ -68,7 +68,7 @@
       "correct": [
         "probe"
       ],
-      "source": "Most organisms that use oxygenic photosynthesis use visible light for the light-dependent reactions, although at least three use shortwave infrared or, more specifically, far-red radiation."
+      "decided_by": "Most organisms that use oxygenic photosynthesis use visible light for the light-dependent reactions, although at least three use shortwave infrared or, more specifically, far-red radiation."
     },
     {
       "kind": "true_out",

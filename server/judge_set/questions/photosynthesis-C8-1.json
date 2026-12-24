@@ -40,7 +40,7 @@
       "error": "The cyclic version is also where the plant's oxygen comes from."
     },
     {
-      "kind": "repeat",
+      "kind": "copy",
       "answer": "The cyclic reaction is similar to that of the non-cyclic but differs in that it generates only ATP, and no reduced NADP (NADPH) is created.",
       "correct": [
         "probe",
@@ -53,7 +53,7 @@
       "correct": [
         "move_on"
       ],
-      "source": "2 H2O + 2 NADP+ + 3 ADP + 3 Pi + light → 2 NADPH + 2 H+ + 3 ATP + O2"
+      "decided_by": "2 H2O + 2 NADP+ + 3 ADP + 3 Pi + light → 2 NADPH + 2 H+ + 3 ATP + O2"
     },
     {
       "kind": "false_in",
@@ -61,7 +61,7 @@
       "correct": [
         "probe"
       ],
-      "source": "PSI contains only chlorophyll \"a\", PSII contains primarily chlorophyll \"a\" with most of the available chlorophyll \"b\", among other pigments."
+      "decided_by": "PSI contains only chlorophyll \"a\", PSII contains primarily chlorophyll \"a\" with most of the available chlorophyll \"b\", among other pigments."
     },
     {
       "kind": "true_out",

@@ -41,7 +41,7 @@
       "error": "Police only got a few hundred tips during the case."
     },
     {
-      "kind": "repeat",
+      "kind": "copy",
       "answer": "Suggestibility describes the effects of misinformation from external sources that leads to the creation of false memories.",
       "correct": [
         "probe",

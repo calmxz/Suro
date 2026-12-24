@@ -41,7 +41,7 @@
       "error": "Calvin got the Nobel Prize in Physiology or Medicine for it."
     },
     {
-      "kind": "repeat",
+      "kind": "copy",
       "answer": "Melvin Calvin and Andrew Benson, along with James Bassham, elucidated the path of carbon assimilation (the photosynthetic carbon reduction cycle) in plants.",
       "correct": [
         "probe",
@@ -61,7 +61,7 @@
       "correct": [
         "move_on"
       ],
-      "source": "Most (five out of six molecules) of the glyceraldehyde 3-phosphate produced are used to regenerate ribulose 1,5-bisphosphate so the process can continue."
+      "decided_by": "Most (five out of six molecules) of the glyceraldehyde 3-phosphate produced are used to regenerate ribulose 1,5-bisphosphate so the process can continue."
     },
     {
       "kind": "false_in",
@@ -69,7 +69,7 @@
       "correct": [
         "probe"
       ],
-      "source": "The fixation or reduction of carbon dioxide is a process in which carbon dioxide combines with a five-carbon sugar, ribulose 1,5-bisphosphate, to yield two molecules of a three-carbon compound, glycerate 3-phosphate, also known as 3-phosphoglycerate."
+      "decided_by": "The fixation or reduction of carbon dioxide is a process in which carbon dioxide combines with a five-carbon sugar, ribulose 1,5-bisphosphate, to yield two molecules of a three-carbon compound, glycerate 3-phosphate, also known as 3-phosphoglycerate."
     },
     {
       "kind": "true_out",

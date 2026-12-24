@@ -41,7 +41,7 @@
       "error": "It also got rid of the Civil Service Commission and replaced it with new agencies."
     },
     {
-      "kind": "repeat",
+      "kind": "copy",
       "answer": "Congress and the president responded with the Civil Service Reform Act of 1978, which abolished the Civil Service Commission. In its place, the law created two new federal agencies: the Office of Personnel Management (OPM) and the Merit Systems Protection Board (MSPB).",
       "correct": [
         "probe",
@@ -61,7 +61,7 @@
       "correct": [
         "move_on"
       ],
-      "source": "This challenge arises partly due to the fact that elected leaders tend to have partisan motivations, while bureaucracies are designed to avoid partisanship."
+      "decided_by": "This challenge arises partly due to the fact that elected leaders tend to have partisan motivations, while bureaucracies are designed to avoid partisanship."
     },
     {
       "kind": "false_in",
@@ -69,7 +69,7 @@
       "correct": [
         "probe"
       ],
-      "source": "By 1940, approximately 700,000 U.S. workers were employed in the federal bureaucracy."
+      "decided_by": "By 1940, approximately 700,000 U.S. workers were employed in the federal bureaucracy."
     },
     {
       "kind": "true_out",

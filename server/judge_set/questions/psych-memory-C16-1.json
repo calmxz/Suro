@@ -40,7 +40,7 @@
       "error": "People with this type usually also lose the ability to learn new skills like puzzles."
     },
     {
-      "kind": "repeat",
+      "kind": "copy",
       "answer": "With anterograde amnesia, you cannot remember new information, although you can remember information and events that happened prior to your injury.",
       "correct": [
         "probe",

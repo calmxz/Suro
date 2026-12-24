@@ -40,7 +40,7 @@
       "error": "The city growth from industrialization happened mostly in the South and the far West."
     },
     {
-      "kind": "repeat",
+      "kind": "copy",
       "answer": "This was the beginning of the spoils system, in which political appointments were transformed into political patronage doled out by the president on the basis of party loyalty.",
       "correct": [
         "probe",
@@ -60,7 +60,7 @@
       "correct": [
         "move_on"
       ],
-      "source": "The employees within these three departments, in addition to the growing postal service, constituted the major portion of the federal bureaucracy for the first three decades of the republic (Figure 15.2)."
+      "decided_by": "The employees within these three departments, in addition to the growing postal service, constituted the major portion of the federal bureaucracy for the first three decades of the republic (Figure 15.2)."
     },
     {
       "kind": "true_out",

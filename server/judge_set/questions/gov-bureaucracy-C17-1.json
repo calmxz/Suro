@@ -40,7 +40,7 @@
       "error": "The IRS is one of the rare exceptions, since it has to compete with private tax companies."
     },
     {
-      "kind": "repeat",
+      "kind": "copy",
       "answer": "Proponents of the monopolistic model recognize the similarities between a bureaucracy like the Internal Revenue Service (IRS) and a private monopoly like a regional power company or internet service provider that has no competitors.",
       "correct": [
         "probe",
@@ -53,7 +53,7 @@
       "correct": [
         "move_on"
       ],
-      "source": "The rhetoric of privatization—that market competition would stimulate innovation and efficiency—sounded like the proper remedy to many people and still does."
+      "decided_by": "The rhetoric of privatization—that market competition would stimulate innovation and efficiency—sounded like the proper remedy to many people and still does."
     },
     {
       "kind": "false_in",
@@ -61,7 +61,7 @@
       "correct": [
         "probe"
       ],
-      "source": "This occurred in 2013 following the realization by Congress that the IRS had selected for extra scrutiny certain groups that had applied for tax-exempt status."
+      "decided_by": "This occurred in 2013 following the realization by Congress that the IRS had selected for extra scrutiny certain groups that had applied for tax-exempt status."
     },
     {
       "kind": "true_out",

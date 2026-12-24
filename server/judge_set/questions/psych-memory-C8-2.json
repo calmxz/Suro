@@ -41,7 +41,7 @@
       "error": "Procedural memory is considered a type of declarative memory."
     },
     {
-      "kind": "repeat",
+      "kind": "copy",
       "answer": "Procedural memory is a type of implicit memory: it stores information about how to do things. It is the memory for skilled actions, such as how to brush your teeth, how to drive a car, how to swim the crawl (freestyle) stroke.",
       "correct": [
         "probe",

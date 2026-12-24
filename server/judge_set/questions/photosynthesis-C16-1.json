@@ -39,7 +39,7 @@
       "error": "They also found that at low light, raising the temperature speeds things up a lot."
     },
     {
-      "kind": "repeat",
+      "kind": "copy",
       "answer": "First, it is known that, in general, photochemical reactions are not affected by temperature. However, these experiments clearly show that temperature affects the rate of carbon assimilation, so there must be two sets of reactions in the full process of carbon assimilation.",
       "correct": [
         "probe",
@@ -52,7 +52,7 @@
       "correct": [
         "move_on"
       ],
-      "source": "Actual plants' photosynthetic efficiency varies with the frequency of the light being converted, light intensity, temperature, and proportion of carbon dioxide in the atmosphere, and can vary from 0.1% to 8%."
+      "decided_by": "Actual plants' photosynthetic efficiency varies with the frequency of the light being converted, light intensity, temperature, and proportion of carbon dioxide in the atmosphere, and can vary from 0.1% to 8%."
     },
     {
       "kind": "false_in",
@@ -60,7 +60,7 @@
       "correct": [
         "probe"
       ],
-      "source": "Later in 1958–1963 at Cornell University, field grown maize was reported to have much greater leaf photosynthetic rates of 40 μmol CO2·m−2·s−1 and not be saturated at near full sunlight."
+      "decided_by": "Later in 1958–1963 at Cornell University, field grown maize was reported to have much greater leaf photosynthetic rates of 40 μmol CO2·m−2·s−1 and not be saturated at near full sunlight."
     },
     {
       "kind": "true_out",

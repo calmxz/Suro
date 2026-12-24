@@ -39,7 +39,7 @@
       "error": "Fungi are also one of the main groups that do it."
     },
     {
-      "kind": "repeat",
+      "kind": "copy",
       "answer": "a system of biological processes by which photopigment-bearing autotrophic organisms, such as most plants, algae and cyanobacteria, convert light energy—typically from sunlight—into the chemical energy necessary to fuel their metabolism.",
       "correct": [
         "probe",
@@ -59,7 +59,7 @@
       "correct": [
         "probe"
       ],
-      "source": "This oxygenic photosynthesis is by far the most common type of photosynthesis used by living organisms."
+      "decided_by": "This oxygenic photosynthesis is by far the most common type of photosynthesis used by living organisms."
     },
     {
       "kind": "true_out",

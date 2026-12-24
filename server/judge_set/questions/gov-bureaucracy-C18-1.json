@@ -40,7 +40,7 @@
       "error": "There are twelve of these departments in the federal government today."
     },
     {
-      "kind": "repeat",
+      "kind": "copy",
       "answer": "Cabinet departments are major executive offices that are directly accountable to the president.",
       "correct": [
         "probe",
@@ -60,7 +60,7 @@
       "correct": [
         "probe"
       ],
-      "source": "Washington’s tenure saw the creation of the Department of State to oversee international issues, the Department of the Treasury to control coinage, and the Department of War to administer the armed forces."
+      "decided_by": "Washington’s tenure saw the creation of the Department of State to oversee international issues, the Department of the Treasury to control coinage, and the Department of War to administer the armed forces."
     },
     {
       "kind": "true_out",

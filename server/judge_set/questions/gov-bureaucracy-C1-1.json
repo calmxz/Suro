@@ -40,7 +40,7 @@
       "error": "Bureaucrats are almost always picked personally by the president rather than hired for their expertise."
     },
     {
-      "kind": "repeat",
+      "kind": "copy",
       "answer": "A bureaucracy is an administrative group of nonelected officials charged with carrying out functions connected to a series of policies and programs.",
       "correct": [
         "probe",
@@ -60,7 +60,7 @@
       "correct": [
         "move_on"
       ],
-      "source": "Credited with being the father of the science of public administration, von Stein opened the path of administrative enlightenment for other scholars in industrialized nations."
+      "decided_by": "Credited with being the father of the science of public administration, von Stein opened the path of administrative enlightenment for other scholars in industrialized nations."
     },
     {
       "kind": "false_in",
@@ -68,7 +68,7 @@
       "correct": [
         "probe"
       ],
-      "source": "In contrast, in the United States, a democracy and the Constitution came first, followed by the development of national governmental organizations as needed, and then finally the study of U.S. government bureaucracies and public administration emerged."
+      "decided_by": "In contrast, in the United States, a democracy and the Constitution came first, followed by the development of national governmental organizations as needed, and then finally the study of U.S. government bureaucracies and public administration emerged."
     },
     {
       "kind": "true_out",

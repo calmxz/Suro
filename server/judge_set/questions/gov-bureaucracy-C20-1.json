@@ -40,7 +40,7 @@
       "error": "Amtrak was one of these set up during the New Deal in the 1930s."
     },
     {
-      "kind": "repeat",
+      "kind": "copy",
       "answer": "Agencies formed by the federal government to administer a quasi-business enterprise are called government corporations.",
       "correct": [
         "probe",
@@ -60,7 +60,7 @@
       "correct": [
         "move_on"
       ],
-      "source": "Occasionally, a department will be eliminated when government officials decide its tasks no longer need direct presidential and congressional oversight, such as happened to the Post Office Department in 1970."
+      "decided_by": "Occasionally, a department will be eliminated when government officials decide its tasks no longer need direct presidential and congressional oversight, such as happened to the Post Office Department in 1970."
     },
     {
       "kind": "false_in",
@@ -68,7 +68,7 @@
       "correct": [
         "probe"
       ],
-      "source": "Sallie Mae reached full privatization in 2004 and now only services private student loans."
+      "decided_by": "Sallie Mae reached full privatization in 2004 and now only services private student loans."
     },
     {
       "kind": "true_out",

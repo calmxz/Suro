@@ -40,7 +40,7 @@
       "error": "Sallie Mae was sold off and became completely private back in the 1980s."
     },
     {
-      "kind": "repeat",
+      "kind": "copy",
       "answer": "Divestiture, or full privatization, occurs when government services are transferred, usually through sale, from government bureaucratic control into an entirely market-based, private environment.",
       "correct": [
         "probe",
@@ -60,7 +60,7 @@
       "correct": [
         "move_on"
       ],
-      "source": "In the United States, largely because it was born during the Enlightenment and has a long history of championing free-market principles, the urge to privatize government services has never been as strong as it is in many other countries."
+      "decided_by": "In the United States, largely because it was born during the Enlightenment and has a long history of championing free-market principles, the urge to privatize government services has never been as strong as it is in many other countries."
     },
     {
       "kind": "false_in",
@@ -68,7 +68,7 @@
       "correct": [
         "probe"
       ],
-      "source": "Once a cabinet department, it was transformed into a government corporation in the early 1970s."
+      "decided_by": "Once a cabinet department, it was transformed into a government corporation in the early 1970s."
     },
     {
       "kind": "true_out",

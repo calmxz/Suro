@@ -249,5 +249,6 @@ def reply_from_message(
         request_id=request_id,
         attempts=attempts,
         refused_by=tuple(dict.fromkeys(refused_by)),
+        refusal_explanation=message.stop_details.explanation if message.stop_details else None,
         refused_in_part=bool(refused_by) and any(b.type == "text" and b.text for b in before),
     )

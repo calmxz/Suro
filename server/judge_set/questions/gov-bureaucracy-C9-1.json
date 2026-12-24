@@ -41,7 +41,7 @@
       "error": "The commission had five members, and each one had to be from a different party."
     },
     {
-      "kind": "repeat",
+      "kind": "copy",
       "answer": "through a number of important changes, although three elements stand out as especially significant. First, the law attempted to reduce the impact of politics on the civil service sector by making it illegal to fire or otherwise punish government workers for strictly political reasons.",
       "correct": [
         "probe",
@@ -61,7 +61,7 @@
       "correct": [
         "move_on"
       ],
-      "source": "This mandatory testing has since been abandoned, and now approximately eighty-five percent of all federal government jobs are filled through an examination of the applicant’s education, background, knowledge, skills, and abilities."
+      "decided_by": "This mandatory testing has since been abandoned, and now approximately eighty-five percent of all federal government jobs are filled through an examination of the applicant’s education, background, knowledge, skills, and abilities."
     },
     {
       "kind": "false_in",
@@ -69,7 +69,7 @@
       "correct": [
         "probe"
       ],
-      "source": "The Pendleton Act of 1883 allowed for this type of pay schedule, but the modern version of the schedule emerged in the 1940s and was refined in the 1990s."
+      "decided_by": "The Pendleton Act of 1883 allowed for this type of pay schedule, but the modern version of the schedule emerged in the 1940s and was refined in the 1990s."
     },
     {
       "kind": "true_out",

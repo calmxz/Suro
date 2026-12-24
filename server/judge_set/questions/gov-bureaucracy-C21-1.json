@@ -40,7 +40,7 @@
       "error": "Ever since the 1990 law, every federal agency is required to use this process."
     },
     {
-      "kind": "repeat",
+      "kind": "copy",
       "answer": "In negotiated rulemaking, neutral advisors known as convenors put together a committee of those who have vested interests in the proposed rules.",
       "correct": [
         "probe",
@@ -53,7 +53,7 @@
       "correct": [
         "move_on"
       ],
-      "source": "Citizens and citizen groups can also follow rulemaking and testify at hearings held around the country on proposed rules."
+      "decided_by": "Citizens and citizen groups can also follow rulemaking and testify at hearings held around the country on proposed rules."
     },
     {
       "kind": "false_in",
@@ -61,7 +61,7 @@
       "correct": [
         "probe"
       ],
-      "source": "These include reporting to the president on the actions of the various executive departments and agencies in the federal government, overseeing the performance levels of the bureaucracies, coordinating and reviewing federal regulations for the president, and delivering executive orders and presidential directives to the various agency heads."
+      "decided_by": "These include reporting to the president on the actions of the various executive departments and agencies in the federal government, overseeing the performance levels of the bureaucracies, coordinating and reviewing federal regulations for the president, and delivering executive orders and presidential directives to the various agency heads."
     },
     {
       "kind": "true_out",

@@ -39,7 +39,7 @@
       "error": "The rats were conditioned by getting a food reward every time they froze."
     },
     {
-      "kind": "repeat",
+      "kind": "copy",
       "answer": "The amygdala seems to facilitate encoding memories at a deeper level when the event is emotionally arousing.",
       "correct": [
         "probe",

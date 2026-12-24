@@ -40,7 +40,7 @@
       "error": "That's actually more efficient than typical mass-produced solar panels."
     },
     {
-      "kind": "repeat",
+      "kind": "copy",
       "answer": "Plants usually convert light into chemical energy with a photosynthetic efficiency of 3–6%.",
       "correct": [
         "probe",
@@ -60,7 +60,7 @@
       "correct": [
         "move_on"
       ],
-      "source": "The average rate of energy captured by global photosynthesis is approximately 130 terawatts, which is about eight times the total power consumption of human civilization."
+      "decided_by": "The average rate of energy captured by global photosynthesis is approximately 130 terawatts, which is about eight times the total power consumption of human civilization."
     },
     {
       "kind": "true_out",

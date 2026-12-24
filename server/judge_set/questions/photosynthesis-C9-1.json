@@ -41,7 +41,7 @@
       "error": "The water-splitting complex is built around iron atoms."
     },
     {
-      "kind": "repeat",
+      "kind": "copy",
       "answer": "The chlorophyll molecule ultimately regains the electron it lost when a water molecule is split in a process called photolysis, which releases oxygen.",
       "correct": [
         "probe",
@@ -61,7 +61,7 @@
       "correct": [
         "move_on"
       ],
-      "source": "Samuel Ruben and Martin Kamen used radioactive isotopes to determine that the oxygen liberated in photosynthesis came from the water."
+      "decided_by": "Samuel Ruben and Martin Kamen used radioactive isotopes to determine that the oxygen liberated in photosynthesis came from the water."
     },
     {
       "kind": "false_in",
@@ -69,7 +69,7 @@
       "correct": [
         "probe"
       ],
-      "source": "He showed that isolated chloroplasts give off oxygen in the presence of unnatural reducing agents like iron oxalate, ferricyanide or benzoquinone after exposure to light."
+      "decided_by": "He showed that isolated chloroplasts give off oxygen in the presence of unnatural reducing agents like iron oxalate, ferricyanide or benzoquinone after exposure to light."
     },
     {
       "kind": "true_out",

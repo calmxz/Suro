@@ -40,7 +40,7 @@
       "error": "The Merit Systems Protection Board that handles their complaints has five members elected by Congress."
     },
     {
-      "kind": "repeat",
+      "kind": "copy",
       "answer": "When Congress drafted the Civil Service Reform Act of 1978, it specifically included rights for federal whistleblowers, those who publicize misdeeds committed within a bureaucracy or other organization, and set up protection from reprisals.",
       "correct": [
         "probe",
@@ -60,7 +60,7 @@
       "correct": [
         "move_on"
       ],
-      "source": "FIGURE 15.16 Not since speculation about \"Deep Throat\" during the Watergate scandal has there been more interest in the identity of a whistleblower than when people wondered about the identity of the CIA analyst whose inquiry led to the first Trump impeachment."
+      "decided_by": "FIGURE 15.16 Not since speculation about \"Deep Throat\" during the Watergate scandal has there been more interest in the identity of a whistleblower than when people wondered about the identity of the CIA analyst whose inquiry led to the first Trump impeachment."
     },
     {
       "kind": "false_in",
@@ -68,7 +68,7 @@
       "correct": [
         "probe"
       ],
-      "source": "In its place, the law created two new federal agencies: the Office of Personnel Management (OPM) and the Merit Systems Protection Board (MSPB)."
+      "decided_by": "In its place, the law created two new federal agencies: the Office of Personnel Management (OPM) and the Merit Systems Protection Board (MSPB)."
     },
     {
       "kind": "true_out",

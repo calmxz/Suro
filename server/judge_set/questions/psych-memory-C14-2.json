@@ -40,7 +40,7 @@
       "error": "His surgery was done to treat severe migraines."
     },
     {
-      "kind": "repeat",
+      "kind": "copy",
       "answer": "Injury to this area leaves us unable to process new declarative memories.",
       "correct": [
         "probe",

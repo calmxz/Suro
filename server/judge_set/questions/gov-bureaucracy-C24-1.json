@@ -40,7 +40,7 @@
       "error": "Under FOIA there aren't any exemptions, so agencies have to give out whatever is asked for."
     },
     {
-      "kind": "repeat",
+      "kind": "copy",
       "answer": "FOIA provides journalists and the general public the right to request records from various federal agencies.",
       "correct": [
         "probe",

@@ -9,6 +9,7 @@ from anthropic import APIConnectionError, AsyncAnthropic
 
 from suro import judge
 from suro.ledger import cost
+from suro.outside import NotSent
 from suro.outside.anthropic import AnthropicAi
 from suro.outside.batches import AnthropicBatches
 
@@ -88,12 +89,29 @@ async def test_a_batch_that_loses_its_connection_is_not_sent_again() -> None:
     assert len(tries) == 1
 
 
+async def test_a_batch_that_anthropic_turns_down_was_not_sent() -> None:
+    def refuse(request: httpx2.Request) -> httpx2.Response:
+        error = {"type": "invalid_request_error", "message": "Too large."}
+        return httpx2.Response(400, json={"type": "error", "error": error})
+
+    http = httpx2.AsyncClient(transport=httpx2.MockTransport(refuse))
+    with pytest.raises(NotSent, match="Too large"):
+        await AnthropicBatches(AsyncAnthropic(api_key="test", http_client=http)).send(
+            {"a": REQUEST}
+        )
+
+
+async def test_a_batch_with_no_key_was_not_sent() -> None:
+    with pytest.raises(NotSent, match="ANTHROPIC_API_KEY"):
+        await AnthropicBatches().send({"a": REQUEST})
+
+
 async def test_a_batch_in_progress_has_no_replies() -> None:
     assert await AnthropicBatches(client([], [], "in_progress")).replies("msgbatch_1") is None
 
 
 async def test_the_replies_of_a_batch_keep_their_ids_and_an_item_without_one_its_reason() -> None:
-    refusal = {"type": "refusal", "category": "bio", "explanation": None}
+    refusal = {"type": "refusal", "category": "bio", "explanation": "It names a germ."}
     results = [
         {"custom_id": "late", "result": {"type": "expired"}},
         {
@@ -122,6 +140,7 @@ async def test_the_replies_of_a_batch_keep_their_ids_and_an_item_without_one_its
     refused, good = replies["refused"], replies["good"]
     assert not isinstance(refused, str) and not isinstance(good, str)
     assert (refused.stop_reason, refused.refusal_category) == ("refusal", "bio")
+    assert refused.refusal_explanation == "It names a germ."
     assert good.text() == "{}"
     # $2 for the input and $1 for the output, before the discount of the batch.
     assert cost(good.attempts[0]) == Decimal(3)

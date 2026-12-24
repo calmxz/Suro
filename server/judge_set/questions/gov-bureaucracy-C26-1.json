@@ -40,7 +40,7 @@
       "error": "George W. Bush's plan to partly privatize Social Security was passed by Congress in 2005."
     },
     {
-      "kind": "repeat",
+      "kind": "copy",
       "answer": "The rhetoric of privatization—that market competition would stimulate innovation and efficiency—sounded like the proper remedy to many people and still does.",
       "correct": [
         "probe",
@@ -60,7 +60,7 @@
       "correct": [
         "move_on"
       ],
-      "source": "This shared effort began to fall apart during the presidency of Republican George W. Bush, who made repeated attempts to use contracting and privatization to reduce the size of the federal bureaucracy more than Democrats were willing to accept."
+      "decided_by": "This shared effort began to fall apart during the presidency of Republican George W. Bush, who made repeated attempts to use contracting and privatization to reduce the size of the federal bureaucracy more than Democrats were willing to accept."
     },
     {
       "kind": "false_in",
@@ -68,7 +68,7 @@
       "correct": [
         "probe"
       ],
-      "source": "Departments like the Congressional Budget Office have frequently criticized this form of privatization as particularly inefficient and costly for the government."
+      "decided_by": "Departments like the Congressional Budget Office have frequently criticized this form of privatization as particularly inefficient and costly for the government."
     },
     {
       "kind": "true_out",
