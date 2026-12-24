@@ -170,37 +170,21 @@ async def collect(batches: Batches, run: Path, poll_seconds: float) -> None:
 
 def result_of(reply: AiReply | str) -> Call:
     """What a call adds to its line of the ledger: the verdict, or why it has none, and the cost."""
-    none = {"verdict": None, "reason": None, "hint": None, "failure": None}
-    if isinstance(reply, str):
-        # An item of the batch with no reply costs nothing.
-        return none | {
-            "failure": reply,
-            "model_served": None,
-            "stop_reason": None,
-            "refusal_category": None,
-            "refusal_explanation": None,
-            "input_tokens": 0,
-            "output_tokens": 0,
-            "cache_write_tokens": 0,
-            "cache_read_tokens": 0,
-            "cost": "0",
-        }
-    read = judge.read(reply)
-    attempts = reply.attempts
+    # An item of the batch with no reply has only its reason, and it costs nothing.
+    served = None if isinstance(reply, str) else reply
+    read = reply if isinstance(reply, str) else judge.read(reply)
+    used = ledger.usage(served.attempts if served else [])
     return (
-        none
+        {"verdict": None, "reason": None, "hint": None, "failure": None}
         | ({"failure": read} if isinstance(read, str) else read.model_dump())
         | {
-            "model_served": reply.model,
-            "stop_reason": reply.stop_reason,
-            "refusal_category": reply.refusal_category,
-            "refusal_explanation": reply.refusal_explanation,
-            "input_tokens": sum(a.input_tokens for a in attempts),
-            "output_tokens": sum(a.output_tokens for a in attempts),
-            "cache_write_tokens": sum(a.cache_write_tokens for a in attempts),
-            "cache_read_tokens": sum(a.cache_read_tokens for a in attempts),
-            "cost": str(sum((ledger.cost(a) for a in attempts), Decimal(0)) * BATCH_SHARE),
+            "model_served": served and served.model,
+            "stop_reason": served and served.stop_reason,
+            "refusal_category": served and served.refusal_category,
+            "refusal_explanation": served and served.refusal_explanation,
         }
+        | used
+        | {"cost": str(used["cost"] * BATCH_SHARE)}
     )
 
 

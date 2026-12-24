@@ -1,6 +1,7 @@
 """The command that runs the test set of the judge, with a scripted batch."""
 
 import json
+from dataclasses import replace
 from decimal import Decimal
 from pathlib import Path
 from typing import Any, get_args
@@ -13,6 +14,7 @@ from judge_set.report import LINES
 from judge_set.report import report as make_report
 from suro import judge
 from suro.outside import AiReply, AiRequest, Attempt, NotSent
+from tests.quiz_support import REFUSED, judge_message
 from tests.support import FixedClock, ai_reply
 
 ANSWERS = {
@@ -91,8 +93,7 @@ class ScriptedBatches:
 
 
 def answer_in(request: AiRequest) -> str:
-    text = request.messages[0]["content"][0]["text"]
-    return text.split("<answer>\n")[1].split("\n</answer>")[0]
+    return judge_message(request).split("<answer>\n")[1].split("\n</answer>")[0]
 
 
 async def run(folder: Path, batches: ScriptedBatches, *arguments: str) -> None:
@@ -152,9 +153,7 @@ async def test_a_probe_in_place_of_a_reteach_is_reported_and_fails_no_line(folde
 
 
 async def test_a_call_with_no_verdict_is_not_a_wrong_verdict(folder: Path) -> None:
-    batches = ScriptedBatches(
-        full=ai_reply("", stop_reason="refusal", refusal_category="bio"), flawed="expired"
-    )
+    batches = ScriptedBatches(full=REFUSED, flawed="expired")
     await run(folder, batches, "run", "--ceiling", "1")
 
     text = report(folder)
@@ -299,9 +298,8 @@ async def test_a_ceiling_that_is_no_amount_sends_nothing(folder: Path, ceiling: 
 
 
 async def test_a_run_that_cost_more_than_its_ceiling_says_so(folder: Path) -> None:
-    dear = json.dumps({"reason": "Nothing", "verdict": "move_on", "hint": "Nothing"})
-    long = ai_reply(dear, attempts=[Attempt("claude-sonnet-5-5", 0, 1_000_000, 0, 0)])
-    await run(folder, ScriptedBatches(full=long), "run", "--ceiling", "1")
+    dear = replace(verdict("move_on"), attempts=[Attempt("claude-sonnet-5-5", 0, 1_000_000, 0, 0)])
+    await run(folder, ScriptedBatches(full=dear), "run", "--ceiling", "1")
 
     assert "more than its ceiling of $1" in report(folder)
 

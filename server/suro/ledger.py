@@ -64,6 +64,17 @@ def cost(attempt: Attempt) -> Decimal:
     return sum((n * price for n, price in zip(tokens, prices, strict=True)), Decimal(0)) / 1_000_000
 
 
+def usage(attempts: list[Attempt]) -> dict[str, Any]:
+    """The tokens of all attempts of a call, and what they cost."""
+    return {
+        "input_tokens": sum(a.input_tokens for a in attempts),
+        "output_tokens": sum(a.output_tokens for a in attempts),
+        "cache_write_tokens": sum(a.cache_write_tokens for a in attempts),
+        "cache_read_tokens": sum(a.cache_read_tokens for a in attempts),
+        "cost": sum((cost(a) for a in attempts), Decimal(0)),
+    }
+
+
 async def ask(
     database: Database,
     outside: OutsideServices,
@@ -89,7 +100,6 @@ async def ask(
         reply = cancelled.reply
         raise
     finally:
-        attempts = reply.attempts
         step = None
         if reply.refused_by:
             step = after_refusal if reply.stop_reason == "refusal" else "served_by_fallback"
@@ -104,12 +114,8 @@ async def ask(
                 "model_asked": request.model,
                 "model_served": reply.model,
                 "effort": request.effort,
-                "input_tokens": sum(a.input_tokens for a in attempts),
-                "output_tokens": sum(a.output_tokens for a in attempts),
+                **usage(reply.attempts),
                 "output_estimated": reply.output_estimated,
-                "cache_write_tokens": sum(a.cache_write_tokens for a in attempts),
-                "cache_read_tokens": sum(a.cache_read_tokens for a in attempts),
-                "cost": sum((cost(a) for a in attempts), Decimal(0)),
                 "stop_reason": reply.stop_reason,
                 "refusal_category": reply.refusal_category,
                 "refused_by": list(reply.refused_by),

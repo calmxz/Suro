@@ -4,6 +4,8 @@ from collections import defaultdict
 from decimal import Decimal
 from typing import Any
 
+from suro.session_name import one_line
+
 # The percentage of wrong verdicts that a kind of answer may have. None: no pass line.
 # The owner set the lines on 2026-12-24: see ADR 0027.
 LINES: dict[str, int | None] = {
@@ -145,8 +147,3 @@ def wrong_verdicts(wrong: list[Call]) -> list[str]:
 
 def title(call: Call) -> str:
     return f"{call['answer']}, repeat {call['repeat']}"
-
-
-def one_line(text: str) -> str:
-    """Text of a model stays in its line."""
-    return " ".join("".join(c if c.isprintable() else " " for c in text).split())
