@@ -249,6 +249,24 @@ async def test_a_batch_that_may_have_been_sent_blocks_the_next_run(folder: Path)
     assert len(batches.sent) == 1
 
 
+async def test_the_batch_of_another_run_does_not_finish_a_run(folder: Path) -> None:
+    batches = ScriptedBatches()
+    await run(folder, batches, "run", "--ceiling", "1")
+    batches.fails = ConnectionError("The connection dropped.")
+    with pytest.raises(ConnectionError):
+        await run(folder, batches, "run", "--ceiling", "1")
+    claim = folder / "runs" / "2026-01-01-2" / "batch.json"
+    lost = json.loads(claim.read_text(encoding="utf-8"))
+
+    claim.write_text(json.dumps(lost | {"batch_id": "batch_1"}), encoding="utf-8")
+    with pytest.raises(SystemExit, match="another run"):
+        await run(folder, batches, "collect")
+    claim.write_text(json.dumps(lost | {"batch_id": "batch_2"}), encoding="utf-8")
+    await run(folder, batches, "collect")
+
+    assert len(calls(folder, "2026-01-01-2")) == 3
+
+
 async def test_a_batch_that_was_surely_not_sent_leaves_no_run(folder: Path) -> None:
     batches = ScriptedBatches()
     batches.fails = NotSent("ANTHROPIC_API_KEY is not set.")

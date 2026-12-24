@@ -35,6 +35,11 @@ def call_id(answer: SetAnswer, repeat: int) -> str:
     return f"{answer.id}_{repeat}"
 
 
+def item_id(run: Path, call: str) -> str:
+    """The ID of a call in its batch. It names the run, so no other run has the same one."""
+    return f"{run.name}_{call}"
+
+
 def requests_of(answers: list[SetAnswer], repeats: int) -> dict[str, AiRequest]:
     return {
         call_id(answer, repeat): judge.request(answer.to_judge)
@@ -99,7 +104,7 @@ async def send(
     claim = {"batch_id": None, "ceiling": str(ceiling)}
     write_json(run / CLAIM, claim)
     try:
-        batch_id = await batches.send(requests)
+        batch_id = await batches.send({item_id(run, key): r for key, r in requests.items()})
     except NotSent as error:
         shutil.rmtree(run)
         sys.exit(f"Nothing was sent: {error}")
@@ -154,10 +159,15 @@ async def collect(batches: Batches, run: Path, poll_seconds: float) -> None:
     while (replies := await batches.replies(batch_id)) is None:
         print("The batch is in progress.", flush=True)
         await asyncio.sleep(poll_seconds)
-    sent = (run / SENT).read_text(encoding="utf-8").splitlines()
+    sent = [json.loads(line) for line in (run / SENT).read_text(encoding="utf-8").splitlines()]
+    if not any(item_id(run, line["id"]) in replies for line in sent):
+        sys.exit(
+            f"The batch {batch_id} is of another run, and not of {run.name}. Put the right ID into "
+            f"{run / CLAIM}."
+        )
     calls = [
-        line | result_of(replies.get(line["id"], "missing in the batch"))
-        for line in map(json.loads, sent)
+        line | result_of(replies.get(item_id(run, line["id"]), "missing in the batch"))
+        for line in sent
     ]
     write_lines(run / "calls.gen.jsonl", calls)
     written = report(run.name, calls, ceiling)
