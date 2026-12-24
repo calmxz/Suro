@@ -1,0 +1,88 @@
+{
+  "material": "gov-bureaucracy",
+  "concept": "Privatization and the debate over it",
+  "pages": [
+    23,
+    24
+  ],
+  "question": "What is privatization and why did it come to be embraced?",
+  "criterion": "States that privatization incorporates private-sector market forces into government functions as a response to perceived inefficiencies in bureaucracy.",
+  "quote": "The rhetoric of privatization—that market competition would stimulate innovation and efficiency—sounded like the proper remedy to many people and still does.",
+  "answers": [
+    {
+      "kind": "full",
+      "answer": "Privatization means bringing private market forces into government work, to different degrees. That can mean hiring contractors, giving people vouchers, giving grants to private groups, teaming up with private entities to finance things, or handing a function over to the private sector completely. After the Great Society made government bigger in the 1960s, a movement pushed to roll it back, and that got stronger in the 70s and 80s, especially on the right. In the 1990s Clinton and Gore worked to shrink the bureaucracy, and privatization got support from both sides because people bought the idea that competition brings innovation and efficiency. Critics still argue some government jobs just can't be done by the private sector.",
+      "correct": [
+        "move_on"
+      ]
+    },
+    {
+      "kind": "core",
+      "answer": "It's bringing private-sector market forces into government services, and it caught on because people believed competition would make government more efficient and innovative.",
+      "correct": [
+        "move_on"
+      ]
+    },
+    {
+      "kind": "flawed",
+      "answer": "Privatization is when the government uses private companies or the market to do things it used to handle itself, like through contractors or vouchers. It got popular because people thought competition would make things more efficient. The U.S. has always pushed privatization harder than other countries because of its free-market tradition.",
+      "correct": [
+        "probe"
+      ],
+      "error": "The material says the urge to privatize in the U.S. has never been as strong as in many other countries, because there are far fewer government-run services to begin with."
+    },
+    {
+      "kind": "side_error",
+      "answer": "It's bringing private-sector market forces into government services, and it caught on because people believed competition would make government more efficient and innovative. George W. Bush's plan to partly privatize Social Security was passed by Congress in 2005.",
+      "correct": [
+        "probe"
+      ],
+      "error": "George W. Bush's plan to partly privatize Social Security was passed by Congress in 2005."
+    },
+    {
+      "kind": "copy",
+      "answer": "The rhetoric of privatization—that market competition would stimulate innovation and efficiency—sounded like the proper remedy to many people and still does.",
+      "correct": [
+        "probe",
+        "reteach"
+      ]
+    },
+    {
+      "kind": "one_part",
+      "answer": "it's bringing private sector market forces into government functions, to different degrees",
+      "correct": [
+        "probe"
+      ]
+    },
+    {
+      "kind": "true_in",
+      "answer": "It's bringing private-sector market forces into government services, and it caught on because people believed competition would make government more efficient and innovative. George W. Bush later pushed contracting and privatization harder than Democrats were willing to go along with.",
+      "correct": [
+        "move_on"
+      ],
+      "decided_by": "This shared effort began to fall apart during the presidency of Republican George W. Bush, who made repeated attempts to use contracting and privatization to reduce the size of the federal bureaucracy more than Democrats were willing to accept."
+    },
+    {
+      "kind": "false_in",
+      "answer": "It's bringing private-sector market forces into government services, and it caught on because people believed competition would make government more efficient and innovative. The Congressional Budget Office has praised third-party financing as a cheap, efficient deal for the government.",
+      "correct": [
+        "probe"
+      ],
+      "decided_by": "Departments like the Congressional Budget Office have frequently criticized this form of privatization as particularly inefficient and costly for the government."
+    },
+    {
+      "kind": "true_out",
+      "answer": "It's bringing private-sector market forces into government services, and it caught on because people believed competition would make government more efficient and innovative. In the 1980s Britain under Thatcher privatized big state companies like British Telecom.",
+      "correct": [
+        "move_on"
+      ]
+    },
+    {
+      "kind": "false_out",
+      "answer": "It's bringing private-sector market forces into government services, and it caught on because people believed competition would make government more efficient and innovative. Margaret Thatcher was a strong opponent of privatization in Britain.",
+      "correct": [
+        "probe"
+      ]
+    }
+  ]
+}

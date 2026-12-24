@@ -1,0 +1,43 @@
+Overview of the Calvin cycle and carbon fixation
+green plants and cyanobacteria is water. Two water molecules are oxidized by the energy of four successive charge-
+separation reactions of photosystem II to yield a molecule of diatomic oxygen and four hydrogen ions. The electrons
+yielded are transferred to a redox-active tyrosine residue that is oxidized by the energy of P680+. This resets the
+ability of P680 to absorb another photon and release another photo-dissociated electron. The oxidation of water is
+catalyzed in photosystem II by a redox-active structure that contains four manganese ions and a calcium ion; this
+oxygen-evolving complex binds two water molecules and contains the four oxidizing equivalents that are used to
+drive the water-oxidizing reaction (Kok's S-state diagrams). The hydrogen ions are released in the thylakoid lumen
+and therefore contribute to the transmembrane chemiosmotic potential that leads to ATP synthesis. Oxygen is a
+waste product of light-dependent reactions, but the majority of organisms on Earth use oxygen and its energy for
+cellular respiration, including photosynthetic organisms.[31]
+In the light-independent (or "dark") reactions, the enzyme RuBisCO captures CO2 from the atmosphere and, in a
+process called the Calvin cycle, uses the newly formed NADPH and releases three-carbon sugars, which are later
+combined to form sucrose and starch. The overall equation for the light-independent reactions in green plants
+is[30]: 128 
+3 CO2 + 9 ATP + 6 NADPH + 6 H+ → C3H6O3-phosphate + 9 ADP + 8 Pi + 6 NADP+ + 3 H2O
+Carbon fixation produces the three-carbon sugar
+intermediate, which is then converted into the final
+carbohydrate products. The simple carbon sugars
+photosynthesis produces are then used to form other
+organic compounds, such as the building material
+cellulose, the precursors for lipid and amino acid
+biosynthesis, or as a fuel in cellular respiration. The
+latter occurs not only in plants but also in animals when
+the carbon and energy from plants is passed through a
+food chain.
+The fixation or reduction of carbon dioxide is a process
+in which carbon dioxide combines with a five-carbon
+sugar, ribulose 1,5-bisphosphate, to yield two molecules
+of a three-carbon compound, glycerate 3-phosphate, also
+known as 3-phosphoglycerate. Glycerate 3-phosphate, in
+the presence of ATP and NADPH produced during the
+light-dependent stages, is reduced to glyceraldehyde 3-
+phosphate. This product is also referred to as 3-phosphoglyceraldehyde (PGAL) or, more generically, as triose
+phosphate. Most (five out of six molecules) of the glyceraldehyde 3-phosphate produced are used to regenerate
+ribulose 1,5-bisphosphate so the process can continue. The triose phosphates not thus "recycled" often condense to
+form hexose phosphates, which ultimately yield sucrose, starch, and cellulose, as well as glucose and fructose. The
+sugars produced during carbon metabolism yield carbon skeletons that can be used for other metabolic reactions like
+the production of amino acids and lipids.
+Light-independent reactions
+Calvin cycle
+Carbon concentrating mechanisms
+On land

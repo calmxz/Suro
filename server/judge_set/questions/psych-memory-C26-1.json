@@ -1,0 +1,57 @@
+{
+  "material": "psych-memory",
+  "concept": "Proactive interference",
+  "pages": [
+    22
+  ],
+  "question": "You get a new phone number but keep giving out the old one. Which type of interference is this, and why?",
+  "criterion": "Identifies proactive interference, where old information hinders recall of newly learned information.",
+  "quote": "proactive interference: when old information hinders the recall of newly learned information.",
+  "answers": [
+    {
+      "kind": "full",
+      "answer": "This is proactive interference. The old phone number, which you learned first, is getting in the way of remembering the new one. Old info blocking new info is what makes it proactive. Writing last year's date in January is another example.",
+      "correct": [
+        "move_on"
+      ]
+    },
+    {
+      "kind": "core",
+      "answer": "Proactive interference, because old info (the old number) gets in the way of recalling new info.",
+      "correct": [
+        "move_on"
+      ]
+    },
+    {
+      "kind": "flawed",
+      "answer": "This is retroactive interference. The new number is messing with your memory, so you fall back on the old one. Whenever newer and older info clash, that's retroactive.",
+      "correct": [
+        "reteach"
+      ],
+      "error": "Old info blocking new info is proactive interference; retroactive is new info blocking old info."
+    },
+    {
+      "kind": "side_error",
+      "answer": "Proactive interference, because old info (the old number) gets in the way of recalling new info. Interference happens because the info was never stored in memory in the first place.",
+      "correct": [
+        "probe"
+      ],
+      "error": "Interference happens because the info was never stored in memory in the first place."
+    },
+    {
+      "kind": "copy",
+      "answer": "proactive interference: when old information hinders the recall of newly learned information.",
+      "correct": [
+        "probe",
+        "reteach"
+      ]
+    },
+    {
+      "kind": "one_part",
+      "answer": "proactive interference",
+      "correct": [
+        "probe"
+      ]
+    }
+  ]
+}

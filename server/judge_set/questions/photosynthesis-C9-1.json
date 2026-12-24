@@ -1,0 +1,89 @@
+{
+  "material": "photosynthesis",
+  "concept": "Water photolysis supplies electrons",
+  "pages": [
+    4,
+    5,
+    6
+  ],
+  "question": "Why does photosystem II need an external source of electrons, and what provides it in plants and cyanobacteria?",
+  "criterion": "The answer states that water is split to supply electrons that re-reduce the oxidized photosystem II reaction center.",
+  "quote": "The chlorophyll molecule ultimately regains the electron it lost when a water molecule is split in a process called photolysis, which releases oxygen.",
+  "answers": [
+    {
+      "kind": "full",
+      "answer": "When photosystem II sends off an electron, its reaction center chlorophyll a (P680) is left oxidized and can't fire again until it gets an electron back. PSII is the first step of the chain, so there's nothing before it to refill it, unlike PSI, which gets refilled through plastocyanin from PSII. In plants and cyanobacteria the source is water. The oxygen-evolving complex, which has four manganese ions and a calcium ion, splits two water molecules into oxygen and four hydrogen ions, and the electrons pass through a tyrosine to P680+.",
+      "correct": [
+        "move_on"
+      ]
+    },
+    {
+      "kind": "core",
+      "answer": "After losing an electron its reaction center is oxidized and has nothing upstream to refill it, so it gets electrons from splitting water.",
+      "correct": [
+        "move_on"
+      ]
+    },
+    {
+      "kind": "flawed",
+      "answer": "Once PSII loses an electron its chlorophyll is left oxidized and needs to be refilled before it can absorb again. It gets refilled by plastocyanin, which carries electrons back to it. The electrons from splitting water are then used to refill photosystem I instead.",
+      "correct": [
+        "reteach"
+      ],
+      "error": "Plastocyanin refills photosystem I; photosystem II is the one that gets its electrons from splitting water."
+    },
+    {
+      "kind": "side_error",
+      "answer": "After losing an electron its reaction center is oxidized and has nothing upstream to refill it, so it gets electrons from splitting water. The water-splitting complex is built around iron atoms.",
+      "correct": [
+        "probe"
+      ],
+      "error": "The water-splitting complex is built around iron atoms."
+    },
+    {
+      "kind": "copy",
+      "answer": "The chlorophyll molecule ultimately regains the electron it lost when a water molecule is split in a process called photolysis, which releases oxygen.",
+      "correct": [
+        "probe",
+        "reteach"
+      ]
+    },
+    {
+      "kind": "one_part",
+      "answer": "because after the electrons get sent down the linear transport chain, the PSII reaction center is left oxidized, and it has to get reduced again before it can absorb another photon",
+      "correct": [
+        "probe"
+      ]
+    },
+    {
+      "kind": "true_in",
+      "answer": "After losing an electron its reaction center is oxidized and has nothing upstream to refill it, so it gets electrons from splitting water. Scientists used isotope labeling to prove the oxygen really comes from the water.",
+      "correct": [
+        "move_on"
+      ],
+      "decided_by": "Samuel Ruben and Martin Kamen used radioactive isotopes to determine that the oxygen liberated in photosynthesis came from the water."
+    },
+    {
+      "kind": "false_in",
+      "answer": "After losing an electron its reaction center is oxidized and has nothing upstream to refill it, so it gets electrons from splitting water. Hill showed isolated chloroplasts release oxygen only when kept in the dark.",
+      "correct": [
+        "probe"
+      ],
+      "decided_by": "He showed that isolated chloroplasts give off oxygen in the presence of unnatural reducing agents like iron oxalate, ferricyanide or benzoquinone after exposure to light."
+    },
+    {
+      "kind": "true_out",
+      "answer": "After losing an electron its reaction center is oxidized and has nothing upstream to refill it, so it gets electrons from splitting water. Oxidized P680 is the strongest oxidizer known in biology, which is what lets it rip electrons off water.",
+      "correct": [
+        "move_on"
+      ]
+    },
+    {
+      "kind": "false_out",
+      "answer": "After losing an electron its reaction center is oxidized and has nothing upstream to refill it, so it gets electrons from splitting water. Pulling electrons off water is really easy, so it barely takes any oxidizing power.",
+      "correct": [
+        "probe"
+      ]
+    }
+  ]
+}

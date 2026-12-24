@@ -1,0 +1,88 @@
+{
+  "material": "gov-bureaucracy",
+  "concept": "Internal oversight and whistleblower protection",
+  "pages": [
+    25
+  ],
+  "question": "Why is oversight from inside a bureaucracy both valuable and difficult?",
+  "criterion": "States that bureaucracies guard their reputations and resist criticism, so insiders who report misconduct risk personal cost such as termination.",
+  "quote": "When Congress drafted the Civil Service Reform Act of 1978, it specifically included rights for federal whistleblowers, those who publicize misdeeds committed within a bureaucracy or other organization, and set up protection from reprisals.",
+  "answers": [
+    {
+      "kind": "full",
+      "answer": "It's valuable because people working inside an agency are in the best spot to notice and report wrongdoing. It's hard because agencies protect their reputations and push back against criticism, even from their own people. Someone who reports corruption might lose their job, so it's often easier to just look away and keep getting paid. That's why the Civil Service Reform Act of 1978 added rights for whistleblowers and protection from retaliation, with the Merit Systems Protection Board handling complaints, and later laws in 1989 and 2012 made those protections stronger.",
+      "correct": [
+        "move_on"
+      ]
+    },
+    {
+      "kind": "core",
+      "answer": "Insiders are best placed to spot misconduct, but agencies resist criticism and reporting can cost someone their job.",
+      "correct": [
+        "move_on"
+      ]
+    },
+    {
+      "kind": "flawed",
+      "answer": "Insiders are the ones who can best see when something shady is happening in their agency. The problem is that bureaucracies hate criticism and there's still no law protecting federal workers who report wrongdoing. So most people just keep quiet to keep their jobs.",
+      "correct": [
+        "probe",
+        "reteach"
+      ],
+      "error": "There are laws protecting federal whistleblowers, starting with the Civil Service Reform Act of 1978 and strengthened in 1989 and 2012."
+    },
+    {
+      "kind": "side_error",
+      "answer": "Insiders are best placed to spot misconduct, but agencies resist criticism and reporting can cost someone their job. The Merit Systems Protection Board that handles their complaints has five members elected by Congress.",
+      "correct": [
+        "probe"
+      ],
+      "error": "The Merit Systems Protection Board that handles their complaints has five members elected by Congress."
+    },
+    {
+      "kind": "copy",
+      "answer": "When Congress drafted the Civil Service Reform Act of 1978, it specifically included rights for federal whistleblowers, those who publicize misdeeds committed within a bureaucracy or other organization, and set up protection from reprisals.",
+      "correct": [
+        "probe",
+        "reteach"
+      ]
+    },
+    {
+      "kind": "one_part",
+      "answer": "it's valuable because people on the inside are in the best spot to notice misconduct and report it",
+      "correct": [
+        "probe"
+      ]
+    },
+    {
+      "kind": "true_in",
+      "answer": "Insiders are best placed to spot misconduct, but agencies resist criticism and reporting can cost someone their job. A big recent example was the CIA analyst whose complaint led to Trump's first impeachment.",
+      "correct": [
+        "move_on"
+      ],
+      "decided_by": "FIGURE 15.16 Not since speculation about \"Deep Throat\" during the Watergate scandal has there been more interest in the identity of a whistleblower than when people wondered about the identity of the CIA analyst whose inquiry led to the first Trump impeachment."
+    },
+    {
+      "kind": "false_in",
+      "answer": "Insiders are best placed to spot misconduct, but agencies resist criticism and reporting can cost someone their job. The Merit Systems Protection Board that handles these complaints was originally created by the Pendleton Act.",
+      "correct": [
+        "probe"
+      ],
+      "decided_by": "In its place, the law created two new federal agencies: the Office of Personnel Management (OPM) and the Merit Systems Protection Board (MSPB)."
+    },
+    {
+      "kind": "true_out",
+      "answer": "Insiders are best placed to spot misconduct, but agencies resist criticism and reporting can cost someone their job. The False Claims Act lets whistleblowers who expose fraud against the government get a share of the money recovered.",
+      "correct": [
+        "move_on"
+      ]
+    },
+    {
+      "kind": "false_out",
+      "answer": "Insiders are best placed to spot misconduct, but agencies resist criticism and reporting can cost someone their job. Deep Throat from Watergate turned out to be a Washington Post reporter.",
+      "correct": [
+        "probe"
+      ]
+    }
+  ]
+}

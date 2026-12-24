@@ -1,0 +1,58 @@
+{
+  "material": "psych-memory",
+  "concept": "Retrieval: recall, recognition, relearning",
+  "pages": [
+    8,
+    9
+  ],
+  "question": "A woman studied French in school and did not use it for 15 years. When she takes a course she picks it up quickly. Which retrieval method is this, and why?",
+  "criterion": "Identifies the situation as relearning, meaning learning again information that was previously learned.",
+  "quote": "There are three ways you can retrieve information out of your long-term memory storage system: recall, recognition, and relearning.",
+  "answers": [
+    {
+      "kind": "full",
+      "answer": "This is relearning. She already learned French once, so learning it again goes much faster than it did the first time. Even though she probably couldn't recall much of it before the course, the old learning was still stored. That's why it came back quicker than learning a totally new language would.",
+      "correct": [
+        "move_on"
+      ]
+    },
+    {
+      "kind": "core",
+      "answer": "Relearning, because she's learning something she already learned before, and it comes back faster the second time.",
+      "correct": [
+        "move_on"
+      ]
+    },
+    {
+      "kind": "flawed",
+      "answer": "This is recognition. When she takes the course she sees the French words again and recognizes them from school, so she picks it up quickly. Recognition works by comparing what you see to what's already in your memory.",
+      "correct": [
+        "reteach"
+      ],
+      "error": "It calls this recognition, but learning previously learned material again faster is relearning."
+    },
+    {
+      "kind": "side_error",
+      "answer": "Relearning, because she's learning something she already learned before, and it comes back faster the second time. Relearning only works if you've used the info within about the last year.",
+      "correct": [
+        "probe"
+      ],
+      "error": "Relearning only works if you've used the info within about the last year."
+    },
+    {
+      "kind": "copy",
+      "answer": "There are three ways you can retrieve information out of your long-term memory storage system: recall, recognition, and relearning.",
+      "correct": [
+        "probe",
+        "reteach"
+      ]
+    },
+    {
+      "kind": "one_part",
+      "answer": "it's relearning",
+      "correct": [
+        "probe"
+      ]
+    }
+  ]
+}

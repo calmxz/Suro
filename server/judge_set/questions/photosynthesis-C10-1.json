@@ -1,0 +1,81 @@
+{
+  "material": "photosynthesis",
+  "concept": "Carbon fixation in the Calvin cycle",
+  "pages": [
+    2,
+    6
+  ],
+  "question": "Describe the main steps by which the Calvin cycle turns carbon dioxide into triose phosphate.",
+  "criterion": "The answer states that carbon dioxide combines with ribulose 1,5-bisphosphate to give glycerate 3-phosphate, which ATP and NADPH reduce to glyceraldehyde 3-phosphate.",
+  "quote": "The fixation or reduction of carbon dioxide is a process in which carbon dioxide combines with a five-carbon sugar, ribulose 1,5-bisphosphate, to yield two molecules of a three-carbon compound, glycerate 3-phosphate, also known as 3-phosphoglycerate.",
+  "answers": [
+    {
+      "kind": "full",
+      "answer": "First, the enzyme RuBisCO attaches CO2 to a five-carbon sugar called RuBP. That gives two three-carbon molecules of 3-phosphoglycerate. Next, using ATP and NADPH from the light reactions, those get reduced into glyceraldehyde 3-phosphate, which is the triose phosphate. Most of it, five out of every six, goes into rebuilding RuBP so the cycle keeps going, and the rest can be made into sugars.",
+      "correct": [
+        "move_on"
+      ]
+    },
+    {
+      "kind": "core",
+      "answer": "RuBisCO sticks CO2 onto RuBP to make 3-phosphoglycerate, which ATP and NADPH then reduce to triose phosphate.",
+      "correct": [
+        "move_on"
+      ]
+    },
+    {
+      "kind": "flawed",
+      "answer": "RuBisCO joins CO2 to the five-carbon RuBP, which splits into two 3-phosphoglycerate molecules. Those are reduced with ATP and NADPH into glyceraldehyde 3-phosphate. Most of that triose phosphate leaves the cycle as product, and only about one in six is used to remake RuBP.",
+      "correct": [
+        "probe"
+      ],
+      "error": "It's the reverse: five out of six triose phosphates are recycled to regenerate RuBP and only one in six leaves the cycle."
+    },
+    {
+      "kind": "side_error",
+      "answer": "RuBisCO sticks CO2 onto RuBP to make 3-phosphoglycerate, which ATP and NADPH then reduce to triose phosphate. RuBisCO only ever works on CO2 and never binds oxygen.",
+      "correct": [
+        "probe"
+      ],
+      "error": "RuBisCO only ever works on CO2 and never binds oxygen."
+    },
+    {
+      "kind": "copy",
+      "answer": "The fixation or reduction of carbon dioxide is a process in which carbon dioxide combines with a five-carbon sugar, ribulose 1,5-bisphosphate, to yield two molecules of a three-carbon compound, glycerate 3-phosphate, also known as 3-phosphoglycerate.",
+      "correct": [
+        "probe",
+        "reteach"
+      ]
+    },
+    {
+      "kind": "true_in",
+      "answer": "RuBisCO sticks CO2 onto RuBP to make 3-phosphoglycerate, which ATP and NADPH then reduce to triose phosphate. That first three-carbon product shows up within a fraction of a second after the CO2 gets fixed.",
+      "correct": [
+        "move_on"
+      ],
+      "decided_by": "The pathway of CO2 fixation by the algae Chlorella in a fraction of a second in light resulted in a three carbon molecule called phosphoglyceric acid (PGA)."
+    },
+    {
+      "kind": "false_in",
+      "answer": "RuBisCO sticks CO2 onto RuBP to make 3-phosphoglycerate, which ATP and NADPH then reduce to triose phosphate. If RuBisCO grabs O2 by mistake, the product is a four-carbon compound instead of 3-phosphoglycerate.",
+      "correct": [
+        "probe"
+      ],
+      "decided_by": "One product of oxygenase activity is phosphoglycolate (2 carbon) instead of 3-phosphoglycerate (3 carbon)."
+    },
+    {
+      "kind": "true_out",
+      "answer": "RuBisCO sticks CO2 onto RuBP to make 3-phosphoglycerate, which ATP and NADPH then reduce to triose phosphate. RuBisCO is thought to be the most abundant protein on Earth.",
+      "correct": [
+        "move_on"
+      ]
+    },
+    {
+      "kind": "false_out",
+      "answer": "RuBisCO sticks CO2 onto RuBP to make 3-phosphoglycerate, which ATP and NADPH then reduce to triose phosphate. RuBisCO is a super fast enzyme that handles thousands of CO2 molecules per second.",
+      "correct": [
+        "probe"
+      ]
+    }
+  ]
+}

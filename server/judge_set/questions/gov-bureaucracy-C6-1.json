@@ -1,0 +1,88 @@
+{
+  "material": "gov-bureaucracy",
+  "concept": "The fall of political patronage",
+  "pages": [
+    4,
+    5
+  ],
+  "question": "What event pushed Congress to act against the spoils system, and what law did it pass?",
+  "criterion": "States that after Garfield was assassinated by a disappointed office seeker, Congress passed the Pendleton Act, which created a merit system based on open competitive examinations.",
+  "quote": "Eventually, after President James Garfield had been assassinated by a disappointed office seeker (Figure 15.4), Congress responded to cries for reform with the Pendleton Act, also called the Civil Service Reform Act of 1883.",
+  "answers": [
+    {
+      "kind": "full",
+      "answer": "President James Garfield was shot in 1881 by Charles Guiteau, a guy who thought he deserved an ambassador job for helping Garfield get elected. That woke people up to how bad the spoils system was. Congress then passed the Pendleton Act, also called the Civil Service Reform Act of 1883. It set up the Civil Service Commission so hiring, keeping, and promoting federal workers would be based on open competitive exams, which is the merit system.",
+      "correct": [
+        "move_on"
+      ]
+    },
+    {
+      "kind": "core",
+      "answer": "The assassination of President Garfield by a disappointed office seeker, and then Congress passed the Pendleton Act of 1883.",
+      "correct": [
+        "move_on"
+      ]
+    },
+    {
+      "kind": "flawed",
+      "answer": "President Garfield got assassinated in 1881 by a man who was angry he didn't get a government job. That shocked the country and Congress responded by passing the Hatch Act. It created a commission to make sure people were hired on merit through exams instead of party loyalty.",
+      "correct": [
+        "reteach"
+      ],
+      "error": "It names the wrong law: Congress responded with the Pendleton Act of 1883, not the Hatch Act, which came in 1939."
+    },
+    {
+      "kind": "side_error",
+      "answer": "The assassination of President Garfield by a disappointed office seeker, and then Congress passed the Pendleton Act of 1883. The shooter, Guiteau, was mad because he thought he'd earned a seat as a federal judge.",
+      "correct": [
+        "probe"
+      ],
+      "error": "The shooter, Guiteau, was mad because he thought he'd earned a seat as a federal judge."
+    },
+    {
+      "kind": "copy",
+      "answer": "Eventually, after President James Garfield had been assassinated by a disappointed office seeker (Figure 15.4), Congress responded to cries for reform with the Pendleton Act, also called the Civil Service Reform Act of 1883.",
+      "correct": [
+        "probe",
+        "reteach"
+      ]
+    },
+    {
+      "kind": "one_part",
+      "answer": "President Garfield got assassinated by Charles Guiteau, a guy who was bitter he didn't get a government job",
+      "correct": [
+        "probe"
+      ]
+    },
+    {
+      "kind": "true_in",
+      "answer": "The assassination of President Garfield by a disappointed office seeker, and then Congress passed the Pendleton Act of 1883. The commission it set up had three commissioners, and no more than two of them could be from the same party.",
+      "correct": [
+        "move_on"
+      ],
+      "decided_by": "The CSC, as created by the Pendleton Act, was to be made up of three commissioners, only two of whom could be from the same political party."
+    },
+    {
+      "kind": "false_in",
+      "answer": "The assassination of President Garfield by a disappointed office seeker, and then Congress passed the Pendleton Act of 1883. Right away in 1883 the act covered about half of all government workers.",
+      "correct": [
+        "probe"
+      ],
+      "decided_by": "In 1883, civil servants under the control of the commission amounted to about 10 percent of the entire government workforce."
+    },
+    {
+      "kind": "true_out",
+      "answer": "The assassination of President Garfield by a disappointed office seeker, and then Congress passed the Pendleton Act of 1883. Chester A. Arthur, who became president after Garfield died, signed the Pendleton Act into law.",
+      "correct": [
+        "move_on"
+      ]
+    },
+    {
+      "kind": "false_out",
+      "answer": "The assassination of President Garfield by a disappointed office seeker, and then Congress passed the Pendleton Act of 1883. Garfield died instantly right there at the train station where he was shot.",
+      "correct": [
+        "probe"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,88 @@
+{
+  "material": "photosynthesis",
+  "concept": "Pigments, color and the action spectrum",
+  "pages": [
+    4,
+    5
+  ],
+  "question": "Why do most plants look green, and how is that related to how well each color of light supports photosynthesis?",
+  "criterion": "The answer states that green light is reflected rather than absorbed, which gives plants their color and makes it the least effective light for photosynthesis.",
+  "quote": "The non-absorbed part of the light spectrum is what gives photosynthetic organisms their color (e.g., green plants, red algae, purple bacteria) and is the least effective for photosynthesis in the respective organisms.",
+  "answers": [
+    {
+      "kind": "full",
+      "answer": "Chlorophyll, the main pigment, soaks up red and blue light but not green, so the green bounces off and that's what we see. Which colors drive photosynthesis is called the action spectrum, and in green plants it peaks in the violet-blue and red ranges. The reflected green is the color plants use least well. In general, the color an organism shows is the part of light it doesn't absorb, so it's the least useful color for that organism.",
+      "correct": [
+        "move_on"
+      ]
+    },
+    {
+      "kind": "core",
+      "answer": "Chlorophyll absorbs red and blue light and reflects green, so green is the color that's least useful for photosynthesis.",
+      "correct": [
+        "move_on"
+      ]
+    },
+    {
+      "kind": "flawed",
+      "answer": "Plants are green because chlorophyll reflects green light while taking in red and blue. Since green is so plentiful in sunlight, plants evolved to work best with it, so green light is actually the most effective for photosynthesis. Red and blue only play a small supporting role.",
+      "correct": [
+        "reteach"
+      ],
+      "error": "Green light is the least effective for photosynthesis because it's reflected, and red and blue are the colors that drive it best."
+    },
+    {
+      "kind": "side_error",
+      "answer": "Chlorophyll absorbs red and blue light and reflects green, so green is the color that's least useful for photosynthesis. Red algae look red because red is the main light they absorb.",
+      "correct": [
+        "probe"
+      ],
+      "error": "Red algae look red because red is the main light they absorb."
+    },
+    {
+      "kind": "copy",
+      "answer": "The non-absorbed part of the light spectrum is what gives photosynthetic organisms their color (e.g., green plants, red algae, purple bacteria) and is the least effective for photosynthesis in the respective organisms.",
+      "correct": [
+        "probe",
+        "reteach"
+      ]
+    },
+    {
+      "kind": "one_part",
+      "answer": "chlorophyll soaks up the red and blue light and reflects the green, so green is what we see bouncing off the leaves",
+      "correct": [
+        "probe"
+      ]
+    },
+    {
+      "kind": "true_in",
+      "answer": "Chlorophyll absorbs red and blue light and reflects green, so green is the color that's least useful for photosynthesis. Cyanobacteria living deeper underwater get around the poor light with an extra antenna setup called a phycobilisome.",
+      "correct": [
+        "move_on"
+      ],
+      "decided_by": "To combat this problem, Cyanobacteria have a light-harvesting complex called Phycobilisome."
+    },
+    {
+      "kind": "false_in",
+      "answer": "Chlorophyll absorbs red and blue light and reflects green, so green is the color that's least useful for photosynthesis. No oxygen-making organism can use far-red or infrared light at all.",
+      "correct": [
+        "probe"
+      ],
+      "decided_by": "Most organisms that use oxygenic photosynthesis use visible light for the light-dependent reactions, although at least three use shortwave infrared or, more specifically, far-red radiation."
+    },
+    {
+      "kind": "true_out",
+      "answer": "Chlorophyll absorbs red and blue light and reflects green, so green is the color that's least useful for photosynthesis. In autumn the chlorophyll breaks down, so the yellow and orange carotenoids that were there all along finally show through.",
+      "correct": [
+        "move_on"
+      ]
+    },
+    {
+      "kind": "false_out",
+      "answer": "Chlorophyll absorbs red and blue light and reflects green, so green is the color that's least useful for photosynthesis. That's why plants grown under pure green light grow faster than ones under white light.",
+      "correct": [
+        "probe"
+      ]
+    }
+  ]
+}

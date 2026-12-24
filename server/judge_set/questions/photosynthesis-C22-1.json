@@ -1,0 +1,89 @@
+{
+  "material": "photosynthesis",
+  "concept": "Discovery of the Calvin cycle",
+  "pages": [
+    13,
+    14
+  ],
+  "question": "Who worked out the path of carbon assimilation in plants, and how was it done?",
+  "criterion": "The answer states that Calvin, Benson and Bassham worked out the carbon reduction cycle now called the Calvin cycle.",
+  "quote": "Melvin Calvin and Andrew Benson, along with James Bassham, elucidated the path of carbon assimilation (the photosynthetic carbon reduction cycle) in plants.",
+  "answers": [
+    {
+      "kind": "full",
+      "answer": "Melvin Calvin, Andrew Benson and James Bassham, with a bunch of students and researchers at UC Berkeley, worked it out in the late 1940s. They gave the alga Chlorella radioactive carbon-14 and used paper chromatography to see where the carbon went. Within a fraction of a second in light, the carbon showed up in a three-carbon molecule, phosphoglyceric acid (PGA). That's why it's called the Calvin cycle or Calvin-Benson-Bassham cycle, and Calvin got the 1961 Nobel Prize in Chemistry.",
+      "correct": [
+        "move_on"
+      ]
+    },
+    {
+      "kind": "core",
+      "answer": "Calvin, Benson and Bassham did it by tracking radioactive carbon-14 through algae with paper chromatography.",
+      "correct": [
+        "move_on"
+      ]
+    },
+    {
+      "kind": "flawed",
+      "answer": "Melvin Calvin, Andrew Benson and James Bassham worked out the carbon pathway at Berkeley. They fed algae water containing a radioactive oxygen isotope and followed it with paper chromatography. That showed the first product was a three-carbon compound called PGA.",
+      "correct": [
+        "probe",
+        "reteach"
+      ],
+      "error": "They traced carbon-14, not a radioactive oxygen isotope; tracing oxygen from water was Ruben and Kamen's work."
+    },
+    {
+      "kind": "side_error",
+      "answer": "Calvin, Benson and Bassham did it by tracking radioactive carbon-14 through algae with paper chromatography. Calvin got the Nobel Prize in Physiology or Medicine for it.",
+      "correct": [
+        "probe"
+      ],
+      "error": "Calvin got the Nobel Prize in Physiology or Medicine for it."
+    },
+    {
+      "kind": "copy",
+      "answer": "Melvin Calvin and Andrew Benson, along with James Bassham, elucidated the path of carbon assimilation (the photosynthetic carbon reduction cycle) in plants.",
+      "correct": [
+        "probe",
+        "reteach"
+      ]
+    },
+    {
+      "kind": "one_part",
+      "answer": "Melvin Calvin, Andrew Benson and James Bassham figured it out, that's why it's called the Calvin cycle",
+      "correct": [
+        "probe"
+      ]
+    },
+    {
+      "kind": "true_in",
+      "answer": "Calvin, Benson and Bassham did it by tracking radioactive carbon-14 through algae with paper chromatography. What they found is a loop where five out of every six G3P get recycled to keep it running.",
+      "correct": [
+        "move_on"
+      ],
+      "decided_by": "Most (five out of six molecules) of the glyceraldehyde 3-phosphate produced are used to regenerate ribulose 1,5-bisphosphate so the process can continue."
+    },
+    {
+      "kind": "false_in",
+      "answer": "Calvin, Benson and Bassham did it by tracking radioactive carbon-14 through algae with paper chromatography. They found CO2 gets attached to a six-carbon sugar at the start of the cycle.",
+      "correct": [
+        "probe"
+      ],
+      "decided_by": "The fixation or reduction of carbon dioxide is a process in which carbon dioxide combines with a five-carbon sugar, ribulose 1,5-bisphosphate, to yield two molecules of a three-carbon compound, glycerate 3-phosphate, also known as 3-phosphoglycerate."
+    },
+    {
+      "kind": "true_out",
+      "answer": "Calvin, Benson and Bassham did it by tracking radioactive carbon-14 through algae with paper chromatography. Carbon-14 itself had only been discovered around 1940 by Ruben and Kamen, which is what made this kind of tracing possible.",
+      "correct": [
+        "move_on"
+      ]
+    },
+    {
+      "kind": "false_out",
+      "answer": "Calvin, Benson and Bassham did it by tracking radioactive carbon-14 through algae with paper chromatography. Carbon-14 has a half-life of just a few days, so they had to work super fast.",
+      "correct": [
+        "probe"
+      ]
+    }
+  ]
+}

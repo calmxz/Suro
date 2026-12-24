@@ -1,0 +1,51 @@
+The general equation for photosynthesis as first proposed by Cornelis van Niel is:[20]
+CO2  + 2H2A  + photons → [CH2O]  + 2A  + H2O
+Since water is used as the electron donor in oxygenic photosynthesis, the equation for this process is:
+CO2  + 2H2O + photons → [CH2O]  + O2  + H2O
+This equation emphasizes that water is both a reactant in the light-dependent reaction and a product of the light-
+independent reaction, but canceling n water molecules from each side gives the net equation:
+CO2  + H2O + photons → [CH2O]  + O2
+Other processes substitute other compounds (such as arsenite) for water in the electron-supply role; for example
+some microbes use sunlight to oxidize arsenite to arsenate:[21] The equation for this reaction is:
+CO2  + (AsO 3− 3 ) + photons → (AsO 3− 4 ) + CO (used to build other compounds in subsequent
+reactions)[22]
+Photosynthesis occurs in two stages. In the first stage, light-dependent reactions or light reactions capture the energy
+of light and use it to make the hydrogen carrier NADPH and the energy-storage molecule ATP. During the second
+stage, the light-independent reactions use these products to capture and reduce carbon dioxide.
+Most organisms that use oxygenic photosynthesis use visible light for the light-dependent reactions, although at
+least three use shortwave infrared or, more specifically, far-red radiation.[23]
+Some organisms employ even more radical variants of photosynthesis. Some archaea use a simpler method that
+employs a pigment similar to those used for vision in animals. The bacteriorhodopsin changes its configuration in
+response to sunlight, acting as a proton pump. This produces a proton gradient more directly, which is then
+converted to chemical energy. The process does not involve carbon dioxide fixation and does not release oxygen,
+and seems to have evolved separately from the more common types of photosynthesis.[24]
+In photosynthetic bacteria, the proteins that gather light for photosynthesis are embedded in cell membranes. In its
+simplest form, this involves the membrane surrounding the cell itself.[25] However, the membrane may be tightly
+folded into cylindrical sheets called thylakoids,[26] or bunched up into round vesicles called intracytoplasmic
+membranes.[27] These structures can fill most of the interior of a cell, giving the membrane a very large surface area
+and therefore increasing the amount of light that the bacteria can absorb.[26]
+In plants and algae, photosynthesis takes place in organelles called chloroplasts. A typical plant cell contains about
+10 to 100 chloroplasts. The chloroplast is enclosed by a membrane. This membrane is composed of a phospholipid
+inner membrane, a phospholipid outer membrane, and an intermembrane space. Enclosed by the membrane is an
+aqueous fluid called the stroma. Embedded within the stroma are stacks of thylakoids (grana), which are the site of
+photosynthesis. The thylakoids appear as flattened disks. The thylakoid itself is enclosed by the thylakoid
+membrane, and within the enclosed volume is a lumen or thylakoid space. Embedded in the thylakoid membrane are
+integral and peripheral membrane protein complexes of the photosynthetic system.
+carbon
+dioxide
+electron donor light energy carbohydrate oxidized electron
+donor
+water
+carbon
+dioxide
+water light energy carbohydrate oxygen water
+carbon
+dioxide
+water light energy carbohydrate oxygen
+carbon
+dioxide arsenite
+light energy
+arsenate
+carbon
+monoxide
+Photosynthetic membranes and organelles

@@ -1,0 +1,88 @@
+{
+  "material": "photosynthesis",
+  "concept": "Chloroplast structure and the site of photosynthesis",
+  "pages": [
+    3,
+    4
+  ],
+  "question": "In plants and algae, in which organelle does photosynthesis take place, and which structure inside it is the site of photosynthesis?",
+  "criterion": "The answer states that photosynthesis takes place in the thylakoids (grana) that sit in the stroma of chloroplasts.",
+  "quote": "Enclosed by the membrane is an aqueous fluid called the stroma. Embedded within the stroma are stacks of thylakoids (grana), which are the site of photosynthesis.",
+  "answers": [
+    {
+      "kind": "full",
+      "answer": "It happens in the chloroplasts. A chloroplast has an outer and an inner membrane with a space between them, and inside is a watery fluid called the stroma. Sitting in the stroma are stacks of flat disc-shaped thylakoids, and the stacks are called grana. The thylakoids are the actual site of photosynthesis, and the protein complexes that do the light work sit in the thylakoid membrane.",
+      "correct": [
+        "move_on"
+      ]
+    },
+    {
+      "kind": "core",
+      "answer": "In the chloroplast, and the thylakoids (the stacked discs, or grana) inside it are where photosynthesis happens.",
+      "correct": [
+        "move_on"
+      ]
+    },
+    {
+      "kind": "flawed",
+      "answer": "Photosynthesis happens in the chloroplasts. Inside, the main site is the stroma, the fluid that fills the chloroplast, because that's where the light gets captured. The thylakoid stacks are mostly there to store starch and lipids.",
+      "correct": [
+        "reteach"
+      ],
+      "error": "The thylakoids, not the stroma, are the site of photosynthesis where the light-capturing complexes sit; they don't just store starch."
+    },
+    {
+      "kind": "side_error",
+      "answer": "In the chloroplast, and the thylakoids (the stacked discs, or grana) inside it are where photosynthesis happens. A typical plant cell only has one or two chloroplasts.",
+      "correct": [
+        "probe"
+      ],
+      "error": "A typical plant cell only has one or two chloroplasts."
+    },
+    {
+      "kind": "copy",
+      "answer": "Enclosed by the membrane is an aqueous fluid called the stroma. Embedded within the stroma are stacks of thylakoids (grana), which are the site of photosynthesis.",
+      "correct": [
+        "probe",
+        "reteach"
+      ]
+    },
+    {
+      "kind": "one_part",
+      "answer": "it happens in the chloroplasts",
+      "correct": [
+        "probe"
+      ]
+    },
+    {
+      "kind": "true_in",
+      "answer": "In the chloroplast, and the thylakoids (the stacked discs, or grana) inside it are where photosynthesis happens. Chloroplasts even carry their own DNA, separate from the cell's nucleus.",
+      "correct": [
+        "move_on"
+      ],
+      "decided_by": "Like mitochondria, chloroplasts possess their own DNA, separate from the nuclear DNA of their plant host cells and the genes in this chloroplast DNA resemble those found in cyanobacteria."
+    },
+    {
+      "kind": "false_in",
+      "answer": "In the chloroplast, and the thylakoids (the stacked discs, or grana) inside it are where photosynthesis happens. Plant chloroplasts, which came straight from a swallowed cyanobacterium, are wrapped in four membranes.",
+      "correct": [
+        "probe"
+      ],
+      "decided_by": "Archaeplastida and the photosynthetic Paulinella got their plastids, which are surrounded by two membranes, through primary endosymbiosis in two separate events, by engulfing a cyanobacterium."
+    },
+    {
+      "kind": "true_out",
+      "answer": "In the chloroplast, and the thylakoids (the stacked discs, or grana) inside it are where photosynthesis happens. New chloroplasts come from old ones splitting in two, kind of like bacteria dividing.",
+      "correct": [
+        "move_on"
+      ]
+    },
+    {
+      "kind": "false_out",
+      "answer": "In the chloroplast, and the thylakoids (the stacked discs, or grana) inside it are where photosynthesis happens. Chloroplasts are fixed in one spot in the cell and can't move around at all.",
+      "correct": [
+        "probe"
+      ]
+    }
+  ]
+}

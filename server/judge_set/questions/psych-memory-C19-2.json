@@ -1,0 +1,52 @@
+{
+  "material": "psych-memory",
+  "concept": "Suggestibility and eyewitness misidentification",
+  "pages": [
+    14,
+    15,
+    16
+  ],
+  "question": "After police showed a white van on national television, several witnesses reported seeing a white van fleeing, but the suspects drove a blue sedan. What explains the witnesses' reports?",
+  "criterion": "Identifies suggestibility, where information from an external source such as the news creates false memories.",
+  "quote": "Suggestibility describes the effects of misinformation from external sources that leads to the creation of false memories.",
+  "answers": [
+    {
+      "kind": "full",
+      "answer": "This is suggestibility. Seeing the white van on TV planted the idea, and witnesses started remembering a white van that probably wasn't there. The suggestion came from an outside source and created false memories. Everyone focused on white vans and ignored other tips.",
+      "correct": [
+        "move_on"
+      ]
+    },
+    {
+      "kind": "core",
+      "answer": "Suggestibility: the TV image of the white van planted false memories in the witnesses.",
+      "correct": [
+        "move_on"
+      ]
+    },
+    {
+      "kind": "flawed",
+      "answer": "This is misattribution. The witnesses confused the source of their memories on their own, mixing up some van they'd seen another day with the shooting. Nobody really suggested anything to them, they just got their memories crossed.",
+      "correct": [
+        "reteach"
+      ],
+      "error": "The false memories came from an outside source (the TV broadcast), which makes it suggestibility, not misattribution."
+    },
+    {
+      "kind": "side_error",
+      "answer": "Suggestibility: the TV image of the white van planted false memories in the witnesses. Police only got a few hundred tips during the case.",
+      "correct": [
+        "probe"
+      ],
+      "error": "Police only got a few hundred tips during the case."
+    },
+    {
+      "kind": "copy",
+      "answer": "Suggestibility describes the effects of misinformation from external sources that leads to the creation of false memories.",
+      "correct": [
+        "probe",
+        "reteach"
+      ]
+    }
+  ]
+}

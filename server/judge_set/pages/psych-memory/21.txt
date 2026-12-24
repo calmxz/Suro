@@ -1,0 +1,30 @@
+this? If so, you’ve committed the error known as blocking: you can’t access stored information (Figure
+8.16).
+Figure 8.16 Blocking is also known as tip-of-the-tongue (TOT) phenomenon. The memory is right there, but you
+can’t seem to recall it, just like not being able to remember the name of that very famous actor, Morgan Freeman.
+(credit: modification of work by D. Miller)
+Now let’s take a look at the three errors of distortion: misattribution, suggestibility, and bias.
+Misattribution happens when you confuse the source of your information. Let’s say Alejandro was dating
+Lucia and they saw the first Hobbit movie together. Then they broke up and Alejandro saw the second
+Hobbit movie with someone else. Later that year, Alejandro and Lucia get back together. One day, they are
+discussing how the Hobbit books and movies are different and Alejandro says to Lucia, “I loved watching
+the second movie with you and seeing you jump out of your seat during that super scary part.” When
+Lucia responded with a puzzled and then angry look, Alejandro realized he’d committed the error of
+misattribution.
+What if someone is a victim of rape shortly after watching a television program? Is it possible that the
+victim could actually blame the rape on the person she saw on television because of misattribution? This
+is exactly what happened to Donald Thomson.
+Australian eyewitness expert Donald Thomson appeared on a live TV discussion about the
+unreliability of eyewitness memory. He was later arrested, placed in a lineup and identified by
+a victim as the man who had raped her. The police charged Thomson although the rape had
+occurred at the time he was on TV. They dismissed his alibi that he was in plain view of a TV
+audience and in the company of the other discussants, including an assistant commissioner of
+police. . . . Eventually, the investigators discovered that the rapist had attacked the woman as she
+was watching TV—the very program on which Thomson had appeared. Authorities eventually
+cleared Thomson. The woman had confused the rapist's face with the face that she had seen on
+TV. (Baddeley, 2004, p. 133)
+The second distortion error is suggestibility. Suggestibility is similar to misattribution, since it also
+involves false memories, but it’s different. With misattribution you create the false memory entirely on
+your own, which is what the victim did in the Donald Thomson case above. With suggestibility, it comes
+from someone else, such as a therapist or police interviewer asking leading questions of a witness during
+Chapter 8 | Memory 273

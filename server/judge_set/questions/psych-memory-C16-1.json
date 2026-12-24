@@ -1,0 +1,58 @@
+{
+  "material": "psych-memory",
+  "concept": "Anterograde amnesia",
+  "pages": [
+    13,
+    14
+  ],
+  "question": "After a head injury a man remembers his life before the accident but cannot remember anyone he meets afterward. Which type of amnesia does he have, and what memory process is impaired?",
+  "criterion": "Identifies anterograde amnesia, the inability to form new memories after the injury.",
+  "quote": "With anterograde amnesia, you cannot remember new information, although you can remember information and events that happened prior to your injury.",
+  "answers": [
+    {
+      "kind": "full",
+      "answer": "This is anterograde amnesia. He keeps his old memories but can't form new ones after the injury. The problem is with consolidation, which means moving info from short-term into long-term memory. The hippocampus is usually the part that's damaged.",
+      "correct": [
+        "move_on"
+      ]
+    },
+    {
+      "kind": "core",
+      "answer": "Anterograde amnesia; he can't consolidate new info from short-term into long-term memory.",
+      "correct": [
+        "move_on"
+      ]
+    },
+    {
+      "kind": "flawed",
+      "answer": "This is retrograde amnesia, since the memory loss started with the accident. The problem is that he can't move new info from short-term memory into long-term memory. It usually happens when the hippocampus gets damaged.",
+      "correct": [
+        "reteach"
+      ],
+      "error": "Being unable to form new memories after an injury while old ones stay intact is anterograde amnesia, not retrograde."
+    },
+    {
+      "kind": "side_error",
+      "answer": "Anterograde amnesia; he can't consolidate new info from short-term into long-term memory. People with this type usually also lose the ability to learn new skills like puzzles.",
+      "correct": [
+        "probe"
+      ],
+      "error": "People with this type usually also lose the ability to learn new skills like puzzles."
+    },
+    {
+      "kind": "copy",
+      "answer": "With anterograde amnesia, you cannot remember new information, although you can remember information and events that happened prior to your injury.",
+      "correct": [
+        "probe",
+        "reteach"
+      ]
+    },
+    {
+      "kind": "one_part",
+      "answer": "anterograde amnesia",
+      "correct": [
+        "probe"
+      ]
+    }
+  ]
+}

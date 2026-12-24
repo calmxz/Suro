@@ -1,0 +1,81 @@
+{
+  "material": "photosynthesis",
+  "concept": "Carboxysomes in cyanobacteria",
+  "pages": [
+    8
+  ],
+  "question": "How do carboxysomes help cyanobacteria increase the rate of photosynthesis?",
+  "criterion": "The answer states that carboxysomes concentrate carbon dioxide around RuBisCO by using carbonic anhydrase to release it from hydrocarbonate ions.",
+  "quote": "Cyanobacteria possess carboxysomes, which increase the concentration of CO2 around RuBisCO to increase the rate of photosynthesis.",
+  "answers": [
+    {
+      "kind": "full",
+      "answer": "Carboxysomes are compartments that pack CO2 tightly around RuBisCO. The cell pumps bicarbonate ions in with a membrane protein, and since they're charged they can't leak back out, so they build up and move into the carboxysomes. Inside, carbonic anhydrase turns the bicarbonate into CO2. RuBisCO is concentrated right there, so it grabs the CO2 before it can escape. More CO2 at RuBisCO means faster photosynthesis.",
+      "correct": [
+        "move_on"
+      ]
+    },
+    {
+      "kind": "core",
+      "answer": "They hold RuBisCO together with an enzyme that turns stored bicarbonate into CO2, so CO2 gets concentrated right around RuBisCO.",
+      "correct": [
+        "move_on"
+      ]
+    },
+    {
+      "kind": "flawed",
+      "answer": "Carboxysomes raise CO2 levels around RuBisCO so it works faster. The cell actively pumps CO2 gas molecules in through a membrane protein, and they get trapped inside. Then they move into the carboxysomes where RuBisCO fixes them.",
+      "correct": [
+        "probe",
+        "reteach"
+      ],
+      "error": "It's bicarbonate ions, not CO2, that are pumped in, and they stay trapped because they're charged; carbonic anhydrase then turns them into CO2 inside the carboxysome."
+    },
+    {
+      "kind": "side_error",
+      "answer": "They hold RuBisCO together with an enzyme that turns stored bicarbonate into CO2, so CO2 gets concentrated right around RuBisCO. Plant leaves use carboxysomes too for the same reason.",
+      "correct": [
+        "probe"
+      ],
+      "error": "Plant leaves use carboxysomes too for the same reason."
+    },
+    {
+      "kind": "copy",
+      "answer": "Cyanobacteria possess carboxysomes, which increase the concentration of CO2 around RuBisCO to increase the rate of photosynthesis.",
+      "correct": [
+        "probe",
+        "reteach"
+      ]
+    },
+    {
+      "kind": "true_in",
+      "answer": "They hold RuBisCO together with an enzyme that turns stored bicarbonate into CO2, so CO2 gets concentrated right around RuBisCO. That matters because RuBisCO will latch onto oxygen instead when CO2 runs low.",
+      "correct": [
+        "move_on"
+      ],
+      "decided_by": "However, if the carbon dioxide concentration is low, RuBisCO will bind oxygen instead of carbon dioxide."
+    },
+    {
+      "kind": "false_in",
+      "answer": "They hold RuBisCO together with an enzyme that turns stored bicarbonate into CO2, so CO2 gets concentrated right around RuBisCO. Without that boost, RuBisCO grabs oxygen, which still makes sugar, just more slowly.",
+      "correct": [
+        "probe"
+      ],
+      "decided_by": "This process, called photorespiration, uses energy, but does not produce sugars."
+    },
+    {
+      "kind": "true_out",
+      "answer": "They hold RuBisCO together with an enzyme that turns stored bicarbonate into CO2, so CO2 gets concentrated right around RuBisCO. The carboxysome's outer wall is a protein shell, shaped a bit like a virus capsid.",
+      "correct": [
+        "move_on"
+      ]
+    },
+    {
+      "kind": "false_out",
+      "answer": "They hold RuBisCO together with an enzyme that turns stored bicarbonate into CO2, so CO2 gets concentrated right around RuBisCO. Carboxysomes are wrapped in a fatty lipid membrane, like a normal organelle.",
+      "correct": [
+        "probe"
+      ]
+    }
+  ]
+}

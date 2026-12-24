@@ -1,0 +1,80 @@
+{
+  "material": "photosynthesis",
+  "concept": "Photosynthetic efficiency",
+  "pages": [
+    8
+  ],
+  "question": "What photosynthetic efficiency do plants usually achieve, and what happens to the absorbed light that is not converted?",
+  "criterion": "The answer states that plants usually convert about 3–6% of light into chemical energy.",
+  "quote": "Plants usually convert light into chemical energy with a photosynthetic efficiency of 3–6%.",
+  "answers": [
+    {
+      "kind": "full",
+      "answer": "Plants usually turn only about 3 to 6 percent of light into chemical energy. Real values can range from around 0.1 percent to 8 percent depending on light color and intensity, temperature and CO2 level. Most of the absorbed light that isn't used just gets lost as heat. A small slice, about 1 to 2 percent, is given back off as chlorophyll fluorescence at redder wavelengths. Scientists use that glow to measure the light reactions with fluorometers.",
+      "correct": [
+        "move_on"
+      ]
+    },
+    {
+      "kind": "core",
+      "answer": "Usually about 3–6%, and most of the unused light is lost as heat, with a little given off as fluorescence.",
+      "correct": [
+        "move_on"
+      ]
+    },
+    {
+      "kind": "flawed",
+      "answer": "Plants typically convert around 3 to 6 percent of light into chemical energy. Most of what's left over gets re-emitted as chlorophyll fluorescence, a reddish glow, and only a small bit turns into heat. That's why fluorometers can measure the light reactions.",
+      "correct": [
+        "probe",
+        "reteach"
+      ],
+      "error": "Unused light is mostly lost as heat; only a small fraction (1–2%) comes out as fluorescence."
+    },
+    {
+      "kind": "side_error",
+      "answer": "Usually about 3–6%, and most of the unused light is lost as heat, with a little given off as fluorescence. That's actually more efficient than typical mass-produced solar panels.",
+      "correct": [
+        "probe"
+      ],
+      "error": "That's actually more efficient than typical mass-produced solar panels."
+    },
+    {
+      "kind": "copy",
+      "answer": "Plants usually convert light into chemical energy with a photosynthetic efficiency of 3–6%.",
+      "correct": [
+        "probe",
+        "reteach"
+      ]
+    },
+    {
+      "kind": "one_part",
+      "answer": "usually only around 3-6% of the light gets turned into chemical energy",
+      "correct": [
+        "probe"
+      ]
+    },
+    {
+      "kind": "true_in",
+      "answer": "Usually about 3–6%, and most of the unused light is lost as heat, with a little given off as fluorescence. Even so, globally it captures around eight times as much power as all of humanity uses.",
+      "correct": [
+        "move_on"
+      ],
+      "decided_by": "The average rate of energy captured by global photosynthesis is approximately 130 terawatts, which is about eight times the total power consumption of human civilization."
+    },
+    {
+      "kind": "true_out",
+      "answer": "Usually about 3–6%, and most of the unused light is lost as heat, with a little given off as fluorescence. Part of the reason is that only about half of sunlight's energy falls in the 400–700 nm range plants can use at all.",
+      "correct": [
+        "move_on"
+      ]
+    },
+    {
+      "kind": "false_out",
+      "answer": "Usually about 3–6%, and most of the unused light is lost as heat, with a little given off as fluorescence. The theoretical max for photosynthesis is around 50%, so plants are way under their limit.",
+      "correct": [
+        "probe"
+      ]
+    }
+  ]
+}

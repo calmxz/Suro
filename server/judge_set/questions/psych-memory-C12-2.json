@@ -1,0 +1,52 @@
+{
+  "material": "psych-memory",
+  "concept": "Arousal theory and flashbulb memory",
+  "pages": [
+    11,
+    12
+  ],
+  "question": "Why do you remember where you were when you heard shocking national news far better than you remember an ordinary school day?",
+  "criterion": "Attributes the stronger memory to the strong emotion of the event strengthening memory formation.",
+  "quote": "strong emotions trigger the formation of strong memories, and weaker emotional experiences form weaker memories; this is called arousal theory",
+  "answers": [
+    {
+      "kind": "full",
+      "answer": "Shocking news hits you with strong emotion. That emotion triggers neurotransmitters and hormones, like extra glutamate, that strengthen the memory, so you get a flashbulb memory. An ordinary school day doesn't stir up much emotion. So that memory is much weaker.",
+      "correct": [
+        "move_on"
+      ]
+    },
+    {
+      "kind": "core",
+      "answer": "Shocking news triggers strong emotion, which strengthens the memory into a flashbulb memory, while an ordinary day doesn't.",
+      "correct": [
+        "move_on"
+      ]
+    },
+    {
+      "kind": "flawed",
+      "answer": "It's mostly because you've talked about the news and seen it replayed on TV so many times afterward. All that repetition is rehearsal, which moves it into long-term memory. A normal school day never gets rehearsed, so it fades.",
+      "correct": [
+        "probe",
+        "reteach"
+      ],
+      "error": "It leaves out the emotional arousal that the material says makes flashbulb memories strong, crediting only rehearsal."
+    },
+    {
+      "kind": "side_error",
+      "answer": "Shocking news triggers strong emotion, which strengthens the memory into a flashbulb memory, while an ordinary day doesn't. Memories like this are formed mainly by the cerebellum.",
+      "correct": [
+        "probe"
+      ],
+      "error": "Memories like this are formed mainly by the cerebellum."
+    },
+    {
+      "kind": "copy",
+      "answer": "strong emotions trigger the formation of strong memories, and weaker emotional experiences form weaker memories; this is called arousal theory",
+      "correct": [
+        "probe",
+        "reteach"
+      ]
+    }
+  ]
+}

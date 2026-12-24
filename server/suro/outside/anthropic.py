@@ -7,16 +7,14 @@ import os
 from collections.abc import Callable
 from dataclasses import replace
 from itertools import takewhile
-from typing import Any, cast
+from typing import Any
 
-from anthropic import APIStatusError, AsyncAnthropic, NotFoundError, omit
+from anthropic import APIStatusError, AsyncAnthropic, NotFoundError
 from anthropic.lib.streaming import BetaAsyncMessageStream
 from anthropic.types.beta import (
     BetaFallbackBlock,
     BetaMessage,
-    BetaMessageParam,
     BetaOutputConfigParam,
-    BetaToolUnionParam,
 )
 
 from suro.database import refuse_inside_a_transaction
@@ -70,9 +68,6 @@ class AnthropicAi:
         self, request: AiRequest, on_text: Callable[[str], None] | None = None
     ) -> AiReply:
         refuse_inside_a_transaction()
-        output_config: BetaOutputConfigParam = {"effort": request.effort}
-        if request.output_schema is not None:
-            output_config["format"] = {"type": "json_schema", "schema": request.output_schema}
         betas = ["server-side-fallback-2026-07-01"]
         if any(tool.get("type") == ADVISOR_TOOL_TYPE for tool in request.tools):
             betas.append("advisor-tool-2026-03-01")
@@ -83,13 +78,7 @@ class AnthropicAi:
             async with (
                 asyncio.timeout(time_limit.total_seconds()),
                 self.client().beta.messages.stream(
-                    model=request.model,
-                    max_tokens=request.max_tokens,
-                    system=request.system,
-                    messages=cast("list[BetaMessageParam]", request.messages),
-                    output_config=output_config,
-                    tools=cast("list[BetaToolUnionParam]", list(request.tools)) or omit,
-                    cache_control={"type": "ephemeral"} if request.cache_to_the_end else omit,
+                    **message_params(request),
                     fallbacks="default",
                     betas=betas,
                 ) as stream,
@@ -121,6 +110,25 @@ class AnthropicAi:
             log.error("The AI stream ended before its reply was finished.")
             return broken_off(stream, request)
         return reply_from_message(message, model_asked=request.model, request_id=stream.request_id)
+
+
+def message_params(request: AiRequest) -> dict[str, Any]:
+    """What a direct call and an item of a batch both send."""
+    output_config: BetaOutputConfigParam = {"effort": request.effort}
+    if request.output_schema is not None:
+        output_config["format"] = {"type": "json_schema", "schema": request.output_schema}
+    params: dict[str, Any] = {
+        "model": request.model,
+        "max_tokens": request.max_tokens,
+        "system": request.system,
+        "messages": request.messages,
+        "output_config": output_config,
+    }
+    if request.tools:
+        params["tools"] = list(request.tools)
+    if request.cache_to_the_end:
+        params["cache_control"] = {"type": "ephemeral"}
+    return params
 
 
 def too_long(error: APIStatusError) -> bool:
@@ -241,5 +249,6 @@ def reply_from_message(
         request_id=request_id,
         attempts=attempts,
         refused_by=tuple(dict.fromkeys(refused_by)),
+        refusal_explanation=message.stop_details.explanation if message.stop_details else None,
         refused_in_part=bool(refused_by) and any(b.type == "text" and b.text for b in before),
     )

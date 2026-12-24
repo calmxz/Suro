@@ -1,0 +1,38 @@
+essay test. Recognition happens when you identify information that you have previously learned after
+encountering it again. It involves a process of comparison. When you take a multiple-choice test, you
+are relying on recognition to help you choose the correct answer. Here is another example. Let’s say you
+graduated from high school 10 years ago, and you have returned to your hometown for your 10-year
+reunion. You may not be able to recall all of your classmates, but you recognize many of them based on
+their yearbook photos.
+The third form of retrieval is relearning, and it’s just what it sounds like. It involves learning information
+that you previously learned. Whitney took Spanish in high school, but after high school she did not have
+the opportunity to speak Spanish. Whitney is now 31, and her company has offered her an opportunity
+to work in their Mexico City office. In order to prepare herself, she enrolls in a Spanish course at the local
+community center. She’s surprised at how quickly she’s able to pick up the language after not speaking it
+for 13 years; this is an example of relearning.
+8.2 Parts of the Brain Involved with Memory
+Learning Objectives
+By the end of this section, you will be able to:
+• Explain the brain functions involved in memory
+• Recognize the roles of the hippocampus, amygdala, and cerebellum
+Are memories stored in just one part of the brain, or are they stored in many different parts of the brain?
+Karl Lashley began exploring this problem, about 100 years ago, by making lesions in the brains of animals
+such as rats and monkeys. He was searching for evidence of the engram: the group of neurons that serve
+as the “physical representation of memory” (Josselyn, 2010). First, Lashley (1950) trained rats to find their
+way through a maze. Then, he used the tools available at the time—in this case a soldering iron—to create
+lesions in the rats’ brains, specifically in the cerebral cortex. He did this because he was trying to erase the
+engram, or the original memory trace that the rats had of the maze.
+Lashley did not find evidence of the engram, and the rats were still able to find their way through the
+maze, regardless of the size or location of the lesion. Based on his creation of lesions and the animals’
+reaction, he formulated the equipotentiality hypothesis: if part of one area of the brain involved in
+memory is damaged, another part of the same area can take over that memory function (Lashley, 1950).
+Although Lashley’s early work did not confirm the existence of the engram, modern psychologists are
+making progress locating it. Eric Kandel, for example, spent decades working on the synapse, the basic
+structure of the brain, and its role in controlling the flow of information through neural circuits needed to
+store memories (Mayford, Siegelbaum, & Kandel, 2012).
+Many scientists believe that the entire brain is involved with memory. However, since Lashley’s research,
+other scientists have been able to look more closely at the brain and memory. They have argued that
+memory is located in specific parts of the brain, and specific neurons can be recognized for their
+involvement in forming memories. The main parts of the brain involved with memory are the amygdala,
+the hippocampus, the cerebellum, and the prefrontal cortex (Figure 8.9).
+Chapter 8 | Memory 261

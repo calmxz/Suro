@@ -1,0 +1,43 @@
+Melvin Calvin works in his
+photosynthesis laboratory.
+In 1796, Jean Senebier, a Swiss pastor, botanist, and naturalist, demonstrated that green plants consume carbon
+dioxide and release oxygen under the influence of light. Soon afterward, Nicolas-Théodore de Saussure showed that
+the increase in mass of the plant as it grows could not be due only to uptake of CO2 but also to the incorporation of
+water. Thus, the basic reaction by which organisms use photosynthesis to produce food (such as glucose) was
+outlined.[92]
+Cornelis Van Niel made key discoveries explaining the chemistry of photosynthesis. By studying purple sulfur
+bacteria and green bacteria, he was the first to demonstrate that photosynthesis is a light-dependent redox reaction in
+which hydrogen reduces (donates its atoms as electrons and protons to) carbon dioxide.
+Robert Emerson discovered two light reactions by testing plant productivity using different wavelengths of light.
+With the red alone, the light reactions were suppressed. When blue and red were combined, the output was much
+more substantial. Thus, there were two photosystems, one absorbing up to 600  nm wavelengths, the other up to
+700 nm. The former is known as PSII, the latter is PSI. PSI contains only chlorophyll "a", PSII contains primarily
+chlorophyll "a" with most of the available chlorophyll "b", among other pigments. These include phycobilins, which
+are the red and blue pigments of red and blue algae, respectively, and fucoxanthol for brown algae and diatoms. The
+process is most productive when the absorption of quanta is equal in both PSII and PSI, assuring that input energy
+from the antenna complex is divided between the PSI and PSII systems, which in turn powers the
+photochemistry.[14]
+Robert Hill thought that a complex of reactions consisted of an intermediate to cytochrome b6 (now a
+plastoquinone), and that another was from cytochrome f to a step in the carbohydrate-generating mechanisms. These
+are linked by plastoquinone, which does require energy to reduce cytochrome f. Further experiments to prove that
+the oxygen developed during the photosynthesis of green plants came from water were performed by Hill in 1937
+and 1939. He showed that isolated chloroplasts give off oxygen in the presence of unnatural reducing agents like
+iron oxalate, ferricyanide or benzoquinone after exposure to light. In the Hill reaction:[93]
+2 H2O + 2 A + (light, chloroplasts) → 2 AH2 + O2
+A is the electron acceptor. Therefore, in light, the electron acceptor is reduced and oxygen is evolved. Samuel Ruben
+and Martin Kamen used radioactive isotopes to determine that the oxygen liberated in photosynthesis came from the
+water.
+Melvin Calvin and Andrew Benson, along with James Bassham, elucidated the path
+of carbon assimilation (the photosynthetic carbon reduction cycle) in plants. The
+carbon reduction cycle is known as the Calvin cycle, but many scientists refer to it as
+the Calvin-Benson, Benson-Calvin, or even Calvin-Benson-Bassham (or CBB)
+Cycle.
+Nobel Prize–winning scientist Rudolph A. Marcus was later able to discover the
+function and significance of the electron transport chain.
+Otto Heinrich Warburg and Dean Burk discovered the I-quantum photosynthesis
+reaction that splits CO2, activated by the respiration.[94]
+In 1950, first experimental evidence for the existence of photophosphorylation in
+vivo was presented by Otto Kandler using intact Chlorella cells and interpreting his
+findings as light-dependent ATP formation.[95] In 1954, Daniel I. Arnon et al.
+discovered photophosphorylation in vitro in isolated chloroplasts with the help of P32.[96][97]
+Refinements

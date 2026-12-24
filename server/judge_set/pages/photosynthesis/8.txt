@@ -1,0 +1,41 @@
+represents a photosynthetic variant to be added to the well-known C4 and CAM pathways. However, alarm
+photosynthesis, in contrast to these pathways, operates as a biochemical pump that collects carbon from the organ
+interior (or from the soil) and not from the atmosphere.[37][38]
+Cyanobacteria possess carboxysomes, which increase the concentration of CO2 around RuBisCO to increase the rate
+of photosynthesis. An enzyme, carbonic anhydrase, located within the carboxysome, releases CO2 from dissolved
+hydrocarbonate ions (HCO − 3). Before the CO2 can diffuse out, RuBisCO concentrated within the carboxysome
+quickly sponges it up. HCO
+−
+3 ions are made from CO2 outside the cell by another carbonic anhydrase and are
+actively pumped into the cell by a membrane protein. They cannot cross the membrane as they are charged, and
+within the cytosol they turn back into CO2 very slowly without the help of carbonic anhydrase. This causes the HCO
+−
+3 ions to accumulate within the cell from where they diffuse into the carboxysomes.[39] Pyrenoids in algae and
+hornworts also act to concentrate CO2 around RuBisCO.[40][41]
+The overall process of photosynthesis takes place in four stages:[14]
+Stage Event Site Time scale
+1 Energy transfer in antenna chlorophyll
+Thylakoid membranes in the
+chloroplasts
+Femtosecond to
+picosecond
+2 Transfer of electrons in photochemical reactions Picosecond to nanosecond
+3 Electron transport chain and ATP synthesis Microsecond to millisecond
+4 Carbon fixation and export of stable products Stroma of the chloroplasts and the cell cytosol Millisecond to second
+Plants usually convert light into chemical energy with a photosynthetic efficiency of 3–6%.[42][43] Absorbed light
+that is unconverted is dissipated primarily as heat, with a small fraction (1–2%) reemitted as chlorophyll
+fluorescence at longer (redder) wavelengths. This fact allows measurement of the light reaction of photosynthesis by
+using chlorophyll fluorometers.[44]
+Actual plants' photosynthetic efficiency varies with the frequency of the light being converted, light intensity,
+temperature, and proportion of carbon dioxide in the atmosphere, and can vary from 0.1% to 8%.[45] By
+comparison, solar panels convert light into electric energy at an efficiency of approximately 6–20% for mass-
+produced panels, and above 40% in laboratory devices. Scientists are studying photosynthesis in hopes of
+developing plants with increased yield.[43]
+The efficiency of both light and dark reactions can be measured, but the relationship between the two can be
+complex. For example, the light reaction creates ATP and NADPH energy molecules, which C3 plants can use for
+carbon fixation or photorespiration.[46] Electrons may also flow to other electron sinks.[47][48][49] For this reason, it
+is not uncommon for authors to differentiate between work done under non-photorespiratory conditions and under
+photorespiratory conditions.[50][51][52]
+In water
+Order and kinetics
+Efficiency

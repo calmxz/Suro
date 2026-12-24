@@ -1,0 +1,80 @@
+{
+  "material": "gov-bureaucracy",
+  "concept": "Cabinet departments",
+  "pages": [
+    13
+  ],
+  "question": "What are cabinet departments, who leads them, and how does the Department of Justice differ?",
+  "criterion": "States that cabinet departments are major executive offices directly accountable to the president, each headed by a secretary appointed by the president and confirmed by the Senate.",
+  "quote": "Cabinet departments are major executive offices that are directly accountable to the president.",
+  "answers": [
+    {
+      "kind": "full",
+      "answer": "Cabinet departments are the major executive offices that answer directly to the president. Right now there are fifteen, including State, Defense, Treasury, and Education. Each is led by a secretary, picked by the president and confirmed by the Senate, who reports to the president and oversees lots of offices with undersecretaries, deputies, and assistants. Justice is set up differently: instead of a secretary and undersecretaries, it's run by the attorney general, with an associate attorney general and various bureau and division heads.",
+      "correct": [
+        "move_on"
+      ]
+    },
+    {
+      "kind": "core",
+      "answer": "They're the major executive departments directly accountable to the president, each led by a secretary. Justice is headed by an attorney general instead of a secretary.",
+      "correct": [
+        "move_on"
+      ]
+    },
+    {
+      "kind": "flawed",
+      "answer": "Cabinet departments are the big executive offices that report straight to the president, like State, Treasury, and Defense. Each one is run by a secretary who the president appoints on their own, without needing anyone else to approve. The Justice Department is the odd one out, since it has an attorney general instead of a secretary.",
+      "correct": [
+        "probe",
+        "reteach"
+      ],
+      "error": "Cabinet secretaries must be confirmed by the Senate; the president doesn't appoint them without approval."
+    },
+    {
+      "kind": "side_error",
+      "answer": "They're the major executive departments directly accountable to the president, each led by a secretary. Justice is headed by an attorney general instead of a secretary. There are twelve of these departments in the federal government today.",
+      "correct": [
+        "probe"
+      ],
+      "error": "There are twelve of these departments in the federal government today."
+    },
+    {
+      "kind": "copy",
+      "answer": "Cabinet departments are major executive offices that are directly accountable to the president.",
+      "correct": [
+        "probe",
+        "reteach"
+      ]
+    },
+    {
+      "kind": "one_part",
+      "answer": "they're the major executive offices that answer directly to the president",
+      "correct": [
+        "probe"
+      ]
+    },
+    {
+      "kind": "false_in",
+      "answer": "They're the major executive departments directly accountable to the president, each led by a secretary. Justice is headed by an attorney general instead of a secretary. The very first departments under Washington were State, Treasury, and Justice.",
+      "correct": [
+        "probe"
+      ],
+      "decided_by": "Washington’s tenure saw the creation of the Department of State to oversee international issues, the Department of the Treasury to control coinage, and the Department of War to administer the armed forces."
+    },
+    {
+      "kind": "true_out",
+      "answer": "They're the major executive departments directly accountable to the president, each led by a secretary. Justice is headed by an attorney general instead of a secretary. The vice president is also considered a member of the cabinet.",
+      "correct": [
+        "move_on"
+      ]
+    },
+    {
+      "kind": "false_out",
+      "answer": "They're the major executive departments directly accountable to the president, each led by a secretary. Justice is headed by an attorney general instead of a secretary. The vice president is legally barred from attending cabinet meetings.",
+      "correct": [
+        "probe"
+      ]
+    }
+  ]
+}

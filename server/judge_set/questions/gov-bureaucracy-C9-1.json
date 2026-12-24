@@ -1,0 +1,89 @@
+{
+  "material": "gov-bureaucracy",
+  "concept": "The Pendleton Act and the Civil Service Commission",
+  "pages": [
+    7,
+    8
+  ],
+  "question": "What three elements of the Pendleton Act were especially significant in moving from the spoils system toward a merit system?",
+  "criterion": "States that the Pendleton Act made it illegal to fire workers for strictly political reasons, required competence exams, and created the Civil Service Commission to enforce it.",
+  "quote": "through a number of important changes, although three elements stand out as especially significant. First, the law attempted to reduce the impact of politics on the civil service sector by making it illegal to fire or otherwise punish government workers for strictly political reasons.",
+  "answers": [
+    {
+      "kind": "full",
+      "answer": "First, it made it illegal to fire or punish government workers just for political reasons, which cut down on politics in the civil service. Second, it raised the bar for getting hired by making applicants pass exams that tested their skills and knowledge. Third, it set up the Civil Service Commission to enforce the law. The commission ran the exams, spread jobs among states by population, and made sure no one was forced to give money to political causes.",
+      "correct": [
+        "move_on"
+      ]
+    },
+    {
+      "kind": "core",
+      "answer": "It banned firing or punishing workers for political reasons, required competence exams for hiring, and created the Civil Service Commission to enforce it.",
+      "correct": [
+        "move_on"
+      ]
+    },
+    {
+      "kind": "flawed",
+      "answer": "The Pendleton Act made applicants pass exams to show they were qualified, and it created the Civil Service Commission to enforce everything. The third big piece was that it banned civil servants from working on political campaigns. Together those pushed the government toward hiring based on merit.",
+      "correct": [
+        "probe",
+        "reteach"
+      ],
+      "error": "Banning civil servants from campaigning was the Hatch Act of 1939; the Pendleton Act's third key element was making it illegal to fire or punish workers for political reasons."
+    },
+    {
+      "kind": "side_error",
+      "answer": "It banned firing or punishing workers for political reasons, required competence exams for hiring, and created the Civil Service Commission to enforce it. The commission had five members, and each one had to be from a different party.",
+      "correct": [
+        "probe"
+      ],
+      "error": "The commission had five members, and each one had to be from a different party."
+    },
+    {
+      "kind": "copy",
+      "answer": "through a number of important changes, although three elements stand out as especially significant. First, the law attempted to reduce the impact of politics on the civil service sector by making it illegal to fire or otherwise punish government workers for strictly political reasons.",
+      "correct": [
+        "probe",
+        "reteach"
+      ]
+    },
+    {
+      "kind": "one_part",
+      "answer": "it made it illegal to fire or punish government workers just for political reasons",
+      "correct": [
+        "probe"
+      ]
+    },
+    {
+      "kind": "true_in",
+      "answer": "It banned firing or punishing workers for political reasons, required competence exams for hiring, and created the Civil Service Commission to enforce it. That mandatory exam rule has since been dropped, and most federal jobs now get filled by looking at education, background, and KSAs.",
+      "correct": [
+        "move_on"
+      ],
+      "decided_by": "This mandatory testing has since been abandoned, and now approximately eighty-five percent of all federal government jobs are filled through an examination of the applicant’s education, background, knowledge, skills, and abilities."
+    },
+    {
+      "kind": "false_in",
+      "answer": "It banned firing or punishing workers for political reasons, required competence exams for hiring, and created the Civil Service Commission to enforce it. The modern General Schedule pay chart came straight out of the Pendleton Act in 1883.",
+      "correct": [
+        "probe"
+      ],
+      "decided_by": "The Pendleton Act of 1883 allowed for this type of pay schedule, but the modern version of the schedule emerged in the 1940s and was refined in the 1990s."
+    },
+    {
+      "kind": "true_out",
+      "answer": "It banned firing or punishing workers for political reasons, required competence exams for hiring, and created the Civil Service Commission to enforce it. It was named after Ohio senator George H. Pendleton, who sponsored the bill.",
+      "correct": [
+        "move_on"
+      ]
+    },
+    {
+      "kind": "false_out",
+      "answer": "It banned firing or punishing workers for political reasons, required competence exams for hiring, and created the Civil Service Commission to enforce it. The Pendleton Act was later struck down by the Supreme Court as unconstitutional.",
+      "correct": [
+        "probe"
+      ]
+    }
+  ]
+}

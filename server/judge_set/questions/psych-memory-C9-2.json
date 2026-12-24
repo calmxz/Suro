@@ -1,0 +1,59 @@
+{
+  "material": "psych-memory",
+  "concept": "Semantic versus episodic memory",
+  "pages": [
+    7
+  ],
+  "question": "Classify each as semantic or episodic memory: knowing what the longest river in the world is, and remembering your own graduation day.",
+  "criterion": "Classifies the river fact as semantic memory and the graduation day as episodic memory.",
+  "quote": "Episodic memory is information about events we have personally experienced.",
+  "answers": [
+    {
+      "kind": "full",
+      "answer": "Knowing what the longest river in the world is counts as semantic memory. It's a general fact that isn't tied to any personal experience. Remembering your own graduation day is episodic memory. That's an event you lived through at a specific time and place.",
+      "correct": [
+        "move_on"
+      ]
+    },
+    {
+      "kind": "core",
+      "answer": "The longest river is semantic memory; your graduation day is episodic memory.",
+      "correct": [
+        "move_on"
+      ]
+    },
+    {
+      "kind": "flawed",
+      "answer": "Remembering your graduation day is episodic since it's your own event. The longest river fact is also episodic, because you remember learning it in a geography class at a certain time. Anything you learned in a specific moment counts as episodic.",
+      "correct": [
+        "probe",
+        "reteach"
+      ],
+      "error": "A general fact like the longest river is semantic memory, even if you learned it in a class."
+    },
+    {
+      "kind": "side_error",
+      "answer": "The longest river is semantic memory; your graduation day is episodic memory. Both of these are types of implicit memory.",
+      "correct": [
+        "probe",
+        "reteach"
+      ],
+      "error": "Both of these are types of implicit memory."
+    },
+    {
+      "kind": "copy",
+      "answer": "Episodic memory is information about events we have personally experienced.",
+      "correct": [
+        "probe",
+        "reteach"
+      ]
+    },
+    {
+      "kind": "one_part",
+      "answer": "knowing the longest river is semantic memory since it's a fact",
+      "correct": [
+        "probe"
+      ]
+    }
+  ]
+}

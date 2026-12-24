@@ -1,0 +1,31 @@
+capacity and duration of your short-term memory, have a partner read the strings of random numbers
+(Figure 8.6) out loud to you, beginning each string by saying, “Ready?” and ending each by saying,
+“Recall,” at which point you should try to write down the string of numbers from memory.
+Figure 8.6 Work through this series of numbers using the recall exercise explained above to determine the longest
+string of digits that you can store.
+Note the longest string at which you got the series correct. For most people, this will be close to 7, Miller’s
+famous 7 plus or minus 2. Recall is somewhat better for random numbers than for random letters (Jacobs,
+1887), and also often slightly better for information we hear (acoustic encoding) rather than see (visual
+encoding) (Anderson, 1969).
+Long-term Memory
+Long-term memory (LTM) is the continuous storage of information. Unlike short-term memory, the
+storage capacity of LTM has no limits. It encompasses all the things you can remember that happened
+more than just a few minutes ago to all of the things that you can remember that happened days, weeks,
+and years ago. In keeping with the computer analogy, the information in your LTM would be like the
+information you have saved on the hard drive. It isn’t there on your desktop (your short-term memory),
+but you can pull up this information when you want it, at least most of the time. Not all long-term
+memories are strong memories. Some memories can only be recalled through prompts. For example, you
+might easily recall a fact— “What is the capital of the United States?”—or a procedure—“How do you ride
+a bike?”—but you might struggle to recall the name of the restaurant you had dinner when you were on
+vacation in France last summer. A prompt, such as that the restaurant was named after its owner, who
+spoke to you about your shared interest in soccer, may help you recall the name of the restaurant.
+Long-term memory is divided into two types: explicit and implicit (Figure 8.7). Understanding the
+different types is important because a person’s age or particular types of brain trauma or disorders can
+leave certain types of LTM intact while having disastrous consequences for other types. Explicit memories
+are those we consciously try to remember and recall. For example, if you are studying for your chemistry
+exam, the material you are learning will be part of your explicit memory. (Note: Sometimes, but not
+always, the terms explicit memory and declarative memory are used interchangeably.)
+Implicit memories are memories that are not part of our consciousness. They are memories formed from
+behaviors. Implicit memory is also called non-declarative memory.
+258 Chapter 8 | Memory
+This OpenStax book is available for free at https://cnx.org/content/col11629/1.5

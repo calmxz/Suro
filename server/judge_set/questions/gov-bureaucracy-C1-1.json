@@ -1,0 +1,88 @@
+{
+  "material": "gov-bureaucracy",
+  "concept": "Bureaucracy, bureaucrat, and public administration",
+  "pages": [
+    2
+  ],
+  "question": "Define bureaucracy and bureaucrat, and say what public administration means.",
+  "criterion": "States that a bureaucracy is an administrative group of nonelected officials who carry out functions connected to policies and programs, and that bureaucrats (civil servants) are the individuals who work in it.",
+  "quote": "A bureaucracy is an administrative group of nonelected officials charged with carrying out functions connected to a series of policies and programs.",
+  "answers": [
+    {
+      "kind": "full",
+      "answer": "A bureaucracy is basically a group of officials who aren't elected and whose job is to carry out the government's policies and programs. A bureaucrat, also called a civil servant, is just a person who works in that kind of organization, from top foreign affairs people down to clerks. Public administration has two meanings: it's the actual work of putting public policy into practice inside government agencies, and it's also the academic field that trains people for those jobs. Bureaucracies aren't only in government either, since private companies and nonprofits are set up the same way.",
+      "correct": [
+        "move_on"
+      ]
+    },
+    {
+      "kind": "core",
+      "answer": "A bureaucracy is a group of unelected officials who carry out government policies and programs, and a bureaucrat is someone who works in one. Public administration is both doing that policy work in agencies and the field of study that trains people for it.",
+      "correct": [
+        "move_on"
+      ]
+    },
+    {
+      "kind": "flawed",
+      "answer": "A bureaucracy is a group of officials who aren't elected and who carry out the government's programs, and bureaucrats are the people working there. Public administration means putting policy into action in agencies and also studying how to do it. It's really a government thing, since private companies and nonprofits don't have bureaucracies.",
+      "correct": [
+        "probe",
+        "reteach"
+      ],
+      "error": "It claims bureaucracy exists only in government, but the material says private and nonprofit organizations are bureaucratic too."
+    },
+    {
+      "kind": "side_error",
+      "answer": "A bureaucracy is a group of unelected officials who carry out government policies and programs, and a bureaucrat is someone who works in one. Public administration is both doing that policy work in agencies and the field of study that trains people for it. Bureaucrats are almost always picked personally by the president rather than hired for their expertise.",
+      "correct": [
+        "probe"
+      ],
+      "error": "Bureaucrats are almost always picked personally by the president rather than hired for their expertise."
+    },
+    {
+      "kind": "copy",
+      "answer": "A bureaucracy is an administrative group of nonelected officials charged with carrying out functions connected to a series of policies and programs.",
+      "correct": [
+        "probe",
+        "reteach"
+      ]
+    },
+    {
+      "kind": "one_part",
+      "answer": "a bureaucracy is basically an administrative group of officials who aren't elected, and their job is carrying out the functions tied to policies and programs",
+      "correct": [
+        "probe"
+      ]
+    },
+    {
+      "kind": "true_in",
+      "answer": "A bureaucracy is a group of unelected officials who carry out government policies and programs, and a bureaucrat is someone who works in one. Public administration is both doing that policy work in agencies and the field of study that trains people for it. The German scholar Lorenz von Stein is credited as the father of the science of public administration.",
+      "correct": [
+        "move_on"
+      ],
+      "decided_by": "Credited with being the father of the science of public administration, von Stein opened the path of administrative enlightenment for other scholars in industrialized nations."
+    },
+    {
+      "kind": "false_in",
+      "answer": "A bureaucracy is a group of unelected officials who carry out government policies and programs, and a bureaucrat is someone who works in one. Public administration is both doing that policy work in agencies and the field of study that trains people for it. In the US, the study of public administration actually came first, and the Constitution came after it.",
+      "correct": [
+        "probe"
+      ],
+      "decided_by": "In contrast, in the United States, a democracy and the Constitution came first, followed by the development of national governmental organizations as needed, and then finally the study of U.S. government bureaucracies and public administration emerged."
+    },
+    {
+      "kind": "true_out",
+      "answer": "A bureaucracy is a group of unelected officials who carry out government policies and programs, and a bureaucrat is someone who works in one. Public administration is both doing that policy work in agencies and the field of study that trains people for it. The word bureaucracy comes partly from the French word bureau, which means desk or office.",
+      "correct": [
+        "move_on"
+      ]
+    },
+    {
+      "kind": "false_out",
+      "answer": "A bureaucracy is a group of unelected officials who carry out government policies and programs, and a bureaucrat is someone who works in one. Public administration is both doing that policy work in agencies and the field of study that trains people for it. The word bureaucracy was originally coined by Karl Marx.",
+      "correct": [
+        "probe"
+      ]
+    }
+  ]
+}

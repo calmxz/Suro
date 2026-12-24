@@ -1,0 +1,80 @@
+{
+  "material": "photosynthesis",
+  "concept": "Limiting factors and Blackman's experiments",
+  "pages": [
+    15
+  ],
+  "question": "What did Blackman's irradiance and temperature experiments show about the structure of carbon assimilation?",
+  "criterion": "The answer states that because temperature affects carbon assimilation while photochemical reactions are temperature-independent, there must be two sets of reactions.",
+  "quote": "First, it is known that, in general, photochemical reactions are not affected by temperature. However, these experiments clearly show that temperature affects the rate of carbon assimilation, so there must be two sets of reactions in the full process of carbon assimilation.",
+  "answers": [
+    {
+      "kind": "full",
+      "answer": "Blackman found that at a fixed temperature, more light speeds up carbon assimilation until it levels off. At low light, warming things up hardly made a difference, but at high light, higher temperature did speed it up. Since light-driven photochemical reactions generally don't care about temperature, this meant there had to be two sets of reactions. One is light-dependent and temperature-independent, and the other is light-independent and temperature-dependent. It also showed the idea of limiting factors.",
+      "correct": [
+        "move_on"
+      ]
+    },
+    {
+      "kind": "core",
+      "answer": "They showed carbon assimilation has two parts: a light-dependent part that isn't affected by temperature and a light-independent part that is.",
+      "correct": [
+        "move_on"
+      ]
+    },
+    {
+      "kind": "flawed",
+      "answer": "Blackman showed there are two stages, and that whatever's slowest limits the whole thing. Light speeds the rate up to a plateau, and temperature mattered when light was high. He concluded the light-driven stage is the temperature-sensitive one, while the stage that doesn't need light is unaffected by temperature.",
+      "correct": [
+        "reteach"
+      ],
+      "error": "It's the other way around: the light-dependent photochemical stage is temperature-independent and the light-independent stage is temperature-dependent."
+    },
+    {
+      "kind": "side_error",
+      "answer": "They showed carbon assimilation has two parts: a light-dependent part that isn't affected by temperature and a light-independent part that is. They also found that at low light, raising the temperature speeds things up a lot.",
+      "correct": [
+        "probe"
+      ],
+      "error": "They also found that at low light, raising the temperature speeds things up a lot."
+    },
+    {
+      "kind": "copy",
+      "answer": "First, it is known that, in general, photochemical reactions are not affected by temperature. However, these experiments clearly show that temperature affects the rate of carbon assimilation, so there must be two sets of reactions in the full process of carbon assimilation.",
+      "correct": [
+        "probe",
+        "reteach"
+      ]
+    },
+    {
+      "kind": "true_in",
+      "answer": "They showed carbon assimilation has two parts: a light-dependent part that isn't affected by temperature and a light-independent part that is. In real plants the efficiency swings a lot with light, temperature and CO2, anywhere from 0.1% to 8%.",
+      "correct": [
+        "move_on"
+      ],
+      "decided_by": "Actual plants' photosynthetic efficiency varies with the frequency of the light being converted, light intensity, temperature, and proportion of carbon dioxide in the atmosphere, and can vary from 0.1% to 8%."
+    },
+    {
+      "kind": "false_in",
+      "answer": "They showed carbon assimilation has two parts: a light-dependent part that isn't affected by temperature and a light-independent part that is. Even corn leaves hit their light plateau at about half of full sunlight.",
+      "correct": [
+        "probe"
+      ],
+      "decided_by": "Later in 1958–1963 at Cornell University, field grown maize was reported to have much greater leaf photosynthetic rates of 40 μmol CO2·m−2·s−1 and not be saturated at near full sunlight."
+    },
+    {
+      "kind": "true_out",
+      "answer": "They showed carbon assimilation has two parts: a light-dependent part that isn't affected by temperature and a light-independent part that is. That's why greenhouse growers often add extra CO2 along with heat and lights, since pushing just one factor stops helping after a point.",
+      "correct": [
+        "move_on"
+      ]
+    },
+    {
+      "kind": "false_out",
+      "answer": "They showed carbon assimilation has two parts: a light-dependent part that isn't affected by temperature and a light-independent part that is. Turning up the temperature keeps speeding photosynthesis up no matter how hot it gets.",
+      "correct": [
+        "probe"
+      ]
+    }
+  ]
+}

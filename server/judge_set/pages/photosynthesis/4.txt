@@ -1,0 +1,59 @@
+Chloroplast ultrastructure:
+1. outer membrane
+2. intermembrane space
+3. inner membrane (1+2+3: envelope)
+4. stroma (aqueous fluid)
+5. thylakoid lumen (inside of thylakoid)
+6. thylakoid membrane
+7. granum (stack of thylakoids)
+8. thylakoid (lamella)
+9. starch
+10. ribosome
+11. plastidial DNA
+12. plastoglobule (drop of lipids)
+Light-dependent reactions of photosynthesis at the
+thylakoid membrane
+Plants absorb light primarily using the pigment
+chlorophyll. The green part of the light spectrum is not
+absorbed but is reflected, which is the reason that most
+plants have a green color. Besides chlorophyll, plants
+also use pigments such as carotenes and
+xanthophylls.[28] Algae also use chlorophyll, but various
+other pigments are present, such as phycocyanin,
+carotenes, and xanthophylls in green algae,
+phycoerythrin in red algae (rhodophytes) and
+fucoxanthin in brown algae and diatoms resulting in a
+wide variety of colors.
+These pigments are embedded in plants and algae in
+complexes called antenna proteins. In such proteins, the
+pigments are arranged to work together. Such a
+combination of proteins is also called a light-harvesting
+complex.[29]
+Although all cells in the green parts of a plant have
+chloroplasts, the majority of those are found in specially
+adapted structures called leaves. Certain species adapted
+to conditions of strong sunlight and aridity, such as many
+Euphorbia and cactus species, have their main
+photosynthetic organs in their stems. The cells in the
+interior tissues of a leaf, called the mesophyll, can
+contain between 450,000 and 800,000 chloroplasts for every square millimeter of leaf. The surface of the leaf is
+coated with a water-resistant waxy cuticle that protects the leaf from excessive evaporation of water and decreases
+the absorption of ultraviolet or blue light to minimize heating. The transparent epidermis layer allows light to pass
+through to the palisade mesophyll cells where most of the photosynthesis takes place.
+In the light-dependent reactions, one molecule of the
+pigment chlorophyll absorbs one photon and loses one
+electron. This electron is taken up by a modified form of
+chlorophyll called pheophytin, which passes the electron
+to a quinone molecule, starting the flow of electrons
+down an electron transport chain that leads to the
+ultimate reduction of NADP to NADPH. In addition, this
+creates a proton gradient (energy gradient) across the
+chloroplast membrane, which is used by ATP synthase in
+the synthesis of ATP. The chlorophyll molecule
+ultimately regains the electron it lost when a water
+molecule is split in a process called photolysis, which
+releases oxygen.
+The overall equation for the light-dependent reactions under the conditions of non-cyclic electron flow in green
+plants is:[30]
+2 H2O + 2 NADP+ + 3 ADP + 3 Pi + light → 2 NADPH + 2 H+ + 3 ATP + O2
+Light-dependent reactions

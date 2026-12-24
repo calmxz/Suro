@@ -72,6 +72,8 @@ class AiReply:
     refused_by: tuple[str, ...] = ()
     # The first of them wrote some text before it refused.
     refused_in_part: bool = False
+    # Why the last model refused, in the words of Anthropic. It is not for the learner.
+    refusal_explanation: str | None = None
 
     def text(self) -> str:
         return text_of(self.content)
@@ -98,6 +100,24 @@ class Ai(Protocol):
 
     async def delete_file(self, file_id: str) -> None:
         """Deletes an uploaded file. A file that is gone already counts as deleted."""
+        ...
+
+
+class NotSent(Exception):
+    """A batch that Anthropic surely did not take, so it costs nothing."""
+
+
+class Batches(Protocol):
+    async def send(self, requests: dict[str, AiRequest]) -> str:
+        """Sends the requests with their IDs, and returns the ID of the batch.
+
+        It raises NotSent when Anthropic surely has no batch. After any other exception, the batch
+        can be paid.
+        """
+        ...
+
+    async def replies(self, batch_id: str) -> dict[str, AiReply | str] | None:
+        """The reply of each request, or why it has none. None while the batch is in progress."""
         ...
 
 

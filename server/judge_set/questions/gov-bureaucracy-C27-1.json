@@ -1,0 +1,88 @@
+{
+  "material": "gov-bureaucracy",
+  "concept": "Divestiture and contracting",
+  "pages": [
+    24,
+    25
+  ],
+  "question": "Compare divestiture with contracting as forms of privatization.",
+  "criterion": "States that divestiture transfers a government service through sale into a fully private market, whereas contracting has private companies provide services under government contracts.",
+  "quote": "Divestiture, or full privatization, occurs when government services are transferred, usually through sale, from government bureaucratic control into an entirely market-based, private environment.",
+  "answers": [
+    {
+      "kind": "full",
+      "answer": "Divestiture is full privatization, where a government service is handed over, usually sold, so it runs completely in the private market. It's rare at the federal level, with examples like Sallie Mae, which became fully private in 2004, and an OPM investigations branch that became U.S. Investigations Services. It's more common for states, with things like roads, utilities, and prisons. Contracting is when the government pays private companies to provide services, and it's probably the best-known type. It grew under Clinton's Reinventing Government push and peaked under Bush, like in the Iraq War when contractors outnumbered soldiers, but people criticize it for cost and possible corruption.",
+      "correct": [
+        "move_on"
+      ]
+    },
+    {
+      "kind": "core",
+      "answer": "Divestiture fully hands a government service over to the private sector and is rare federally, while contracting pays private companies to provide services and is very common.",
+      "correct": [
+        "move_on"
+      ]
+    },
+    {
+      "kind": "flawed",
+      "answer": "Divestiture is when the government sells off a service so it's totally private, like Sallie Mae. It's actually the most common kind of privatization at the federal level. Contracting is when the government pays private companies to do certain jobs, like the companies that did base construction and food service during the Iraq War.",
+      "correct": [
+        "probe"
+      ],
+      "error": "Divestiture is very rare at the federal level; contracting is the best-known and most common form."
+    },
+    {
+      "kind": "side_error",
+      "answer": "Divestiture fully hands a government service over to the private sector and is rare federally, while contracting pays private companies to provide services and is very common. Sallie Mae was sold off and became completely private back in the 1980s.",
+      "correct": [
+        "probe"
+      ],
+      "error": "Sallie Mae was sold off and became completely private back in the 1980s."
+    },
+    {
+      "kind": "copy",
+      "answer": "Divestiture, or full privatization, occurs when government services are transferred, usually through sale, from government bureaucratic control into an entirely market-based, private environment.",
+      "correct": [
+        "probe",
+        "reteach"
+      ]
+    },
+    {
+      "kind": "one_part",
+      "answer": "divestiture is when the government hands a service completely over to the private market, usually by selling it, and it's pretty rare at the federal level",
+      "correct": [
+        "probe"
+      ]
+    },
+    {
+      "kind": "true_in",
+      "answer": "Divestiture fully hands a government service over to the private sector and is rare federally, while contracting pays private companies to provide services and is very common. The US has never pushed privatization as hard as lots of other countries, partly because of its long free-market tradition.",
+      "correct": [
+        "move_on"
+      ],
+      "decided_by": "In the United States, largely because it was born during the Enlightenment and has a long history of championing free-market principles, the urge to privatize government services has never been as strong as it is in many other countries."
+    },
+    {
+      "kind": "false_in",
+      "answer": "Divestiture fully hands a government service over to the private sector and is rare federally, while contracting pays private companies to provide services and is very common. The Postal Service is a classic divestiture, since it was fully sold off to private owners in the 1970s.",
+      "correct": [
+        "probe"
+      ],
+      "decided_by": "Once a cabinet department, it was transformed into a government corporation in the early 1970s."
+    },
+    {
+      "kind": "true_out",
+      "answer": "Divestiture fully hands a government service over to the private sector and is rare federally, while contracting pays private companies to provide services and is very common. Conrail, a freight railroad the government created in the 1970s, was sold off to private investors in 1987.",
+      "correct": [
+        "move_on"
+      ]
+    },
+    {
+      "kind": "false_out",
+      "answer": "Divestiture fully hands a government service over to the private sector and is rare federally, while contracting pays private companies to provide services and is very common. Federal rules say a contract always has to go to the lowest bidder, with no exceptions.",
+      "correct": [
+        "probe"
+      ]
+    }
+  ]
+}

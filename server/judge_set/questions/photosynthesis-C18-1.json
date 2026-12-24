@@ -1,0 +1,82 @@
+{
+  "material": "photosynthesis",
+  "concept": "Cyanobacteria and the oxygenation of Earth",
+  "pages": [
+    2,
+    10,
+    12
+  ],
+  "question": "How did the evolution of cyanobacteria change life on Earth?",
+  "criterion": "The answer states that oxygen produced by cyanobacteria oxygenated the Earth and made complex life possible.",
+  "quote": "The biochemical capacity to use water as the source for electrons in photosynthesis evolved once, in a common ancestor of extant cyanobacteria (formerly called blue-green algae).",
+  "answers": [
+    {
+      "kind": "full",
+      "answer": "Cyanobacteria were the ones that figured out how to use water as an electron source, so their photosynthesis released oxygen. Earlier photosynthesizers used things like hydrogen or hydrogen sulfide and didn't make oxygen. The extra oxygen from cyanobacteria built up and oxygenated the atmosphere, becoming important around two billion years ago, and that made complex life possible. They stayed the main oxygen producers through the Proterozoic. Later they even ended up living inside algae and plants as chloroplasts.",
+      "correct": [
+        "move_on"
+      ]
+    },
+    {
+      "kind": "core",
+      "answer": "They made oxygen as a byproduct, which built up in the atmosphere and made complex life possible.",
+      "correct": [
+        "move_on"
+      ]
+    },
+    {
+      "kind": "flawed",
+      "answer": "Cyanobacteria were the very first photosynthetic organisms on Earth, and from the start they split water and released oxygen. That oxygen gradually filled the atmosphere. Over time this made it possible for complex life to evolve.",
+      "correct": [
+        "probe"
+      ],
+      "error": "Cyanobacteria appeared later; the first photosynthesizers used hydrogen or hydrogen sulfide and didn't produce oxygen."
+    },
+    {
+      "kind": "side_error",
+      "answer": "They made oxygen as a byproduct, which built up in the atmosphere and made complex life possible. This happened only around 500 million years ago, just before the Cambrian.",
+      "correct": [
+        "probe"
+      ],
+      "error": "This happened only around 500 million years ago, just before the Cambrian."
+    },
+    {
+      "kind": "copy",
+      "answer": "The biochemical capacity to use water as the source for electrons in photosynthesis evolved once, in a common ancestor of extant cyanobacteria (formerly called blue-green algae).",
+      "correct": [
+        "probe",
+        "reteach"
+      ]
+    },
+    {
+      "kind": "true_in",
+      "answer": "They made oxygen as a byproduct, which built up in the atmosphere and made complex life possible. They're still the only bacteria that make oxygen through photosynthesis.",
+      "correct": [
+        "move_on"
+      ],
+      "decided_by": "Cyanobacteria, the only prokaryotes performing oxygenic photosynthesis and the only prokaryotes that contain two types of photosystems (type I (RCI), also known as Fe-S type, and type II (RCII), also known as quinone type)."
+    },
+    {
+      "kind": "false_in",
+      "answer": "They made oxygen as a byproduct, which built up in the atmosphere and made complex life possible. The oldest fossils of filamentous photosynthetic organisms are only about 1.4 billion years old.",
+      "correct": [
+        "probe"
+      ],
+      "decided_by": "Fossils of what are thought to be filamentous photosynthetic organisms have been dated at 3.4 billion years old."
+    },
+    {
+      "kind": "true_out",
+      "answer": "They made oxygen as a byproduct, which built up in the atmosphere and made complex life possible. Oxygen high up also formed the ozone layer, which blocked UV and helped life move onto land.",
+      "correct": [
+        "move_on"
+      ]
+    },
+    {
+      "kind": "false_out",
+      "answer": "They made oxygen as a byproduct, which built up in the atmosphere and made complex life possible. Pretty much all the oxygen they made went straight into the air right away instead of reacting with anything first.",
+      "correct": [
+        "probe"
+      ]
+    }
+  ]
+}

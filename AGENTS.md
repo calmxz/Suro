@@ -22,6 +22,7 @@ These locations override any global rule.
 - Add a Python package with `uv add` in `server/`, and an npm package with `npm install` in `web/`. Never edit a dependency in `pyproject.toml`, `package.json`, or a lockfile by hand.
 - Make and try a migration on `suro_dev`, the copy that plain `alembic` commands reach. Only `uv run migrate.py apply suro` changes the structure of the main database, and it writes a dump first. Follow "Change the structure of the database" in `README.md`.
 - After a change to the server's API, run `npm run types` in `web/`, and commit `src/api.gen.ts`.
+- After a change to the judge, its prompt, its model, its effort level, or what it reads, propose a run of its test set to the owner. The run costs money. See `server/judge_set/README.md`.
 - Outside services and the clock live behind the folder `server/suro/outside/`. End the database transaction before you wait for one: see ADR 0010.
 
 ## Start a ticket

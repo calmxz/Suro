@@ -1,0 +1,57 @@
+{
+  "material": "psych-memory",
+  "concept": "The amygdala",
+  "pages": [
+    10
+  ],
+  "question": "Rats were conditioned to freeze at a tone paired with a foot shock. Researchers then induced cell death in neurons in the lateral amygdala. What happened, and what does it show?",
+  "criterion": "States that the fear memory faded, showing the lateral amygdala is responsible for fear memories.",
+  "quote": "The amygdala seems to facilitate encoding memories at a deeper level when the event is emotionally arousing.",
+  "answers": [
+    {
+      "kind": "full",
+      "answer": "After the neurons in the lateral amygdala were killed off, the fear memory faded. The rats stopped freezing when they heard the tone. That shows the lateral amygdala is the part responsible for fear memories. Without it, the learned connection between the tone and the shock was lost.",
+      "correct": [
+        "move_on"
+      ]
+    },
+    {
+      "kind": "core",
+      "answer": "The fear memory faded and the rats stopped freezing, showing the lateral amygdala is key for fear memories.",
+      "correct": [
+        "move_on"
+      ]
+    },
+    {
+      "kind": "flawed",
+      "answer": "Even after the cell death, the rats still froze at the tone. That shows the fear memory wasn't stored in the amygdala but somewhere else. It backs up the idea that other parts of the brain can take over memory.",
+      "correct": [
+        "reteach"
+      ],
+      "error": "The fear memory actually faded after the lateral amygdala cells died, showing that area is responsible for fear memories."
+    },
+    {
+      "kind": "side_error",
+      "answer": "The fear memory faded and the rats stopped freezing, showing the lateral amygdala is key for fear memories. The rats were conditioned by getting a food reward every time they froze.",
+      "correct": [
+        "probe"
+      ],
+      "error": "The rats were conditioned by getting a food reward every time they froze."
+    },
+    {
+      "kind": "copy",
+      "answer": "The amygdala seems to facilitate encoding memories at a deeper level when the event is emotionally arousing.",
+      "correct": [
+        "probe",
+        "reteach"
+      ]
+    },
+    {
+      "kind": "one_part",
+      "answer": "the fear memory faded away and went extinct",
+      "correct": [
+        "probe"
+      ]
+    }
+  ]
+}

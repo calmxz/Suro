@@ -1,0 +1,89 @@
+{
+  "material": "photosynthesis",
+  "concept": "Endosymbiotic origin of chloroplasts",
+  "pages": [
+    10
+  ],
+  "question": "What does the endosymbiotic theory propose about the origin of chloroplasts, and what similarities support it?",
+  "criterion": "The answer states that chloroplasts descend from photosynthetic bacteria that early eukaryotic cells took in.",
+  "quote": "The endosymbiotic theory suggests that photosynthetic bacteria were acquired (by endocytosis) by early eukaryotic cells to form the first plant cells.",
+  "answers": [
+    {
+      "kind": "full",
+      "answer": "The idea is that chloroplasts started out as free-living photosynthetic bacteria, related to cyanobacteria, that got swallowed by early eukaryotic cells. Instead of being digested, they stayed and adapted to living inside, becoming the first plant cells' chloroplasts. Evidence: chloroplasts have a circular chromosome and bacterial-type ribosomes. They have their own DNA separate from the nucleus, and its genes look like cyanobacterial genes. Their photosynthetic reaction center proteins are also similar to those in bacteria.",
+      "correct": [
+        "move_on"
+      ]
+    },
+    {
+      "kind": "core",
+      "answer": "Chloroplasts were once photosynthetic bacteria that got engulfed by early eukaryotic cells and stayed, which is supported by their own bacterial-like DNA and ribosomes.",
+      "correct": [
+        "move_on"
+      ]
+    },
+    {
+      "kind": "flawed",
+      "answer": "The theory says chloroplasts were photosynthetic bacteria that early eukaryotic cells swallowed and kept. The main support is that chloroplasts have the same type of ribosomes as the rest of the plant cell. Their DNA also looks like the plant's nuclear DNA, showing how fully they merged.",
+      "correct": [
+        "probe",
+        "reteach"
+      ],
+      "error": "Chloroplasts have prokaryotic-type ribosomes and their own DNA that resembles cyanobacterial genes, not the plant's own nuclear DNA or ribosomes."
+    },
+    {
+      "kind": "side_error",
+      "answer": "Chloroplasts were once photosynthetic bacteria that got engulfed by early eukaryotic cells and stayed, which is supported by their own bacterial-like DNA and ribosomes. Chloroplasts don't have any DNA of their own anymore though.",
+      "correct": [
+        "probe",
+        "reteach"
+      ],
+      "error": "Chloroplasts don't have any DNA of their own anymore though."
+    },
+    {
+      "kind": "copy",
+      "answer": "The endosymbiotic theory suggests that photosynthetic bacteria were acquired (by endocytosis) by early eukaryotic cells to form the first plant cells.",
+      "correct": [
+        "probe",
+        "reteach"
+      ]
+    },
+    {
+      "kind": "one_part",
+      "answer": "the idea is chloroplasts started out as photosynthetic bacteria that early eukaryotic cells took in, and over time they adapted to living inside those cells",
+      "correct": [
+        "probe"
+      ]
+    },
+    {
+      "kind": "true_in",
+      "answer": "Chloroplasts were once photosynthetic bacteria that got engulfed by early eukaryotic cells and stayed, which is supported by their own bacterial-like DNA and ribosomes. It looks like it happened twice on its own, once for plants and algae and once for an amoeba called Paulinella.",
+      "correct": [
+        "move_on"
+      ],
+      "decided_by": "Archaeplastida and the photosynthetic Paulinella got their plastids, which are surrounded by two membranes, through primary endosymbiosis in two separate events, by engulfing a cyanobacterium."
+    },
+    {
+      "kind": "false_in",
+      "answer": "Chloroplasts were once photosynthetic bacteria that got engulfed by early eukaryotic cells and stayed, which is supported by their own bacterial-like DNA and ribosomes. Euglenids got their chloroplasts secondhand from algae, and those have four membranes around them.",
+      "correct": [
+        "probe"
+      ],
+      "decided_by": "In dinoflagellates and euglenids the plastids are surrounded by three membranes, and in the remaining lines by four."
+    },
+    {
+      "kind": "true_out",
+      "answer": "Chloroplasts were once photosynthetic bacteria that got engulfed by early eukaryotic cells and stayed, which is supported by their own bacterial-like DNA and ribosomes. Lynn Margulis was the scientist who pushed this idea hard back in the 1960s.",
+      "correct": [
+        "move_on"
+      ]
+    },
+    {
+      "kind": "false_out",
+      "answer": "Chloroplasts were once photosynthetic bacteria that got engulfed by early eukaryotic cells and stayed, which is supported by their own bacterial-like DNA and ribosomes. Mitochondria came from a swallowed cyanobacterium too.",
+      "correct": [
+        "probe"
+      ]
+    }
+  ]
+}
