@@ -156,7 +156,7 @@ def comparison(runs: dict[str, list[Call]]) -> str:
     return "\n".join(
         [
             "| Run | Model | Effort | Wrong move ons | Wrong denials | No verdict | Not passed "
-            + "| Cost of a verdict |",
+            + "| Cost of 1,000 verdicts |",
             "|---|---|---|---|---|---|---|---|",
             *(compared(name, calls) for name, calls in runs.items()),
         ]
@@ -181,7 +181,7 @@ def compared(name: str, calls: list[Call]) -> str:
         f"{sum(map(is_wrong, earned))} of {len(earned)}",
         str(len(calls) - verdicts),
         ", ".join(not_reached) or "none",
-        f"${spent / verdicts:.4f}" if verdicts else "-",
+        f"${spent / verdicts * 1000:.2f}" if verdicts else "-",
     ]
     return f"| {' | '.join(cells)} |"
 

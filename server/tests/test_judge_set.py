@@ -348,12 +348,15 @@ async def test_a_model_with_no_price_sends_nothing(
 async def test_the_runs_are_compared_by_their_wrong_verdicts_and_the_cost_of_a_direct_call(
     folder: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    await run(folder, ScriptedBatches(), "run", "--ceiling", "1")
+    await run(folder, ScriptedBatches(full=verdict("probe")), "run", "--ceiling", "1")
     cached = [Attempt("claude-sonnet-5-5", 500, 100, 500, 1000)]
     probe = replace(verdict("probe"), attempts=cached)
     other = ScriptedBatches(full="expired", flawed=verdict("move_on"), side_error=probe)
     low = ["--effort", "low", "--output-tokens", "100"]
     await run(folder, other, "run", "--ceiling", "1", *low)
+    other.breaks = ConnectionError("This run has no report yet.")
+    with pytest.raises(ConnectionError):
+        await run(folder, other, "run", "--ceiling", "1")
     capsys.readouterr()
     await run(folder, other, "compare")
 
@@ -361,16 +364,18 @@ async def test_the_runs_are_compared_by_their_wrong_verdicts_and_the_cost_of_a_d
     # not make a verdict cheaper. The cache is left out, because its hits depend on luck.
     model = "claude-sonnet-5-5"
     assert capsys.readouterr().out.splitlines()[2:] == [
-        f"| 2026-01-01-1 | {model} | high | 0 of 2 | 0 of 1 | 0 | none | $0.0050 |",
-        f"| 2026-01-01-2 | {model} | low | 1 of 2 | 0 of 1 | 1 | full, flawed | $0.0050 |",
+        f"| 2026-01-01-1 | {model} | high | 0 of 2 | 1 of 1 | 0 | full | $5.00 |",
+        f"| 2026-01-01-2 | {model} | low | 1 of 2 | 0 of 1 | 1 | full, flawed | $5.00 |",
     ]
 
 
 def test_the_estimate_expects_no_help_from_the_cache() -> None:
-    requests = command.requests_of(load(SET_FOLDER), 1)
-    uncached = {key: replace(r, cache_system=False) for key, r in requests.items()}
+    [request, *_] = command.requests_of(load(SET_FOLDER), 1).values()
+    # A million tokens at 3 characters for each. A cache write of them costs $2.50, and half in a
+    # batch.
+    long = replace(request, system="a" * 3_000_000)
 
-    assert command.estimate(requests) > command.estimate(uncached)
+    assert command.estimate({"a": long}) > Decimal("1.25")
 
 
 def test_the_estimate_of_the_set_is_above_the_cost_of_real_calls() -> None:
