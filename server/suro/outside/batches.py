@@ -10,6 +10,9 @@ from suro.database import refuse_inside_a_transaction
 from suro.outside import AiReply, AiRequest, NotSent
 from suro.outside.anthropic import AnthropicAi, message_params, reply_from_message
 
+# The errors that prove that Anthropic took nothing. After any other, nobody knows.
+TURNED_DOWN = {400, 401, 402, 403, 404, 413, 422, 429}
+
 
 class AnthropicBatches:
     """The real batches. Each one costs money."""
@@ -36,8 +39,7 @@ class AnthropicBatches:
             batches = client.with_options(max_retries=0).beta.messages.batches
             return (await batches.create(requests=items)).id
         except APIStatusError as error:
-            # After an error of the server itself, nobody knows.
-            if error.status_code >= 500:
+            if error.status_code not in TURNED_DOWN:
                 raise
             raise NotSent(error.message) from error
 

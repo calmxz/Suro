@@ -5,7 +5,7 @@ from decimal import Decimal
 
 import httpx2
 import pytest
-from anthropic import APIConnectionError, AsyncAnthropic
+from anthropic import APIConnectionError, APIStatusError, AsyncAnthropic
 
 from suro import judge
 from suro.ledger import cost
@@ -96,6 +96,18 @@ async def test_a_batch_that_anthropic_turns_down_was_not_sent() -> None:
 
     http = httpx2.AsyncClient(transport=httpx2.MockTransport(refuse))
     with pytest.raises(NotSent, match="Too large"):
+        await AnthropicBatches(AsyncAnthropic(api_key="test", http_client=http)).send(
+            {"a": REQUEST}
+        )
+
+
+@pytest.mark.parametrize("status", [408, 409, 500])
+async def test_a_batch_whose_error_proves_no_refusal_may_have_been_sent(status: int) -> None:
+    def fail(request: httpx2.Request) -> httpx2.Response:
+        return httpx2.Response(status, json={"type": "error", "error": {"type": "x"}})
+
+    http = httpx2.AsyncClient(transport=httpx2.MockTransport(fail))
+    with pytest.raises(APIStatusError):
         await AnthropicBatches(AsyncAnthropic(api_key="test", http_client=http)).send(
             {"a": REQUEST}
         )
