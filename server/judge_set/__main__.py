@@ -115,30 +115,21 @@ def show_estimate(requests: dict[str, AiRequest], output_tokens: int | None) -> 
     return expected
 
 
-async def send(
-    batches: Batches,
-    clock: Clock,
-    folder: Path,
-    ceiling: Decimal,
-    repeats: int,
-    output_tokens: int | None,
-    model: str | None,
-    effort: Effort | None,
-) -> Path:
+async def send(batches: Batches, clock: Clock, folder: Path, given: argparse.Namespace) -> Path:
     runs = folder / "runs"
     if waiting := open_run(runs):
         read_claim(waiting)
         sys.exit(f"The run {waiting.name} has no report yet. Use the action collect first.")
     answers = load(folder)
-    requests = requests_of(answers, repeats, model, effort)
-    if show_estimate(requests, output_tokens) > ceiling:
-        sys.exit(f"That is over the ceiling of ${ceiling}. Nothing was sent.")
+    requests = requests_of(answers, given.repeats, given.model, given.effort)
+    if show_estimate(requests, given.output_tokens) > given.ceiling:
+        sys.exit(f"That is over the ceiling of ${given.ceiling}. Nothing was sent.")
     run = new_run(runs, clock)
     run.mkdir(parents=True)
     # The judge or the set can change before the batch ends, so the run keeps what it sent.
-    write_lines(run / SENT, sent_lines(answers, requests, repeats))
+    write_lines(run / SENT, sent_lines(answers, requests, given.repeats))
     # The claim comes before the paid call. If the answer to the call is lost, the claim stays.
-    claim = {"batch_id": None, "ceiling": str(ceiling)}
+    claim = {"batch_id": None, "ceiling": str(given.ceiling)}
     write_json(run / CLAIM, claim)
     try:
         batch_id = await batches.send({item_id(run, key): r for key, r in requests.items()})
@@ -291,16 +282,7 @@ async def main(
         compare(folder / "runs")
         return
     if given.action == "run":
-        run = await send(
-            batches,
-            clock,
-            folder,
-            given.ceiling,
-            given.repeats,
-            given.output_tokens,
-            given.model,
-            given.effort,
-        )
+        run = await send(batches, clock, folder, given)
     elif not (run := open_run(folder / "runs")):
         sys.exit("No run waits for its batch.")
     await collect(batches, run, poll_seconds)
