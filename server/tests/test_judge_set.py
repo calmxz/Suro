@@ -109,21 +109,26 @@ def report(folder: Path, name: str = "2026-01-01-1") -> str:
     return (folder / "runs" / name / "report.gen.md").read_text(encoding="utf-8")
 
 
-async def test_each_answer_goes_out_as_the_servers_own_judge_request(folder: Path) -> None:
+async def test_each_answer_goes_out_as_the_servers_own_judge_request_with_a_cached_system_text(
+    folder: Path,
+) -> None:
     batches = ScriptedBatches()
     await run(folder, batches, "run", "--ceiling", "1")
 
     [sent] = batches.sent
     assert list(sent.values()) == [
-        judge.request(
-            judge.AnswerToJudge(
-                concept="Osmosis",
-                passage="[page 2]\nText 2.\n\n[page 3]\nText 3.",
-                question="Which way does the water move?",
-                criterion="Water moves to the salty side.",
-                answer=text,
-                try_number=1,
-            )
+        replace(
+            judge.request(
+                judge.AnswerToJudge(
+                    concept="Osmosis",
+                    passage="[page 2]\nText 2.\n\n[page 3]\nText 3.",
+                    question="Which way does the water move?",
+                    criterion="Water moves to the salty side.",
+                    answer=text,
+                    try_number=1,
+                )
+            ),
+            cache_system=True,
         )
         for text, _ in ANSWERS.values()
     ]
@@ -230,7 +235,7 @@ async def test_a_change_after_the_send_does_not_change_the_report(
     question.write_text(json.dumps(edited), encoding="utf-8")
     await run(folder, batches, "collect")
 
-    assert {line["effort"] for line in calls(folder)} == {"high"}
+    assert {line["effort"] for line in calls(folder)} == {"medium"}
     assert "3 calls" in report(folder) and "$0.0075" in report(folder)
     assert "Water moves to the salty side." in report(folder)
     assert "Edited." not in report(folder)
@@ -316,11 +321,68 @@ async def test_a_judge_that_was_not_measured_needs_the_output_tokens_to_expect(
     assert len(batches.sent) == 1
 
 
+async def test_a_run_can_test_another_model_and_effort_level(folder: Path) -> None:
+    other = ["--model", "claude-haiku-5-5", "--effort", "medium"]
+    batches = ScriptedBatches()
+    with pytest.raises(SystemExit, match="--output-tokens"):
+        await run(folder, batches, "run", "--ceiling", "1", *other)
+    await run(folder, batches, "run", "--ceiling", "1", *other, "--output-tokens", "1000")
+
+    [sent] = batches.sent
+    assert {(r.model, r.effort) for r in sent.values()} == {("claude-haiku-5-5", "medium")}
+    assert "claude-haiku-5-5 at medium effort" in report(folder)
+
+
+async def test_a_model_with_no_price_sends_nothing(
+    folder: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    batches = ScriptedBatches()
+    arguments = ["--ceiling", "1", "--model", "claude-new", "--output-tokens", "1000"]
+    with pytest.raises(SystemExit):
+        await run(folder, batches, "run", *arguments)
+
+    assert "invalid choice: 'claude-new'" in capsys.readouterr().err
+    assert batches.sent == []
+
+
+async def test_the_runs_are_compared_by_their_wrong_verdicts_and_the_cost_of_a_direct_call(
+    folder: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    await run(folder, ScriptedBatches(full=verdict("probe")), "run", "--ceiling", "1")
+    cached = [Attempt("claude-sonnet-5-5", 500, 100, 500, 1000)]
+    probe = replace(verdict("probe"), attempts=cached)
+    other = ScriptedBatches(full="expired", flawed=verdict("move_on"), side_error=probe)
+    low = ["--effort", "low", "--output-tokens", "100"]
+    await run(folder, other, "run", "--ceiling", "1", *low)
+    other.breaks = ConnectionError("This run has no report yet.")
+    with pytest.raises(ConnectionError):
+        await run(folder, other, "run", "--ceiling", "1")
+    capsys.readouterr()
+    await run(folder, other, "compare")
+
+    # Each verdict costs $0.005 as a direct call. The item with no reply cost nothing, and it does
+    # not make a verdict cheaper. The cache is left out, because its hits depend on luck.
+    model = "claude-sonnet-5-6"
+    assert capsys.readouterr().out.splitlines()[2:] == [
+        f"| 2026-01-01-1 | {model} | medium | 0 of 2 | 1 of 1 | 0 | full | $5.00 |",
+        f"| 2026-01-01-2 | {model} | low | 1 of 2 | 0 of 1 | 1 | full, flawed | $5.00 |",
+    ]
+
+
+def test_the_estimate_expects_no_help_from_the_cache() -> None:
+    [request, *_] = command.requests_of(load(SET_FOLDER), 1).values()
+    # A million tokens at 3 characters for each. A cache write of them costs $2.50, and half in a
+    # batch.
+    long = replace(request, system="a" * 3_000_000)
+
+    assert command.estimate({"a": long}) > Decimal("1.25")
+
+
 def test_the_estimate_of_the_set_is_above_the_cost_of_real_calls() -> None:
     requests = command.requests_of(load(SET_FOLDER), 1)
 
-    # 136 real calls cost $0.00613 on average, and a batch costs half.
-    assert command.estimate(requests) > len(requests) * Decimal("0.00613") / 2
+    # The run 2026-12-24-5 of this judge: $0.009 for each call with no cache, and a batch costs half.
+    assert command.estimate(requests) > len(requests) * Decimal("0.009") / 2
 
 
 @pytest.mark.parametrize("ceiling", ["$3", "NaN", "Infinity", "0"])

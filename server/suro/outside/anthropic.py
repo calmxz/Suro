@@ -124,6 +124,9 @@ def message_params(request: AiRequest) -> dict[str, Any]:
         "messages": request.messages,
         "output_config": output_config,
     }
+    if request.cache_system:
+        cached = {"type": "text", "text": request.system, "cache_control": {"type": "ephemeral"}}
+        params["system"] = [cached]
     if request.tools:
         params["tools"] = list(request.tools)
     if request.cache_to_the_end:

@@ -1,6 +1,7 @@
 """The batch adapter, on the real SDK, with Anthropic replaced by recorded bytes."""
 
 import json
+from dataclasses import replace
 from decimal import Decimal
 
 import httpx2
@@ -71,6 +72,18 @@ async def test_a_batch_item_is_the_request_of_a_direct_call_with_no_fallback() -
     assert direct.pop("fallbacks") == "default"
     assert direct.pop("stream") is True
     assert batch == {"requests": [{"custom_id": "a", "params": direct}]}
+
+
+async def test_a_cached_system_text_is_the_same_text_with_a_cache_mark() -> None:
+    sent: list[httpx2.Request] = []
+    requests = {"plain": REQUEST, "cached": replace(REQUEST, cache_system=True)}
+    await AnthropicBatches(client(sent, [])).send(requests)
+
+    plain, cached = (item["params"] for item in json.loads(sent[0].content)["requests"])
+    assert cached.pop("system") == [
+        {"type": "text", "text": plain.pop("system"), "cache_control": {"type": "ephemeral"}}
+    ]
+    assert cached == plain
 
 
 async def test_a_batch_that_loses_its_connection_is_not_sent_again() -> None:

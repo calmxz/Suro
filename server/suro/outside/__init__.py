@@ -38,6 +38,8 @@ class AiRequest:
     tools: tuple[dict[str, Any], ...] = ()
     # The API's own cache breakpoint at the end of the request, which moves as a conversation grows.
     cache_to_the_end: bool = False
+    # A cache breakpoint after the system text, for calls that share it and nothing else.
+    cache_system: bool = False
     # A limit of its own for this call. None means CALL_TIME_LIMIT, read when the call runs.
     time_limit: timedelta | None = None
 

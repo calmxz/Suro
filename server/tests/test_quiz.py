@@ -216,8 +216,8 @@ async def test_the_judge_gets_the_question_the_criterion_the_answer_and_the_conc
     request = judge_requests(ai)[1]
     pages = {page.number: page.text for page in await saved_pages(empty_database)}
     assert (request.model, request.effort, request.max_tokens) == (
-        "claude-sonnet-5-5",
-        "high",
+        "claude-sonnet-5-6",
+        "medium",
         16000,
     )
     assert (request.system, request.output_schema, request.tools) == (
