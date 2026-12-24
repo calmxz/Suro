@@ -1,0 +1,57 @@
+---
+name: run-suro
+description: Start Suro with its scripted server, drive it, and take screenshots with no paid call. Use to run, look at, or screenshot the app, or to check a screen after a change.
+---
+
+# Run Suro
+
+Use the scripted server of the browser tests. Do not use "Start Suro" in `README.md` for a check: that start uses the real key, and each material costs money. For a run with the real AI, follow `docs/agents/paid-run.md`.
+
+The scripted server uses its own database, `suro_browser_test`, and makes it again at each start. It never touches `suro` or `suro_dev`.
+
+## Before you start
+
+1. Run `docker compose up --detach --wait` in the repo root. If Docker is not running, run `docker desktop start` first.
+2. Make sure that ports 8010 and 4183 are free. The browser tests use the same ports and the same database, so do not run them, or `uv run check.py`, at the same time.
+
+## Take screenshots
+
+This is the default way. Playwright starts both servers and stops them.
+
+1. Write a temporary test, `web/browser-tests/look.spec.ts`. Go to the screen with the helpers of `support.ts`:
+
+   ```ts
+   import { test } from '@playwright/test';
+   import { startQuiz } from './support.ts';
+
+   for (const [name, width] of [
+     ['wide', 1280],
+     ['narrow', 390],
+   ] as const) {
+     test(`look ${name}`, async ({ page }) => {
+       await page.setViewportSize({ width, height: 844 });
+       await startQuiz(page);
+       await page.screenshot({ path: `${process.env['LOOK_FOLDER']}/quiz-${name}.png`, fullPage: true });
+     });
+   }
+   ```
+
+2. Run it in `web/`, in Git Bash: `LOOK_FOLDER="$(cygpath -m "$TEMP")/suro-look" npm run test:browser -- look.spec.ts`. Do not save to `web/test-results/`, because Playwright empties that folder at each run.
+3. Open each screenshot and look at it.
+4. Delete `look.spec.ts`. The full check runs every file in that folder.
+
+The layout changes at a width of 48rem (768 px), so one width on each side shows both layouts.
+
+## Click through the app
+
+Use this way to explore, or when the owner wants to try the app.
+
+1. Start the server in the background, in `server/`: `PORT=8010 SURO_WEB_ORIGIN=http://127.0.0.1:4183 uv run python -m tests.browser_server`
+2. Start the learner app in the background, in `web/`: `VITE_API_URL=http://127.0.0.1:8010 npm run dev -- --host 127.0.0.1 --port 4183 --strictPort`
+3. Open `http://127.0.0.1:4183`. Do not use `localhost`, because the server accepts only this origin.
+4. Paste a text, such as `Cells make energy from food.`, and wait for "Start learning". The app asks the server every 2 seconds.
+5. Stop both servers, and delete the folder `.playwright-mcp/` if the browser tool made it.
+
+## Reach a special state
+
+The words of a material or an answer choose what the scripted AI does. For example, the answer `Suro rates this strong` moves the teaching on, and `Suro judges this reteach` gives a gap. The docstrings in `server/tests/browser_server.py` list all of them, and the tests in `web/browser-tests/` show how to reach each screen.

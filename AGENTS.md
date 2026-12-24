@@ -16,7 +16,7 @@ These locations override any global rule.
 - Before `uv run check.py`, run the test files that the change touched, and fix what fails: `uv run pytest <files>` in `server/`, and `npm run test:browser -- <file>` in `web/`.
 - Start `uv run check.py` when no review is running and no finding is open. Edit nothing while it runs.
 - After a test passes, run it again only when the code changed. Do not benchmark or compare old and new code unless the ticket asks for it. For a bug that is hard to reproduce, or a risky change such as a migration, check as much as the risk needs.
-- When a ticket changes a screen, look at it before the review: take a screenshot at a wide and at a narrow width, with the scripted server of the browser tests. Fix what looks wrong, in two rounds at most, and tell the owner where the last screenshots are.
+- When a ticket changes a screen, look at it before the review: take a screenshot at a wide and at a narrow width, with the scripted server of the browser tests, as the skill `run-suro` describes. Fix what looks wrong, in two rounds at most, and tell the owner where the last screenshots are.
 - Add a Python package with `uv add` in `server/`, and an npm package with `npm install` in `web/`. Never edit a dependency in `pyproject.toml`, `package.json`, or a lockfile by hand.
 - Make and try a migration on `suro_dev`, the copy that plain `alembic` commands reach. Only `uv run migrate.py apply suro` changes the structure of the main database, and it writes a dump first. Follow "Change the structure of the database" in `README.md`.
 - After a change to the server's API, run `npm run types` in `web/`, and commit `src/api.gen.ts`.
