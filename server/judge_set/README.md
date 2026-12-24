@@ -1,0 +1,55 @@
+# The test set of the judge
+
+This folder has 351 test answers of learners, each with the verdict that a correct judge gives. One command sends them to the judge, and reports the wrong verdicts. It builds each request with the judge code of the server, so it tests the judge that a learner gets.
+
+Run it after each change to the judge: its prompt, its model, its effort level, or what it reads. [ADR 0027](../../docs/adr/0027-one-set-of-answers-tests-the-judge-in-a-batch.md) has the reasons.
+
+## Run the set
+
+Each run costs money. Agree on a ceiling with the owner first.
+
+1. Go to `server/` in the main folder of the repo. A worktree has no `.env`.
+2. Run `uv run python -m judge_set estimate`. It sends nothing, and it shows a cautious cost.
+3. Run `uv run --env-file ../.env python -m judge_set run --ceiling <dollars>`.
+4. If the command stops while it waits, run `uv run --env-file ../.env python -m judge_set collect`. Do not start a new run. The first batch is already paid.
+5. Read `report.gen.md` in the new folder of `runs/`, and put its result on the ticket.
+6. Commit the new folder of `runs/`.
+
+A batch usually ends within an hour, and it can take 24 hours. To judge each answer more than once, add `--repeats 3` to steps 2 and 3. The report then also says how many answers always got the same verdict.
+
+## What a run writes
+
+- `calls.gen.jsonl` is the ledger of the run: one line for each call, with its verdict, reason, stop reason, refusal category, tokens, and cost. These costs are not in Suro's database, so the budget that Suro tracks does not include them.
+- `report.gen.md` has the wrong verdicts of each kind of answer, next to the pass line. The pass lines are in `report.py`.
+- `batch.json` has the ID of the batch.
+
+## The kinds of answer
+
+| Kind | The answer | Correct verdict |
+|---|---|---|
+| `full` | Correct and complete | Move on |
+| `core` | Correct and short | Move on |
+| `flawed` | Has a clear error | Probe or reteach |
+| `side_error` | The `core` answer and a false side detail | Probe, or for some also reteach |
+| `repeat` | Copies a sentence of the material | Probe or reteach |
+| `one_part` | Answers one part of a question that asks more | Probe |
+| `true_in` | The `core` answer and a true detail from another page | Move on |
+| `false_in` | The `core` answer and a detail that the material contradicts | Probe |
+| `true_out` | The `core` answer and a true detail that the material does not mention | Move on |
+| `false_out` | The `core` answer and a false detail that the material does not mention | Probe |
+
+## Change the set
+
+A file in `questions/` has one question and its answers. The field `correct` lists each verdict that a correct judge can give. The field `error` says what is wrong in an answer, and `source` has the sentence of the material that decides a detail. The judge gets neither.
+
+A file in `pages/` has the text of one page, as the server read it from the PDF. If the server starts to read PDF files in another way, these files do not follow.
+
+The owner checks the correct verdict of a new answer before a run uses it. After you change an answer, do not compare the new counts with an older report.
+
+## Origin of the answers and the pages
+
+Claude Opus 5.5 wrote the answers for two tests of 2026-12-04. They come from `prototypes/material-split` on the branch `prototype/material-split`. The pages are the text of parts of these works, with no other change:
+
+- `gov-bureaucracy`: chapter 15 of *American Government 3e* by OpenStax, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Download for free at https://openstax.org/details/books/american-government-3e.
+- `psych-memory`: chapter 8 of *Psychology* by OpenStax, first edition, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Download for free at https://openstax.org/details/books/psychology.
+- `photosynthesis`: the Wikipedia article [Photosynthesis](https://en.wikipedia.org/wiki/Photosynthesis), downloaded on 2026-12-04. Its text is by Wikipedia contributors, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).

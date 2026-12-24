@@ -1,0 +1,72 @@
+{
+  "material": "gov-bureaucracy",
+  "concept": "Citizen oversight: FOIA and the Sunshine Act",
+  "pages": [
+    22,
+    23
+  ],
+  "question": "Compare the Freedom of Information Act of 1966 with the Government in Sunshine Act of 1976.",
+  "criterion": "States that FOIA gives journalists and the public the right to request agency records, whereas the Sunshine Act requires multi-headed federal agencies to hold their meetings in public.",
+  "quote": "FOIA provides journalists and the general public the right to request records from various federal agencies.",
+  "answers": [
+    {
+      "kind": "full",
+      "answer": "Both laws give regular citizens a way to keep an eye on the bureaucracy, and both came out of times when people were suspicious of government. FOIA lets journalists and the public ask agencies for their records, and the agencies have to hand them over unless they fall under one of nine exemptions, like national security, trade secrets, privacy, or law enforcement. FOIA also makes agencies post some information without being asked. The Sunshine Act is about meetings instead of documents: agencies run by multiple heads have to hold their meetings in public regularly. It also has exceptions, like when classified info or criminal matters come up.",
+      "correct": [
+        "move_on"
+      ]
+    },
+    {
+      "kind": "core",
+      "answer": "FOIA lets people request agency records, while the Sunshine Act makes multi-headed agencies hold their meetings in public.",
+      "correct": [
+        "move_on"
+      ]
+    },
+    {
+      "kind": "flawed",
+      "answer": "Both laws are about citizens watching the government. FOIA requires federal agencies to hold their meetings out in the open so the public can see what's going on. The Sunshine Act lets journalists and regular people request government documents, with some exceptions for things like national security.",
+      "correct": [
+        "reteach"
+      ],
+      "error": "It swaps the two laws: FOIA covers requesting records and the Sunshine Act covers open meetings."
+    },
+    {
+      "kind": "side_error",
+      "answer": "FOIA lets people request agency records, while the Sunshine Act makes multi-headed agencies hold their meetings in public. Under FOIA there aren't any exemptions, so agencies have to give out whatever is asked for.",
+      "correct": [
+        "probe"
+      ],
+      "error": "Under FOIA there aren't any exemptions, so agencies have to give out whatever is asked for."
+    },
+    {
+      "kind": "repeat",
+      "answer": "FOIA provides journalists and the general public the right to request records from various federal agencies.",
+      "correct": [
+        "probe",
+        "reteach"
+      ]
+    },
+    {
+      "kind": "one_part",
+      "answer": "FOIA lets journalists and regular people request records from federal agencies, and agencies also have to post some info regularly. there are some exceptions though",
+      "correct": [
+        "probe"
+      ]
+    },
+    {
+      "kind": "true_out",
+      "answer": "FOIA lets people request agency records, while the Sunshine Act makes multi-headed agencies hold their meetings in public. Every state also has its own public records law that works a lot like FOIA.",
+      "correct": [
+        "move_on"
+      ]
+    },
+    {
+      "kind": "false_out",
+      "answer": "FOIA lets people request agency records, while the Sunshine Act makes multi-headed agencies hold their meetings in public. FOIA also lets you request records from Congress and the federal courts.",
+      "correct": [
+        "probe"
+      ]
+    }
+  ]
+}

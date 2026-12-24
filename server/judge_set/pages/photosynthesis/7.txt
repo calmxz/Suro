@@ -1,0 +1,51 @@
+Overview of C4 carbon fixation. (This image mistakenly
+shows lactic acid instead of pyruvate, and all the species
+ending in "-ate" are shown as unionized acids, such as
+malic acid and so on).
+In hot and dry conditions, plants close their stomata to
+prevent water loss. Under these conditions, CO2 will
+decrease and oxygen gas, produced by the light reactions
+of photosynthesis, will increase, causing an increase of
+photorespiration by the oxygenase activity of ribulose-
+1,5-bisphosphate carboxylase/oxygenase (RuBisCO) and
+decrease in carbon fixation. Some plants have evolved
+mechanisms to increase the CO2 concentration in the
+leaves under these conditions.[32]
+Plants that use the C4 carbon fixation process chemically
+fix carbon dioxide in the cells of the mesophyll by
+adding it to the three-carbon molecule
+phosphoenolpyruvate (PEP), a reaction catalyzed by an
+enzyme called PEP carboxylase, creating the four-carbon
+organic acid oxaloacetic acid. Oxaloacetic acid or malate
+synthesized by this process is then translocated to
+specialized bundle sheath cells where the enzyme
+RuBisCO and other Calvin cycle enzymes are located,
+and where CO2 released by decarboxylation of the four-
+carbon acids is then fixed by RuBisCO activity to the
+three-carbon 3-phosphoglyceric acids. The physical
+separation of RuBisCO from the oxygen-generating light
+reactions reduces photorespiration and increases CO2
+fixation and, thus, the photosynthetic capacity of the
+leaf.[33] C4 plants can produce more sugar than C3 plants
+in conditions of high light and temperature. Many
+important crop plants are C4 plants, including maize,
+sorghum, sugarcane, and millet. Plants that do not use PEP-carboxylase in carbon fixation are called C3 plants
+because the primary carboxylation reaction, catalyzed by RuBisCO, produces the three-carbon 3-phosphoglyceric
+acids directly in the Calvin-Benson cycle. Over 90% of plants use C3 carbon fixation, compared to 3% that use C4
+carbon fixation;[34] however, the evolution of C4 in over sixty plant lineages makes it a striking example of
+convergent evolution.[32] C2 photosynthesis, which involves carbon-concentration by selective breakdown of
+photorespiratory glycine, is both an evolutionary precursor to C4 and a useful carbon-concentrating mechanism in its
+own right.[35]
+Xerophytes, such as cacti and most succulents, also use PEP carboxylase to capture carbon dioxide in a process
+called Crassulacean acid metabolism (CAM). In contrast to C4 metabolism, which spatially separates the CO2
+fixation to PEP from the Calvin cycle, CAM temporally separates these two processes. CAM plants have a different
+leaf anatomy from C3 plants, and fix the CO2 at night, when their stomata are open. CAM plants store the CO2
+mostly in the form of malic acid via carboxylation of phosphoenolpyruvate to oxaloacetate, which is then reduced to
+malate. Decarboxylation of malate during the day releases CO2 inside the leaves, thus allowing carbon fixation to 3-
+phosphoglycerate by RuBisCO. CAM is used by 16,000 species of plants.[36]
+Calcium-oxalate-accumulating plants, such as Amaranthus hybridus and Colobanthus quitensis, show a variation of
+photosynthesis where calcium oxalate crystals function as dynamic carbon pools, supplying carbon dioxide (CO2) to
+photosynthetic cells when stomata are partially or totally closed. This process was named alarm photosynthesis.
+Under stress conditions (e.g., water deficit), oxalate released from calcium oxalate crystals is converted to CO2 by
+an oxalate oxidase enzyme, and the produced CO2 can support the Calvin cycle reactions. Reactive hydrogen
+peroxide (H2O2), the byproduct of oxalate oxidase reaction, can be neutralized by catalase. Alarm photosynthesis

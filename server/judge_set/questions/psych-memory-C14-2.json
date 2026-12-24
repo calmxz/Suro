@@ -1,0 +1,58 @@
+{
+  "material": "psych-memory",
+  "concept": "The hippocampus",
+  "pages": [
+    10,
+    11
+  ],
+  "question": "Patient H. M. had both hippocampi removed to control his seizures. What could and could he not do with memory afterward?",
+  "criterion": "States that H. M. could not form new declarative memories but still remembered information and events from before the surgery.",
+  "quote": "Injury to this area leaves us unable to process new declarative memories.",
+  "answers": [
+    {
+      "kind": "full",
+      "answer": "After the surgery H.M. couldn't form new declarative memories. He'd read the same magazine like it was new and reintroduce himself to people he'd just met. But he still remembered his life and info from before the surgery. He could also still learn skills, because he got faster at the same puzzle day after day even though he didn't remember seeing it.",
+      "correct": [
+        "move_on"
+      ]
+    },
+    {
+      "kind": "core",
+      "answer": "He couldn't form new declarative memories, but he still remembered things from before surgery and could still get better at skills like puzzles.",
+      "correct": [
+        "move_on"
+      ]
+    },
+    {
+      "kind": "flawed",
+      "answer": "After the surgery, H.M. lost his memories of everything from before the operation. He could still form new memories, though, so he learned about people he met afterward. He could also get better at puzzles with practice.",
+      "correct": [
+        "reteach"
+      ],
+      "error": "H.M. had anterograde amnesia: he kept his pre-surgery memories but couldn't form new declarative memories."
+    },
+    {
+      "kind": "side_error",
+      "answer": "He couldn't form new declarative memories, but he still remembered things from before surgery and could still get better at skills like puzzles. His surgery was done to treat severe migraines.",
+      "correct": [
+        "probe"
+      ],
+      "error": "His surgery was done to treat severe migraines."
+    },
+    {
+      "kind": "repeat",
+      "answer": "Injury to this area leaves us unable to process new declarative memories.",
+      "correct": [
+        "probe",
+        "reteach"
+      ]
+    },
+    {
+      "kind": "one_part",
+      "answer": "he could still remember info and events from before the surgery",
+      "correct": [
+        "probe"
+      ]
+    }
+  ]
+}

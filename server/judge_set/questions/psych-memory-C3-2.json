@@ -1,0 +1,51 @@
+{
+  "material": "psych-memory",
+  "concept": "Types of encoding and depth of processing",
+  "pages": [
+    3,
+    4
+  ],
+  "question": "You must memorize a list of terms for an exam. Based on the research on encoding, how should you study them to remember them better?",
+  "criterion": "Proposes processing the meaning of the terms, for example by relating them to oneself, rather than relying on their appearance or sound.",
+  "quote": "Words that had been encoded semantically were better remembered than those encoded visually or acoustically. Semantic encoding involves a deeper level of processing than the shallower visual or acoustic encoding.",
+  "answers": [
+    {
+      "kind": "full",
+      "answer": "I should focus on what each term actually means instead of just staring at it. Explaining it in my own words and linking it to things I already know makes the processing deeper. Relating the terms to my own life helps even more because of the self-reference effect. If I can picture something concrete for a term, that adds a visual code too.",
+      "correct": [
+        "move_on"
+      ]
+    },
+    {
+      "kind": "core",
+      "answer": "Focus on the meaning of each term and connect it to myself or stuff I already know, since meaning-based, personal encoding sticks best.",
+      "correct": [
+        "move_on"
+      ]
+    },
+    {
+      "kind": "flawed",
+      "answer": "The best way is to read through the list many times and really pay attention to how each word is spelled and what the letters look like. Visual encoding is the strongest kind, so getting a clear picture of the word on the page locks it in. Repeating that a bunch of times should get them into long-term memory.",
+      "correct": [
+        "reteach"
+      ],
+      "error": "It recommends shallow processing of the letters' appearance, when the research shows that thinking about meaning (semantic encoding) gives much better memory."
+    },
+    {
+      "kind": "side_error",
+      "answer": "Focus on the meaning of each term and connect it to myself or stuff I already know, since meaning-based, personal encoding sticks best. Abstract words like 'truth' are actually easier to remember than concrete ones like 'dog'.",
+      "correct": [
+        "probe"
+      ],
+      "error": "Abstract words like 'truth' are actually easier to remember than concrete ones like 'dog'."
+    },
+    {
+      "kind": "repeat",
+      "answer": "Words that had been encoded semantically were better remembered than those encoded visually or acoustically. Semantic encoding involves a deeper level of processing than the shallower visual or acoustic encoding.",
+      "correct": [
+        "probe",
+        "reteach"
+      ]
+    }
+  ]
+}

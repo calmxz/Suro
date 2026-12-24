@@ -1,0 +1,80 @@
+{
+  "material": "gov-bureaucracy",
+  "concept": "The spoils system and industrialization",
+  "pages": [
+    4
+  ],
+  "question": "Describe the two developments that grew the bureaucracy well beyond its humble beginnings.",
+  "criterion": "Names the two developments as the rise of centralized party politics, which produced the spoils system, and industrialization.",
+  "quote": "This was the beginning of the spoils system, in which political appointments were transformed into political patronage doled out by the president on the basis of party loyalty.",
+  "answers": [
+    {
+      "kind": "full",
+      "answer": "The first was party politics getting centralized in the 1820s, especially under Andrew Jackson, when thousands of party loyalists were handed government jobs. That became the spoils system, where jobs were rewards for supporting the winning party, and the number of those jobs kept growing. The second was industrialization in the late 1800s, which grew the population and economy and made cities in the East and Midwest bigger. Railroads and the telegraph tied the country together, the government helped the western railroads with land and deals, and all of that set up the regulation that came in the early 1900s.",
+      "correct": [
+        "move_on"
+      ]
+    },
+    {
+      "kind": "core",
+      "answer": "First, the spoils system starting under Andrew Jackson in the 1820s, where party loyalists got government jobs. Second, industrialization in the late 1800s, which grew the country and laid the groundwork for later federal regulation.",
+      "correct": [
+        "move_on"
+      ]
+    },
+    {
+      "kind": "flawed",
+      "answer": "The first was the spoils system, which started under President Grant in the 1870s when he gave government jobs to his loyal supporters. The second was industrialization in the late 1800s, which grew the population and economy and connected the country with railroads and telegraphs. Together these made the bureaucracy much bigger than it had been under Washington.",
+      "correct": [
+        "probe",
+        "reteach"
+      ],
+      "error": "It says the spoils system began under Grant in the 1870s, but it started with Andrew Jackson and party politics in the 1820s; Grant's scandals came later."
+    },
+    {
+      "kind": "side_error",
+      "answer": "First, the spoils system starting under Andrew Jackson in the 1820s, where party loyalists got government jobs. Second, industrialization in the late 1800s, which grew the country and laid the groundwork for later federal regulation. The city growth from industrialization happened mostly in the South and the far West.",
+      "correct": [
+        "probe"
+      ],
+      "error": "The city growth from industrialization happened mostly in the South and the far West."
+    },
+    {
+      "kind": "repeat",
+      "answer": "This was the beginning of the spoils system, in which political appointments were transformed into political patronage doled out by the president on the basis of party loyalty.",
+      "correct": [
+        "probe",
+        "reteach"
+      ]
+    },
+    {
+      "kind": "one_part",
+      "answer": "first one was centralized party politics taking off in the 1820s, which under Andrew Jackson gave us the spoils system where jobs were handed out as patronage",
+      "correct": [
+        "probe"
+      ]
+    },
+    {
+      "kind": "true_in",
+      "answer": "First, the spoils system starting under Andrew Jackson in the 1820s, where party loyalists got government jobs. Second, industrialization in the late 1800s, which grew the country and laid the groundwork for later federal regulation. Before all that, the bureaucracy was basically just State, Treasury, War, and the post office for the first thirty years or so.",
+      "correct": [
+        "move_on"
+      ],
+      "source": "The employees within these three departments, in addition to the growing postal service, constituted the major portion of the federal bureaucracy for the first three decades of the republic (Figure 15.2)."
+    },
+    {
+      "kind": "true_out",
+      "answer": "First, the spoils system starting under Andrew Jackson in the 1820s, where party loyalists got government jobs. Second, industrialization in the late 1800s, which grew the country and laid the groundwork for later federal regulation. The 'to the victor belong the spoils' line actually came from New York senator William L. Marcy in 1832.",
+      "correct": [
+        "move_on"
+      ]
+    },
+    {
+      "kind": "false_out",
+      "answer": "First, the spoils system starting under Andrew Jackson in the 1820s, where party loyalists got government jobs. Second, industrialization in the late 1800s, which grew the country and laid the groundwork for later federal regulation. The line 'to the victor belong the spoils' was coined by Andrew Jackson himself.",
+      "correct": [
+        "probe"
+      ]
+    }
+  ]
+}

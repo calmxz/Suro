@@ -1,0 +1,80 @@
+{
+  "material": "photosynthesis",
+  "concept": "C4 carbon fixation",
+  "pages": [
+    7
+  ],
+  "question": "How does C4 carbon fixation reduce photorespiration?",
+  "criterion": "The answer states that RuBisCO sits in bundle sheath cells, physically separated from the oxygen-generating light reactions, which reduces photorespiration.",
+  "quote": "The physical separation of RuBisCO from the oxygen-generating light reactions reduces photorespiration and increases CO2 fixation and, thus, the photosynthetic capacity of the leaf.",
+  "answers": [
+    {
+      "kind": "full",
+      "answer": "In C4 plants the CO2 is first grabbed in the mesophyll cells by PEP carboxylase, which adds it to a three-carbon molecule called PEP to make a four-carbon acid, oxaloacetate, which can become malate. That four-carbon acid is moved into bundle sheath cells, where RuBisCO and the Calvin cycle are. There the CO2 is released and RuBisCO fixes it. Because RuBisCO is kept physically apart from the oxygen-making light reactions and is surrounded by concentrated CO2, it binds oxygen less often, so there's less photorespiration.",
+      "correct": [
+        "move_on"
+      ]
+    },
+    {
+      "kind": "core",
+      "answer": "It captures CO2 in mesophyll cells and carries it to bundle sheath cells, so RuBisCO sits in high CO2 away from where oxygen is made.",
+      "correct": [
+        "move_on"
+      ]
+    },
+    {
+      "kind": "flawed",
+      "answer": "C4 plants first fix CO2 with PEP carboxylase into a four-carbon acid, then later release it for RuBisCO. The trick is timing: they grab CO2 at night when the stomata are open and run the Calvin cycle during the day. Keeping those apart in time means RuBisCO sees lots of CO2 and little oxygen.",
+      "correct": [
+        "reteach"
+      ],
+      "error": "Separating the steps in time (night vs. day) is CAM; C4 separates them in space between mesophyll and bundle sheath cells."
+    },
+    {
+      "kind": "side_error",
+      "answer": "It captures CO2 in mesophyll cells and carries it to bundle sheath cells, so RuBisCO sits in high CO2 away from where oxygen is made. That's why most plant species on Earth use C4.",
+      "correct": [
+        "probe"
+      ],
+      "error": "That's why most plant species on Earth use C4."
+    },
+    {
+      "kind": "repeat",
+      "answer": "The physical separation of RuBisCO from the oxygen-generating light reactions reduces photorespiration and increases CO2 fixation and, thus, the photosynthetic capacity of the leaf.",
+      "correct": [
+        "probe",
+        "reteach"
+      ]
+    },
+    {
+      "kind": "true_in",
+      "answer": "It captures CO2 in mesophyll cells and carries it to bundle sheath cells, so RuBisCO sits in high CO2 away from where oxygen is made. That leaf setup has a name, Kranz anatomy, first described back when someone was studying sugarcane.",
+      "correct": [
+        "move_on"
+      ],
+      "source": "This type of anatomy was termed Kranz anatomy in the 19th century by the botanist Gottlieb Haberlandt while studying leaf anatomy of sugarcane."
+    },
+    {
+      "kind": "false_in",
+      "answer": "It captures CO2 in mesophyll cells and carries it to bundle sheath cells, so RuBisCO sits in high CO2 away from where oxygen is made. Corn leaves photosynthesize about four times as fast as wheat or soybean leaves.",
+      "correct": [
+        "probe"
+      ],
+      "source": "This higher rate in maize was almost double of those observed in other species such as wheat and soybean, indicating that large differences in photosynthesis exist among higher plants."
+    },
+    {
+      "kind": "true_out",
+      "answer": "It captures CO2 in mesophyll cells and carries it to bundle sheath cells, so RuBisCO sits in high CO2 away from where oxygen is made. The catch is that C4 costs extra ATP for every CO2 fixed, so it mainly pays off in hot, bright places.",
+      "correct": [
+        "move_on"
+      ]
+    },
+    {
+      "kind": "false_out",
+      "answer": "It captures CO2 in mesophyll cells and carries it to bundle sheath cells, so RuBisCO sits in high CO2 away from where oxygen is made. Rice is one of the classic C4 crops.",
+      "correct": [
+        "probe"
+      ]
+    }
+  ]
+}

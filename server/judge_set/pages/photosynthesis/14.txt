@@ -1,0 +1,42 @@
+Louis N. M. Duysens and Jan Amesz discovered that chlorophyll "a" will absorb one light, oxidize cytochrome f,
+while chlorophyll "a" (and other pigments) will absorb another light but will reduce this same oxidized cytochrome,
+stating the two light reactions are in series.
+In 1893, the American botanist Charles Reid Barnes proposed two terms, photosyntax and photosynthesis, for the
+biological process of synthesis of complex carbon compounds out of carbonic acid, in the presence of chlorophyll,
+under the influence of light. The term photosynthesis is derived from the Greek phōs (φῶς, 'gleam') and sýnthesis
+(σύνθεσις, 'arranging together'),[98][99][100] while photosyntax comes from sýntaxis (σύνταξις, 'configuration'). Over
+time, the term photosynthesis came into common usage. Later discovery of anoxygenic photosynthetic bacteria and
+photophosphorylation necessitated redefinition of the term.[101]
+In the late 1940s at the University of California, Berkeley, the details of photosynthetic carbon metabolism were
+sorted out by the chemists Melvin Calvin, Andrew Benson, James Bassham and a score of students and researchers
+utilizing the carbon-14 isotope and paper chromatography techniques.[102] The pathway of CO2 fixation by the algae
+Chlorella in a fraction of a second in light resulted in a three carbon molecule called phosphoglyceric acid (PGA).
+For that original and ground-breaking work, a Nobel Prize in Chemistry was awarded to Melvin Calvin in 1961. In
+parallel, plant physiologists studied leaf gas exchanges using the new method of infrared gas analysis and a leaf
+chamber where the net photosynthetic rates ranged from 10 to 13 μmol CO2·m−2·s−1, with the conclusion that all
+terrestrial plants have the same photosynthetic capacities, that are light saturated at less than 50% of
+sunlight.[103][104]
+Later in 1958–1963 at Cornell University, field grown maize was reported to have much greater leaf photosynthetic
+rates of 40 μmol CO2·m−2·s−1 and not be saturated at near full sunlight.[105][106] This higher rate in maize was
+almost double of those observed in other species such as wheat and soybean, indicating that large differences in
+photosynthesis exist among higher plants. At the University of Arizona, detailed gas exchange research on more
+than 15 species of monocots and dicots uncovered for the first time that differences in leaf anatomy are crucial
+factors in differentiating photosynthetic capacities among species.[107] In tropical grasses, including maize,
+sorghum, sugarcane, Bermuda grass and in the dicot amaranthus, leaf photosynthetic rates were around 38−40 μmol
+CO2·m−2·s−1, and the leaves have two types of green cells, i.e. outer layer of mesophyll cells surrounding a tightly
+packed cholorophyllous vascular bundle sheath cells. This type of anatomy was termed Kranz anatomy in the 19th
+century by the botanist Gottlieb Haberlandt while studying leaf anatomy of sugarcane.[108] Plant species with the
+greatest photosynthetic rates and Kranz anatomy showed no apparent photorespiration, very low CO2 compensation
+point, high optimum temperature, high stomatal resistances and lower mesophyll resistances for gas diffusion and
+rates never saturated at full sun light.[109] The research at Arizona was designated a Citation Classic in 1986.[107]
+These species were later termed C4 plants as the first stable compound of CO2 fixation in light has four carbons as
+malate and aspartate.[110][111][112] Other species that lack Kranz anatomy were termed C3 type such as cotton and
+sunflower, as the first stable carbon compound is the three-carbon PGA. At 1000 ppm CO2 in measuring air, both
+the C3 and C4 plants had similar leaf photosynthetic rates around 60 μmol CO2·m−2·s−1 indicating the suppression
+of photorespiration in C3 plants.[107]
+There are four main factors influencing photosynthesis and several corollary factors. The four main are:[113]
+Light irradiance and wavelength
+Water absorption
+Development of the concept
+C3 : C4 photosynthesis research
+Factors

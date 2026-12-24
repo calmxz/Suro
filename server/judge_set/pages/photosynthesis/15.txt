@@ -1,0 +1,51 @@
+The leaf is the primary site of
+photosynthesis in plants.
+Absorbance spectra of free chlorophyll a
+(blue) and b (red) in a solvent. The action
+spectra of chlorophyll molecules are
+slightly modified in vivo depending on
+specific pigment–protein interactions.
+Carbon dioxide concentration
+Temperature.
+Total photosynthesis is limited by a range of environmental factors.
+These include the amount of light available, the amount of leaf area a
+plant has to capture light (shading by other plants is a major limitation of
+photosynthesis), the rate at which carbon dioxide can be supplied to the
+chloroplasts to support photosynthesis, the availability of water, and the
+availability of suitable temperatures for carrying out photosynthesis.[114]
+The process of photosynthesis provides the main input of free energy
+into the biosphere, and is one of four main ways in which radiation is
+important for plant life.[115]
+The radiation climate within plant communities is extremely variable, in
+both time and space.
+In the early 20th century, Frederick Blackman and Gabrielle Matthaei
+investigated the effects of light intensity (irradiance) and temperature on
+the rate of carbon assimilation.
+At constant temperature, the rate of carbon assimilation varies
+with irradiance, increasing as the irradiance increases, but
+reaching a plateau at higher irradiance.
+At low irradiance, increasing the temperature has little
+influence on the rate of carbon assimilation. At constant high
+irradiance, the rate of carbon assimilation increases as the
+temperature is increased.
+These two experiments illustrate several important points: First, it is
+known that, in general, photochemical reactions are not affected by
+temperature. However, these experiments clearly show that temperature affects the rate of carbon assimilation, so
+there must be two sets of reactions in the full process of carbon assimilation. These are the light-dependent
+'photochemical' temperature-independent stage, and the light-independent, temperature-dependent stage. Second,
+Blackman's experiments illustrate the concept of limiting factors. Another limiting factor is the wavelength of light.
+Cyanobacteria, which reside several meters underwater, cannot receive the correct wavelengths required to cause
+photoinduced charge separation in conventional photosynthetic pigments. To combat this problem, Cyanobacteria
+have a light-harvesting complex called Phycobilisome.[116] This complex is made up of a series of proteins with
+different pigments which surround the reaction center.
+As carbon dioxide concentrations rise, the rate at which sugars are made by the light-independent reactions increases
+until limited by other factors. RuBisCO, the enzyme that captures carbon dioxide in the light-independent reactions,
+has a binding affinity for both carbon dioxide and oxygen. When the concentration of carbon dioxide is high,
+RuBisCO will fix carbon dioxide. However, if the carbon dioxide concentration is low, RuBisCO will bind oxygen
+instead of carbon dioxide. This process, called photorespiration, uses energy, but does not produce sugars.
+RuBisCO oxygenase activity is disadvantageous to plants for several reasons:
+1. One product of oxygenase activity is phosphoglycolate (2 carbon) instead of 3-phosphoglycerate (3
+carbon). Phosphoglycolate cannot be metabolized by the Calvin-Benson cycle and represents carbon
+Light intensity (irradiance), wavelength and
+temperature
+Carbon dioxide levels and photorespiration

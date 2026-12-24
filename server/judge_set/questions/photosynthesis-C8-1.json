@@ -1,0 +1,81 @@
+{
+  "material": "photosynthesis",
+  "concept": "Cyclic versus non-cyclic light reactions",
+  "pages": [
+    5
+  ],
+  "question": "Compare the cyclic and non-cyclic light-dependent reactions in terms of the photosystems involved and the products made.",
+  "criterion": "The answer states that the cyclic reaction makes only ATP and no NADPH, while the non-cyclic reaction makes both.",
+  "quote": "The cyclic reaction is similar to that of the non-cyclic but differs in that it generates only ATP, and no reduced NADP (NADPH) is created.",
+  "answers": [
+    {
+      "kind": "full",
+      "answer": "Non-cyclic flow uses both photosystems. Electrons go from photosystem II through the chain to photosystem I and end up making NADPH, and ATP is made along the way, with water split to oxygen to replace the electrons. Cyclic flow only involves photosystem I. The electron leaves PSI, goes through the carriers and comes back to PSI, so it only makes ATP and no NADPH.",
+      "correct": [
+        "move_on"
+      ]
+    },
+    {
+      "kind": "core",
+      "answer": "Non-cyclic uses both photosystems and makes ATP and NADPH, while cyclic uses only photosystem I and makes just ATP.",
+      "correct": [
+        "move_on"
+      ]
+    },
+    {
+      "kind": "flawed",
+      "answer": "Non-cyclic uses photosystems II and I together and makes both ATP and NADPH. The cyclic one only runs through photosystem II, with the electron looping back to where it started. Because of that loop, it only produces ATP and no NADPH.",
+      "correct": [
+        "probe",
+        "reteach"
+      ],
+      "error": "The cyclic reaction happens only at photosystem I, not photosystem II."
+    },
+    {
+      "kind": "side_error",
+      "answer": "Non-cyclic uses both photosystems and makes ATP and NADPH, while cyclic uses only photosystem I and makes just ATP. The cyclic version is also where the plant's oxygen comes from.",
+      "correct": [
+        "probe"
+      ],
+      "error": "The cyclic version is also where the plant's oxygen comes from."
+    },
+    {
+      "kind": "repeat",
+      "answer": "The cyclic reaction is similar to that of the non-cyclic but differs in that it generates only ATP, and no reduced NADP (NADPH) is created.",
+      "correct": [
+        "probe",
+        "reteach"
+      ]
+    },
+    {
+      "kind": "true_in",
+      "answer": "Non-cyclic uses both photosystems and makes ATP and NADPH, while cyclic uses only photosystem I and makes just ATP. The non-cyclic route is also the one that splits water and gives off O2.",
+      "correct": [
+        "move_on"
+      ],
+      "source": "2 H2O + 2 NADP+ + 3 ADP + 3 Pi + light → 2 NADPH + 2 H+ + 3 ATP + O2"
+    },
+    {
+      "kind": "false_in",
+      "answer": "Non-cyclic uses both photosystems and makes ATP and NADPH, while cyclic uses only photosystem I and makes just ATP. Photosystem I, the one cyclic flow uses, is where most of the chlorophyll b sits.",
+      "correct": [
+        "probe"
+      ],
+      "source": "PSI contains only chlorophyll \"a\", PSII contains primarily chlorophyll \"a\" with most of the available chlorophyll \"b\", among other pigments."
+    },
+    {
+      "kind": "true_out",
+      "answer": "Non-cyclic uses both photosystems and makes ATP and NADPH, while cyclic uses only photosystem I and makes just ATP. Plants ramp up cyclic flow when they need extra ATP compared to NADPH, like when they're under stress.",
+      "correct": [
+        "move_on"
+      ]
+    },
+    {
+      "kind": "false_out",
+      "answer": "Non-cyclic uses both photosystems and makes ATP and NADPH, while cyclic uses only photosystem I and makes just ATP. Cyclic flow is the main route in plants and carries most of the electrons.",
+      "correct": [
+        "probe"
+      ]
+    }
+  ]
+}

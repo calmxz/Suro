@@ -1,0 +1,59 @@
+{
+  "material": "psych-memory",
+  "concept": "Procedural versus declarative memory",
+  "pages": [
+    6,
+    7
+  ],
+  "question": "An accomplished guitarist who has not played for years is handed a guitar and still plays quite well. Which kind of memory is this, and is it implicit or explicit?",
+  "criterion": "Identifies the memory as procedural memory, a type of implicit memory for how to do things.",
+  "quote": "Procedural memory is a type of implicit memory: it stores information about how to do things. It is the memory for skilled actions, such as how to brush your teeth, how to drive a car, how to swim the crawl (freestyle) stroke.",
+  "answers": [
+    {
+      "kind": "full",
+      "answer": "This is procedural memory, the memory for how to do skilled actions. It's implicit, since he doesn't have to consciously think through every move. Once a skill like that is learned, it sticks even after years without practice. That's why he can still play well.",
+      "correct": [
+        "move_on"
+      ]
+    },
+    {
+      "kind": "core",
+      "answer": "Procedural memory, which is implicit.",
+      "correct": [
+        "move_on"
+      ]
+    },
+    {
+      "kind": "flawed",
+      "answer": "This is episodic memory, because he's remembering all the times he practiced and played before. Since he has to think back to those experiences, it's explicit memory. That's why it comes back so well when he picks up the guitar.",
+      "correct": [
+        "reteach"
+      ],
+      "error": "Playing a skill is procedural memory, which is implicit, not episodic explicit memory."
+    },
+    {
+      "kind": "side_error",
+      "answer": "Procedural memory, which is implicit. Procedural memory is considered a type of declarative memory.",
+      "correct": [
+        "probe",
+        "reteach"
+      ],
+      "error": "Procedural memory is considered a type of declarative memory."
+    },
+    {
+      "kind": "repeat",
+      "answer": "Procedural memory is a type of implicit memory: it stores information about how to do things. It is the memory for skilled actions, such as how to brush your teeth, how to drive a car, how to swim the crawl (freestyle) stroke.",
+      "correct": [
+        "probe",
+        "reteach"
+      ]
+    },
+    {
+      "kind": "one_part",
+      "answer": "procedural memory",
+      "correct": [
+        "probe"
+      ]
+    }
+  ]
+}

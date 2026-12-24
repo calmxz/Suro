@@ -1,0 +1,81 @@
+{
+  "material": "gov-bureaucracy",
+  "concept": "The monopolistic model",
+  "pages": [
+    12,
+    13
+  ],
+  "question": "What does the monopolistic model say about why bureaucracies often perform poorly?",
+  "criterion": "States that the monopolistic model holds that bureaucracies, like private monopolies, lack competition and therefore have little reason to become more efficient or responsive.",
+  "quote": "Proponents of the monopolistic model recognize the similarities between a bureaucracy like the Internal Revenue Service (IRS) and a private monopoly like a regional power company or internet service provider that has no competitors.",
+  "answers": [
+    {
+      "kind": "full",
+      "answer": "The monopolistic model says the problem is that most bureaucracies don't have any competition. They're like a private monopoly, such as a local power company, which often gets blamed for waste and bad service. A good example is passports: you can only get one from the Bureau of Consular Affairs, so they have no reason to speed up. Since agencies rarely get punished for being slow or wasteful, they don't bother with cost-cutting or tracking performance. A few exceptions, like the CIA and NSA, compete for the president's favor.",
+      "correct": [
+        "move_on"
+      ]
+    },
+    {
+      "kind": "core",
+      "answer": "Because most bureaucracies have no competition, like a monopoly, so they have little reason to be efficient or responsive.",
+      "correct": [
+        "move_on"
+      ]
+    },
+    {
+      "kind": "flawed",
+      "answer": "The monopolistic model says bureaucracies do badly because they're always competing with each other for a limited budget. All that fighting over money takes their focus off serving people, so service gets slow and wasteful. The passport office is an example of how this plays out.",
+      "correct": [
+        "reteach"
+      ],
+      "error": "It describes competition for resources, which is the acquisitive model; the monopolistic model blames the lack of competition."
+    },
+    {
+      "kind": "side_error",
+      "answer": "Because most bureaucracies have no competition, like a monopoly, so they have little reason to be efficient or responsive. The IRS is one of the rare exceptions, since it has to compete with private tax companies.",
+      "correct": [
+        "probe"
+      ],
+      "error": "The IRS is one of the rare exceptions, since it has to compete with private tax companies."
+    },
+    {
+      "kind": "repeat",
+      "answer": "Proponents of the monopolistic model recognize the similarities between a bureaucracy like the Internal Revenue Service (IRS) and a private monopoly like a regional power company or internet service provider that has no competitors.",
+      "correct": [
+        "probe",
+        "reteach"
+      ]
+    },
+    {
+      "kind": "true_in",
+      "answer": "Because most bureaucracies have no competition, like a monopoly, so they have little reason to be efficient or responsive. That's basically the argument behind privatization, that adding market competition sparks more innovation and efficiency.",
+      "correct": [
+        "move_on"
+      ],
+      "source": "The rhetoric of privatization—that market competition would stimulate innovation and efficiency—sounded like the proper remedy to many people and still does."
+    },
+    {
+      "kind": "false_in",
+      "answer": "Because most bureaucracies have no competition, like a monopoly, so they have little reason to be efficient or responsive. The IRS is a good example, and Congress went after it back in 2003 for giving extra scrutiny to groups applying for tax-exempt status.",
+      "correct": [
+        "probe"
+      ],
+      "source": "This occurred in 2013 following the realization by Congress that the IRS had selected for extra scrutiny certain groups that had applied for tax-exempt status."
+    },
+    {
+      "kind": "true_out",
+      "answer": "Because most bureaucracies have no competition, like a monopoly, so they have little reason to be efficient or responsive. Economists point out that monopolies tend to charge higher prices and produce less than competitive markets do.",
+      "correct": [
+        "move_on"
+      ]
+    },
+    {
+      "kind": "false_out",
+      "answer": "Because most bureaucracies have no competition, like a monopoly, so they have little reason to be efficient or responsive. The Postal Service has no legal monopoly over delivering any kind of mail.",
+      "correct": [
+        "probe"
+      ]
+    }
+  ]
+}

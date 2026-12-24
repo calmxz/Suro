@@ -1,0 +1,88 @@
+{
+  "material": "gov-bureaucracy",
+  "concept": "Twentieth-century bureaucratic growth and its politics",
+  "pages": [
+    6,
+    7
+  ],
+  "question": "What drove bureaucratic growth in the 1930s and in the 1960s?",
+  "criterion": "States that growth in the 1930s came from Roosevelt's programs responding to the Great Depression and growth in the 1960s came from Johnson's Great Society programs.",
+  "quote": "The two periods of increased bureaucratic growth in the United States, the 1930s and the 1960s, accomplished far more than expanding the size of government.",
+  "answers": [
+    {
+      "kind": "full",
+      "answer": "In the 1930s it was the Great Depression, with huge unemployment and poverty, which led voters to put Democrats and FDR in charge. FDR and Congress created a bunch of programs and agencies to fix the economy and create jobs, like the FDIC, the NLRB, the SEC, and Social Security. In the 1960s it was Lyndon Johnson's Great Society, which used government to fight poverty and do social good, with things like Job Corps, VISTA, more school funding, and Medicare. All those programs needed people to run them, so the bureaucracy ballooned to over 2 million workers.",
+      "correct": [
+        "move_on"
+      ]
+    },
+    {
+      "kind": "core",
+      "answer": "In the 1930s it was FDR's response to the Great Depression, and in the 1960s it was LBJ's Great Society programs fighting poverty.",
+      "correct": [
+        "move_on"
+      ]
+    },
+    {
+      "kind": "flawed",
+      "answer": "In the 1930s the bureaucracy grew because FDR set up lots of programs to fight the Great Depression, like the SEC and Social Security. In the 1960s the growth mostly came from the Cold War military buildup and defense spending. Both times, the new work needed more government employees.",
+      "correct": [
+        "reteach"
+      ],
+      "error": "It says the 1960s growth came from Cold War defense spending, but it was driven by Johnson's Great Society anti-poverty and social programs; the defense buildup was under Reagan in the 1980s."
+    },
+    {
+      "kind": "side_error",
+      "answer": "In the 1930s it was FDR's response to the Great Depression, and in the 1960s it was LBJ's Great Society programs fighting poverty. Medicare was one of the programs FDR created back in the 1930s.",
+      "correct": [
+        "probe"
+      ],
+      "error": "Medicare was one of the programs FDR created back in the 1930s."
+    },
+    {
+      "kind": "repeat",
+      "answer": "The two periods of increased bureaucratic growth in the United States, the 1930s and the 1960s, accomplished far more than expanding the size of government.",
+      "correct": [
+        "probe",
+        "reteach"
+      ]
+    },
+    {
+      "kind": "one_part",
+      "answer": "in the 30s it was the Great Depression. Roosevelt and Congress set up programs to get the economy going and make jobs, which added agencies like the FDIC, SEC and Social Security Administration",
+      "correct": [
+        "probe"
+      ]
+    },
+    {
+      "kind": "true_in",
+      "answer": "In the 1930s it was FDR's response to the Great Depression, and in the 1960s it was LBJ's Great Society programs fighting poverty. That Great Society expansion later sparked a loud movement pushing to roll government services back.",
+      "correct": [
+        "move_on"
+      ],
+      "source": "But following the growth of bureaucracy and government services during President Johnson’s Great Society in the mid-1960s, a particularly vocal movement began calling for a rollback of government services."
+    },
+    {
+      "kind": "false_in",
+      "answer": "In the 1930s it was FDR's response to the Great Depression, and in the 1960s it was LBJ's Great Society programs fighting poverty. FDR also set up the Executive Office of the President right away in 1933 to help run things.",
+      "correct": [
+        "probe"
+      ],
+      "source": "Created in 1939 by President Franklin D. Roosevelt to help manage the growing responsibilities of the White House, the Executive Office of the President (https://openstax.org/l/29ExOfPres) still works today to “provide the President with the support that he or she needs to govern effectively.”"
+    },
+    {
+      "kind": "true_out",
+      "answer": "In the 1930s it was FDR's response to the Great Depression, and in the 1960s it was LBJ's Great Society programs fighting poverty. Medicaid, which covers health care for low-income people, was created in 1965 alongside Medicare.",
+      "correct": [
+        "move_on"
+      ]
+    },
+    {
+      "kind": "false_out",
+      "answer": "In the 1930s it was FDR's response to the Great Depression, and in the 1960s it was LBJ's Great Society programs fighting poverty. The Civilian Conservation Corps was one of LBJ's Great Society programs in the 1960s.",
+      "correct": [
+        "probe"
+      ]
+    }
+  ]
+}

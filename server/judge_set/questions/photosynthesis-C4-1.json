@@ -1,0 +1,81 @@
+{
+  "material": "photosynthesis",
+  "concept": "Photosynthesis compared with cellular respiration",
+  "pages": [
+    2
+  ],
+  "question": "Compare photosynthesis and cellular respiration in terms of what happens to carbon dioxide and carbohydrates.",
+  "criterion": "The answer states that photosynthesis reduces carbon dioxide to carbohydrates while cellular respiration oxidizes carbohydrates or other nutrients to carbon dioxide.",
+  "quote": "In general outline, photosynthesis is the opposite of cellular respiration: while photosynthesis is a process of reduction of carbon dioxide to carbohydrates, cellular respiration is the oxidation of carbohydrates or other nutrients to carbon dioxide.",
+  "answers": [
+    {
+      "kind": "full",
+      "answer": "They're roughly opposites. In photosynthesis, carbon dioxide gets reduced and built up into carbohydrates using light energy. In respiration, carbohydrates (and also fats and amino acids) get oxidized back into carbon dioxide and water, which releases energy for the cell. They aren't just the same reactions run backwards, though. They use different chemical steps and happen in different places, with respiration happening in the mitochondria.",
+      "correct": [
+        "move_on"
+      ]
+    },
+    {
+      "kind": "core",
+      "answer": "Photosynthesis turns CO2 into carbohydrates, and respiration breaks carbohydrates back down into CO2 to release energy.",
+      "correct": [
+        "move_on"
+      ]
+    },
+    {
+      "kind": "flawed",
+      "answer": "Photosynthesis builds carbohydrates out of CO2, and respiration breaks them back down to CO2 and water to free up energy. They're literally the same chain of reactions running in reverse. Both happen inside the chloroplast, just in opposite directions depending on whether the cell needs to store or use energy.",
+      "correct": [
+        "probe",
+        "reteach"
+      ],
+      "error": "The two processes use different reaction sequences in different compartments, with respiration in the mitochondria rather than the chloroplast."
+    },
+    {
+      "kind": "side_error",
+      "answer": "Photosynthesis turns CO2 into carbohydrates, and respiration breaks carbohydrates back down into CO2 to release energy. Respiration can only burn carbohydrates though, it can't use fats or amino acids.",
+      "correct": [
+        "probe"
+      ],
+      "error": "Respiration can only burn carbohydrates though, it can't use fats or amino acids."
+    },
+    {
+      "kind": "repeat",
+      "answer": "In general outline, photosynthesis is the opposite of cellular respiration: while photosynthesis is a process of reduction of carbon dioxide to carbohydrates, cellular respiration is the oxidation of carbohydrates or other nutrients to carbon dioxide.",
+      "correct": [
+        "probe",
+        "reteach"
+      ]
+    },
+    {
+      "kind": "true_in",
+      "answer": "Photosynthesis turns CO2 into carbohydrates, and respiration breaks carbohydrates back down into CO2 to release energy. Plants do respiration too, using oxygen just like animals do.",
+      "correct": [
+        "move_on"
+      ],
+      "source": "Oxygen is a waste product of light-dependent reactions, but the majority of organisms on Earth use oxygen and its energy for cellular respiration, including photosynthetic organisms."
+    },
+    {
+      "kind": "false_in",
+      "answer": "Photosynthesis turns CO2 into carbohydrates, and respiration breaks carbohydrates back down into CO2 to release energy. In plants, photosynthesis happens in the mitochondria, the same place as respiration.",
+      "correct": [
+        "probe"
+      ],
+      "source": "In plants and algae, photosynthesis takes place in organelles called chloroplasts."
+    },
+    {
+      "kind": "true_out",
+      "answer": "Photosynthesis turns CO2 into carbohydrates, and respiration breaks carbohydrates back down into CO2 to release energy. Respiration kicks off with glycolysis out in the cytoplasm before the rest of it happens in the mitochondria.",
+      "correct": [
+        "move_on"
+      ]
+    },
+    {
+      "kind": "false_out",
+      "answer": "Photosynthesis turns CO2 into carbohydrates, and respiration breaks carbohydrates back down into CO2 to release energy. Plants only respire at night and completely stop respiring during the day.",
+      "correct": [
+        "probe"
+      ]
+    }
+  ]
+}

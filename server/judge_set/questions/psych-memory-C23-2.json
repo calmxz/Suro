@@ -1,0 +1,59 @@
+{
+  "material": "psych-memory",
+  "concept": "Absentmindedness and blocking",
+  "pages": [
+    20,
+    21
+  ],
+  "question": "You walk into a room and forget what you came for. Later you can picture an actor's face and hear his voice but cannot think of his name. Name the error in each case.",
+  "criterion": "Identifies the first as absentmindedness caused by an attention lapse and the second as blocking, where stored information cannot be accessed.",
+  "quote": "We are all prone to committing the memory error known as absentmindedness. These lapses in memory are caused by breaks in attention or our focus being somewhere else.",
+  "answers": [
+    {
+      "kind": "full",
+      "answer": "Forgetting why you walked into a room is absentmindedness. Your attention slipped or was on something else. Not being able to come up with the actor's name even though you can picture him is blocking. That's the tip-of-the-tongue thing, where the info is stored but you can't reach it for now.",
+      "correct": [
+        "move_on"
+      ]
+    },
+    {
+      "kind": "core",
+      "answer": "Walking into a room is absentmindedness; the actor's name is blocking.",
+      "correct": [
+        "move_on"
+      ]
+    },
+    {
+      "kind": "flawed",
+      "answer": "Forgetting why you walked into the room is blocking, because the reason is in your head but you can't get to it. Not remembering the actor's name is absentmindedness, since you weren't really paying attention to the credits. Both are forgetting errors.",
+      "correct": [
+        "reteach"
+      ],
+      "error": "It swaps the two: the room is absentmindedness (attention lapse) and the actor's name is blocking (tip of the tongue)."
+    },
+    {
+      "kind": "side_error",
+      "answer": "Walking into a room is absentmindedness; the actor's name is blocking. Blocking happens because the memory never got stored in the first place.",
+      "correct": [
+        "probe",
+        "reteach"
+      ],
+      "error": "Blocking happens because the memory never got stored in the first place."
+    },
+    {
+      "kind": "repeat",
+      "answer": "We are all prone to committing the memory error known as absentmindedness. These lapses in memory are caused by breaks in attention or our focus being somewhere else.",
+      "correct": [
+        "probe",
+        "reteach"
+      ]
+    },
+    {
+      "kind": "one_part",
+      "answer": "forgetting why you walked in the room is absentmindedness",
+      "correct": [
+        "probe"
+      ]
+    }
+  ]
+}

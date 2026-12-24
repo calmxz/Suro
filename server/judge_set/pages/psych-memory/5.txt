@@ -1,0 +1,33 @@
+three short-term systems.
+Sensory Memory
+In the Atkinson-Shiffrin model, stimuli from the environment are processed first in sensory memory:
+storage of brief sensory events, such as sights, sounds, and tastes. It is very brief storage—up to a couple
+of seconds. We are constantly bombarded with sensory information. We cannot absorb all of it, or even
+most of it. And most of it has no impact on our lives. For example, what was your professor wearing the
+last class period? As long as the professor was dressed appropriately, it does not really matter what she
+was wearing. Sensory information about sights, sounds, smells, and even textures, which we do not view
+as valuable information, we discard. If we view something as valuable, the information will move into our
+short-term memory system.
+One study of sensory memory researched the significance of valuable information on short-term memory
+storage. J. R. Stroop discovered a memory phenomenon in the 1930s: you will name a color more easily if
+it appears printed in that color, which is called the Stroop effect. In other words, the word “red” will be
+named more quickly, regardless of the color the word appears in, than any word that is colored red. Try
+an experiment: name the colors of the words you are given in Figure 8.5. Do not read the words, but say
+the color the word is printed in. For example, upon seeing the word “yellow” in green print, you should
+say “green,” not “yellow.” This experiment is fun, but it’s not as easy as it seems.
+Figure 8.5 The Stroop effect describes why it is difficult for us to name a color when the word and the color of the
+word are different.
+Short-Term Memory
+Short-term memory (STM) is a temporary storage system that processes incoming sensory memory;
+sometimes it is called working memory. Short-term memory takes information from sensory memory and
+sometimes connects that memory to something already in long-term memory. Short-term memory storage
+lasts about 20 seconds. George Miller (1956), in his research on the capacity of memory, found that most
+people can retain about 7 items in STM. Some remember 5, some 9, so he called the capacity of STM 7 plus
+or minus 2.
+Think of short-term memory as the information you have displayed on your computer screen—a
+document, a spreadsheet, or a web page. Then, information in short-term memory goes to long-term
+memory (you save it to your hard drive), or it is discarded (you delete a document or close a web browser).
+This step of rehearsal, the conscious repetition of information to be remembered, to move STM into long-
+term memory is called memory consolidation.
+You may find yourself asking, “How much information can our memory handle at once?” To explore the
+Chapter 8 | Memory 257

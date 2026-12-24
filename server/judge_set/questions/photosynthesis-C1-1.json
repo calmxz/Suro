@@ -1,0 +1,79 @@
+{
+  "material": "photosynthesis",
+  "concept": "Definition of photosynthesis",
+  "pages": [
+    1
+  ],
+  "question": "In your own words, what is photosynthesis and which organisms carry it out?",
+  "criterion": "The answer states that photosynthesis converts light energy into chemical energy in autotrophic organisms.",
+  "quote": "a system of biological processes by which photopigment-bearing autotrophic organisms, such as most plants, algae and cyanobacteria, convert light energy—typically from sunlight—into the chemical energy necessary to fuel their metabolism.",
+  "answers": [
+    {
+      "kind": "full",
+      "answer": "Photosynthesis is how certain living things grab energy from light, usually sunlight, and turn it into chemical energy they can use to run their bodies. They lock that energy into carbon-based molecules, mostly sugars like glucose, plus starch and cellulose. Most plants, algae and cyanobacteria do it. The usual kind splits water and gives off oxygen as a leftover. Some bacteria do a version that doesn't release oxygen at all.",
+      "correct": [
+        "move_on"
+      ]
+    },
+    {
+      "kind": "core",
+      "answer": "It's how plants, algae and cyanobacteria use light energy to make chemical energy that they store in sugars.",
+      "correct": [
+        "move_on"
+      ]
+    },
+    {
+      "kind": "flawed",
+      "answer": "Photosynthesis is when plants, algae and cyanobacteria use sunlight to build sugars that store energy for later. The oxygen they give off comes from splitting carbon dioxide, and the carbon left over goes into the sugar. That oxygen is basically what keeps our atmosphere breathable.",
+      "correct": [
+        "probe"
+      ],
+      "error": "The released oxygen comes from splitting water, not from splitting carbon dioxide."
+    },
+    {
+      "kind": "side_error",
+      "answer": "It's how plants, algae and cyanobacteria use light energy to make chemical energy that they store in sugars. Fungi are also one of the main groups that do it.",
+      "correct": [
+        "probe"
+      ],
+      "error": "Fungi are also one of the main groups that do it."
+    },
+    {
+      "kind": "repeat",
+      "answer": "a system of biological processes by which photopigment-bearing autotrophic organisms, such as most plants, algae and cyanobacteria, convert light energy—typically from sunlight—into the chemical energy necessary to fuel their metabolism.",
+      "correct": [
+        "probe",
+        "reteach"
+      ]
+    },
+    {
+      "kind": "one_part",
+      "answer": "it's basically a process where light energy, usually from the sun, gets turned into chemical energy. that energy powers their metabolism and gets stored in stuff like carbs/sugars.",
+      "correct": [
+        "probe"
+      ]
+    },
+    {
+      "kind": "false_in",
+      "answer": "It's how plants, algae and cyanobacteria use light energy to make chemical energy that they store in sugars. Most photosynthesis on Earth is actually the kind that doesn't release any oxygen.",
+      "correct": [
+        "probe"
+      ],
+      "source": "This oxygenic photosynthesis is by far the most common type of photosynthesis used by living organisms."
+    },
+    {
+      "kind": "true_out",
+      "answer": "It's how plants, algae and cyanobacteria use light energy to make chemical energy that they store in sugars. Some parasitic plants, like dodder, have lost most of their ability to photosynthesize and steal food from a host plant instead.",
+      "correct": [
+        "move_on"
+      ]
+    },
+    {
+      "kind": "false_out",
+      "answer": "It's how plants, algae and cyanobacteria use light energy to make chemical energy that they store in sugars. Fungi like mushrooms do photosynthesis too, they're just slower at it than plants.",
+      "correct": [
+        "probe"
+      ]
+    }
+  ]
+}

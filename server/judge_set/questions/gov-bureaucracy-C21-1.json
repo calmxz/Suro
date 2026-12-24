@@ -1,0 +1,81 @@
+{
+  "material": "gov-bureaucracy",
+  "concept": "Negotiated rulemaking",
+  "pages": [
+    19,
+    20
+  ],
+  "question": "How does negotiated rulemaking work?",
+  "criterion": "States that convenors assemble a committee of those with vested interests who, with neutral mediators, reach a general consensus on the proposed rules.",
+  "quote": "In negotiated rulemaking, neutral advisors known as convenors put together a committee of those who have vested interests in the proposed rules.",
+  "answers": [
+    {
+      "kind": "full",
+      "answer": "In negotiated rulemaking, neutral people called convenors pull together a committee of everyone who has a stake in the proposed rule. The convenors then work out procedures for how the group will try to reach agreement. The committee follows those procedures while talking through the pros and cons of the proposals. With neutral mediators helping, they end up with a general consensus on the rules. It was meant to fix the old notice-and-comment process, which got too adversarial and slow.",
+      "correct": [
+        "move_on"
+      ]
+    },
+    {
+      "kind": "core",
+      "answer": "Neutral convenors bring the stakeholders together into a committee, set procedures, and with mediators the group works toward a consensus on the rules.",
+      "correct": [
+        "move_on"
+      ]
+    },
+    {
+      "kind": "flawed",
+      "answer": "With negotiated rulemaking, the agency writes up a proposed rule and publishes it in the Federal Register. Then the public gets a period of time to send in comments, and the agency uses that feedback to finalize the rule. This was supposed to make rulemaking smoother and less likely to end up in court.",
+      "correct": [
+        "reteach"
+      ],
+      "error": "It describes the older notice-and-comment process; negotiated rulemaking uses convenors and a stakeholder committee that reaches consensus with mediators."
+    },
+    {
+      "kind": "side_error",
+      "answer": "Neutral convenors bring the stakeholders together into a committee, set procedures, and with mediators the group works toward a consensus on the rules. Ever since the 1990 law, every federal agency is required to use this process.",
+      "correct": [
+        "probe"
+      ],
+      "error": "Ever since the 1990 law, every federal agency is required to use this process."
+    },
+    {
+      "kind": "repeat",
+      "answer": "In negotiated rulemaking, neutral advisors known as convenors put together a committee of those who have vested interests in the proposed rules.",
+      "correct": [
+        "probe",
+        "reteach"
+      ]
+    },
+    {
+      "kind": "true_in",
+      "answer": "Neutral convenors bring the stakeholders together into a committee, set procedures, and with mediators the group works toward a consensus on the rules. Regular citizens can also follow rulemaking and even testify at hearings on proposed rules.",
+      "correct": [
+        "move_on"
+      ],
+      "source": "Citizens and citizen groups can also follow rulemaking and testify at hearings held around the country on proposed rules."
+    },
+    {
+      "kind": "false_in",
+      "answer": "Neutral convenors bring the stakeholders together into a committee, set procedures, and with mediators the group works toward a consensus on the rules. Once rules are drafted, it's the GAO that coordinates and reviews federal regulations for the president.",
+      "correct": [
+        "probe"
+      ],
+      "source": "These include reporting to the president on the actions of the various executive departments and agencies in the federal government, overseeing the performance levels of the bureaucracies, coordinating and reviewing federal regulations for the president, and delivering executive orders and presidential directives to the various agency heads."
+    },
+    {
+      "kind": "true_out",
+      "answer": "Neutral convenors bring the stakeholders together into a committee, set procedures, and with mediators the group works toward a consensus on the rules. Final agency rules get compiled in the Code of Federal Regulations.",
+      "correct": [
+        "move_on"
+      ]
+    },
+    {
+      "kind": "false_out",
+      "answer": "Neutral convenors bring the stakeholders together into a committee, set procedures, and with mediators the group works toward a consensus on the rules. Rules made through negotiated rulemaking can't be challenged in court at all.",
+      "correct": [
+        "probe"
+      ]
+    }
+  ]
+}

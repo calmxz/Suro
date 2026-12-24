@@ -1,0 +1,52 @@
+{
+  "material": "psych-memory",
+  "concept": "Atkinson-Shiffrin model and sensory memory",
+  "pages": [
+    4,
+    5
+  ],
+  "question": "You walk down a busy street and see many things, but an hour later you remember almost none of them. Explain this using sensory memory.",
+  "criterion": "States that sensory memory holds information very briefly and discards what is not viewed as valuable, so only valuable information moves on to short-term memory.",
+  "quote": "In the Atkinson-Shiffrin model, stimuli from the environment are processed first in sensory memory: storage of brief sensory events, such as sights, sounds, and tastes.",
+  "answers": [
+    {
+      "kind": "full",
+      "answer": "Everything you see first goes into sensory memory, but it only stays there for a couple of seconds. There's way too much to take in, and most of it doesn't matter to you. Only things you see as valuable move on to short-term memory. The rest just gets dropped, so an hour later it's gone.",
+      "correct": [
+        "move_on"
+      ]
+    },
+    {
+      "kind": "core",
+      "answer": "Sensory memory only holds things for a couple of seconds, and since most of it didn't seem important it never moved to short-term memory, so it was lost.",
+      "correct": [
+        "move_on"
+      ]
+    },
+    {
+      "kind": "flawed",
+      "answer": "Sensory memory takes in everything you see and holds it for around 20 seconds. After that, anything you weren't paying close attention to gets dumped. Only the important stuff moves on to short-term memory, so most of the street just disappears.",
+      "correct": [
+        "probe",
+        "reteach"
+      ],
+      "error": "It says sensory memory lasts about 20 seconds, but it only lasts up to a couple of seconds; 20 seconds is short-term memory."
+    },
+    {
+      "kind": "side_error",
+      "answer": "Sensory memory only holds things for a couple of seconds, and since most of it didn't seem important it never moved to short-term memory, so it was lost. Sensory memory only handles sights, not sounds or smells.",
+      "correct": [
+        "probe"
+      ],
+      "error": "Sensory memory only handles sights, not sounds or smells."
+    },
+    {
+      "kind": "repeat",
+      "answer": "In the Atkinson-Shiffrin model, stimuli from the environment are processed first in sensory memory: storage of brief sensory events, such as sights, sounds, and tastes.",
+      "correct": [
+        "probe",
+        "reteach"
+      ]
+    }
+  ]
+}

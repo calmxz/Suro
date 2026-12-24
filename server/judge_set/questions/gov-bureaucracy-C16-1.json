@@ -1,0 +1,81 @@
+{
+  "material": "gov-bureaucracy",
+  "concept": "The acquisitive model",
+  "pages": [
+    12
+  ],
+  "question": "What does the acquisitive model say about how bureaucracies behave?",
+  "criterion": "States that the acquisitive model holds bureaucracies are naturally competitive and power-hungry, working to enhance their own status and budget at the expense of other bureaucracies.",
+  "quote": "The acquisitive model proposes that bureaucracies are naturally competitive and power-hungry.",
+  "answers": [
+    {
+      "kind": "full",
+      "answer": "The acquisitive model says bureaucracies are naturally competitive and hungry for power. Top bureaucrats know there's only so much money to go around, so they push to raise their own agency's status even if it hurts other agencies. One way is talking up how important their work is to Congress. Another is spending every dollar of their budget each year so lawmakers have a harder time cutting it. Over time the agency gets bigger than it needs to be, and money gets wasted that could've gone elsewhere.",
+      "correct": [
+        "move_on"
+      ]
+    },
+    {
+      "kind": "core",
+      "answer": "It says bureaucracies are competitive and power-hungry, fighting for limited resources to build up their own agency at the expense of others.",
+      "correct": [
+        "move_on"
+      ]
+    },
+    {
+      "kind": "flawed",
+      "answer": "The acquisitive model says agencies are competitive and want more power, since there's only so much money to go around. To look good to Congress, they try to save leftover money at the end of the year to prove they're efficient. That way they win more status compared to other agencies.",
+      "correct": [
+        "probe",
+        "reteach"
+      ],
+      "error": "The model says agencies spend all of their budget each year so it's harder to cut, not that they save leftover money to look efficient."
+    },
+    {
+      "kind": "side_error",
+      "answer": "It says bureaucracies are competitive and power-hungry, fighting for limited resources to build up their own agency at the expense of others. This model was created by Max Weber, the German sociologist.",
+      "correct": [
+        "probe"
+      ],
+      "error": "This model was created by Max Weber, the German sociologist."
+    },
+    {
+      "kind": "repeat",
+      "answer": "The acquisitive model proposes that bureaucracies are naturally competitive and power-hungry.",
+      "correct": [
+        "probe",
+        "reteach"
+      ]
+    },
+    {
+      "kind": "true_in",
+      "answer": "It says bureaucracies are competitive and power-hungry, fighting for limited resources to build up their own agency at the expense of others. That's also why elected leaders worry so much that agencies can kind of control their own budgets.",
+      "correct": [
+        "move_on"
+      ],
+      "source": "The ability for bureaucracies to develop their own rules and in many ways control their own budgets has often been a matter of great concern for elected leaders."
+    },
+    {
+      "kind": "false_in",
+      "answer": "It says bureaucracies are competitive and power-hungry, fighting for limited resources to build up their own agency at the expense of others. With a federal budget of only around $448 billion in 2019, agencies really have to fight each other for a slice.",
+      "correct": [
+        "probe"
+      ],
+      "source": "This is in part due to the sheer size of the federal budget, approximately $4.48 trillion as of 2019."
+    },
+    {
+      "kind": "true_out",
+      "answer": "It says bureaucracies are competitive and power-hungry, fighting for limited resources to build up their own agency at the expense of others. Economist William Niskanen famously argued that bureaucrats try to maximize their agency's budget.",
+      "correct": [
+        "move_on"
+      ]
+    },
+    {
+      "kind": "false_out",
+      "answer": "It says bureaucracies are competitive and power-hungry, fighting for limited resources to build up their own agency at the expense of others. By federal law, agencies get to keep any unspent money at year's end as bonuses for their staff.",
+      "correct": [
+        "probe"
+      ]
+    }
+  ]
+}

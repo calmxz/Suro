@@ -1,0 +1,89 @@
+{
+  "material": "gov-bureaucracy",
+  "concept": "Later civil service reforms: Hatch Act and the 1978 Act",
+  "pages": [
+    8,
+    9
+  ],
+  "question": "What is the main provision of the Hatch Act of 1939, and why was it passed?",
+  "criterion": "States that the Hatch Act of 1939 prohibits bureaucrats from actively engaging in political campaigns and from using federal authority to influence nominations and elections.",
+  "quote": "Congress and the president responded with the Civil Service Reform Act of 1978, which abolished the Civil Service Commission. In its place, the law created two new federal agencies: the Office of Personnel Management (OPM) and the Merit Systems Protection Board (MSPB).",
+  "answers": [
+    {
+      "kind": "full",
+      "answer": "The Hatch Act, also called the Political Activities Act, bans federal bureaucrats from actively taking part in political campaigns. It also stops them from using their government position or rank to sway nominations and elections. It was passed because the government got a lot bigger after the Depression and FDR's programs. People worried that the old Pendleton Act limits on political activity weren't strong enough anymore.",
+      "correct": [
+        "move_on"
+      ]
+    },
+    {
+      "kind": "core",
+      "answer": "It bars bureaucrats from actively campaigning or using their positions to influence elections, and it passed because people feared the Pendleton Act's limits were too weak once government grew after the New Deal.",
+      "correct": [
+        "move_on"
+      ]
+    },
+    {
+      "kind": "flawed",
+      "answer": "The Hatch Act stops federal workers from actively campaigning and from using their job to influence elections or nominations. It was passed because of the public distrust after Watergate and Vietnam, when people were really skeptical of government. The idea was to keep the civil service separate from politics.",
+      "correct": [
+        "probe",
+        "reteach"
+      ],
+      "error": "It gets the reason wrong: the Hatch Act was passed in 1939 because of bureaucratic growth after the Depression and New Deal, not Watergate and Vietnam, which led to the 1978 reform."
+    },
+    {
+      "kind": "side_error",
+      "answer": "It bars bureaucrats from actively campaigning or using their positions to influence elections, and it passed because people feared the Pendleton Act's limits were too weak once government grew after the New Deal. It also got rid of the Civil Service Commission and replaced it with new agencies.",
+      "correct": [
+        "probe"
+      ],
+      "error": "It also got rid of the Civil Service Commission and replaced it with new agencies."
+    },
+    {
+      "kind": "repeat",
+      "answer": "Congress and the president responded with the Civil Service Reform Act of 1978, which abolished the Civil Service Commission. In its place, the law created two new federal agencies: the Office of Personnel Management (OPM) and the Merit Systems Protection Board (MSPB).",
+      "correct": [
+        "probe",
+        "reteach"
+      ]
+    },
+    {
+      "kind": "one_part",
+      "answer": "it bans bureaucrats from actively campaigning and from using their federal rank and authority to sway nominations or elections",
+      "correct": [
+        "probe"
+      ]
+    },
+    {
+      "kind": "true_in",
+      "answer": "It bars bureaucrats from actively campaigning or using their positions to influence elections, and it passed because people feared the Pendleton Act's limits were too weak once government grew after the New Deal. It fits the whole idea that bureaucracies are built to stay nonpartisan, which is partly why elected leaders have trouble controlling them.",
+      "correct": [
+        "move_on"
+      ],
+      "source": "This challenge arises partly due to the fact that elected leaders tend to have partisan motivations, while bureaucracies are designed to avoid partisanship."
+    },
+    {
+      "kind": "false_in",
+      "answer": "It bars bureaucrats from actively campaigning or using their positions to influence elections, and it passed because people feared the Pendleton Act's limits were too weak once government grew after the New Deal. By the time it passed, the federal bureaucracy had already grown to around 2 million workers.",
+      "correct": [
+        "probe"
+      ],
+      "source": "By 1940, approximately 700,000 U.S. workers were employed in the federal bureaucracy."
+    },
+    {
+      "kind": "true_out",
+      "answer": "It bars bureaucrats from actively campaigning or using their positions to influence elections, and it passed because people feared the Pendleton Act's limits were too weak once government grew after the New Deal. It's named after Senator Carl Hatch of New Mexico.",
+      "correct": [
+        "move_on"
+      ]
+    },
+    {
+      "kind": "false_out",
+      "answer": "It bars bureaucrats from actively campaigning or using their positions to influence elections, and it passed because people feared the Pendleton Act's limits were too weak once government grew after the New Deal. The Hatch Act even bans federal employees from voting in elections.",
+      "correct": [
+        "probe"
+      ]
+    }
+  ]
+}

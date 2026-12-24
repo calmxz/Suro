@@ -1,0 +1,88 @@
+{
+  "material": "gov-bureaucracy",
+  "concept": "Government corporations",
+  "pages": [
+    17,
+    18
+  ],
+  "question": "What is a government corporation and why does one exist?",
+  "criterion": "States that government corporations are agencies administering a quasi-business enterprise whose services are partly subject to market forces and tend to be self-sustaining while fulfilling a service the government has an interest in maintaining.",
+  "quote": "Agencies formed by the federal government to administer a quasi-business enterprise are called government corporations.",
+  "answers": [
+    {
+      "kind": "full",
+      "answer": "A government corporation is an agency the federal government sets up to run something that works sort of like a business. It exists because the service is partly driven by the market and can usually make enough money to pay for itself, but it's also important enough that the government wants to keep it going. It has no stockholders, just a board and managers, and its profits go back into the operation instead of out as dividends. It also doesn't pay taxes. The Postal Service and Amtrak are the main examples.",
+      "correct": [
+        "move_on"
+      ]
+    },
+    {
+      "kind": "core",
+      "answer": "It's a government agency that runs a business-like service; it exists because the service can mostly pay for itself but is too important for the government to let go.",
+      "correct": [
+        "move_on"
+      ]
+    },
+    {
+      "kind": "flawed",
+      "answer": "A government corporation is a federal agency that runs a business-type service, like the Postal Service or Amtrak. It's there because the service can mostly support itself but the government still wants it to keep running. Since it acts like a company, it pays taxes on its profits just like private businesses do.",
+      "correct": [
+        "probe"
+      ],
+      "error": "Government corporations are exempt from taxes; they do not pay taxes on profits like private businesses."
+    },
+    {
+      "kind": "side_error",
+      "answer": "It's a government agency that runs a business-like service; it exists because the service can mostly pay for itself but is too important for the government to let go. Amtrak was one of these set up during the New Deal in the 1930s.",
+      "correct": [
+        "probe"
+      ],
+      "error": "Amtrak was one of these set up during the New Deal in the 1930s."
+    },
+    {
+      "kind": "repeat",
+      "answer": "Agencies formed by the federal government to administer a quasi-business enterprise are called government corporations.",
+      "correct": [
+        "probe",
+        "reteach"
+      ]
+    },
+    {
+      "kind": "one_part",
+      "answer": "it's an agency the federal government sets up to run a kind of quasi-business enterprise",
+      "correct": [
+        "probe"
+      ]
+    },
+    {
+      "kind": "true_in",
+      "answer": "It's a government agency that runs a business-like service; it exists because the service can mostly pay for itself but is too important for the government to let go. The Post Office actually used to be a full cabinet department until that was eliminated in 1970.",
+      "correct": [
+        "move_on"
+      ],
+      "source": "Occasionally, a department will be eliminated when government officials decide its tasks no longer need direct presidential and congressional oversight, such as happened to the Post Office Department in 1970."
+    },
+    {
+      "kind": "false_in",
+      "answer": "It's a government agency that runs a business-like service; it exists because the service can mostly pay for itself but is too important for the government to let go. Sallie Mae started out as a fully private lender and only became a government entity in 2004.",
+      "correct": [
+        "probe"
+      ],
+      "source": "Sallie Mae reached full privatization in 2004 and now only services private student loans."
+    },
+    {
+      "kind": "true_out",
+      "answer": "It's a government agency that runs a business-like service; it exists because the service can mostly pay for itself but is too important for the government to let go. The Tennessee Valley Authority, set up in the 1930s, is another government corporation.",
+      "correct": [
+        "move_on"
+      ]
+    },
+    {
+      "kind": "false_out",
+      "answer": "It's a government agency that runs a business-like service; it exists because the service can mostly pay for itself but is too important for the government to let go. Amtrak doesn't get any federal funding at all.",
+      "correct": [
+        "probe"
+      ]
+    }
+  ]
+}
