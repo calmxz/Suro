@@ -299,6 +299,23 @@ async def test_the_ceiling_counts_every_repeat(folder: Path) -> None:
     assert batches.sent == []
 
 
+@pytest.mark.parametrize("setting, value", [("EFFORT", "max"), ("MODEL", "claude-opus-5-5")])
+async def test_a_judge_that_was_not_measured_needs_the_output_tokens_to_expect(
+    folder: Path, monkeypatch: pytest.MonkeyPatch, setting: str, value: str
+) -> None:
+    monkeypatch.setattr(judge, setting, value)
+    batches = ScriptedBatches()
+    for arguments in (["estimate"], ["run", "--ceiling", "1"]):
+        with pytest.raises(SystemExit, match="--output-tokens"):
+            await run(folder, batches, *arguments)
+    with pytest.raises(SystemExit, match="ceiling"):
+        await run(folder, batches, "run", "--ceiling", "1", "--output-tokens", "100000")
+    assert batches.sent == []
+
+    await run(folder, batches, "run", "--ceiling", "1", "--output-tokens", "1000")
+    assert len(batches.sent) == 1
+
+
 def test_the_estimate_of_the_set_is_above_the_cost_of_real_calls() -> None:
     requests = command.requests_of(load(SET_FOLDER), 1)
 

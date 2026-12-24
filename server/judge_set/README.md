@@ -16,6 +16,8 @@ Each run costs money. Agree on a ceiling with the owner first.
 6. Put the result on the ticket.
 7. Commit the new folder of `runs/`.
 
+The estimate was measured on Sonnet 5.5 at high effort. If the judge runs on another model or effort level, `estimate` and `run` stop and ask for `--output-tokens <number>`, the output to expect for each call. Choose a high number. A direct call to the new judge shows what is usual.
+
 The ceiling stops a run whose estimate is too high. It cannot stop a batch that costs more than its estimate, and then the report says so.
 
 A batch usually ends within an hour, and it can take 24 hours. To judge each answer more than once, add `--repeats 3` to steps 2 and 3. The report then also says how many answers always got the same verdict.

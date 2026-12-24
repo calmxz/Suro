@@ -4,6 +4,8 @@ Run it in server/: uv run --env-file ../.env python -m judge_set <action> ...
   estimate [--repeats N]             shows the number of calls and a cautious cost, and sends nothing
   run --ceiling DOLLARS [--repeats N]  [paid] sends the set in one batch, waits, and writes the report
   collect                            waits for a run that stopped after it sent its batch
+For a judge on another model or effort level than the measured one, estimate and run also need
+--output-tokens N, the output to expect for each call.
 """
 
 import argparse
@@ -26,9 +28,11 @@ CLAIM = "batch.json"
 SENT = "sent.gen.jsonl"
 # A batch costs half the price of direct calls.
 BATCH_SHARE = Decimal("0.5")
-# For the estimate, on the high side: a real call had 115 output tokens on average.
+# For the estimate, on the high side: a real call had 115 output tokens on average. That was
+# measured on this model and effort level only.
 CHARACTERS_PER_TOKEN = 3
 OUTPUT_TOKENS = 400
+MEASURED = ("claude-sonnet-5-5", "high")
 
 
 def call_id(answer: SetAnswer, repeat: int) -> str:
@@ -48,12 +52,12 @@ def requests_of(answers: list[SetAnswer], repeats: int) -> dict[str, AiRequest]:
     }
 
 
-def estimate(requests: dict[str, AiRequest]) -> Decimal:
+def estimate(requests: dict[str, AiRequest], output_tokens: int = OUTPUT_TOKENS) -> Decimal:
     total = Decimal(0)
     for request in requests.values():
         text = request.system + json.dumps([request.messages, request.output_schema])
         tokens = len(text) // CHARACTERS_PER_TOKEN
-        total += ledger.cost(Attempt(request.model, tokens, OUTPUT_TOKENS, 0, 0)) * BATCH_SHARE
+        total += ledger.cost(Attempt(request.model, tokens, output_tokens, 0, 0)) * BATCH_SHARE
     return total
 
 
@@ -76,8 +80,14 @@ def new_run(runs: Path, clock: Clock) -> Path:
     return runs / f"{day}-{number}"
 
 
-def show_estimate(requests: dict[str, AiRequest]) -> Decimal:
-    expected = estimate(requests)
+def show_estimate(requests: dict[str, AiRequest], output_tokens: int | None) -> Decimal:
+    if output_tokens is None and (judge.MODEL, judge.EFFORT) != MEASURED:
+        sys.exit(
+            f"The judge runs on {judge.MODEL} at {judge.EFFORT} effort. The estimate was measured "
+            f"on {MEASURED[0]} at {MEASURED[1]} effort, so it can be too low. Give the output "
+            "tokens to expect for each call with --output-tokens. Nothing was sent."
+        )
+    expected = estimate(requests, output_tokens or OUTPUT_TOKENS)
     print(
         f"{len(requests)} calls for about ${expected:.2f}, by a cautious estimate. They go out in "
         "one batch, at half the price of direct calls."
@@ -86,7 +96,12 @@ def show_estimate(requests: dict[str, AiRequest]) -> Decimal:
 
 
 async def send(
-    batches: Batches, clock: Clock, folder: Path, ceiling: Decimal, repeats: int
+    batches: Batches,
+    clock: Clock,
+    folder: Path,
+    ceiling: Decimal,
+    repeats: int,
+    output_tokens: int | None,
 ) -> Path:
     runs = folder / "runs"
     if waiting := open_run(runs):
@@ -94,7 +109,7 @@ async def send(
         sys.exit(f"The run {waiting.name} has no report yet. Use the action collect first.")
     answers = load(folder)
     requests = requests_of(answers, repeats)
-    if show_estimate(requests) > ceiling:
+    if show_estimate(requests, output_tokens) > ceiling:
         sys.exit(f"That is over the ceiling of ${ceiling}. Nothing was sent.")
     run = new_run(runs, clock)
     run.mkdir(parents=True)
@@ -208,6 +223,12 @@ def dollars(text: str) -> Decimal:
     return amount
 
 
+def tokens(text: str) -> int:
+    if not text.isdecimal() or int(text) == 0:
+        raise argparse.ArgumentTypeError(f"{text} is not a number of tokens, such as 2000")
+    return int(text)
+
+
 async def main(
     arguments: list[str], batches: Batches, clock: Clock, folder: Path, poll_seconds: float
 ) -> None:
@@ -217,15 +238,16 @@ async def main(
     for name in ("estimate", "run"):
         action = actions.add_parser(name)
         action.add_argument("--repeats", type=int, choices=range(1, 6), default=1)
+        action.add_argument("--output-tokens", type=tokens)
     actions.choices["run"].add_argument("--ceiling", type=dollars, required=True)
     actions.add_parser("collect")
     given = parser.parse_args(arguments)
 
     if given.action == "estimate":
-        show_estimate(requests_of(load(folder), given.repeats))
+        show_estimate(requests_of(load(folder), given.repeats), given.output_tokens)
         return
     if given.action == "run":
-        run = await send(batches, clock, folder, given.ceiling, given.repeats)
+        run = await send(batches, clock, folder, given.ceiling, given.repeats, given.output_tokens)
     elif not (run := open_run(folder / "runs")):
         sys.exit("No run waits for its batch.")
     await collect(batches, run, poll_seconds)
