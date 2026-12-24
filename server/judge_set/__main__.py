@@ -33,11 +33,11 @@ SENT = "sent.gen.jsonl"
 CALLS = "calls.gen.jsonl"
 # A batch costs half the price of direct calls.
 BATCH_SHARE = Decimal("0.5")
-# For the estimate, on the high side: a real call had 115 output tokens on average. That was
+# For the estimate, on the high side: a real call had 213 output tokens on average. That was
 # measured on this model and effort level only.
 CHARACTERS_PER_TOKEN = 3
 OUTPUT_TOKENS = 400
-MEASURED = ("claude-sonnet-5-5", "high")
+MEASURED = ("claude-sonnet-5-6", "medium")
 
 
 def call_id(answer: SetAnswer, repeat: int) -> str:

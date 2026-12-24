@@ -15,8 +15,8 @@ from suro.outside import AiReply, AiRequest, Effort
 from suro.replies import Failure, Text, lowercase
 
 # The judge's own settings: it can run on another model than the tutor.
-MODEL = "claude-sonnet-5-5"
-EFFORT: Effort = "high"
+MODEL = "claude-sonnet-5-6"
+EFFORT: Effort = "medium"
 MAX_TOKENS = 16000
 JOB = "judge"
 # The tries that a learner has on a concept in a quiz.

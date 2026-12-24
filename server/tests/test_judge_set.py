@@ -235,7 +235,7 @@ async def test_a_change_after_the_send_does_not_change_the_report(
     question.write_text(json.dumps(edited), encoding="utf-8")
     await run(folder, batches, "collect")
 
-    assert {line["effort"] for line in calls(folder)} == {"high"}
+    assert {line["effort"] for line in calls(folder)} == {"medium"}
     assert "3 calls" in report(folder) and "$0.0075" in report(folder)
     assert "Water moves to the salty side." in report(folder)
     assert "Edited." not in report(folder)
@@ -362,9 +362,9 @@ async def test_the_runs_are_compared_by_their_wrong_verdicts_and_the_cost_of_a_d
 
     # Each verdict costs $0.005 as a direct call. The item with no reply cost nothing, and it does
     # not make a verdict cheaper. The cache is left out, because its hits depend on luck.
-    model = "claude-sonnet-5-5"
+    model = "claude-sonnet-5-6"
     assert capsys.readouterr().out.splitlines()[2:] == [
-        f"| 2026-01-01-1 | {model} | high | 0 of 2 | 1 of 1 | 0 | full | $5.00 |",
+        f"| 2026-01-01-1 | {model} | medium | 0 of 2 | 1 of 1 | 0 | full | $5.00 |",
         f"| 2026-01-01-2 | {model} | low | 1 of 2 | 0 of 1 | 1 | full, flawed | $5.00 |",
     ]
 
@@ -381,8 +381,8 @@ def test_the_estimate_expects_no_help_from_the_cache() -> None:
 def test_the_estimate_of_the_set_is_above_the_cost_of_real_calls() -> None:
     requests = command.requests_of(load(SET_FOLDER), 1)
 
-    # 136 real calls cost $0.00613 on average, and a batch costs half.
-    assert command.estimate(requests) > len(requests) * Decimal("0.00613") / 2
+    # The run 2026-12-24-5 of this judge: $0.009 for each call with no cache, and a batch costs half.
+    assert command.estimate(requests) > len(requests) * Decimal("0.009") / 2
 
 
 @pytest.mark.parametrize("ceiling", ["$3", "NaN", "Infinity", "0"])

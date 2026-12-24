@@ -18,7 +18,7 @@ Each run costs money. Agree on a ceiling with the owner first.
 
 The system text of the judge is cached, because every call has the same one. The estimate expects no cache hit, because hits in a batch depend on luck. The ledger of the run shows them as `cache_read_tokens`.
 
-The estimate was measured on Sonnet 5.5 at high effort. If the judge runs on another model or effort level, `estimate` and `run` stop and ask for `--output-tokens <number>`, the output to expect for each call. Choose a high number. A direct call to the new judge shows what is usual.
+The estimate was measured on Sonnet 5.6 at medium effort. If the judge runs on another model or effort level, `estimate` and `run` stop and ask for `--output-tokens <number>`, the output to expect for each call. Choose a high number. A direct call to the new judge shows what is usual.
 
 The ceiling stops a run whose estimate is too high. It cannot stop a batch that costs more than its estimate, and then the report says so.
 
