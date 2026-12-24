@@ -1,9 +1,11 @@
-"""The report of a run: the wrong verdicts of each kind of answer, next to its pass line."""
+"""The report of a run, with the wrong verdicts of each kind of answer, and the table of all runs."""
 
 from collections import defaultdict
 from decimal import Decimal
 from typing import Any
 
+from suro import ledger
+from suro.outside import Attempt
 from suro.session_name import one_line
 
 # The percentage of wrong verdicts that a kind of answer may have. None: no pass line.
@@ -63,17 +65,21 @@ def table(calls: list[Call]) -> list[str]:
         "|---|---|---|---|---|---|",
     ]
     for kind, line in LINES.items():
-        mine = [call for call in calls if call["kind"] == kind]
-        if not mine:
+        count, missing, wrong = counts(calls, kind)
+        if not count:
             continue
-        missing = sum(not call["verdict"] for call in mine)
-        wrong = sum(map(is_wrong, mine))
-        allowed = "-" if line is None else len(mine) * line // 100
+        allowed = "-" if line is None else count * line // 100
         lines.append(
-            f"| {kind} | {len(mine)} | {missing} | {wrong} | {allowed} | "
-            f"{result(len(mine), missing, wrong, line)} |"
+            f"| {kind} | {count} | {missing} | {wrong} | {allowed} | "
+            f"{result(count, missing, wrong, line)} |"
         )
     return lines
+
+
+def counts(calls: list[Call], kind: str) -> tuple[int, int, int]:
+    """The calls of a kind of answer, those with no verdict, and those with a wrong one."""
+    mine = [call for call in calls if call["kind"] == kind]
+    return len(mine), sum(not call["verdict"] for call in mine), sum(map(is_wrong, mine))
 
 
 def result(count: int, missing: int, wrong: int, line: int | None) -> str:
@@ -143,6 +149,47 @@ def wrong_verdicts(wrong: list[Call]) -> list[str]:
             f"- **The judge's reason:** {one_line(call['reason'])}",
         ]
     return lines
+
+
+def comparison(runs: dict[str, list[Call]]) -> str:
+    """A table with one line for each run, from the calls of each run."""
+    return "\n".join(
+        [
+            "| Run | Model | Effort | Wrong move ons | Wrong denials | No verdict | Not passed "
+            + "| Cost of a verdict |",
+            "|---|---|---|---|---|---|---|---|",
+            *(compared(name, calls) for name, calls in runs.items()),
+        ]
+    )
+
+
+def compared(name: str, calls: list[Call]) -> str:
+    earned = [call for call in calls if "move_on" in call["correct"]]
+    unearned = [call for call in calls if "move_on" not in call["correct"]]
+    verdicts = sum(bool(call["verdict"]) for call in calls)
+    not_reached = [
+        kind
+        for kind, line in LINES.items()
+        if result(*counts(calls, kind), line) not in ("pass", "no pass line")
+    ]
+    spent = sum(map(direct_cost, calls), Decimal(0))
+    cells = [
+        name,
+        calls[0]["model_asked"],
+        calls[0]["effort"],
+        f"{sum(map(is_wrong, unearned))} of {len(unearned)}",
+        f"{sum(map(is_wrong, earned))} of {len(earned)}",
+        str(len(calls) - verdicts),
+        ", ".join(not_reached) or "none",
+        f"${spent / verdicts:.4f}" if verdicts else "-",
+    ]
+    return f"| {' | '.join(cells)} |"
+
+
+def direct_cost(call: Call) -> Decimal:
+    """The cost of the same call from the server, which is not in a batch and has no cache."""
+    read = call["input_tokens"] + call["cache_write_tokens"] + call["cache_read_tokens"]
+    return ledger.cost(Attempt(call["model_asked"], read, call["output_tokens"], 0, 0))
 
 
 def title(call: Call) -> str:

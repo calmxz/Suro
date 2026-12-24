@@ -223,6 +223,19 @@ def test_a_model_that_a_fallback_can_reach_has_its_own_price(model: str, dollars
     assert cost(Attempt(model, 1_000_000, 1_000_000, 1_000_000, 1_000_000)) == Decimal(dollars)
 
 
+@pytest.mark.parametrize(
+    ("attempt", "dollars"),
+    [
+        (Attempt("claude-sonnet-5-6", 1_000_000, 1_000_000, 1_000_000, 1_000_000), "14.60"),
+        (Attempt("claude-haiku-5-5", 100_000, 1_000_000, 0, 0), "0.51"),
+        # A longer prompt costs five times as much, and the cached tokens are part of the prompt.
+        (Attempt("claude-haiku-5-5", 80_000, 1_000_000, 0, 40_000), "2.542"),
+    ],
+)
+def test_a_model_of_the_judge_test_has_its_own_price(attempt: Attempt, dollars: str) -> None:
+    assert cost(attempt) == Decimal(dollars)
+
+
 async def ask_with_a_failing_database(
     database: Database,
     monkeypatch: pytest.MonkeyPatch,

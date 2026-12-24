@@ -29,11 +29,14 @@ from suro.saving import save
 log = logging.getLogger(__name__)
 
 # Dollars for a million tokens: input, cache write (5 minutes), cache read, output.
-# From Anthropic's price list of 2026-12-16.
+# From Anthropic's price list of 2026-12-16. Sonnet 5.6 and Haiku 5.5 are from 2026-12-24.
 PRICES = {
+    "claude-sonnet-5-6": (Decimal(2), Decimal("2.50"), Decimal("0.10"), Decimal(10)),
     "claude-sonnet-5-5": (Decimal(2), Decimal("2.50"), Decimal("0.10"), Decimal(10)),
     "claude-sonnet-5": (Decimal(2), Decimal("2.50"), Decimal("0.20"), Decimal(10)),
     "claude-opus-5-5": (Decimal(4), Decimal(5), Decimal("0.20"), Decimal(20)),
+    # For a prompt of up to LONG_PROMPT tokens.
+    "claude-haiku-5-5": (Decimal("0.10"), Decimal("0.125"), Decimal("0.01"), Decimal("0.50")),
     # Models that a default fallback can reach.
     "claude-opus-5": (Decimal(5), Decimal("6.25"), Decimal("0.50"), Decimal(25)),
     "claude-opus-4-8": (Decimal(5), Decimal("6.25"), Decimal("0.50"), Decimal(25)),
@@ -44,6 +47,9 @@ PRICES = {
     "claude-fable-5": (Decimal(10), Decimal("12.50"), Decimal(1), Decimal(50)),
     "claude-sonnet-4-6": (Decimal(3), Decimal("3.75"), Decimal("0.30"), Decimal(15)),
 }
+# A longer prompt multiplies each price of these models.
+LONG_PROMPT = 100_000
+LONG_PROMPT_FACTORS = {"claude-haiku-5-5": 5}
 HIGHEST_PRICES = tuple(max(column) for column in zip(*PRICES.values(), strict=True))
 
 OWNER_BUDGET = Decimal(20)
@@ -61,7 +67,10 @@ def cost(attempt: Attempt) -> Decimal:
         attempt.cache_read_tokens,
         attempt.output_tokens,
     )
-    return sum((n * price for n, price in zip(tokens, prices, strict=True)), Decimal(0)) / 1_000_000
+    total = sum((n * price for n, price in zip(tokens, prices, strict=True)), Decimal(0))
+    if sum(tokens[:3]) > LONG_PROMPT:
+        total *= LONG_PROMPT_FACTORS.get(attempt.model, 1)
+    return total / 1_000_000
 
 
 def usage(attempts: list[Attempt]) -> dict[str, Any]:

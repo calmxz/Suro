@@ -16,11 +16,24 @@ Each run costs money. Agree on a ceiling with the owner first.
 6. Put the result on the ticket.
 7. Commit the new folder of `runs/`.
 
+The system text of the judge is cached, because every call has the same one. The estimate expects no cache hit, because hits in a batch depend on luck. The ledger of the run shows them as `cache_read_tokens`.
+
 The estimate was measured on Sonnet 5.5 at high effort. If the judge runs on another model or effort level, `estimate` and `run` stop and ask for `--output-tokens <number>`, the output to expect for each call. Choose a high number. A direct call to the new judge shows what is usual.
 
 The ceiling stops a run whose estimate is too high. It cannot stop a batch that costs more than its estimate, and then the report says so.
 
 A batch usually ends within an hour, and it can take 24 hours. To judge each answer more than once, add `--repeats 3` to steps 2 and 3. The report then also says how many answers always got the same verdict.
+
+## Compare models and effort levels
+
+To test another judge than the server's, add `--model <name>` or `--effort <level>` to `estimate` and `run`. The judge of the server does not change. A model needs a price in `suro/ledger.py`.
+
+Run `uv run python -m judge_set compare` to see all runs in one table. It sends nothing. The columns that need an explanation are:
+
+- **Wrong move ons:** the answers that got a move on and did not earn it.
+- **Wrong denials:** the answers that earned a move on and did not get it.
+- **Not passed:** the kinds of answer that failed their pass line, or that have too few verdicts to pass it.
+- **Cost of a verdict:** what a verdict costs as a direct call with no cache, as the server makes it. It is not what the run cost. Calls with no verdict make it higher.
 
 ## What a run writes
 

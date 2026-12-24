@@ -4,8 +4,10 @@ Run it in server/: uv run --env-file ../.env python -m judge_set <action> ...
   estimate [--repeats N]             shows the number of calls and a cautious cost, and sends nothing
   run --ceiling DOLLARS [--repeats N]  [paid] sends the set in one batch, waits, and writes the report
   collect                            waits for a run that stopped after it sent its batch
-For a judge on another model or effort level than the measured one, estimate and run also need
---output-tokens N, the output to expect for each call.
+  compare                            prints a table of all runs with a report
+To test another judge than the server's, give estimate and run --model NAME or --effort LEVEL.
+For another model or effort level than the measured one, they also need --output-tokens N, the
+output to expect for each call.
 """
 
 import argparse
@@ -13,19 +15,22 @@ import asyncio
 import json
 import shutil
 import sys
+from dataclasses import replace
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
+from typing import get_args
 
 from judge_set.answers import SET_FOLDER, SetAnswer, load
-from judge_set.report import Call, report
+from judge_set.report import Call, comparison, report
 from suro import judge, ledger
-from suro.outside import AiReply, AiRequest, Attempt, Batches, Clock, NotSent, SystemClock
+from suro.outside import AiReply, AiRequest, Attempt, Batches, Clock, Effort, NotSent, SystemClock
 from suro.outside.batches import AnthropicBatches
 
 POLL_SECONDS = 30
-# The files of a run: its claim, and what it sent.
+# The files of a run: its claim, what it sent, and its ledger.
 CLAIM = "batch.json"
 SENT = "sent.gen.jsonl"
+CALLS = "calls.gen.jsonl"
 # A batch costs half the price of direct calls.
 BATCH_SHARE = Decimal("0.5")
 # For the estimate, on the high side: a real call had 115 output tokens on average. That was
@@ -44,9 +49,20 @@ def item_id(run: Path, call: str) -> str:
     return f"{run.name}_{call}"
 
 
-def requests_of(answers: list[SetAnswer], repeats: int) -> dict[str, AiRequest]:
+def requests_of(
+    answers: list[SetAnswer], repeats: int, model: str | None = None, effort: Effort | None = None
+) -> dict[str, AiRequest]:
+    """The requests of the server's judge, or of one on another model or effort level.
+
+    All of them have the same system text, so it is cached. The judge reads the same text.
+    """
     return {
-        call_id(answer, repeat): judge.request(answer.to_judge)
+        call_id(answer, repeat): replace(
+            judge.request(answer.to_judge),
+            model=model or judge.MODEL,
+            effort=effort or judge.EFFORT,
+            cache_system=True,
+        )
         for repeat in range(1, repeats + 1)
         for answer in answers
     }
@@ -55,9 +71,13 @@ def requests_of(answers: list[SetAnswer], repeats: int) -> dict[str, AiRequest]:
 def estimate(requests: dict[str, AiRequest], output_tokens: int = OUTPUT_TOKENS) -> Decimal:
     total = Decimal(0)
     for request in requests.values():
-        text = request.system + json.dumps([request.messages, request.output_schema])
+        text = json.dumps([request.messages, request.output_schema])
         tokens = len(text) // CHARACTERS_PER_TOKEN
-        total += ledger.cost(Attempt(request.model, tokens, output_tokens, 0, 0)) * BATCH_SHARE
+        system = len(request.system) // CHARACTERS_PER_TOKEN
+        # In a batch, nobody knows which calls hit the cache. A miss pays for a write.
+        read, written = (0, system) if request.cache_system else (system, 0)
+        attempt = Attempt(request.model, tokens + read, output_tokens, written, 0)
+        total += ledger.cost(attempt) * BATCH_SHARE
     return total
 
 
@@ -81,9 +101,10 @@ def new_run(runs: Path, clock: Clock) -> Path:
 
 
 def show_estimate(requests: dict[str, AiRequest], output_tokens: int | None) -> Decimal:
-    if output_tokens is None and (judge.MODEL, judge.EFFORT) != MEASURED:
+    asked = next((request.model, request.effort) for request in requests.values())
+    if output_tokens is None and asked != MEASURED:
         sys.exit(
-            f"The judge runs on {judge.MODEL} at {judge.EFFORT} effort. The estimate was measured "
+            f"This judge runs on {asked[0]} at {asked[1]} effort. The estimate was measured "
             f"on {MEASURED[0]} at {MEASURED[1]} effort, so it can be too low. Give the output "
             "tokens to expect for each call with --output-tokens. Nothing was sent."
         )
@@ -102,13 +123,15 @@ async def send(
     ceiling: Decimal,
     repeats: int,
     output_tokens: int | None,
+    model: str | None,
+    effort: Effort | None,
 ) -> Path:
     runs = folder / "runs"
     if waiting := open_run(runs):
         read_claim(waiting)
         sys.exit(f"The run {waiting.name} has no report yet. Use the action collect first.")
     answers = load(folder)
-    requests = requests_of(answers, repeats)
+    requests = requests_of(answers, repeats, model, effort)
     if show_estimate(requests, output_tokens) > ceiling:
         sys.exit(f"That is over the ceiling of ${ceiling}. Nothing was sent.")
     run = new_run(runs, clock)
@@ -157,6 +180,10 @@ def write_lines(file: Path, lines: list[Call]) -> None:
     file.write_text(text, encoding="utf-8", newline="\n")
 
 
+def read_lines(file: Path) -> list[Call]:
+    return [json.loads(line) for line in file.read_text(encoding="utf-8").splitlines()]
+
+
 def read_claim(run: Path) -> tuple[str, Decimal]:
     """The ID of the batch of a run, and its ceiling. It ends the command if the ID is lost."""
     claim = json.loads((run / CLAIM).read_text(encoding="utf-8"))
@@ -174,7 +201,7 @@ async def collect(batches: Batches, run: Path, poll_seconds: float) -> None:
     while (replies := await batches.replies(batch_id)) is None:
         print("The batch is in progress.", flush=True)
         await asyncio.sleep(poll_seconds)
-    sent = [json.loads(line) for line in (run / SENT).read_text(encoding="utf-8").splitlines()]
+    sent = read_lines(run / SENT)
     if not any(item_id(run, line["id"]) in replies for line in sent):
         sys.exit(
             f"The batch {batch_id} is of another run, and not of {run.name}. Put the right ID into "
@@ -184,7 +211,7 @@ async def collect(batches: Batches, run: Path, poll_seconds: float) -> None:
         line | result_of(replies.get(item_id(run, line["id"]), "missing in the batch"))
         for line in sent
     ]
-    write_lines(run / "calls.gen.jsonl", calls)
+    write_lines(run / CALLS, calls)
     written = report(run.name, calls, ceiling)
     # The report comes after the calls: a run with a report is finished.
     (run / "report.gen.md").write_text(written, encoding="utf-8", newline="\n")
@@ -213,6 +240,16 @@ def result_of(reply: AiReply | str) -> Call:
     )
 
 
+def compare(runs: Path) -> None:
+    # By day, and then by number: run 10 of a day comes after run 9.
+    done = sorted(
+        filter(finished, runs.glob("*")), key=lambda run: (run.name[:10], len(run.name), run.name)
+    )
+    if not done:
+        sys.exit("No run has a report yet.")
+    print(comparison({run.name: read_lines(run / CALLS) for run in done}))
+
+
 def dollars(text: str) -> Decimal:
     try:
         amount = Decimal(text)
@@ -239,15 +276,32 @@ async def main(
         action = actions.add_parser(name)
         action.add_argument("--repeats", type=int, choices=range(1, 6), default=1)
         action.add_argument("--output-tokens", type=tokens)
+        # A model with no price would count at the highest prices.
+        action.add_argument("--model", choices=list(ledger.PRICES))
+        action.add_argument("--effort", choices=get_args(Effort))
     actions.choices["run"].add_argument("--ceiling", type=dollars, required=True)
     actions.add_parser("collect")
+    actions.add_parser("compare")
     given = parser.parse_args(arguments)
 
     if given.action == "estimate":
-        show_estimate(requests_of(load(folder), given.repeats), given.output_tokens)
+        requests = requests_of(load(folder), given.repeats, given.model, given.effort)
+        show_estimate(requests, given.output_tokens)
+        return
+    if given.action == "compare":
+        compare(folder / "runs")
         return
     if given.action == "run":
-        run = await send(batches, clock, folder, given.ceiling, given.repeats, given.output_tokens)
+        run = await send(
+            batches,
+            clock,
+            folder,
+            given.ceiling,
+            given.repeats,
+            given.output_tokens,
+            given.model,
+            given.effort,
+        )
     elif not (run := open_run(folder / "runs")):
         sys.exit("No run waits for its batch.")
     await collect(batches, run, poll_seconds)
