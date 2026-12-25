@@ -4,7 +4,7 @@ status: accepted
 
 # The tests run on workers, and both test steps run at the same time
 
-`uv run check.py` runs the behavior tests with `pytest -n auto`, from `pytest-xdist`. `pytest.ini` caps the workers at 12. Playwright runs the browser tests on up to 6 workers. Each worker has its own test databases, and each browser worker also has its own scripted server. The behavior tests and the browser tests run at the same time, after the quick steps. We chose this because the two test steps took about 95% of the check, and a ticket runs the check two or three times.
+`uv run check.py` runs the behavior tests with `pytest -n auto`, from `pytest-xdist`. `pytest.ini` caps the workers at 12, and capped them at 16 before 2026-12-25. Playwright runs the browser tests on up to 6 workers. Each worker has its own test databases, and each browser worker also has its own scripted server. The behavior tests and the browser tests run at the same time, after the quick steps. We chose this because the two test steps took about 95% of the check, and a ticket runs the check two or three times.
 
 The agent decided this on 2026-12-21, in [Make the behavior tests faster, and run both test steps at the same time](https://github.com/calmxz/Suro/issues/133). The owner asked for a quicker check that stays safe, so the agent dropped a change to the disk settings of the database. That change also gave no gain.
 
@@ -21,7 +21,7 @@ The agent added the workers of the browser tests on 2026-12-25, in [Make the bro
 
 ## The times
 
-All times are from the owner's computer, with 16 logical cores, on 2026-12-21.
+All times are from the owner's computer, with 16 logical cores. The first table is from 2026-12-21.
 
 | Step | Before | After |
 |---|---|---|
@@ -29,7 +29,7 @@ All times are from the owner's computer, with 16 logical cores, on 2026-12-21.
 | Browser tests | 104 s | 117–121 s, beside the behavior tests |
 | The full check | 351 s | 128–132 s |
 
-The behavior tests alone took 84 s on 4 workers, 63 s on 8, 46 s on 12, and 49 s on 16. The browser tests are now the longer step. They take 13–17 s more than when they run alone, because both steps share the computer.
+The behavior tests alone took 84 s on 4 workers, 63 s on 8, 46 s on 12, and 49 s on 16. The browser tests were then the longer step. They take 13–17 s more than when they run alone, because both steps share the computer.
 
 On 2026-12-25, with 193 browser tests and 816 behavior tests, both steps ran at the same time with these workers:
 
@@ -43,14 +43,13 @@ The browser tests alone, on one worker, took 448 s. We chose 6 and 12, because t
 
 ## Considered options
 
-- **A list of servers in `playwright.config.ts`.** We rejected it. The config cannot see how many workers a run needs, so a run of one test would start every server.
-
 - **Turn off the disk safety of the database:** `fsync=off`, `synchronous_commit=off`, and `full_page_writes=off`. We rejected it. It made no clear difference to the check: 127.8 s with it, and 131.2 s without it. On the behavior tests alone, it saved 0 s in one process and about 13 s on 16 workers. The same Docker database also holds the data of a normal start, and a crash of Docker could then lose or break it.
-- **`-n auto` in `pytest.ini`.** We rejected it, so that `uv run pytest <file>` stays one process. For one file, the start of 16 workers costs more than it saves.
+- **`-n auto` in `pytest.ini`.** We rejected it, so that `uv run pytest <file>` stays one process. For one file, the start of the workers costs more than it saves.
+- **A list of servers in `playwright.config.ts`.** We rejected it. The config cannot see how many workers a run needs, so a run of one test would start every server.
 
 ## Consequences
 
-- A check makes one behavior database for each worker in Docker, plus a database for the connection test and for each test of the migrations, on the workers that run them. A later check with the same workers deletes and makes them again. A later check with fewer workers leaves the extra ones in Docker.
-- `-n auto` follows the computer, up to 12 workers, and the browser tests follow it up to 6. CI gets as many workers as its runner has cores. Each worker of both steps holds up to 5 connections, and Postgres allows 100. The two caps together allow 90, so a change of one cap needs a look at the other. The cap of the behavior tests is in `pytest.ini` and not in `check.py`, so that it also covers `uv run pytest -n auto` by hand. Without `-n`, it does nothing.
+- A check makes one behavior database for each worker in Docker, plus a database for the connection test and for each test of the migrations, on the workers that run them. A later check with the same workers deletes and makes them again. A later check with fewer workers leaves the extra ones in Docker. The browser tests leave one database for each port in the same way.
+- `-n auto` follows the computer, up to 12 workers, and the browser tests follow it up to 6. CI gets as many workers as its runner has cores. Each worker of both steps holds up to 5 connections, and Postgres allows 100. The two caps together allow 90, and the few other connections of the tests and of a normal start come on top, so a change of one cap needs a look at the other. The cap of the behavior tests is in `pytest.ini` and not in `check.py`, so that it also covers `uv run pytest -n auto` by hand. Without `-n`, it does nothing.
 - Two tests that run at the same time on different workers share nothing but Docker and the computer. A test that needs a fixed port or a fixed file would break this. The browser tests take their ports from the index of the worker, so two runs of them at the same time still collide.
 - When a test closes its client, it waits until every background task of the app has ended, on workers too. After 5 s, it cancels the tasks and fails. Each worker runs its tests one after the other, on its own database. Changed on 2026-12-22, in [ticket #128](https://github.com/calmxz/Suro/issues/128): before that, a judge call that still ran could save while the next test emptied the database.

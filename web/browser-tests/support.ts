@@ -8,8 +8,8 @@ export const strong = 'Suro rates this strong: cells make energy.';
 export const fourConcepts = 'Suro splits this in four. Cells make energy from food.';
 
 /**
- * The text as a new material. The tests of a worker share one owner, and Suro continues the session of a
- * material that the owner gave before.
+ * The text as a new material. The tests of a worker share one owner, and Suro continues the
+ * session of a material that the owner gave before.
  */
 export function unique(text: string): string {
   return `${text} ${crypto.randomUUID()}`;

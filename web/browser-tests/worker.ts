@@ -1,7 +1,4 @@
 import { spawn } from 'node:child_process';
-import type { ChildProcessByStdio } from 'node:child_process';
-import { once } from 'node:events';
-import type { Readable, Writable } from 'node:stream';
 import { test as base } from '@playwright/test';
 import { build, preview } from 'vite';
 
@@ -11,21 +8,26 @@ const firstServerPort = 8010;
 const firstAppPort = 4183;
 const host = '127.0.0.1';
 
-type Server = ChildProcessByStdio<Writable, null, Readable>;
-
-/** Starts the scripted server, and waits until it listens. Its port names its database too. */
-async function startServer(port: number, appUrl: string): Promise<Server> {
+/**
+ * Starts the scripted server, and waits until it listens. Its port names its database too. The
+ * result stops it, and throws when it stopped before that.
+ */
+async function startServer(port: number, appUrl: string): Promise<() => Promise<void>> {
   const server = spawn('uv', ['run', 'python', '-m', 'tests.browser_server'], {
     cwd: '../server',
     env: { ...process.env, PORT: String(port), SURO_WEB_ORIGIN: appUrl, STOP_WITH_STDIN: '1' },
     stdio: ['pipe', 'ignore', 'pipe'],
   });
-  // Its own line, and not an answer on the port: another program could give that answer.
-  await new Promise<void>((resolve, reject) => {
-    server.once('error', reject);
+  let early: Error | undefined;
+  const stopped = new Promise<void>((resolve) => {
     server.once('exit', (code) => {
-      reject(new Error(`The scripted server on port ${port} stopped with code ${code}.`));
+      early = new Error(`The scripted server on port ${port} stopped with code ${code}.`);
+      resolve();
     });
+  });
+  // Its own line, and not an answer on the port: another program could give that answer.
+  const listens = new Promise<void>((resolve, reject) => {
+    server.once('error', reject);
     let log = '';
     server.stderr.on('data', (piece: Buffer) => {
       process.stderr.write(piece);
@@ -35,7 +37,17 @@ async function startServer(port: number, appUrl: string): Promise<Server> {
       }
     });
   });
-  return server;
+  await Promise.race([listens, stopped]);
+  if (early !== undefined) {
+    throw early;
+  }
+  return async () => {
+    if (early !== undefined) {
+      throw early;
+    }
+    server.stdin.end();
+    await stopped;
+  };
 }
 
 /**
@@ -50,8 +62,6 @@ export const test = base.extend<object, { appUrl: string }>({
       const serverPort = firstServerPort + parallelIndex;
       const appUrl = `http://${host}:${appPort}`;
       const outDir = `node_modules/.browser-test/${parallelIndex}`;
-      // Playwright sets NODE_ENV to "test", and Vite would then build React for development.
-      process.env['NODE_ENV'] = 'production';
       await build({
         logLevel: 'warn',
         build: { outDir },
@@ -65,12 +75,10 @@ export const test = base.extend<object, { appUrl: string }>({
         build: { outDir },
         preview: { host, port: appPort, strictPort: true },
       });
-      const server = await startServer(serverPort, appUrl);
+      const stopServer = await startServer(serverPort, appUrl);
       await provide(appUrl);
-      const stopped = once(server, 'exit');
-      server.stdin.end();
-      await stopped;
       await app.close();
+      await stopServer();
     },
     { scope: 'worker', timeout: 60_000 },
   ],

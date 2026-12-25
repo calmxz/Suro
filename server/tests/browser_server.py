@@ -298,6 +298,7 @@ async def main() -> None:
         # A test can end while a reply still streams, so the stop does not wait for it.
         config = uvicorn.Config(app, host="127.0.0.1", port=port, timeout_graceful_shutdown=1)
         server = uvicorn.Server(config)
+        # Not for a start by hand: in the background, the input is closed from the start.
         if "STOP_WITH_STDIN" in os.environ:
             threading.Thread(target=stop_with_stdin, args=(server,), daemon=True).start()
         await server.serve()

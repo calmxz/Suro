@@ -242,6 +242,8 @@ test('an act on one session keeps the open form of another one and says what fai
 test('the message about a failed session goes with the session, also after a reload', async ({
   page,
 }) => {
+  // The other session shows that the list has loaded.
+  await giveMaterial(page);
   const name = await giveFailing(page);
   await sendDeletion(page, name);
 

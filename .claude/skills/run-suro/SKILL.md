@@ -12,7 +12,7 @@ Each scripted server uses its own database, whose name has the port of the serve
 ## Before you start
 
 1. Run `docker compose up --detach --wait` in the repo root. If Docker is not running, run `docker desktop start` first.
-2. Do not run the browser tests twice at the same time, and `uv run check.py` runs them too. Their workers use the ports from 8010 and from 4183, one of each for each worker, and the databases of those ports. "Take screenshots" is a run of the browser tests. "Click through the app" uses other ports, so it can run beside them.
+2. Do not take screenshots while the browser tests or `uv run check.py` run. All three use the ports from 8010 and from 4183, one of each for each worker, and the databases of those ports. "Click through the app" uses other ports, so it can run beside them.
 
 ## Take screenshots
 
@@ -50,7 +50,7 @@ Use this way to explore, or when the owner wants to try the app.
 2. Start the learner app in the background, in `web/`: `VITE_API_URL=http://127.0.0.1:8030 npm run dev -- --host 127.0.0.1 --port 4203 --strictPort`
 3. Open `http://127.0.0.1:4203`. Do not use `localhost`, because the server accepts only this origin.
 4. Paste a text, such as `Cells make energy from food.`, and wait for "Start learning". The app asks the server every 2 seconds.
-5. Stop both servers, and delete the folder `.playwright-mcp/` if the browser tool made it.
+5. Stop both servers. On Windows, a stop of `uv` can leave its Python process running, so make sure that port 8030 is free. Then delete the folder `.playwright-mcp/` if the browser tool made it.
 
 ## Reach a special state
 
