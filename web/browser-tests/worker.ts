@@ -25,7 +25,8 @@ async function startServer(port: number, appUrl: string): Promise<() => Promise<
   });
   const stoppedEarly = () =>
     new Error(`The scripted server on port ${port} stopped with code ${server.exitCode}.`);
-  // Its own line, and not an answer on the port: another program could give that answer.
+  // Its own line, and not an answer on the port: another program could give that answer. The port
+  // is open before this line, so an early request waits and is not refused.
   await new Promise<void>((resolve, reject) => {
     server.once('error', reject);
     server.once('exit', () => {
@@ -35,7 +36,7 @@ async function startServer(port: number, appUrl: string): Promise<() => Promise<
     server.stderr.on('data', (piece: Buffer) => {
       process.stderr.write(piece);
       log += piece.toString();
-      if (log.includes('Uvicorn running on')) {
+      if (log.includes('Application startup complete')) {
         resolve();
       }
     });

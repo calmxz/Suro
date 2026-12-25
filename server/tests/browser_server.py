@@ -2,7 +2,6 @@
 
 import asyncio
 import json
-import logging
 import os
 import re
 import socket
@@ -274,16 +273,6 @@ class RunningClock(FixedClock):
         return self.time
 
 
-class OpenSocketServer(uvicorn.Server):
-    """Serves on a socket that is already open, and still says when it is ready."""
-
-    async def startup(self, sockets: list[socket.socket] | None = None) -> None:
-        await super().startup(sockets)
-        # uvicorn leaves this line out for an open socket. The browser tests wait for it.
-        address = f"http://{self.config.host}:{self.config.port}"
-        logging.getLogger("uvicorn.error").info("Uvicorn running on %s", address)
-
-
 def stop_with_stdin(server: uvicorn.Server) -> None:
     """Stops the server when its input closes, so also when the worker that started it crashed.
 
@@ -312,8 +301,8 @@ async def main() -> None:
             allowed_hosts=[host],
         )
         # A test can end while a reply still streams, so the stop does not wait for it.
-        config = uvicorn.Config(app, host=host, port=port, timeout_graceful_shutdown=1)
-        server = OpenSocketServer(config)
+        config = uvicorn.Config(app, timeout_graceful_shutdown=1)
+        server = uvicorn.Server(config)
         # Not for a start by hand: in the background, the input is closed from the start.
         if "STOP_WITH_STDIN" in os.environ:
             threading.Thread(target=stop_with_stdin, args=(server,), daemon=True).start()
