@@ -3,8 +3,8 @@
 # ///
 """Runs every check and every test: uv run check.py
 
-CI runs the two parts on two computers: uv run check.py --part browser runs the browser tests, and
---part rest runs everything else.
+CI runs three parts on three computers: --part browser-1 and --part browser-2 each run half of the
+browser tests, and --part rest runs everything else.
 """
 
 import argparse
@@ -105,14 +105,15 @@ def write(output: bytes) -> None:
 
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--part", choices=["browser", "rest"])
+    parser.add_argument("--part", choices=["browser-1", "browser-2", "rest"])
     part = parser.parse_args().part
     steps, tests = STEPS, TESTS
-    if part == "browser":
-        steps = [step for step in STEPS if step[0] == "Test database"]
-        tests = [test for test in TESTS if test[0] == "Browser tests"]
-    elif part == "rest":
+    if part == "rest":
         tests = [test for test in TESTS if test[0] != "Browser tests"]
+    elif part is not None:
+        half = part.removeprefix("browser-")
+        steps = [step for step in STEPS if step[0] == "Test database"]
+        tests = [("Browser tests", WEB, f"npm run test:browser -- --shard={half}/2")]
 
     start = time.monotonic()
     print("\n== File sizes", flush=True)
