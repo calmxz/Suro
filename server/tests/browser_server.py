@@ -274,7 +274,7 @@ class RunningClock(FixedClock):
         return self.time
 
 
-class PortFirstServer(uvicorn.Server):
+class OpenSocketServer(uvicorn.Server):
     """Serves on a socket that is already open, and still says when it is ready."""
 
     async def startup(self, sockets: list[socket.socket] | None = None) -> None:
@@ -313,7 +313,7 @@ async def main() -> None:
         )
         # A test can end while a reply still streams, so the stop does not wait for it.
         config = uvicorn.Config(app, host=host, port=port, timeout_graceful_shutdown=1)
-        server = PortFirstServer(config)
+        server = OpenSocketServer(config)
         # Not for a start by hand: in the background, the input is closed from the start.
         if "STOP_WITH_STDIN" in os.environ:
             threading.Thread(target=stop_with_stdin, args=(server,), daemon=True).start()

@@ -13,11 +13,11 @@ test('a worker leaves the app folder alone when its port is in use', async ({ ap
   expect(existsSync(kept)).toBe(true);
 });
 
-test('a second run stops while this one goes on', () => {
+test('a second run stops when it reads the config, because this run holds its port', () => {
   // A list of the tests reads the config as a run does, and it changes nothing if it goes through.
   const { BROWSER_RUN_HOLDS_PORT: _, ...env } = process.env;
   const cli = 'node_modules/@playwright/test/cli.js';
   const second = spawnSync(process.execPath, [cli, 'test', '--list'], { env, encoding: 'utf8' });
-  expect(second.stdout + second.stderr).toContain('Port 4182 is already in use');
+  expect(second.stdout + second.stderr).toContain('address already in use 127.0.0.1:4182');
   expect(second.status).toBe(1);
 });

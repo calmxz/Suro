@@ -9,15 +9,8 @@ import { defineConfig, devices } from '@playwright/test';
 const runPort = 4182;
 // The workers read this file too, and they get the environment of their run.
 if (process.env['BROWSER_RUN_HOLDS_PORT'] === undefined) {
-  const holder = createServer().listen(runPort, '127.0.0.1').unref();
-  try {
-    await once(holder, 'listening');
-  } catch (error) {
-    throw new Error(
-      `Port ${runPort} is already in use, probably by another run of the browser tests.`,
-      { cause: error },
-    );
-  }
+  // When it cannot listen, this throws an error that names the port.
+  await once(createServer().listen(runPort, '127.0.0.1').unref(), 'listening');
   process.env['BROWSER_RUN_HOLDS_PORT'] = '1';
 }
 
