@@ -14,7 +14,7 @@ The owner chose the three places on 2026-12-14, in [Spec: Suro v1](https://githu
 2. **The behavior tests** use pytest. They send requests to the server's API, and read the replies and the saved records.
 3. **The browser tests** use Playwright with Chromium. The learner app and the server run at two addresses, as in production, so a test also covers the rule for requests between them.
 4. **The boundary** is the folder `server/suro/outside/`. It holds the AI calls and the clock, and each later outside service joins it. A test replaces it with a scripted stand-in. Since 2026-12-15, a lint rule refuses the AI library, an HTTP client, and the system clock in every other file of the server, and the tests remove every API key from their environment. On 2026-12-18, [issue #58](https://github.com/calmxz/Suro/issues/58) split the file `outside.py` into this folder, with one file for each service.
-5. **One command,** `uv run check.py`, runs every check and every test, on a computer and on each pull request.
+5. **One command,** `uv run check.py`, runs every check and every test, on a computer and on each pull request. Since 2026-12-25, CI runs this command in three parts at the same time, and all three must pass: see ADR 0018.
 
 ## Considered options
 
