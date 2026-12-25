@@ -18,6 +18,7 @@ The agent added the workers of the browser tests on 2026-12-25, in [Make the bro
 4. **The check prints its full time** as the last line of the time table.
 5. **One scripted server for each browser worker.** The fixture in `web/browser-tests/worker.ts` starts the server, and builds the app with the address of that server. The index of the worker gives the ports, and the port gives the name of the database, such as `suro_browser_8010_test`. The tests of one file can run on different workers, so a test must not need an earlier test.
 6. **The server stops when its input closes.** On Windows, a stop of the `uv` process leaves its Python process running, and that process holds the port. The input also closes when a worker crashes.
+7. **CI runs three jobs at the same time.** `uv run check.py --part browser-1` and `--part browser-2` each run half of the browser tests, and `--part rest` runs everything else. Without `--part`, the script runs everything, so the list of checks stays in one place.
 
 ## The times
 
@@ -39,7 +40,16 @@ On 2026-12-25, with 193 browser tests and 816 behavior tests, both steps ran at 
 | **6** | **12** | 163 s | 193 s |
 | 4 | 14 | 205 s | 180 s |
 
-The browser tests alone, on one worker, took 448 s. We chose 6 and 12, because the longer step decides the time of the check.
+The browser tests alone, on one worker, took 448 s. We chose 6 and 12, because the longer step decides the time of the check. With them, the full check took 191–214 s in four runs, and 444 s before.
+
+A runner of CI has few cores, so more workers alone did not help there. The owner set the target of less than 5 minutes on 2026-12-25. These are the times of one run each, with the setup:
+
+| Jobs in CI | Time | Minutes that GitHub counts |
+|---|---|---|
+| One, before the workers | 7 min 57 s | 8 |
+| One, with the workers | 7 min 46 s | 8 |
+| Two: the browser tests, and the rest | 5 min 20 s | 10 |
+| **Three: two halves of the browser tests, and the rest** | 3 min 59 s | 11 |
 
 ## Considered options
 
