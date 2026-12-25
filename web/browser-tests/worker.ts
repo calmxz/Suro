@@ -9,6 +9,10 @@ const firstServerPort = 8010;
 const firstAppPort = 4183;
 const host = '127.0.0.1';
 
+function portsOf(parallelIndex: number) {
+  return { appPort: firstAppPort + parallelIndex, serverPort: firstServerPort + parallelIndex };
+}
+
 /**
  * Starts the scripted server, and waits until it listens. Its port names its database too. The
  * result stops it, and throws when it stopped before that.
@@ -21,7 +25,8 @@ async function startServer(port: number, appUrl: string): Promise<() => Promise<
   });
   const stoppedEarly = () =>
     new Error(`The scripted server on port ${port} stopped with code ${server.exitCode}.`);
-  // Its own line, and not an answer on the port: another program could give that answer.
+  // Its own line, and not an answer on the port: another program could give that answer. The port
+  // is open before this line, so an early request waits and is not refused.
   await new Promise<void>((resolve, reject) => {
     server.once('error', reject);
     server.once('exit', () => {
@@ -31,7 +36,7 @@ async function startServer(port: number, appUrl: string): Promise<() => Promise<
     server.stderr.on('data', (piece: Buffer) => {
       process.stderr.write(piece);
       log += piece.toString();
-      if (log.includes('Uvicorn running on')) {
+      if (log.includes('Application startup complete')) {
         resolve();
       }
     });
@@ -46,8 +51,17 @@ async function startServer(port: number, appUrl: string): Promise<() => Promise<
   };
 }
 
-/** Builds the app with the address of its server, and serves it. */
-async function startApp(port: number, serverPort: number, outDir: string) {
+/**
+ * Builds the app of a worker with the address of its server, and serves it. The port comes first.
+ * When another program holds it, this fails before the build deletes the app that is there.
+ */
+export async function startApp(parallelIndex: number) {
+  const { appPort, serverPort } = portsOf(parallelIndex);
+  const outDir = `node_modules/.browser-test/${parallelIndex}`;
+  const app = await preview({
+    build: { outDir },
+    preview: { host, port: appPort, strictPort: true },
+  });
   await build({
     logLevel: 'warn',
     build: { outDir },
@@ -57,7 +71,7 @@ async function startApp(port: number, serverPort: number, outDir: string) {
       'import.meta.env.VITE_ASK_EVERY_MS': JSON.stringify('100'),
     },
   });
-  return preview({ build: { outDir }, preview: { host, port, strictPort: true } });
+  return app;
 }
 
 /**
@@ -68,13 +82,9 @@ export const test = base.extend<object, { appUrl: string }>({
   appUrl: [
     // oxlint-disable-next-line no-empty-pattern -- Playwright reads the fixtures from this pattern.
     async ({}, provide, { parallelIndex }) => {
-      const appPort = firstAppPort + parallelIndex;
-      const serverPort = firstServerPort + parallelIndex;
+      const { appPort, serverPort } = portsOf(parallelIndex);
       const appUrl = `http://${host}:${appPort}`;
-      // The app comes first. When another run holds its port, this run fails here, before its
-      // server deletes the database of the other run.
-      const outDir = `node_modules/.browser-test/${parallelIndex}`;
-      const app = await startApp(appPort, serverPort, outDir);
+      const app = await startApp(parallelIndex);
       const stopServer = await startServer(serverPort, appUrl);
       await provide(appUrl);
       await app.close();

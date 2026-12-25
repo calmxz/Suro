@@ -1,5 +1,18 @@
+import { once } from 'node:events';
+import { createServer } from 'node:net';
 import { availableParallelism } from 'node:os';
 import { defineConfig, devices } from '@playwright/test';
+
+// A run holds this port until its process ends, so a second run stops here. Later is too late:
+// Playwright empties test-results before any setup, and the first run still writes there. The
+// ports of the workers are not enough, because each one is free while its worker starts again.
+const runPort = 4182;
+// The workers read this file too, and they get the environment of their run.
+if (process.env['BROWSER_RUN_HOLDS_PORT'] === undefined) {
+  // When it cannot listen, this throws an error that names the port.
+  await once(createServer().listen(runPort, '127.0.0.1').unref(), 'listening');
+  process.env['BROWSER_RUN_HOLDS_PORT'] = '1';
+}
 
 export default defineConfig({
   testDir: 'browser-tests',
