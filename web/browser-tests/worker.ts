@@ -1,4 +1,5 @@
 import { spawn } from 'node:child_process';
+import { once } from 'node:events';
 import { test as base } from '@playwright/test';
 import { build, preview } from 'vite';
 
@@ -18,16 +19,14 @@ async function startServer(port: number, appUrl: string): Promise<() => Promise<
     env: { ...process.env, PORT: String(port), SURO_WEB_ORIGIN: appUrl, STOP_WITH_STDIN: '1' },
     stdio: ['pipe', 'ignore', 'pipe'],
   });
-  let early: Error | undefined;
-  const stopped = new Promise<void>((resolve) => {
-    server.once('exit', (code) => {
-      early = new Error(`The scripted server on port ${port} stopped with code ${code}.`);
-      resolve();
-    });
-  });
+  const stoppedEarly = () =>
+    new Error(`The scripted server on port ${port} stopped with code ${server.exitCode}.`);
   // Its own line, and not an answer on the port: another program could give that answer.
-  const listens = new Promise<void>((resolve, reject) => {
+  await new Promise<void>((resolve, reject) => {
     server.once('error', reject);
+    server.once('exit', () => {
+      reject(stoppedEarly());
+    });
     let log = '';
     server.stderr.on('data', (piece: Buffer) => {
       process.stderr.write(piece);
@@ -37,17 +36,28 @@ async function startServer(port: number, appUrl: string): Promise<() => Promise<
       }
     });
   });
-  await Promise.race([listens, stopped]);
-  if (early !== undefined) {
-    throw early;
-  }
   return async () => {
-    if (early !== undefined) {
-      throw early;
+    if (server.exitCode !== null || server.signalCode !== null) {
+      throw stoppedEarly();
     }
+    const stopped = once(server, 'exit');
     server.stdin.end();
     await stopped;
   };
+}
+
+/** Builds the app with the address of its server, and serves it. */
+async function startApp(port: number, serverPort: number, outDir: string) {
+  await build({
+    logLevel: 'warn',
+    build: { outDir },
+    define: {
+      'import.meta.env.VITE_API_URL': JSON.stringify(`http://${host}:${serverPort}`),
+      // The scripted server answers at once, so the app asks it again after 100 ms, not 2 s.
+      'import.meta.env.VITE_ASK_EVERY_MS': JSON.stringify('100'),
+    },
+  });
+  return preview({ build: { outDir }, preview: { host, port, strictPort: true } });
 }
 
 /**
@@ -61,21 +71,10 @@ export const test = base.extend<object, { appUrl: string }>({
       const appPort = firstAppPort + parallelIndex;
       const serverPort = firstServerPort + parallelIndex;
       const appUrl = `http://${host}:${appPort}`;
-      const outDir = `node_modules/.browser-test/${parallelIndex}`;
-      await build({
-        logLevel: 'warn',
-        build: { outDir },
-        define: {
-          'import.meta.env.VITE_API_URL': JSON.stringify(`http://${host}:${serverPort}`),
-          // The scripted server answers at once, so the app asks it again after 100 ms, not 2 s.
-          'import.meta.env.VITE_ASK_EVERY_MS': JSON.stringify('100'),
-        },
-      });
-      const app = await preview({
-        build: { outDir },
-        preview: { host, port: appPort, strictPort: true },
-      });
-      const stopServer = await startServer(serverPort, appUrl);
+      const [app, stopServer] = await Promise.all([
+        startApp(appPort, serverPort, `node_modules/.browser-test/${parallelIndex}`),
+        startServer(serverPort, appUrl),
+      ]);
       await provide(appUrl);
       await app.close();
       await stopServer();

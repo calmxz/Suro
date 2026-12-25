@@ -20,6 +20,9 @@ ROOT = Path(__file__).parent
 SERVER = ROOT / "server"
 WEB = ROOT / "web"
 
+DATABASE = ("Test database", ROOT, "docker compose up --detach --wait")
+BROWSER = ("Browser tests", WEB, "npm run test:browser")
+
 STEPS = [
     ("Python format", SERVER, "uv run ruff format --check . ../check.py --config ruff.toml"),
     ("Python lint", SERVER, "uv run ruff check . ../check.py --config ruff.toml"),
@@ -28,7 +31,7 @@ STEPS = [
     ("TypeScript lint", WEB, "npm run lint"),
     ("TypeScript types", WEB, "npm run typecheck"),
     ("Generated types are up to date", WEB, "npm run types:check"),
-    ("Test database", ROOT, "docker compose up --detach --wait"),
+    DATABASE,
 ]
 
 # The test steps use their own databases and ports, so they run at the same time. A passed
@@ -37,7 +40,7 @@ STEPS = [
 TESTS = [
     # pytest.ini caps the workers.
     ("Behavior tests", SERVER, "uv run pytest -n auto"),
-    ("Browser tests", WEB, "npm run test:browser"),
+    BROWSER,
 ]
 
 # The command that repairs a failed step.
@@ -109,11 +112,12 @@ def main() -> int:
     part = parser.parse_args().part
     steps, tests = STEPS, TESTS
     if part == "rest":
-        tests = [test for test in TESTS if test[0] != "Browser tests"]
+        tests = [test for test in TESTS if test is not BROWSER]
     elif part is not None:
         half = part.removeprefix("browser-")
-        steps = [step for step in STEPS if step[0] == "Test database"]
-        tests = [("Browser tests", WEB, f"npm run test:browser -- --shard={half}/2")]
+        steps = [DATABASE]
+        name, folder, command = BROWSER
+        tests = [(name, folder, f"{command} -- --shard={half}/2")]
 
     start = time.monotonic()
     print("\n== File sizes", flush=True)
