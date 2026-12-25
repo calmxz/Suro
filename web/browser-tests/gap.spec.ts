@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import {
   answerAll,
@@ -12,9 +12,7 @@ import {
   startQuiz,
   tutor,
 } from './support.ts';
-
-// The tests share one server and one owner, who can have one step at a time, so they run in order.
-test.describe.configure({ mode: 'serial' });
+import { test } from './worker.ts';
 
 // The judge of the browser server reads the words of the answer, and the tutor writes the
 // question of each try: see server/tests/browser_server.py.

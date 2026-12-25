@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect } from '@playwright/test';
 import type { Route } from '@playwright/test';
 import {
   give,
@@ -16,9 +16,7 @@ import {
   toSessions,
   tutor,
 } from './support.ts';
-
-// The tests share one server and one owner, who can have one step at a time, so they run in order.
-test.describe.configure({ mode: 'serial' });
+import { test } from './worker.ts';
 
 test('the learner leaves a session for another one, and comes back to the same place', async ({
   page,

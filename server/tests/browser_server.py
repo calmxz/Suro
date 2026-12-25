@@ -5,6 +5,7 @@ import json
 import os
 import re
 import tempfile
+import threading
 from collections.abc import Callable
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -271,19 +272,35 @@ class RunningClock(FixedClock):
         return self.time
 
 
+def stop_with_stdin(server: uvicorn.Server) -> None:
+    """Stops the server when its input closes, so also when the worker that started it crashed.
+
+    A worker cannot stop it by its process: that process is `uv`, and on Windows, Python goes on.
+    """
+    while os.read(0, 1024):
+        pass
+    server.should_exit = True
+
+
 async def main() -> None:
     with tempfile.TemporaryDirectory() as folder:
         outside = OutsideServices(
             ai=BrowserAi(), clock=RunningClock(), storage=LocalStorage(Path(folder))
         )
+        port = int(os.environ["PORT"])
         app = create_app(
-            Database(await prepare_test_database("suro_browser_test")),
+            # Each worker of the browser tests has its own port, so it has its own database too.
+            Database(await prepare_test_database(f"suro_browser_{port}_test")),
             outside,
             web_origin=os.environ["SURO_WEB_ORIGIN"],
             allowed_hosts=["127.0.0.1"],
         )
-        port = int(os.environ["PORT"])
-        await uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port)).serve()
+        # A test can end while a reply still streams, so the stop does not wait for it.
+        config = uvicorn.Config(app, host="127.0.0.1", port=port, timeout_graceful_shutdown=1)
+        server = uvicorn.Server(config)
+        if "STOP_WITH_STDIN" in os.environ:
+            threading.Thread(target=stop_with_stdin, args=(server,), daemon=True).start()
+        await server.serve()
 
 
 asyncio.run(main())

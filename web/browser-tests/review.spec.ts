@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import {
   answerBox,
@@ -10,9 +10,7 @@ import {
   startWriting,
   tutor,
 } from './support.ts';
-
-// The tests share one server and one owner, who can have one step at a time, so they run in order.
-test.describe.configure({ mode: 'serial' });
+import { test } from './worker.ts';
 
 // A material whose second objective builds on the first one.
 const buildsOn = 'Suro builds the second on the first. Cells make energy from food.';
