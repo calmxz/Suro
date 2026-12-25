@@ -109,26 +109,21 @@ def report(folder: Path, name: str = "2026-01-01-1") -> str:
     return (folder / "runs" / name / "report.gen.md").read_text(encoding="utf-8")
 
 
-async def test_each_answer_goes_out_as_the_servers_own_judge_request_with_a_cached_system_text(
-    folder: Path,
-) -> None:
+async def test_each_answer_goes_out_as_the_servers_own_judge_request(folder: Path) -> None:
     batches = ScriptedBatches()
     await run(folder, batches, "run", "--ceiling", "1")
 
     [sent] = batches.sent
     assert list(sent.values()) == [
-        replace(
-            judge.request(
-                judge.AnswerToJudge(
-                    concept="Osmosis",
-                    passage="[page 2]\nText 2.\n\n[page 3]\nText 3.",
-                    question="Which way does the water move?",
-                    criterion="Water moves to the salty side.",
-                    answer=text,
-                    try_number=1,
-                )
-            ),
-            cache_system=True,
+        judge.request(
+            judge.AnswerToJudge(
+                concept="Osmosis",
+                passage="[page 2]\nText 2.\n\n[page 3]\nText 3.",
+                question="Which way does the water move?",
+                criterion="Water moves to the salty side.",
+                answer=text,
+                try_number=1,
+            )
         )
         for text, _ in ANSWERS.values()
     ]
@@ -349,7 +344,7 @@ async def test_the_runs_are_compared_by_their_wrong_verdicts_and_the_cost_of_a_d
     folder: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     await run(folder, ScriptedBatches(full=verdict("probe")), "run", "--ceiling", "1")
-    cached = [Attempt("claude-sonnet-5-5", 500, 100, 500, 1000)]
+    cached = [Attempt("claude-sonnet-5-5", 500, 100, 500, 9500)]
     probe = replace(verdict("probe"), attempts=cached)
     other = ScriptedBatches(full="expired", flawed=verdict("move_on"), side_error=probe)
     low = ["--effort", "low", "--output-tokens", "100"]
@@ -360,12 +355,13 @@ async def test_the_runs_are_compared_by_their_wrong_verdicts_and_the_cost_of_a_d
     capsys.readouterr()
     await run(folder, other, "compare")
 
-    # Each verdict costs $0.005 as a direct call. The item with no reply cost nothing, and it does
-    # not make a verdict cheaper. The cache is left out, because its hits depend on luck.
+    # A verdict with no cached tokens costs $0.005 as a direct call. The item with no reply cost
+    # nothing, and it does not make a verdict cheaper. The probe with 10,000 cached tokens costs
+    # $0.003: each of them counts as a cache read, also those that this run wrote.
     model = "claude-sonnet-5-6"
     assert capsys.readouterr().out.splitlines()[2:] == [
         f"| 2026-01-01-1 | {model} | medium | 0 of 2 | 1 of 1 | 0 | full | $5.00 |",
-        f"| 2026-01-01-2 | {model} | low | 1 of 2 | 0 of 1 | 1 | full, flawed | $5.00 |",
+        f"| 2026-01-01-2 | {model} | low | 1 of 2 | 0 of 1 | 1 | full, flawed | $4.00 |",
     ]
 
 

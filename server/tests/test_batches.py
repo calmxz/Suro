@@ -76,7 +76,7 @@ async def test_a_batch_item_is_the_request_of_a_direct_call_with_no_fallback() -
 
 async def test_a_cached_system_text_is_the_same_text_with_a_cache_mark() -> None:
     sent: list[httpx2.Request] = []
-    requests = {"plain": REQUEST, "cached": replace(REQUEST, cache_system=True)}
+    requests = {"plain": replace(REQUEST, cache_system=False), "cached": REQUEST}
     await AnthropicBatches(client(sent, [])).send(requests)
 
     plain, cached = (item["params"] for item in json.loads(sent[0].content)["requests"])

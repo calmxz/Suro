@@ -52,16 +52,12 @@ def item_id(run: Path, call: str) -> str:
 def requests_of(
     answers: list[SetAnswer], repeats: int, model: str | None = None, effort: Effort | None = None
 ) -> dict[str, AiRequest]:
-    """The requests of the server's judge, or of one on another model or effort level.
-
-    All of them have the same system text, so it is cached. The judge reads the same text.
-    """
+    """The requests of the server's judge, or of one on another model or effort level."""
     return {
         call_id(answer, repeat): replace(
             judge.request(answer.to_judge),
             model=model or judge.MODEL,
             effort=effort or judge.EFFORT,
-            cache_system=True,
         )
         for repeat in range(1, repeats + 1)
         for answer in answers
