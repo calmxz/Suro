@@ -71,10 +71,11 @@ export const test = base.extend<object, { appUrl: string }>({
       const appPort = firstAppPort + parallelIndex;
       const serverPort = firstServerPort + parallelIndex;
       const appUrl = `http://${host}:${appPort}`;
-      const [app, stopServer] = await Promise.all([
-        startApp(appPort, serverPort, `node_modules/.browser-test/${parallelIndex}`),
-        startServer(serverPort, appUrl),
-      ]);
+      // The app comes first. When another run holds its port, this run fails here, before its
+      // server deletes the database of the other run.
+      const outDir = `node_modules/.browser-test/${parallelIndex}`;
+      const app = await startApp(appPort, serverPort, outDir);
+      const stopServer = await startServer(serverPort, appUrl);
       await provide(appUrl);
       await app.close();
       await stopServer();
