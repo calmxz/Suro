@@ -36,7 +36,7 @@ Run `uv run python -m judge_set compare` to see all runs that have a report in o
 - **Not passed:** the kinds of answer that failed their pass line, or that have too few verdicts to pass it.
 - **Cost of 1,000 verdicts:** what they cost as direct calls whose system text comes from the cache, as most calls of the server do. It is not what the run cost. A paid call with no verdict, such as a refusal, makes it higher.
 
-A call of the server that comes more than 5 minutes after the one before it costs more than the table says, because it writes the cache again. The run `2026-12-24-1` was sent with no cache. Its cost has the full price of the system text, so you cannot compare it with the cost of the other runs.
+A call of the server that misses the cache costs more than the table says, because it writes the cache again. A call misses the cache when it comes more than 5 minutes after the one before it, when it is sent before the reply to that call has started, or when a fallback model takes over after a refusal. The run `2026-12-24-1` was sent with no cache. Its cost has the full price of the system text, so you cannot compare it with the cost of the other runs.
 
 ## What a run writes
 
