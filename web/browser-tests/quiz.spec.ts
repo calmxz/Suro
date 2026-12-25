@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect } from '@playwright/test';
 import {
   answerAll,
   answerBox,
@@ -12,9 +12,8 @@ import {
   startQuiz,
   tutor,
 } from './support.ts';
+import { test } from './worker.ts';
 
-// The tests share one server and one owner, who can have one step at a time, so they run in order.
-test.describe.configure({ mode: 'serial' });
 // The scripted clock of the server is 1 January 2026 at midnight UTC.
 test.use({ timezoneId: 'UTC' });
 

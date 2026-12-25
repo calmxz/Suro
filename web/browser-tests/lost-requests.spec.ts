@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect } from '@playwright/test';
 import type { Route } from '@playwright/test';
 import {
   answerAll,
@@ -26,13 +26,12 @@ import {
   toSessions,
   tutor,
 } from './support.ts';
+import { test } from './worker.ts';
+
+// Requests of the teaching whose answer was lost or late, mostly while the learner was away.
 
 const close = 'Suro judges this probe. Cells make energy.';
 const fine = 'Cells make energy from food.';
-
-// Requests of the teaching whose answer was lost or late, mostly while the learner was away.
-// The tests share one server and one owner, who can have one step at a time, so they run in order.
-test.describe.configure({ mode: 'serial' });
 
 // A return must free the screen soon, and not only at a time limit.
 const soon = { timeout: 4000 };

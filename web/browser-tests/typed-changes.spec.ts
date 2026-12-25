@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect } from '@playwright/test';
 import type { Route } from '@playwright/test';
 import {
   apiOf,
@@ -17,10 +17,9 @@ import {
   toSessions,
   tutor,
 } from './support.ts';
+import { test } from './worker.ts';
 
 // The review of the objectives, after the learner went to the list and came back.
-// The tests share one server and one owner, who can have one step at a time, so they run in order.
-test.describe.configure({ mode: 'serial' });
 
 // A return must free the screen soon, and not only at a time limit.
 const soon = { timeout: 4000 };

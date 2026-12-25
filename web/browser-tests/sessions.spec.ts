@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect } from '@playwright/test';
 import type { Route } from '@playwright/test';
 import {
   give,
@@ -16,9 +16,7 @@ import {
   toSessions,
   tutor,
 } from './support.ts';
-
-// The tests share one server and one owner, who can have one step at a time, so they run in order.
-test.describe.configure({ mode: 'serial' });
+import { test } from './worker.ts';
 
 test('the learner leaves a session for another one, and comes back to the same place', async ({
   page,
@@ -244,6 +242,8 @@ test('an act on one session keeps the open form of another one and says what fai
 test('the message about a failed session goes with the session, also after a reload', async ({
   page,
 }) => {
+  // The other session shows that the list has loaded.
+  await giveMaterial(page);
   const name = await giveFailing(page);
   await sendDeletion(page, name);
 

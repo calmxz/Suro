@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect } from '@playwright/test';
 import {
   answerBox,
   apiOf,
@@ -22,10 +22,9 @@ import {
   toSessions,
   tutor,
 } from './support.ts';
+import { test } from './worker.ts';
 
 // What the learner typed or sent in the teaching, after they went to the list and came back.
-// The tests share one server and one owner, who can have one step at a time, so they run in order.
-test.describe.configure({ mode: 'serial' });
 
 test('a message whose reply fails while the learner is in the list waits in the box', async ({
   page,

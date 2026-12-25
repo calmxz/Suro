@@ -44,7 +44,7 @@ To see the doubted statements, run `uv run python -m suro.doubt_report` in `serv
 1. Start Docker.
 2. Run `uv run check.py` in the repo root.
 
-This command runs the formatters, the linters, the type checkers, the behavior tests, and the browser tests. The same command runs on each pull request.
+This command runs the formatters, the linters, the type checkers, the behavior tests, and the browser tests. On each pull request, CI runs the same checks in three jobs at the same time.
 
 The learner app has no unit test runner. A browser test checks each function of the learner app: see ADR 0011.
 

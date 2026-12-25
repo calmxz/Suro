@@ -1,8 +1,13 @@
 # /// script
 # requires-python = ">=3.15"
 # ///
-"""Runs every check and every test: uv run check.py"""
+"""Runs every check and every test: uv run check.py
 
+CI runs three parts on three computers: --part browser-1 and --part browser-2 each run half of the
+browser tests, and --part rest runs everything else.
+"""
+
+import argparse
 import os
 import shutil
 import subprocess
@@ -15,6 +20,9 @@ ROOT = Path(__file__).parent
 SERVER = ROOT / "server"
 WEB = ROOT / "web"
 
+DATABASE = ("Test database", ROOT, "docker compose up --detach --wait")
+BROWSER = ("Browser tests", WEB, "npm run test:browser")
+
 STEPS = [
     ("Python format", SERVER, "uv run ruff format --check . ../check.py --config ruff.toml"),
     ("Python lint", SERVER, "uv run ruff check . ../check.py --config ruff.toml"),
@@ -23,7 +31,7 @@ STEPS = [
     ("TypeScript lint", WEB, "npm run lint"),
     ("TypeScript types", WEB, "npm run typecheck"),
     ("Generated types are up to date", WEB, "npm run types:check"),
-    ("Test database", ROOT, "docker compose up --detach --wait"),
+    DATABASE,
 ]
 
 # The test steps use their own databases and ports, so they run at the same time. A passed
@@ -32,7 +40,7 @@ STEPS = [
 TESTS = [
     # pytest.ini caps the workers.
     ("Behavior tests", SERVER, "uv run pytest -n auto"),
-    ("Browser tests", WEB, "npm run test:browser"),
+    BROWSER,
 ]
 
 # The command that repairs a failed step.
@@ -99,6 +107,18 @@ def write(output: bytes) -> None:
 
 
 def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--part", choices=["browser-1", "browser-2", "rest"])
+    part = parser.parse_args().part
+    steps, tests = STEPS, TESTS
+    if part == "rest":
+        tests = [test for test in TESTS if test is not BROWSER]
+    elif part is not None:
+        half = part.removeprefix("browser-")
+        steps = [DATABASE]
+        name, folder, command = BROWSER
+        tests = [(name, folder, f"{command} -- --shard={half}/2")]
+
     start = time.monotonic()
     print("\n== File sizes", flush=True)
     large = large_files()
@@ -109,7 +129,7 @@ def main() -> int:
         return 1
     # The quick steps come first, so a failure costs seconds and not the time of the tests.
     times = []
-    for name, folder, command in STEPS:
+    for name, folder, command in steps:
         print(f"\n== {name}", flush=True)
         passed, output, seconds = run_step(folder, command, quiet=False)
         write(output)
@@ -119,11 +139,11 @@ def main() -> int:
                 print(f"To repair it, run {REPAIRS[name]}")
             return finish(start, times, f"{name}. The later steps did not run")
 
-    print(f"\n== {' and '.join(name for name, _, _ in TESTS)}, at the same time", flush=True)
+    print(f"\n== Start: {' and '.join(name for name, _, _ in tests)}", flush=True)
     with ThreadPoolExecutor() as pool:
-        results = list(pool.map(lambda test: run_step(*test[1:], quiet=True), TESTS))
+        results = list(pool.map(lambda test: run_step(*test[1:], quiet=True), tests))
     failed = []
-    for (name, _, _), (passed, output, seconds) in zip(TESTS, results, strict=True):
+    for (name, _, _), (passed, output, seconds) in zip(tests, results, strict=True):
         print(f"\n== {name}", flush=True)
         write(output)
         times.append(f"{seconds:7.1f} s  {name}")
@@ -134,13 +154,14 @@ def main() -> int:
 
 def finish(start: float, times: list[str], failed: str) -> int:
     """Prints the time of each step and the result. `failed` names what failed, or is empty."""
+    steps = len(times) + 1  # The check of the file sizes has no time.
     times.append(f"{time.monotonic() - start:7.1f} s  In all")
     print("\n== Time of each step")
     print("\n".join(times))
     if failed:
         print(f"\n[ERROR] Failed: {failed}.")
         return 1
-    print(f"\n[OK] All {len(STEPS) + len(TESTS) + 1} steps passed.")
+    print(f"\n[OK] All {steps} steps passed.")
     return 0
 
 

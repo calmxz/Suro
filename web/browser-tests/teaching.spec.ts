@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect } from '@playwright/test';
 import {
   answerBox,
   firstMessage,
@@ -11,9 +11,7 @@ import {
   strong,
   tutor,
 } from './support.ts';
-
-// The tests share one server and one owner, who can have one step at a time, so they run in order.
-test.describe.configure({ mode: 'serial' });
+import { test } from './worker.ts';
 
 test('the learner starts the teaching, sends a message, and sees the whole conversation after a reload', async ({
   page,

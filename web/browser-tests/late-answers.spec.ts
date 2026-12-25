@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect } from '@playwright/test';
 import type { Route } from '@playwright/test';
 import {
   answerBox,
@@ -16,9 +16,7 @@ import {
   toSessions,
   unique,
 } from './support.ts';
-
-// The tests share one server and one owner, who can have one step at a time, so they run in order.
-test.describe.configure({ mode: 'serial' });
+import { test } from './worker.ts';
 
 test('a late answer about a session does not take the learner away from the list', async ({
   page,

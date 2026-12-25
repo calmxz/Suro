@@ -7,22 +7,22 @@ description: Start Suro with its scripted server, drive it, and take screenshots
 
 Use the scripted server of the browser tests. Do not use "Start Suro" in `README.md` for a check: that start uses the real key, and each material costs money. For a run with the real AI, follow `docs/agents/paid-run.md`.
 
-The scripted server uses its own database, `suro_browser_test`, and makes it again at each start. It never touches `suro` or `suro_dev`.
+Each scripted server uses its own database, whose name has the port of the server, such as `suro_browser_8010_test`. The server makes it again at each start. It never touches `suro` or `suro_dev`.
 
 ## Before you start
 
 1. Run `docker compose up --detach --wait` in the repo root. If Docker is not running, run `docker desktop start` first.
-2. Make sure that ports 8010 and 4183 are free. The browser tests use the same ports and the same database, so do not run them, or `uv run check.py`, at the same time.
+2. Do not take screenshots while the browser tests or `uv run check.py` run. All three use the ports from 8010 and from 4183, one of each for each worker, and the databases of those ports. "Click through the app" uses other ports, so it can run beside them.
 
 ## Take screenshots
 
-This is the default way. Playwright starts both servers and stops them.
+This is the default way. The test starts both servers and stops them.
 
 1. Write a temporary test, `web/browser-tests/look.spec.ts`. Go to the screen with the helpers of `support.ts`:
 
    ```ts
-   import { test } from '@playwright/test';
    import { startQuiz } from './support.ts';
+   import { test } from './worker.ts';
 
    for (const [name, width] of [
      ['wide', 1280],
@@ -46,11 +46,11 @@ The layout changes at a width of 48rem (768 px), so one width on each side shows
 
 Use this way to explore, or when the owner wants to try the app.
 
-1. Start the server in the background, in `server/`: `PORT=8010 SURO_WEB_ORIGIN=http://127.0.0.1:4183 uv run python -m tests.browser_server`
-2. Start the learner app in the background, in `web/`: `VITE_API_URL=http://127.0.0.1:8010 npm run dev -- --host 127.0.0.1 --port 4183 --strictPort`
-3. Open `http://127.0.0.1:4183`. Do not use `localhost`, because the server accepts only this origin.
+1. Start the server in the background, in `server/`: `PORT=8030 SURO_WEB_ORIGIN=http://127.0.0.1:4203 uv run python -m tests.browser_server`
+2. Start the learner app in the background, in `web/`: `VITE_API_URL=http://127.0.0.1:8030 npm run dev -- --host 127.0.0.1 --port 4203 --strictPort`
+3. Open `http://127.0.0.1:4203`. Do not use `localhost`, because the server accepts only this origin.
 4. Paste a text, such as `Cells make energy from food.`, and wait for "Start learning". The app asks the server every 2 seconds.
-5. Stop both servers, and delete the folder `.playwright-mcp/` if the browser tool made it.
+5. Stop both servers. On Windows, a stop of `uv` can leave its Python process running, so make sure that port 8030 is free. Then delete the folder `.playwright-mcp/` if the browser tool made it.
 
 ## Reach a special state
 
