@@ -12,7 +12,7 @@ Each scripted server uses its own database, whose name has the port of the serve
 ## Before you start
 
 1. Run `docker compose up --detach --wait` in the repo root. If Docker is not running, run `docker desktop start` first.
-2. Do not take screenshots while the browser tests or `uv run check.py` run. All three use the ports from 8010 and from 4183, one of each for each worker, and the databases of those ports. "Click through the app" uses other ports, so it can run beside them.
+2. Do not take screenshots while the browser tests or `uv run check.py` run. All three are runs of the browser tests, and only one run can go at a time. A second one stops with the error "Port 4182 is already in use", and the first one goes on. "Click through the app" uses other ports, so it can run beside them.
 
 ## Take screenshots
 

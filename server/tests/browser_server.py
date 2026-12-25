@@ -2,8 +2,10 @@
 
 import asyncio
 import json
+import logging
 import os
 import re
+import socket
 import tempfile
 import threading
 from collections.abc import Callable
@@ -272,6 +274,16 @@ class RunningClock(FixedClock):
         return self.time
 
 
+class PortFirstServer(uvicorn.Server):
+    """Serves on a socket that is already open, and still says when it is ready."""
+
+    async def startup(self, sockets: list[socket.socket] | None = None) -> None:
+        await super().startup(sockets)
+        # uvicorn leaves this line out for an open socket. The browser tests wait for it.
+        address = f"http://{self.config.host}:{self.config.port}"
+        logging.getLogger("uvicorn.error").info("Uvicorn running on %s", address)
+
+
 def stop_with_stdin(server: uvicorn.Server) -> None:
     """Stops the server when its input closes, so also when the worker that started it crashed.
 
@@ -283,25 +295,29 @@ def stop_with_stdin(server: uvicorn.Server) -> None:
 
 
 async def main() -> None:
-    with tempfile.TemporaryDirectory() as folder:
+    host = "127.0.0.1"
+    port = int(os.environ["PORT"])
+    # The port comes first. When another server holds it, this one stops here, before it deletes
+    # the database of the other one. create_server sets SO_REUSEADDR only where it is safe: on
+    # Windows, it would let two servers share the port.
+    with socket.create_server((host, port)) as port_socket, tempfile.TemporaryDirectory() as folder:
         outside = OutsideServices(
             ai=BrowserAi(), clock=RunningClock(), storage=LocalStorage(Path(folder))
         )
-        port = int(os.environ["PORT"])
         app = create_app(
             # Each worker of the browser tests has its own port, so it has its own database too.
             Database(await prepare_test_database(f"suro_browser_{port}_test")),
             outside,
             web_origin=os.environ["SURO_WEB_ORIGIN"],
-            allowed_hosts=["127.0.0.1"],
+            allowed_hosts=[host],
         )
         # A test can end while a reply still streams, so the stop does not wait for it.
-        config = uvicorn.Config(app, host="127.0.0.1", port=port, timeout_graceful_shutdown=1)
-        server = uvicorn.Server(config)
+        config = uvicorn.Config(app, host=host, port=port, timeout_graceful_shutdown=1)
+        server = PortFirstServer(config)
         # Not for a start by hand: in the background, the input is closed from the start.
         if "STOP_WITH_STDIN" in os.environ:
             threading.Thread(target=stop_with_stdin, args=(server,), daemon=True).start()
-        await server.serve()
+        await server.serve(sockets=[port_socket])
 
 
 asyncio.run(main())
