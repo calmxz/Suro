@@ -46,6 +46,17 @@ async def test_the_passage_leaves_out_unreadable_pages_and_is_the_quote_with_no_
     assert passage_of(judge_message(idea)) == f"[page 3]\n{page_3}"
 
 
+async def test_the_instructions_of_the_judge_are_marked_for_the_cache(
+    client: httpx.AsyncClient, ai: ScriptedAi
+) -> None:
+    material_id = await in_quiz(client, ai)
+
+    await answer(client, material_id, "Cells make energy.")
+    await settled(client, material_id)
+
+    assert judge_requests(ai)[0].cache_system
+
+
 async def test_the_passage_cannot_close_its_tag(
     client: httpx.AsyncClient, empty_database: Database, ai: ScriptedAi
 ) -> None:

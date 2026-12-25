@@ -168,6 +168,7 @@ def request(answer: AnswerToJudge) -> AiRequest:
         messages=[{"role": "user", "content": [{"type": "text", "text": message(answer)}]}],
         output_schema=SCHEMA,
         max_tokens=MAX_TOKENS,
+        cache_system=True,
     )
 
 

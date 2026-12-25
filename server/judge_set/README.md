@@ -16,7 +16,7 @@ Each run costs money. Agree on a ceiling with the owner first.
 6. Put the result on the ticket.
 7. Commit the new folder of `runs/`.
 
-The system text of the judge is cached, because every call has the same one. The estimate expects no cache hit, because hits in a batch depend on luck. The ledger of the run shows them as `cache_read_tokens`.
+The system text of the judge is cached, as in the server, because every call has the same one. The estimate expects no cache hit, because hits in a batch depend on luck. The ledger of the run shows them as `cache_read_tokens`.
 
 The estimate was measured on Sonnet 5.6 at medium effort. If the judge runs on another model or effort level, `estimate` and `run` stop and ask for `--output-tokens <number>`, the output to expect for each call. Choose a high number. A direct call to the new judge shows what is usual.
 
@@ -34,7 +34,9 @@ Run `uv run python -m judge_set compare` to see all runs that have a report in o
 - **Wrong denials:** the calls that gave no move on to an answer that earned it.
 - **No verdict:** the calls with no verdict. They are in neither count of wrong verdicts, so the real counts can be higher.
 - **Not passed:** the kinds of answer that failed their pass line, or that have too few verdicts to pass it.
-- **Cost of 1,000 verdicts:** what they cost as direct calls with no cache, as the server makes them. It is not what the run cost. A paid call with no verdict, such as a refusal, makes it higher.
+- **Cost of 1,000 verdicts:** what they cost as direct calls whose system text comes from the cache, as most calls of the server do. It is not what the run cost. A paid call with no verdict, such as a refusal, makes it higher.
+
+A call of the server that misses the cache costs more than the table says, because it writes the cache again. A call misses the cache when it comes more than 5 minutes after the one before it, when it is sent before the reply to that call has started, or when a fallback model takes over after a refusal. The run `2026-12-24-1` was sent with no cache. Its cost has the full price of the system text, so you cannot compare it with the cost of the other runs.
 
 ## What a run writes
 

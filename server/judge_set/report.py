@@ -187,9 +187,14 @@ def compared(name: str, calls: list[Call]) -> str:
 
 
 def direct_cost(call: Call) -> Decimal:
-    """The cost of the same call from the server, which is not in a batch and has no cache."""
-    read = call["input_tokens"] + call["cache_write_tokens"] + call["cache_read_tokens"]
-    return ledger.cost(Attempt(call["model_asked"], read, call["output_tokens"], 0, 0))
+    """The cost of the same call from the server, which is not in a batch, when it hits the cache.
+
+    A call that was sent with no cache keeps its full price.
+    """
+    cached = call["cache_write_tokens"] + call["cache_read_tokens"]
+    return ledger.cost(
+        Attempt(call["model_asked"], call["input_tokens"], call["output_tokens"], 0, cached)
+    )
 
 
 def title(call: Call) -> str:
