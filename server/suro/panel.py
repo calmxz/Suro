@@ -13,7 +13,7 @@ from pydantic import BaseModel
 from sqlalchemy import Nullable, Row, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from suro.assessment_rules import AssessedConcept, Assessment
+from suro.assessment_rules import Assessment, Slot
 from suro.gap_rules import NOT_MOVE_ON
 from suro.judge import PLAIN_HINT, hidden_words, holds_hidden_word, own_words
 from suro.judging import passage_of
@@ -35,7 +35,7 @@ class PanelConcept(BaseModel):
     name: str
     state: ConceptState
     # The quiz questions of the concept whose latest verdict is move on. After the final assessment,
-    # these fields are about its questions, until a later check.
+    # these fields are about its questions.
     move_ons: int
     question_count: int
     # For not_yet: what the learner reads of the verdict on its first quiz question with a
@@ -43,15 +43,18 @@ class PanelConcept(BaseModel):
     reason: str | None
     # For explained: the date of its latest verdict.
     verdict_date: datetime | None
-    # The concept's quiz answers with no verdict that Suro does not read now: the judge call
+    # The answers on these questions with no verdict that Suro does not read now: the judge call
     # broke, was refused, was cut off, or was lost. 0 for an unavailable concept.
     unchecked_answers: int
-    # The tries that a verdict counted: 0 for a concept with no verdict.
+    # The tries that a verdict counted: 0 for a concept with no verdict. The final assessment counts
+    # as the first one again.
     tries: int
     # The learner can start to work on the concept now.
     can_work: bool
     # After a refusal, Suro can explain the concept now, or ask a new question on it.
     can_try_again: bool
+    # The learner can ask for a new check of the concept now.
+    can_check: bool
 
 
 class PanelObjective(BaseModel):
@@ -96,15 +99,12 @@ class PanelRows:
     own: dict[int, set[str]]
 
 
-def _assessed(concept: AssessedConcept) -> list[LatestVerdict]:
-    """The latest verdict of each question of the final assessment on the concept."""
-    latest = [slot.judged[-1][1] if slot.judged else None for slot in concept.slots]
-    return [
-        LatestVerdict(None, None, None, None)
-        if a is None
-        else LatestVerdict(a.verdict, a.reason, a.hint, a.judged_at)
-        for a in latest
-    ]
+def _assessed(slot: Slot) -> LatestVerdict:
+    """The latest verdict on a question of the final assessment, or on a new try for it."""
+    if slot.latest is None:
+        return LatestVerdict(None, None, None, None)
+    _, a = slot.latest
+    return LatestVerdict(a.verdict, a.reason, a.hint, a.judged_at)
 
 
 async def panel_rows(
@@ -146,10 +146,10 @@ async def panel_rows(
     verdicts: dict[int, list[LatestVerdict]] = defaultdict(list)
     for concept_id, verdict, reason, hint, judged_at in questions:
         verdicts[concept_id].append(LatestVerdict(verdict, reason, hint, judged_at))
-    # The final assessment has the last word, until a later answer on a new try.
+    # The final assessment has the last word, and the new tries after it count for its questions.
     for concept in (c for a in assessments.values() for c in a.concepts):
-        if concept.has_last_word:
-            verdicts[concept.concept.id] = _assessed(concept)
+        if concept.decided:
+            verdicts[concept.concept.id] = [_assessed(slot) for slot in concept.decided]
     # A hidden word in a judge's text can be the concept's own word, which the passage holds.
     with_hidden_words = {
         concept_id
@@ -170,12 +170,14 @@ def panel_of(
     unchecked: Mapping[int, int],
     workable: Collection[int],
     again: Collection[int],
+    checkable: Collection[int],
 ) -> dict[int, PanelObjective]:
     """The panel, by the ID of the objective.
 
     The others hold IDs of concepts. A quiz that runs asks about the hidden ones, so nothing that a
     verdict changed shows. Unchecked counts the answers of each one that Suro could not check. The
-    learner can start to work on the workable ones, and can try the last ones again.
+    learner can start to work on the workable ones, and can try the next ones again, and
+    can ask for a new check of the last ones.
     """
     panel: dict[int, PanelObjective] = {}
     for objective, concept_id, name, unavailable, record, tries in rows.concepts:
@@ -207,11 +209,11 @@ def panel_of(
             verdict_date=max((v.judged_at for v in verdicts if v.judged_at), default=None)
             if mastery
             else None,
-            # At mastery, a quiz answer can still be unchecked: the final assessment decided.
             unchecked_answers=0 if unavailable or mastery else unchecked.get(concept_id, 0),
             tries=(tries or 0) if checked else 0,
             can_work=concept_id in workable,
             can_try_again=concept_id in again,
+            can_check=concept_id in checkable,
         )
         if objective.removed:
             concept.state = "skipped"

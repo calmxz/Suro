@@ -1,6 +1,7 @@
 """Code's rules of the final assessment: which question comes next, and what the answers showed.
 
-Every reader works them out from the saved questions and answers: see ADR 0028.
+Every reader works them out from the saved questions and answers: see ADR 0028. A later check of
+one concept follows the same rules: see ADR 0029.
 """
 
 from collections import defaultdict
@@ -13,15 +14,14 @@ from sqlalchemy import func, select, true
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from suro.assessment_models import Asks, AssessmentAnswer, AssessmentQuestion
-from suro.judging import NEW_QUESTION_AFTER, waits_for_verdict
+from suro.judging import NEW_QUESTION_AFTER, being_read, waits_for_verdict
 from suro.mastery import State, record_assessment
 from suro.models import (
     Concept,
     MasteryRecord,
     Objective,
-    QuestionVerdict,
     QuizAnswer,
-    QuizQuestion,
+    TryQuestion,
     TutorConversation,
 )
 from suro.quiz_queries import show_question
@@ -37,6 +37,14 @@ class Asked:
 
 
 @dataclass(frozen=True)
+class NewTry:
+    """A question of the tutor for a new try, and its answer."""
+
+    question: TryQuestion
+    answer: QuizAnswer | None
+
+
+@dataclass(frozen=True)
 class Slot:
     """One question of the assessment on a concept, with each question that stood for it."""
 
@@ -44,6 +52,8 @@ class Slot:
     asks: Asks
     # In the order in which Suro asks them. The last ones can be in reserve.
     questions: list[Asked]
+    # The new tries that count for it, in order. They come after the final assessment decided.
+    tries: list[NewTry]
 
     @property
     def asked(self) -> list[Asked]:
@@ -61,6 +71,21 @@ class Slot:
             for q in self.asked
             if q.answer is not None and q.answer.verdict is not None
         ]
+
+    @property
+    def latest(self) -> tuple[str, AssessmentAnswer | QuizAnswer] | None:
+        """The newest answer that got a verdict, with its question. None: no answer got one."""
+        tried = [
+            (t.question.question, t.answer)
+            for t in self.tries
+            if t.answer is not None and t.answer.verdict is not None
+        ]
+        return next(reversed([*self.judged, *tried]), None)
+
+    def unchecked(self, now: datetime) -> bool:
+        """Suro could not check the answer of the newest try, and does not read it now."""
+        last = self.tries[-1].answer if self.tries else None
+        return last is not None and last.verdict is None and not being_read(last, now)
 
     def result(self) -> State | None:
         """None while the answers do not decide yet."""
@@ -91,24 +116,34 @@ class Slot:
 @dataclass(frozen=True)
 class AssessedConcept:
     concept: Concept
+    # The slots that wait for their result: those of the final assessment, or of a later check that
+    # started. Empty once the result is there.
     slots: list[Slot]
-    # When the final assessment decided the state of the concept. None: it did not yet.
-    assessed_at: datetime | None
-    # The time of the newest answer among those with the latest verdict on each quiz question.
-    quizzed_at: datetime | None
+    # The slots that say what the learner showed: those of the final assessment, or of the latest
+    # check with a result. Empty until the final assessment decides.
+    decided: list[Slot]
+    # The number of the check that waits for its result, or of the next one.
+    check_number: int
 
-    @property
-    def has_last_word(self) -> bool:
-        """The final assessment decided the concept, and no answer on a new try came after it."""
-        at = self.assessed_at
-        return at is not None and (self.quizzed_at is None or self.quizzed_at <= at)
+    def new_check(self) -> list[Slot]:
+        """The slots of a check that did not start: see AssessedConcept.slots."""
+        return [Slot(self.concept, asks, [], []) for asks in asks_of(self.concept)]
 
-    def not_shown(self) -> list[tuple[str, AssessmentAnswer]]:
-        """The answers that made the concept a gap, each with its question."""
-        return [slot.judged[-1] for slot in self.slots if slot.result() == "gap"]
+    def not_shown(self) -> list[tuple[str, AssessmentAnswer | QuizAnswer]]:
+        """The latest answers that did not show their part of the concept, each with its question."""
+        latest = [slot.latest for slot in self.decided]
+        return [found for found in latest if found is not None and found[1].verdict != "move_on"]
+
+    def state(self) -> State:
+        """The state after the new tries: each slot needs a move on."""
+        latest = [slot.latest for slot in self.decided]
+        shown = all(found is not None and found[1].verdict == "move_on" for found in latest)
+        return "mastery" if shown else "gap"
 
     def result(self) -> State | None:
         """One gap decides. A procedure or a calculation needs a move on for both questions."""
+        if not self.slots:
+            return None
         results = [slot.result() for slot in self.slots]
         if "gap" in results:
             return "gap"
@@ -124,7 +159,7 @@ class Assessment:
     @property
     def due(self) -> list[AssessedConcept]:
         """The concepts that Suro can ask and whose result is not recorded yet."""
-        return [c for c in self.concepts if c.assessed_at is None and not c.concept.unavailable]
+        return [c for c in self.concepts if c.slots and not c.concept.unavailable]
 
     @property
     def open_slots(self) -> list[Slot]:
@@ -138,7 +173,7 @@ class Assessment:
         Each answer gets its verdict before the results: a reteach decides a concept, also after a
         refusal on its other question.
         """
-        return [slot for c in self.concepts if c.assessed_at is None for slot in c.slots]
+        return [slot for c in self.concepts for slot in c.slots]
 
     @property
     def answers(self) -> list[AssessmentAnswer]:
@@ -148,8 +183,20 @@ class Assessment:
 
     def open_slot(self) -> Slot | None:
         """The slot whose latest question is open. The learner sees that question."""
-        slots = (slot for c in self.concepts for slot in c.slots)
-        return next((s for s in slots if s.asked and s.asked[-1].answer is None), None)
+        return next((s for s in self._unrecorded if s.asked and s.asked[-1].answer is None), None)
+
+    @property
+    def check_on(self) -> str | None:
+        """The concept of the check that runs, by name. None in the final assessment itself.
+
+        A concept that became unavailable in its check can still wait for a result, so the newest
+        question tells.
+        """
+        asked = [(q.question, slot) for slot in self._unrecorded for q in slot.asked]
+        if not asked:
+            return None
+        question, slot = max(asked, key=lambda entry: entry[0].id)
+        return slot.concept.name if question.check_number > 1 else None
 
     def next_question(self) -> AssessmentQuestion | None:
         """The question to ask next: each first question, and then the ones that follow an answer.
@@ -182,37 +229,59 @@ def asks_of(concept: Concept) -> tuple[Asks, ...]:
 
 async def assessments_of(db: AsyncSession, material_id: int) -> dict[int, Assessment]:
     """The final assessment of each objective that the learner kept, in order, by its ID."""
-    quizzed_at = (
-        select(func.max(QuizAnswer.created_at))
-        .join(QuestionVerdict, QuestionVerdict.answer_id == QuizAnswer.id)
-        .join(QuizQuestion, QuizQuestion.id == QuestionVerdict.quiz_question_id)
-        .where(QuizQuestion.concept_id == Concept.id)
-        .correlate(Concept)
-        .scalar_subquery()
-    )
     rows = (
         await db.execute(
-            select(Concept, MasteryRecord.assessed_at, quizzed_at)
+            select(Concept, MasteryRecord.assessed_at)
             .join(Objective, Objective.id == Concept.objective_id)
             .outerjoin(MasteryRecord, MasteryRecord.concept_id == Concept.id)
             .where(Objective.material_id == material_id, ~Objective.removed)
             .order_by(Objective.position, Concept.position)
         )
     ).all()
-    questions: dict[tuple[int, Asks], list[Asked]] = defaultdict(list)
+    questions: dict[tuple[int, int, Asks], list[Asked]] = defaultdict(list)
+    # When each check of a concept started, by its number.
+    checks: dict[int, dict[int, datetime]] = defaultdict(dict)
     for question, answer in await db.execute(
         select(AssessmentQuestion, AssessmentAnswer)
         .outerjoin(AssessmentAnswer, AssessmentAnswer.question_id == AssessmentQuestion.id)
         .where(AssessmentQuestion.concept_id.in_([concept.id for concept, *_ in rows]))
         .order_by(AssessmentQuestion.id)
     ):
-        questions[question.concept_id, question.asks].append(Asked(question, answer))
+        key = question.concept_id, question.check_number, question.asks
+        questions[key].append(Asked(question, answer))
+        checks[question.concept_id].setdefault(question.check_number, question.created_at)
+    tries: dict[int | None, list[NewTry]] = defaultdict(list)
+    for new, answer in await db.execute(
+        select(TryQuestion, QuizAnswer)
+        .outerjoin(QuizAnswer, QuizAnswer.try_question_id == TryQuestion.id)
+        .where(
+            TryQuestion.concept_id.in_([concept.id for concept, _ in rows]),
+            TryQuestion.assessment_question_id.is_not(None),
+        )
+        .order_by(TryQuestion.id)
+    ):
+        tries[new.assessment_question_id].append(NewTry(new, answer))
+
+    def slots_of(concept: Concept, number: int) -> list[Slot]:
+        slots = []
+        for asks in asks_of(concept):
+            of_slot = questions.get((concept.id, number, asks), [])
+            # Each try counts for the last question of the slot.
+            tried = [t for q in of_slot for t in tries[q.question.id]]
+            slots.append(Slot(concept, asks, of_slot, tried))
+        return slots
+
     found: dict[int, Assessment] = {}
-    for concept, assessed_at, last_quizzed_at in rows:
-        slots = [
-            Slot(concept, asks, questions.get((concept.id, asks), [])) for asks in asks_of(concept)
-        ]
-        assessed = AssessedConcept(concept, slots, assessed_at, last_quizzed_at)
+    for concept, assessed_at in rows:
+        started = checks[concept.id]
+        number = max(started, default=1)
+        if assessed_at is None:
+            assessed = AssessedConcept(concept, slots_of(concept, number), [], number)
+        elif started[number] > assessed_at:
+            before = slots_of(concept, number - 1)
+            assessed = AssessedConcept(concept, slots_of(concept, number), before, number)
+        else:
+            assessed = AssessedConcept(concept, [], slots_of(concept, number), number + 1)
         found.setdefault(concept.objective_id, Assessment([])).concepts.append(assessed)
     return found
 
@@ -268,7 +337,9 @@ async def go_on(
             concept.name,
             question.question,
             now,
-            what="quiz question of the final assessment",
+            what="quiz question of the final assessment"
+            if question.check_number == 1
+            else "question of a new check",
             message_id=message_id,
         )
     elif assessment.over():

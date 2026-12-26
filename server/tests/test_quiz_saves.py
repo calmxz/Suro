@@ -5,7 +5,7 @@ import httpx
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from suro import judging
+from suro import quiz_judging
 from suro.database import Database
 from suro.models import QuizAnswer
 from suro.outside import AiReply
@@ -68,7 +68,7 @@ async def test_a_verdict_that_the_database_always_refuses_leaves_the_answer_to_r
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     material_id = await in_quiz(client, ai)
-    monkeypatch.setattr(judging, "record_verdict", refuse)
+    monkeypatch.setattr(quiz_judging, "record_verdict", refuse)
 
     await answer(client, material_id, "Cells make energy.")
     shown = await settled(client, material_id)

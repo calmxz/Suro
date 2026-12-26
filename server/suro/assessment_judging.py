@@ -25,7 +25,7 @@ class AssessmentJudges(Judges):
         answer = await db.get_one(AssessmentAnswer, claim.answer_id)
         concept = await db.get_one(Concept, question.concept_id)
         assessment = (await assessments_of(db, claim.material_id))[concept.objective_id]
-        slots = (slot for c in assessment.concepts for slot in c.slots)
+        slots = (slot for c in assessment.concepts for slot in [*c.decided, *c.slots])
         slot = next(s for s in slots if any(q.question.id == question.id for q in s.asked))
         probes = sum(judged.verdict == "probe" for _, judged in slot.judged)
         # The question after a probe is a new try, so a refusal from before the probe does not count.

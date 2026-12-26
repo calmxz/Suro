@@ -88,6 +88,10 @@ _Avoid_: Test, objective check
 The new questions that Suro asks on every concept that is not skipped and not unavailable, after every objective has had its quiz. The learner chooses when to take it, and a session is complete only with it. It has the last word on a concept: a move on closes a gap, and a concept that ends it with no move on is a gap.
 _Avoid_: Exam, final test
 
+**New check**:
+New questions on one concept that the learner asks for after the final assessment, with its rules. It is for any concept of a complete session, and for a gap that no new try can close. It has the last word on the concept, as the final assessment does.
+_Avoid_: Retest, second assessment
+
 **Verdict**:
 Suro's judgment of one answer in which a learner explains or applies a concept: move on, probe, or reteach.
 _Avoid_: Grade, score, result

@@ -72,6 +72,7 @@ export function Teaching({
     reply,
     replyAgain,
     replyAssessment,
+    replyCheck,
     act,
   } = useTeaching(materialId, start, drafts);
   const turns = teaching?.turns ?? [];
@@ -127,6 +128,11 @@ export function Teaching({
     ({ id, can_try_again: isAgain }: PanelConcept) =>
       void (isAgain ? replyAgain(id) : act(() => workOnGap(materialId, id))),
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- Both, with no text, need only the view.
+    [materialId, teaching],
+  );
+  const checkOn = useCallback(
+    ({ id }: PanelConcept) => void replyCheck(id),
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- As above.
     [materialId, teaching],
   );
   // The box is the answer of a quiz question, of one of the final assessment, or of a try, what is
@@ -289,6 +295,7 @@ export function Teaching({
           inWork={gap?.concept_id ?? null}
           busy={busy}
           onWork={workOn}
+          onCheck={checkOn}
         />
       </div>
     </div>

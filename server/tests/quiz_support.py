@@ -11,7 +11,7 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from suro import judging
+from suro import quiz_judging
 from suro.database import Database
 from suro.models import MasteryRecord, QuizAnswer
 from suro.outside import AiReply, AiRequest
@@ -158,7 +158,7 @@ async def mastery_records(database: Database) -> list[tuple[str, int]]:
 
 def fail_record_verdict_once(monkeypatch: pytest.MonkeyPatch) -> None:
     """Makes the database refuse the first save of a verdict."""
-    real = judging.record_verdict
+    real = quiz_judging.record_verdict
     failures = [refuse]
 
     async def record_verdict(*args: Any) -> None:
@@ -166,7 +166,7 @@ def fail_record_verdict_once(monkeypatch: pytest.MonkeyPatch) -> None:
             failures.pop()(*args)
         await real(*args)
 
-    monkeypatch.setattr(judging, "record_verdict", record_verdict)
+    monkeypatch.setattr(quiz_judging, "record_verdict", record_verdict)
 
 
 def report_failure_after_verdict_commit(
@@ -176,7 +176,7 @@ def report_failure_after_verdict_commit(
 
     The list holds the arguments of each record of a verdict, and "reported" after the failure.
     """
-    real_record, real_transaction = judging.record_verdict, database.transaction
+    real_record, real_transaction = quiz_judging.record_verdict, database.transaction
     recorded: list[Any] = []
 
     async def record_verdict(*args: Any) -> None:
@@ -192,6 +192,6 @@ def report_failure_after_verdict_commit(
             recorded.append("reported")
             raise OSError("The connection dropped after the commit.")
 
-    monkeypatch.setattr(judging, "record_verdict", record_verdict)
+    monkeypatch.setattr(quiz_judging, "record_verdict", record_verdict)
     monkeypatch.setattr(database, "transaction", transaction)
     return recorded

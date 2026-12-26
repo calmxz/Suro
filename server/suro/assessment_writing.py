@@ -39,6 +39,8 @@ class Needed:
     conversation_id: int
     objective: Objective
     concepts: list[ToWrite]
+    # The number of the check that the questions are for, by the ID of the concept.
+    check_numbers: dict[int, int]
     # The newest question before the step. A later one on these concepts is from this step, because
     # a learner has one step at a time.
     newest_id: int
@@ -59,7 +61,10 @@ def failure_words(failure: Failure) -> str:
 def start(
     replies: TutorReplies, claim: Claim, objective_id: int, concept_id: int | None = None
 ) -> Events:
-    """Writes what the objective needs now, or a new question on one unavailable concept."""
+    """Writes what the objective needs now, or what one concept needs.
+
+    That concept is unavailable, or it gets a new check.
+    """
     return replies.run(
         claim, lambda _: _write(replies, claim, objective_id, concept_id), words=failure_words
     )
@@ -111,7 +116,7 @@ async def _read(
     slots = assessment.to_write()
     if concept_id is not None:
         of_concept = next(c for c in assessment.concepts if c.concept.id == concept_id)
-        slots = [s for s in of_concept.slots if s.needs_writing()]
+        slots = [s for s in of_concept.slots or of_concept.new_check() if s.needs_writing()]
     objective = Objective(
         title=taught.objective.title,
         file_id=conversation.file_id,
@@ -121,7 +126,8 @@ async def _read(
         told=await _told(db, conversation.id),
     )
     newest = await db.scalar(select(func.max(AssessmentQuestion.id)))
-    return Needed(conversation.id, objective, _to_write(slots), newest or 0)
+    numbers = {c.concept.id: c.check_number for c in assessment.concepts}
+    return Needed(conversation.id, objective, _to_write(slots), numbers, newest or 0)
 
 
 async def _conversation(db: AsyncSession, material_id: int, objective_id: int) -> TutorConversation:
@@ -229,6 +235,7 @@ async def _written(
             AssessmentQuestion(
                 concept_id=id_,
                 asks=question.asks,
+                check_number=needed.check_numbers[id_],
                 question=question.question.strip(),
                 short_answer=question.short_answer,
                 mastery_criterion=question.mastery_criterion,

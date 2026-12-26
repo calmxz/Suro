@@ -291,18 +291,27 @@ async def teaching_view(
         # The concepts that the learner can start now, also of an earlier objective.
         workable: set[int] = set()
         again: set[int] = set()
+        checkable: set[int] = set()
         if conversation is not None and can_open_again(conversation, over=between):
             earlier = await earlier_concepts(db, material_id, quizzes, quizzed, assessments)
             again = {gap.id for gap in [*gaps, *earlier] if gap.again()}
+            if between:
+                checkable = {
+                    gap.id for gap in [*gaps, *earlier] if gap.can_check(complete=bool(complete))
+                }
             workable = {
                 gap.id
                 for gap in [*gaps, *earlier]
-                if (gap.for_later and gap.state != "mastery") or (between and gap.workable())
+                if (gap.for_later and not gap.by_assessment and gap.state != "mastery")
+                or (between and gap.workable())
             }
 
     state: TeachingState = "not_started"
     quiz = None
-    concept_of = {i.question.id: i.question.concept_id for q in quizzes for i in q.items}
+    # An answer on a new try after the final assessment has no quiz question.
+    concept_of: dict[int | None, int] = {
+        i.question.id: i.question.concept_id for q in quizzes for i in q.items
+    }
     # The quiz after "Try again" asks about one concept, also of an earlier objective. Only that
     # concept hides until Suro has read its last answer.
     hidden = {
@@ -316,7 +325,15 @@ async def teaching_view(
         tried = quizzed.conversation.again_concept_id
         hidden |= {i.question.concept_id for i in quizzed.items} if tried is None else {tried}
     # A quiz question is unchecked while its newest answer has no verdict and Suro does not read it.
-    newest = {a.quiz_question_id: a for q in quizzes for a in q.answers}
+    # After the final assessment decided, only the new tries for its questions count.
+    decided = [c for a in assessments.values() for c in a.concepts if c.decided]
+    decided_ids = {c.concept.id for c in decided}
+    newest = {
+        a.quiz_question_id: a
+        for q in quizzes
+        for a in q.answers
+        if a.quiz_question_id is not None and concept_of[a.quiz_question_id] not in decided_ids
+    }
     unchecked = Counter(
         concept_of[a.quiz_question_id]
         for a in newest.values()
@@ -324,7 +341,16 @@ async def teaching_view(
         and not being_read(a, now)
         and concept_of[a.quiz_question_id] not in hidden
     )
-    panel = panel_of(rows, hidden=hidden, unchecked=unchecked, workable=workable, again=again)
+    for c in decided:
+        unchecked[c.concept.id] = sum(slot.unchecked(now) for slot in c.decided)
+    panel = panel_of(
+        rows,
+        hidden=hidden,
+        unchecked=unchecked,
+        workable=workable,
+        again=again,
+        checkable=checkable,
+    )
     if conversation is not None:
         state = conversation.state
     if quizzed is not None:
@@ -375,7 +401,7 @@ async def teaching_view(
                 (a.created_at, q.conversation.objective_id)
                 for q in quizzes
                 for a in q.answers
-                if concept_of[a.quiz_question_id] not in hidden
+                if concept_of.get(a.quiz_question_id) not in hidden
             ),
             default=None,
         )

@@ -12,7 +12,7 @@ from sqlalchemy import exists, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from suro import tutor
-from suro.gap_rules import GapConcept, concept_in_work
+from suro.gap_rules import CountsFor, GapConcept, concept_in_work
 from suro.handoff import History, history_of
 from suro.judge import TRIES
 from suro.materials import Claim
@@ -62,8 +62,9 @@ def try_note(concept: GapConcept, try_number: int, *, said: bool) -> str:
         if said
         else "The learner chose not to say what is unclear."
     )
+    over = "final assessment" if concept.by_assessment else "quiz"
     return (
-        f'The quiz is over, and the learner works again on the concept "{concept.name}". This '
+        f'The {over} is over, and the learner works again on the concept "{concept.name}". This '
         f"is try {try_number} of {TRIES} on it. {learner}\n"
         f"The answers on it that did not show the idea yet:\n{_verdicts(concept)}\n"
         f"{_close_job(concept.name) if concept.close() else _reteach_job(concept.name)} Put the "
@@ -89,8 +90,7 @@ def _reteach_job(name: str) -> str:
 
 
 def last_note(concept: GapConcept) -> str:
-    """Code's note after the last try with no move on, or for a gap of the final assessment that
-    has no try left."""
+    """Code's note for a concept that has no try left, of the quiz or of the final assessment."""
     found = "answer in the final assessment" if concept.by_assessment else "last try"
     return (
         f'The learner\'s {found} on "{concept.name}" did not show the idea yet, so the concept '
@@ -140,14 +140,15 @@ def try_question(
     *,
     conversation_id: int,
     concept_id: int,
-    quiz_question_id: int,
+    counts_for: CountsFor,
     try_number: int,
     now: datetime,
 ) -> TryQuestion:
     return TryQuestion(
         conversation_id=conversation_id,
         concept_id=concept_id,
-        quiz_question_id=quiz_question_id,
+        quiz_question_id=counts_for.quiz_question_id,
+        assessment_question_id=counts_for.assessment_question_id,
         try_number=try_number,
         question=fields.new_try_question.strip(),
         short_answer=fields.short_answer,
@@ -169,8 +170,7 @@ async def explain(replies: TutorReplies, claim: Claim, text: str | None, emit: E
             quotes = f" The learner's message above is newer than the texts below.{quotes}"
     state = conversation.state
     counted = concept.counted()
-    # The quiz question that the try counts for.
-    counted_id = 0 if counted is None else counted.question.id
+    counts_for = CountsFor() if counted is None else counted.counts_for
     try_number = concept.tries + 1
     last = state == "gap_last"
     if last:
@@ -214,7 +214,7 @@ async def explain(replies: TutorReplies, claim: Claim, text: str | None, emit: E
                     fields,
                     conversation_id=now.id,
                     concept_id=concept.id,
-                    quiz_question_id=counted_id,
+                    counts_for=counts_for,
                     try_number=try_number,
                     now=replies.outside.clock.now(),
                 )

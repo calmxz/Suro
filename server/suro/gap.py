@@ -26,7 +26,6 @@ from suro.gap_rules import (
     EXPLAIN_STATES,
     GAP_STATES,
     LEAVE_STATES,
-    WORK_STATES,
     can_ask_new_tries,
     can_open_again,
     concept_in_work,
@@ -36,11 +35,19 @@ from suro.gap_rules import (
     objective_over,
     quiz_state,
 )
-from suro.judging import JudgeClaim, QuizJudges
+from suro.judging import JudgeClaim
 from suro.materials import Claim, Problem, check_budget, claim_step, lock_learner, step_held
-from suro.models import Concept, ConversationState, Learner, Material, TutorConversation
+from suro.models import (
+    Concept,
+    ConversationState,
+    Learner,
+    MasteryRecord,
+    Material,
+    TutorConversation,
+)
 from suro.outside import OutsideServices
 from suro.quiz import USED_UP as JUDGE_USED_UP
+from suro.quiz_judging import QuizJudges
 from suro.quiz_queries import add_turn, save_answer
 from suro.replies import Text
 from suro.teaching import BUSY, USED_UP, MessageId, StreamedEvent, check_text, streamed
@@ -65,9 +72,7 @@ OTHER_CONCEPT = "You work on another concept now, so Suro did not take this."
 OTHER_QUESTION = "This is not the open question any more, so Suro did not take this answer."
 NOT_IN_A_TRY = "Suro is not working on a concept with you now."
 CANNOT_TRY_AGAIN = "Suro cannot try this concept again now."
-QUESTION_OPEN = (
-    "You can try this concept again after the teaching of this objective, or after its quiz."
-)
+QUESTION_OPEN = "You can try this concept again after what you work on now."
 
 
 class GapChoice(BaseModel):
@@ -157,7 +162,7 @@ def add_gap_routes(
             raise HTTPException(409, NOT_NOW)
         if not await objective_over(db, conversation, now):
             raise HTTPException(409, NOT_OVER)
-        conversation = await conversation_on(db, material_id, concept_id, WORK_STATES, CANNOT_TRY)
+        conversation = await conversation_on(db, material_id, concept_id, AGAIN_STATES, CANNOT_TRY)
         quiz = await quiz_state(db, conversation, now)
         if not quiz.over:
             raise HTTPException(409, NOT_OVER)
@@ -218,7 +223,13 @@ def add_gap_routes(
             # The next objective can be opening now.
             if step_held(learner, now):
                 raise HTTPException(409, BUSY)
-            if await db.scalar(select(Concept.for_later).where(Concept.id == body.concept_id)):
+            # The quiz questions of a concept mean nothing after the final assessment decided it.
+            its_quiz_waits = (
+                select(Concept.for_later)
+                .outerjoin(MasteryRecord, MasteryRecord.concept_id == Concept.id)
+                .where(Concept.id == body.concept_id, MasteryRecord.assessed_at.is_(None))
+            )
+            if await db.scalar(its_quiz_waits):
                 await come_back(db, material_id, conversation, body.concept_id, now)
             else:
                 await work_on(db, material_id, conversation, body.concept_id, now)
@@ -337,7 +348,7 @@ def add_gap_routes(
                 raise HTTPException(409, OTHER_QUESTION)
             await check_budget(db, now, used_up=JUDGE_USED_UP)
             # The claim of the judge call, in the transaction of the budget check. It counts for
-            # the quiz question of the try, and one question has one answer.
+            # the question of the try, and one question has one answer.
             answer, _ = await save_answer(
                 db,
                 conversation.id,

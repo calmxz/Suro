@@ -141,7 +141,7 @@ async def add_turn(
 async def save_answer(
     db: AsyncSession,
     conversation_id: int,
-    quiz_question_id: int,
+    quiz_question_id: int | None,
     try_number: int,
     text: str,
     now: datetime,

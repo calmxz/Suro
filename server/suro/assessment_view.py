@@ -27,8 +27,11 @@ class AssessmentQuestionView(BaseModel):
 class AssessmentView(BaseModel):
     # The learner has got a question of it.
     started: bool
-    # The learner is in the questions of an objective.
+    # The learner is in the questions of an objective, or of a new check.
     running: bool
+    # The concept of the new check that runs, by name. The fields on the objective in work are then
+    # about the check.
+    check_on: str | None
     # The title of the objective in work, or of the next one. None: nothing is left to ask.
     objective: str | None
     # The open question of the objective in work.
@@ -73,7 +76,7 @@ def _latest(assessments: Mapping[int, Assessment]) -> tuple[datetime, int] | Non
         (q.question.asked_at, q.question.id, objective_id)
         for objective_id, assessment in assessments.items()
         for concept in assessment.concepts
-        for slot in concept.slots
+        for slot in [*concept.decided, *concept.slots]
         for q in slot.asked
         if q.question.asked_at is not None
     ]
@@ -110,6 +113,7 @@ def assessment_view(
     return AssessmentView(
         started=latest is not None,
         running=running,
+        check_on=None if current is None else current.check_on,
         objective=None if objective_id is None else panel[objective_id].title,
         question=None if current is None else _question(current),
         reading=bool(read),

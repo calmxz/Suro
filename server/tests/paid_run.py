@@ -27,6 +27,7 @@ Run it in server/: uv run python -m tests.paid_run <action> ...
   assess <id>                            starts the final assessment on the next objective
   assess-answer <id>                     sends the answer on stdin to its open question
   assess-answers <id> <json file>        answers the objective in work: {question id: answer}
+  check <id> <concept id>                starts a new check of a concept: then assess-answers
   assess-again <id>                      has its broken answers read again
   cost <since id>                        shows the AI calls after this line of the ledger
 """
@@ -275,6 +276,9 @@ def main() -> None:
             concept_id = client.get(f"{path}/teaching").json()["gap"]["concept_id"]
             body = {"concept_id": concept_id, "text": text}
             stream(client, action, f"{path}/gap/explain", body)
+            return
+        if action == "check":
+            stream(client, action, f"{path}/assessment/check", {"concept_id": int(sys.argv[3])})
             return
         if action == "again":
             stream(client, action, f"{path}/gap/again", {"concept_id": int(sys.argv[3])})

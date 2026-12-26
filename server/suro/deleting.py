@@ -73,10 +73,10 @@ async def clear_session(db: AsyncSession, material: Material) -> None:
     # Each table comes before the ones that it refers to.
     for model, condition in (
         (AssessmentAnswer, AssessmentAnswer.question_id.in_(assessed)),
-        (AssessmentQuestion, AssessmentQuestion.concept_id.in_(concepts)),
         (QuestionVerdict, QuestionVerdict.quiz_question_id.in_(questions)),
         (QuizAnswer, QuizAnswer.conversation_id.in_(of_material)),
         (TryQuestion, TryQuestion.conversation_id.in_(of_material)),
+        (AssessmentQuestion, AssessmentQuestion.concept_id.in_(concepts)),
         (MasteryRecord, MasteryRecord.concept_id.in_(concepts)),
         (TutorTurn, TutorTurn.conversation_id.in_(of_material)),
         (TutorConversation, TutorConversation.material_id == material.id),

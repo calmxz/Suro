@@ -2,15 +2,17 @@
 
 import asyncio
 import json
+from datetime import timedelta
 from typing import Any
 
 import httpx
 
 from suro.outside import AiReply, AiRequest
+from tests.gap_support import answer_try, explain, tried
 from tests.objective_support import know, take_quiz
-from tests.quiz_support import judged, view
+from tests.quiz_support import judged, settled, view
 from tests.review_support import in_review
-from tests.support import ScriptedAi, ai_reply, concept, objective, split_json
+from tests.support import FixedClock, ScriptedAi, ai_reply, concept, objective, split_json
 from tests.teaching_support import events, said
 
 START_ASSESSMENT = "/api/materials/{}/assessment/start"
@@ -151,3 +153,39 @@ async def answer_on(
         shown = await once_read(client, material_id)
     assert left == []
     return asked, shown
+
+
+async def assessed(
+    client: httpx.AsyncClient,
+    ai: ScriptedAi,
+    clock: FixedClock,
+    material_id: int,
+    *verdicts: str | AiReply,
+    o2: tuple[str, ...] = (),
+) -> dict[str, Any]:
+    """Takes the whole final assessment, with these verdicts on O1. Every later one is a move on."""
+    clock.time += timedelta(minutes=1)
+    await take_part(client, ai, material_id, *verdicts)
+    clock.time += timedelta(minutes=1)
+    _, shown = await take_part(client, ai, material_id, *o2)
+    clock.time += timedelta(minutes=1)
+    return shown
+
+
+async def new_try(
+    client: httpx.AsyncClient,
+    ai: ScriptedAi,
+    material_id: int,
+    verdict: str | AiReply,
+    text: str | None = None,
+) -> dict[str, Any]:
+    """The learner gets the question of a new try on the concept in work, and answers it."""
+    ai.scripts["tutor"] = [tried()]
+    assert (await explain(client, material_id, text))[-1]["type"] == "replied"
+    ai.scripts["judge"] = [
+        judged(verdict, f"The try reason of a {verdict}.", hint=f"Try hint: {verdict}.")
+        if isinstance(verdict, str)
+        else verdict
+    ]
+    assert (await answer_try(client, material_id, "My answer.")).status_code == 200
+    return await settled(client, material_id)

@@ -9,8 +9,8 @@ export type Sent = {
   said: string | null;
   /**
    * Tells two requests with no text apart that the same screen can send: "Try again" on each
-   * concept, the start of the next objective, and the questions of the final assessment. Empty for
-   * every other request.
+   * concept, a new check of each concept, the start of the next objective, and the questions of the
+   * final assessment. Empty for every other request.
    */
   target: string;
   /** An earlier try had the same ID. That one, or this one, can still be on its way. */

@@ -140,9 +140,7 @@ test('the text of a refused explanation goes, and the next concept comes in the 
     'Concept C1 UnavailableSuro cannot explain or check this concept now.',
   );
   // A practice question is open, so there is no button yet.
-  await expect(comeBack(page)).toContainText(
-    'You can try it again after the teaching of its objective, or after a quiz.',
-  );
+  await expect(comeBack(page)).toContainText('You can try it again after what you work on now.');
   await expect(comeBack(page).getByRole('button')).toHaveCount(0);
 });
 

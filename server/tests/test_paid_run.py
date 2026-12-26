@@ -18,11 +18,11 @@ from suro.outside import AiRequest, OutsideServices
 from suro.outside.storage import LocalStorage
 from suro.settings import LOCAL_DATABASE_URL, database_url
 from tests import paid_run
-from tests.assessment_support import ASSESSMENT_ANSWERS, quizzed_all, start
+from tests.assessment_support import ASSESSMENT_ANSWERS, assessed, quizzed_all, start, written
 from tests.gap_support import work
 from tests.objective_support import know, quizzed_known, take_quiz
 from tests.quiz_support import QUIZ_ANSWERS, QUIZ_START, judge_message, judged, view
-from tests.refusal_support import again, quizzed_but_c1
+from tests.refusal_support import again, concept_of, quizzed_but_c1
 from tests.review_support import id_of, in_review, material
 from tests.support import (
     FixedClock,
@@ -451,3 +451,21 @@ async def test_it_reads_an_answers_file_with_a_byte_order_mark(
     writes = await run(client, monkeypatch, "assess-answers", str(material_id), file)
 
     assert len(writes) == 3
+
+
+async def test_the_action_check_starts_a_new_check_of_the_concept(
+    client: httpx.AsyncClient,
+    ai: ScriptedAi,
+    clock: FixedClock,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    material_id = await quizzed_all(client, ai)
+    shown = await assessed(client, ai, clock, material_id)
+    ai.scripts["question_writer"] = [written({"C1": ["use"]}, (3, 4))]
+
+    writes = await run(
+        client, monkeypatch, "check", str(material_id), str(concept_of(shown, "C1")["id"])
+    )
+
+    assert writes == [f"/api/materials/{material_id}/assessment/check"]
+    assert (await view(client, material_id))["assessment"]["check_on"] == "Concept C1"

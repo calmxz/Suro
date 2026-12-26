@@ -11,7 +11,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from suro.judge import Verdict
-from suro.models import Concept, MasteryRecord, QuestionVerdict, QuizAnswer, QuizQuestion
+from suro.models import Concept, MasteryRecord, QuestionVerdict, QuizQuestion
 
 State = Literal["gap", "mastery"]
 
@@ -31,8 +31,8 @@ async def record_verdict(
 ) -> None:
     """Records the latest verdict of a quiz question and the state of its concept.
 
-    An answer from before the final assessment does not change the state that the assessment gave:
-    the assessment has the last word. It writes in the caller's transaction.
+    It does not change the record of a concept that the final assessment decided: the assessment has
+    the last word. It writes in the caller's transaction.
     """
     # Two judges of one concept save one after the other, so each reads the other's verdict.
     await db.get_one(Concept, question.concept_id, with_for_update=True)
@@ -61,19 +61,26 @@ async def record_verdict(
     if record is None:
         db.add(MasteryRecord(concept_id=question.concept_id, state=state, tries=try_number))
         return
-    record.tries = max(record.tries, try_number)
-    answer = await db.get_one(QuizAnswer, answer_id)
-    if record.assessed_at is None or answer.created_at > record.assessed_at:
-        record.state = state
+    if record.assessed_at is None:
+        record.state, record.tries = state, max(record.tries, try_number)
+
+
+async def record_new_try(db: AsyncSession, concept_id: int, state: State, try_number: int) -> None:
+    """Records a verdict on a new try after the final assessment, and the state that it gives.
+
+    It writes in the caller's transaction.
+    """
+    record = await db.get_one(MasteryRecord, concept_id, with_for_update=True)
+    record.state, record.tries = state, try_number
 
 
 async def record_assessment(db: AsyncSession, concept_id: int, state: State, now: datetime) -> None:
-    """Records what the final assessment decided. It uses none of the three tries.
+    """Records what the final assessment or a later check decided. It counts as the first try.
 
     It writes in the caller's transaction.
     """
     record = await db.get(MasteryRecord, concept_id, with_for_update=True)
     if record is None:
-        record = MasteryRecord(concept_id=concept_id, tries=0)
+        record = MasteryRecord(concept_id=concept_id)
         db.add(record)
-    record.state, record.assessed_at = state, now
+    record.state, record.tries, record.assessed_at = state, 1, now

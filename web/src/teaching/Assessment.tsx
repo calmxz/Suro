@@ -78,6 +78,12 @@ function Result({ teaching, assessment }: { teaching: Teaching; assessment: Asse
           &ldquo;Come back to these&rdquo; in the concept panel.
         </p>
       )}
+      {complete && (
+        <p>
+          You can read the whole conversation here. To test yourself again, ask for a new check of
+          an idea in the concept panel.
+        </p>
+      )}
       {unavailable.length > 0 && (
         <p>
           Suro could not check {listFormat.format(unavailable)}. You can try again in the concept
@@ -100,11 +106,13 @@ function Questions({
   onStart: () => void;
   onReadAgain: () => void;
 }) {
-  const { question, reading, unread } = assessment;
+  const { question, reading, unread, check_on: checked } = assessment;
   if (question !== null) {
     return (
       <section className="next quiz-question" aria-labelledby="question-title">
-        <h2 id="question-title">Final assessment on {question.concept}</h2>
+        <h2 id="question-title">
+          {checked === null ? 'Final assessment' : 'New check'} on {question.concept}
+        </h2>
         {question.because === 'close' && <p>This is one more question on this idea.</p>}
         {question.because === 'not_checked' && (
           <p>
@@ -118,7 +126,7 @@ function Questions({
   }
   return (
     <section className="next offer" aria-labelledby="assessment-title">
-      <h2 id="assessment-title">Your answers on {assessment.objective}</h2>
+      <h2 id="assessment-title">Your answers on {checked ?? assessment.objective}</h2>
       {reading && (
         <>
           <p>Suro is reading your answers. The results come when it is done.</p>
