@@ -18,6 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from suro.assessment import assessment_writing
 from suro.assessment.assessment_rules import assessments_of
 from suro.database import Database
+from suro.gap.again_reply import again_failure, ask_again, teach_again
 from suro.gap.gap_reply import explain, failure_with_no_text
 from suro.gap.gap_rules import (
     AFTER_QUIZ,
@@ -56,7 +57,6 @@ from suro.quiz.quiz import USED_UP as JUDGE_USED_UP
 from suro.quiz.quiz_judging import QuizJudges
 from suro.quiz.quiz_queries import add_turn, save_answer
 from suro.replies import Text
-from suro.teaching.again_reply import again_failure, ask_again, teach_again
 from suro.teaching.teaching import BUSY, USED_UP, MessageId, StreamedEvent, check_text, streamed
 from suro.teaching.teaching_reply import leave_for_later, open_its_quiz
 from suro.teaching.teaching_view import TeachingView, owned_material, teaching_view

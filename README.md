@@ -10,17 +10,17 @@ The server uses the owner's budget of $20 a month, which starts again on the 11t
 | `web/` | The learner app: React with TypeScript |
 | `docs/adr/` | The decisions, one file for each |
 
-`server/suro/` has one folder for each feature, and `server/tests/` uses the same names. What the whole server uses, such as the tables in `models.py`, is at the top of `server/suro/`. Start with `app.py`, which puts the routes together.
+`server/suro/` has one folder for each feature. What no single feature owns, such as `models.py` with most of the tables, is at the top. `server/tests/` uses the same folder names, and keeps its shared helpers and the tests of the whole app and of the tools at the top. Start with `app.py`, which puts the routes together.
 
 | Folder in `server/suro/` | Content |
 |---|---|
-| `sessions/` | The list of sessions, and the deletion of one |
-| `material/` | From a new material to its saved objectives: the checks, the reading, and the split |
+| `sessions/` | The list of sessions, and the name, the archive, and the deletion of one |
+| `material/` | From a new material to its saved objectives: the checks, the reading, and the split. Also the claim of the learner's step and the check of the budget, which other features use |
 | `review/` | The learner reviews the objectives and asks for a change |
 | `teaching/` | The conversation on an objective, what its screen shows, and the handoff after a pause |
-| `tutor/` | The tutor's model call and its replies |
+| `tutor/` | The tutor's model call, and what runs and saves each reply |
 | `quiz/` | The quiz of an objective |
-| `gap/` | The work on a concept that is not explained yet |
+| `gap/` | The work on a gap, and "Try again" on an unavailable concept |
 | `assessment/` | The final assessment, with its tables and the question writer |
 | `judge/` | The judge's model call, and the record of each concept's state |
 | `doubt/` | The check for doubted statements, and its report |
@@ -72,7 +72,7 @@ The database `suro` holds your materials and the ledger. Make and try each migra
 
 1. Run `uv run migrate.py copy` in `server/`. This command writes a dump of `suro_dev` to `docs/local/backups/`, and then makes it again from `suro`. It keeps the newest 10 of these dumps.
 2. Run `uv run alembic upgrade head`.
-3. Change the models in `server/suro/models.py`.
+3. Change the models in `server/suro/models.py`, or in `server/suro/assessment/assessment_models.py` for the final assessment.
 4. Run `uv run alembic revision --autogenerate -m "<what changes>"`.
 5. Read the new file in `server/migrations/versions/`, and correct it.
 6. Run `uv run alembic upgrade head`.
