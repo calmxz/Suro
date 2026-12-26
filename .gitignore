@@ -1,9 +1,11 @@
 # Local session handoff, never committed
 HANDOFF.md
 
-# Local Claude Code settings and agent worktrees. The skills of the repo are committed.
+# Local Claude Code settings and agent worktrees. The skills and the hook of the repo are committed.
 .claude/*
 !.claude/skills/
+!.claude/hooks/
+!.claude/settings.json
 
 # Local secrets, never committed
 .env
