@@ -369,7 +369,19 @@ async def teaching_view(
         gap = gap_view(quizzed.conversation, gaps, {c.id: c.reason for c in results}, now)
     assessment = None
     if conversation is not None and complete is not None:
-        assessment = assessment_view(conversation, assessments, panel, now, complete=complete)
+        # An answer on a hidden concept does not count yet: its quiz still runs.
+        last_quizzed = max(
+            (
+                (a.created_at, q.conversation.objective_id)
+                for q in quizzes
+                for a in q.answers
+                if concept_of[a.quiz_question_id] not in hidden
+            ),
+            default=None,
+        )
+        assessment = assessment_view(
+            conversation, assessments, panel, now, last_quizzed=last_quizzed, complete=complete
+        )
     return TeachingView(
         state=state,
         turns=turns,

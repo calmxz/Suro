@@ -5,11 +5,14 @@ import {
   button,
   apiOf,
   comeBack,
+  messageBox,
   panel,
   quizAll,
   results,
   send,
   startAssessment,
+  startQuiz,
+  strong,
   tutor,
 } from './support.ts';
 import { test } from './worker.ts';
@@ -71,4 +74,81 @@ test('the screen says that Suro could not check an answer of the final assessmen
   await look();
 
   expect(read.join('\n')).toMatch(/(could not|cannot|can't|couldn't) (check|read)/i);
+});
+
+const hint = 'Your answer said what cells make. It did not say from what.';
+
+/** Takes the quiz of both objectives with these answers: three on O1, and then four on O2. */
+async function quizBoth(page: Page, answers: Array<string>) {
+  await startQuiz(page);
+  for (const [n, text] of answers.entries()) {
+    if (n === 3) {
+      await button(page, 'I know this. Go to its quiz').click();
+      await expect(tutor(page).last()).toHaveText('Question 1 on C3?');
+    }
+    await send(page, text, answerBox(page));
+  }
+  await expect(page.getByRole('region', { name: 'The final assessment is next' })).toBeVisible();
+}
+
+/** Answers the questions of the final assessment on O1, and waits for its results. */
+async function assessFirst(page: Page) {
+  await startAssessment(page);
+  await send(page, fine, answerBox(page));
+  await send(page, fine, answerBox(page));
+  await expect(page.getByRole('region', { name: 'The final assessment goes on' })).toBeVisible();
+}
+
+test('between two objectives of the final assessment, the conversation shows the verdict on a new try', async ({
+  page,
+}) => {
+  await quizBoth(page, [fine, fine, fine, probe, fine, fine, fine]);
+  await assessFirst(page);
+  await comeBack(page).getByRole('button', { name: 'Work on this now' }).click();
+  await button(page, 'Skip this').click();
+  await expect(tutor(page).last()).toContainText('Try 2: a cell has no food for a day.');
+  await send(page, fine, answerBox(page));
+
+  await expect(panel(page).locator('.objectives')).toContainText('Concept C3 Explained');
+  await expect(page.getByRole('main')).toContainText('Concept C3 Explained');
+});
+
+test('between two objectives of the final assessment, the conversation shows the hint on a new question', async ({
+  page,
+}) => {
+  await quizBoth(page, [fine, fine, fine, refuse, fine, fine, fine]);
+  await assessFirst(page);
+  await comeBack(page).getByRole('button', { name: 'Get a new question' }).click();
+  await expect(tutor(page).last()).toContainText('In other words');
+  await send(page, probe, answerBox(page));
+
+  await expect(panel(page).locator('.objectives')).toContainText(hint);
+  await expect(page.getByRole('main')).toContainText(hint);
+});
+
+test('between two objectives of the final assessment, the conversation shows the verdicts of the quiz after "Try again"', async ({
+  page,
+}) => {
+  await startQuiz(page, 'Suro refuses to explain C3. Cells make energy from food.');
+  for (let n = 0; n < 3; n += 1) {
+    await send(page, fine, answerBox(page));
+  }
+  await button(page, 'Go on').click();
+  await expect(messageBox(page)).toBeEnabled();
+  await send(page, strong);
+  await button(page, 'Start the quiz').click();
+  await expect(tutor(page).last()).toHaveText('Question 1 on C4?');
+  await send(page, fine, answerBox(page));
+  await send(page, fine, answerBox(page));
+  await assessFirst(page);
+  await comeBack(page).getByRole('button', { name: 'Try again' }).click();
+  await expect(tutor(page).last()).toContainText('Now Suro can explain it');
+  await send(page, strong);
+  await button(page, 'Start the quiz').click();
+  await expect(tutor(page).last()).toHaveText('Question 1 on C3?');
+  await send(page, probe, answerBox(page));
+  await send(page, fine, answerBox(page));
+
+  await expect(panel(page).locator('.objectives')).toContainText(hint);
+  await expect(page.getByRole('main')).toContainText(hint);
 });

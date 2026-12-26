@@ -41,7 +41,8 @@ class AssessmentView(BaseModel):
     unread: int
     # Suro must write another question before the objective in work goes on.
     needs_question: bool
-    # Each concept of the latest objective whose questions are over. Empty while one is in work.
+    # Each concept of the objective that the learner answered on last, in the final assessment or on
+    # a gap after it. Empty before the first question, and while an objective is in work.
     results: list[PanelConcept]
     # The result of the session: the count of the concepts that Suro could check.
     explained: int
@@ -66,8 +67,8 @@ def _question(assessment: Assessment) -> AssessmentQuestionView | None:
     )
 
 
-def _latest(assessments: Mapping[int, Assessment]) -> int | None:
-    """The objective that got the newest question."""
+def _latest(assessments: Mapping[int, Assessment]) -> tuple[datetime, int] | None:
+    """The time of the newest question, and its objective."""
     asked = [
         (q.question.asked_at, q.question.id, objective_id)
         for objective_id, assessment in assessments.items()
@@ -76,7 +77,10 @@ def _latest(assessments: Mapping[int, Assessment]) -> int | None:
         for q in slot.asked
         if q.question.asked_at is not None
     ]
-    return max(asked)[2] if asked else None
+    if not asked:
+        return None
+    at, _, objective_id = max(asked)
+    return at, objective_id
 
 
 def assessment_view(
@@ -85,10 +89,17 @@ def assessment_view(
     panel: Mapping[int, PanelObjective],
     now: datetime,
     *,
+    last_quizzed: tuple[datetime, int] | None,
     complete: bool,
 ) -> AssessmentView:
-    """The view, once every objective has had its quiz."""
+    """The view, once every objective has had its quiz.
+
+    last_quizzed is the time of the newest answer of a quiz or a new try, and its objective.
+    """
     latest = _latest(assessments)
+    answered_last = latest
+    if latest is not None and last_quizzed is not None and last_quizzed[0] > latest[0]:
+        answered_last = last_quizzed
     running = conversation.state == "assessment"
     current = assessments[conversation.objective_id] if running else None
     objective_id = conversation.objective_id if running else next_due(assessments)
@@ -105,7 +116,7 @@ def assessment_view(
         read_again_at=max((lost_at(answer) for answer in read), default=None),
         unread=sum(readable_again(answer, now) for answer in answers),
         needs_question=current is not None and current.needs_writing(),
-        results=[] if running or latest is None else panel[latest].concepts,
+        results=[] if running or answered_last is None else panel[answered_last[1]].concepts,
         explained=sum(objective.explained for objective in kept),
         concept_count=sum(objective.concept_count for objective in kept),
         open_ideas=[c.name for c in concepts if c.state == "not_yet"],
