@@ -1,6 +1,7 @@
+import ast
 import asyncio
 import os
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Iterator
 from pathlib import Path
 from typing import get_args
 
@@ -61,3 +62,25 @@ def test_each_state_that_refuses_a_message_after_the_start_is_one_of_a_quiz_or_o
 
 def test_no_test_can_reach_an_api_key() -> None:
     assert [name for name in os.environ if name.endswith("_API_KEY")] == []
+
+
+def returns_of(node: ast.AST) -> Iterator[ast.Return]:
+    """The returns of a function itself, and not of a function inside it."""
+    for child in ast.iter_child_nodes(node):
+        if isinstance(child, ast.Return):
+            yield child
+        elif not isinstance(child, ast.FunctionDef | ast.AsyncFunctionDef | ast.ClassDef):
+            yield from returns_of(child)
+
+
+def test_no_test_returns_before_its_end() -> None:
+    """A test that returns early passes without its assertions. Assert the state instead."""
+    found = [
+        f"{file.name}:{line.lineno} {test.name}"
+        for file in sorted(Path(__file__).parent.glob("**/test_*.py"))
+        for test in ast.walk(ast.parse(file.read_text(encoding="utf-8")))
+        if isinstance(test, ast.FunctionDef | ast.AsyncFunctionDef)
+        and test.name.startswith("test_")
+        for line in returns_of(test)
+    ]
+    assert found == []
