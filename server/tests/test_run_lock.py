@@ -3,7 +3,7 @@ import os
 import subprocess
 import sys
 import time
-from collections.abc import AsyncIterator
+from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
@@ -69,11 +69,15 @@ class Runs:
             process.communicate()
 
 
+@pytest.fixture(scope="module")
+async def lock_database() -> str:
+    """A lock belongs to one database. With this one, the runs do not meet the run of this test."""
+    return await prepare_test_database("suro_run_lock_test")
+
+
 @pytest.fixture(params=[[], ["-n", "1"]], ids=["one process", "workers"])
-async def runs(tmp_path: Path, request: pytest.FixtureRequest) -> AsyncIterator[Runs]:
-    # A lock belongs to one database. With this one, these runs do not meet the run of this test.
-    url = await prepare_test_database("suro_run_lock_test")
-    runs = Runs(url, tmp_path, request.param)
+def runs(lock_database: str, tmp_path: Path, request: pytest.FixtureRequest) -> Iterator[Runs]:
+    runs = Runs(lock_database, tmp_path, request.param)
     yield runs
     runs.close()
 

@@ -5,7 +5,7 @@ from pathlib import Path
 
 import httpx
 import pytest
-from sqlalchemy import text
+from sqlalchemy import NullPool, text
 from sqlalchemy.ext.asyncio import create_async_engine
 
 from suro import saving
@@ -31,8 +31,7 @@ def pytest_sessionstart(session: pytest.Session) -> None:
     # The connection stays open between two calls of this runner, until the end of the run.
     runner = asyncio.Runner()
     config.add_cleanup(runner.close)
-    engine = create_async_engine(database_url(), isolation_level="AUTOCOMMIT")
-    config.add_cleanup(lambda: runner.run(engine.dispose()))
+    engine = create_async_engine(database_url(), isolation_level="AUTOCOMMIT", poolclass=NullPool)
     try:
         connection = runner.run(engine.connect().start())
     except OSError as error:
