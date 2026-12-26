@@ -90,7 +90,7 @@ def why_no_next(state: str, view: dict[str, Any]) -> str:
         return "none, because the learner works on a gap"
     if view["try_again_on"] is not None:
         return "none, because the learner tries a concept again"
-    return "none, because the quiz of the current objective is not over"
+    return "none, because the teaching or a quiz is not over"
 
 
 def sessions(client: httpx.Client) -> None:

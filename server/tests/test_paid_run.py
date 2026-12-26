@@ -11,7 +11,7 @@ from suro.settings import LOCAL_DATABASE_URL, database_url
 from tests import paid_run
 from tests.gap_support import work
 from tests.objective_support import know, quizzed_known, take_quiz
-from tests.quiz_support import judged
+from tests.quiz_support import QUIZ_START, judged
 from tests.refusal_support import again, quizzed_but_c1
 from tests.review_support import id_of, in_review, material
 from tests.support import (
@@ -23,7 +23,7 @@ from tests.support import (
     objective,
     split_json,
 )
-from tests.teaching_support import started
+from tests.teaching_support import said, send, started
 
 
 async def listed(
@@ -103,6 +103,14 @@ async def test_the_list_says_why_it_names_no_next_objective(
         await take_quiz(client, done)
     trying = await quizzed_but_c1(client, ai)
     await again(client, trying, "C1")
+    # The quiz on C1 of O1 is open, and the quiz of the current objective, O2, is over.
+    in_its_quiz = await quizzed_but_c1(client, ai)
+    await know(client, in_its_quiz, "O2")
+    await take_quiz(client, in_its_quiz)
+    ai.scripts["tutor"] = [said("Here is C1.")]
+    await again(client, in_its_quiz, "C1")
+    await send(client, in_its_quiz, "Strong.")
+    assert (await client.post(QUIZ_START.format(in_its_quiz))).json()["state"] == "quiz"
     not_started = await in_review(client, ai)
 
     shown = await listed(client, monkeypatch, capsys)
@@ -110,11 +118,12 @@ async def test_the_list_says_why_it_names_no_next_objective(
     reasons = {number: block.splitlines()[-1].strip() for number, block in shown.items()}
     assert reasons == {
         failed: "next: none, because the material is not ready",
-        teaching: "next: none, because the quiz of the current objective is not over",
-        in_quiz: "next: none, because the quiz of the current objective is not over",
+        teaching: "next: none, because the teaching or a quiz is not over",
+        in_quiz: "next: none, because the teaching or a quiz is not over",
         on_gap: "next: none, because the learner works on a gap",
         done: "next: none, because every objective is done",
         trying: "next: none, because the learner tries a concept again",
+        in_its_quiz: "next: none, because the teaching or a quiz is not over",
         not_started: "next: not named, because the teaching has not started: see the action material",
     }
 
