@@ -35,7 +35,11 @@ def test_add_counts_the_session_and_its_subagent(computer: Computer) -> None:
     computer.log(
         "aaaa/subagents/agent-1",
         # A copy of an older message. The agent did not work yet.
-        {"type": "attachment", "timestamp": at(5), "attachment": {"type": "queued_command"}},
+        {
+            "type": "attachment",
+            "timestamp": at(5),
+            "attachment": {"type": "queued_command", "prompt": "go"},
+        },
         owner(26, "Review it.", origin=None, isSidechain=True),
         reply(29, "s1", model="model-b"),
     )
@@ -298,3 +302,15 @@ def test_time_in_which_two_agents_work_counts_once(computer: Computer) -> None:
     computer.run("add", "7")
 
     assert computer.rows["7"]["worked_minutes"] == 12
+
+
+def test_a_queued_message_in_an_unknown_format_is_named_and_no_row_is_written(
+    computer: Computer, capsys: pytest.CaptureFixture[str]
+) -> None:
+    queued = {"type": "attachment", "timestamp": at(2), "attachment": {"type": "queued_command"}}
+    computer.log("aaaa", reply(1, "m1"), queued)
+
+    assert computer.run("add", "7") == 1
+
+    assert "aaaa.jsonl, line 2" in capsys.readouterr().err
+    assert computer.rows == {}

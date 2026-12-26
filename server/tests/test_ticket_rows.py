@@ -1,7 +1,17 @@
 """The rows of ticket_rows.py: which sessions and lines count, and which values stay."""
 
+import contextlib
+import errno
+import os
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+from typing import Any
+
 import pytest
 
+import ticket_rows
 from tests.claude_log_support import BRANCH, Computer, owner, reply
 
 
@@ -150,3 +160,71 @@ def test_the_lines_stay_when_git_does_not_show_them(computer: Computer) -> None:
     computer.run("add", "7", "--after-merge", "1")
 
     assert (computer.rows["7"]["added"], computer.rows["7"]["removed"]) == (0, 1)
+
+
+def test_a_run_from_a_worktree_makes_no_second_file_of_rows(computer: Computer) -> None:
+    # The script finds its repo by its own location, so this test runs a copy of it.
+    (computer.root / "server").mkdir()
+    for name in ("ticket_rows.py", "claude_logs.py"):
+        shutil.copy(Path(ticket_rows.__file__).with_name(name), computer.root / "server")
+    computer.git("add", ".")
+    computer.git("commit", "--quiet", "--message", "chore: add the script")
+    worktree = computer.root / ".claude" / "worktrees" / "x"
+    computer.git("worktree", "add", "--quiet", "-b", BRANCH, str(worktree))
+    home = computer.projects.parent / "home"
+    computer.projects = home / ".claude" / "projects"
+    computer.logs = computer.projects / computer.logs.name
+    computer.log("aaaa", reply(1, "m1"))
+    computer.logs = computer.logs.with_name(f"{computer.logs.name}--claude-worktrees-x")
+    computer.log("bbbb", reply(2, "m2"))
+
+    subprocess.run(
+        [sys.executable, "ticket_rows.py", "add", "7"],
+        cwd=worktree / "server",
+        env={**os.environ, "HOME": str(home), "USERPROFILE": str(home)},
+        check=False,
+    )
+
+    assert not (worktree / ticket_rows.ROWS).exists()
+
+
+def test_the_rows_stay_when_a_write_of_the_file_fails(
+    computer: Computer, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    computer.log("aaaa", reply(1, "m1"))
+    computer.log("bbbb", {**reply(2, "m2"), "gitBranch": "8-the-next"})
+    computer.run("add", "7")
+
+    def write_a_part(file: Path, text: str, **_: Any) -> None:
+        with file.open("w", encoding="utf-8") as out:
+            out.write(text[: len(text) // 2])
+        raise OSError(errno.ENOSPC, "No space left on device")
+
+    monkeypatch.setattr(Path, "write_text", write_a_part)
+    with contextlib.suppress(OSError):
+        computer.run("add", "8")
+
+    assert computer.rows["7"]["output"] == 4000
+
+
+def test_the_lines_of_a_commit_that_closes_the_ticket_in_its_body_count(
+    computer: Computer,
+) -> None:
+    computer.log("aaaa", reply(1, "m1"))
+    # The subject names only the pull request.
+    computer.commit("perf: work (#9)\n\nCloses #7", {"app.py": "one\ntwo\nthree\n"})
+
+    computer.run("add", "7")
+
+    assert (computer.rows["7"]["added"], computer.rows["7"]["removed"]) == (1, 0)
+
+
+def test_add_prints_no_empty_line_when_it_has_no_notes(
+    computer: Computer, capsys: pytest.CaptureFixture[str]
+) -> None:
+    computer.log("aaaa", reply(1, "m1"))
+    computer.commit("feat: work (#7)", {"app.py": "one\n"})
+
+    computer.run("add", "7")
+
+    assert "" not in capsys.readouterr().out.splitlines()

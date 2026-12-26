@@ -25,12 +25,14 @@ What the values mean:
   for the next message and for the answer to a question do not count. A wait for the owner to allow
   a command counts as work.
 - A suggestion that the owner accepted is no message that the owner typed.
-- The lines come from the commits on main whose subject names the ticket as (#N). Before the merge,
-  they come from the branch, when it is checked out and its name holds the number.
+- The lines come from the commits on main whose subject names the ticket as (#N), or whose body closes
+  it, as in "Closes #N". Before the merge, they come from the branch, when it is checked out and its
+  name holds the number.
 """
 
 import argparse
 import json
+import os
 import re
 import subprocess
 import sys
@@ -63,6 +65,13 @@ GENERATED = (".gen.", "uv.lock", "package-lock.json")
 # The columns of the table. A row holds these values and its sessions.
 COLUMNS = ["started", "models", *TOKENS, "worked_minutes", "owner_messages", "checks"]
 COLUMNS += ["failed_checks", "added", "removed", "findings", "after_merge", "corrections"]
+
+
+def git(root: Path, *arguments: str) -> str:
+    done = subprocess.run(
+        ["git", *arguments], check=True, cwd=root, capture_output=True, encoding="utf-8"
+    )
+    return done.stdout
 
 
 def holds_number(branch: str, ticket: str) -> bool:
@@ -132,22 +141,21 @@ def lines_of(ticket: str, root: Path) -> tuple[Record, list[str]]:
 
     The values are empty when Git does not show them, and the note says why.
     """
-
-    def git(*arguments: str) -> str:
-        done = subprocess.run(
-            ["git", *arguments], check=True, cwd=root, capture_output=True, encoding="utf-8"
-        )
-        return done.stdout
-
-    subjects = [line.split(" ", 1) for line in git("log", "main", "--format=%H %s").splitlines()]
-    commits = [id for id, subject in subjects if re.search(rf"\(#{ticket}\b", subject)]
-    branch = git("branch", "--show-current").strip()
+    closes = rf"\b(?:close[sd]?|fix(?:es|ed)?|resolve[sd]?) #{ticket}\b"
+    names = re.compile(rf"\A.*\(#{ticket}\b|{closes}", re.IGNORECASE)
+    log = git(root, "log", "main", "-z", "--format=%H %B")
+    commits = [
+        id
+        for id, _, message in (commit.partition(" ") for commit in log.split("\0"))
+        if names.search(message)
+    ]
+    branch = git(root, "branch", "--show-current").strip()
     if commits:
-        listing = "".join(git("show", "--numstat", "--format=", commit) for commit in commits)
+        listing = "".join(git(root, "show", "--numstat", "--format=", commit) for commit in commits)
     elif holds_number(branch, ticket):
-        listing = git("diff", "--numstat", "main...HEAD")
+        listing = git(root, "diff", "--numstat", "main...HEAD")
     else:
-        note = f"No commit on main names (#{ticket}), and its branch is not checked out: no lines."
+        note = f"No commit on main names #{ticket}, and its branch is not checked out: no lines."
         return {}, [note]
     added = removed = 0
     for line in listing.splitlines():
@@ -161,10 +169,9 @@ def lines_of(ticket: str, root: Path) -> tuple[Record, list[str]]:
     return {"added": added, "removed": removed}, []
 
 
-def add(options: argparse.Namespace, rows: dict[str, Record], root: Path, projects: Path) -> None:
+def add(options: argparse.Namespace, rows: dict[str, Record], root: Path, logs: list[Path]) -> None:
     ticket = str(options.ticket)
     old = rows.get(ticket, {})
-    logs = session_logs(root, projects)
     named = options.sessions or old.get("named_sessions", [])
     gone = set(old.get("sessions", [])) - {log.stem for log in logs}
     if gone and not options.sessions:
@@ -190,7 +197,8 @@ def add(options: argparse.Namespace, rows: dict[str, Record], root: Path, projec
     row = {**dict.fromkeys(COLUMNS), **old, **measured, **lines, **given}
     rows[ticket] = row
     print("\n".join([f"Row of ticket {ticket}:", *(f"  {k}: {v}" for k, v in row.items())]))
-    print("\n".join(f"Note: {note}" for note in notes))
+    for note in notes:
+        print(f"Note: {note}")
 
 
 def table(rows: dict[str, Record]) -> str:
@@ -246,18 +254,24 @@ def main(arguments: list[str], root: Path = ROOT, projects: Path = PROJECTS) -> 
     actions.add_parser("show")
     options = parser.parse_args(arguments)
 
-    file = root / ROWS
+    # A worktree has its own checkout, but the rows and most logs belong to the main one.
+    common = git(root, "rev-parse", "--path-format=absolute", "--git-common-dir").strip()
+    home = Path(common).parent
+    file = home / ROWS
     rows = json.loads(file.read_text(encoding="utf-8")) if file.exists() else {}
     if options.action == "show":
         print(table(rows) if rows else "There are no rows yet.")
         return 0
     try:
-        add(options, rows, root, projects)
+        add(options, rows, root, session_logs(home, projects))
     except Problem as problem:
         print(problem, file=sys.stderr)
         return 1
     file.parent.mkdir(parents=True, exist_ok=True)
-    file.write_text(json.dumps(rows, indent=2) + "\n", encoding="utf-8")
+    # A write that fails halfway must not lose the rows, because old logs are gone.
+    part = file.with_suffix(".tmp")
+    part.write_text(json.dumps(rows, indent=2) + "\n", encoding="utf-8")
+    os.replace(part, file)
     return 0
 
 

@@ -108,8 +108,16 @@ def check_format(record: Record) -> None:
             raise ValueError("a message with no sender")
     elif isinstance(message, dict) and "usage" in message:
         raise ValueError(f"a reply of the type {kind!r}")
+    elif (queued := queued_message(record)) is not None:
+        text_of(queued["prompt"])
     if kind in ("assistant", "user"):
         time_of(record)
+
+
+def queued_message(record: Record) -> Record | None:
+    """The message in this record that somebody sent while the agent worked."""
+    attachment = record.get("attachment") or {}
+    return attachment if attachment.get("type") == "queued_command" else None
 
 
 def by_harness(record: Record) -> bool:
@@ -199,9 +207,8 @@ def owner_messages(records: list[Record]) -> int:
     for record in records:
         if record["type"] == "user":
             sender, content = record, record["message"]["content"]
-        # A message that the owner typed while the agent worked.
-        elif (sender := record.get("attachment") or {}).get("type") == "queued_command":
-            content = sender["prompt"]
+        elif queued := queued_message(record):
+            sender, content = queued, queued["prompt"]
         else:
             continue
         human = (sender.get("origin") or {}).get("kind") == "human"
