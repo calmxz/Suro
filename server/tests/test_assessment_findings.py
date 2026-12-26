@@ -24,10 +24,18 @@ from tests.assessment_support import (
 )
 from tests.gap_support import answer_try, explain, later, tried, work
 from tests.objective_support import know, take_quiz
-from tests.quiz_support import QUIZ_START, REFUSED, judge_tasks, judged, settled, until, view
+from tests.quiz_support import (
+    QUIZ_START,
+    REFUSED,
+    judge_tasks,
+    judged,
+    settled,
+    until,
+    view,
+)
 from tests.refusal_support import again, concept_of
 from tests.review_support import in_review
-from tests.support import FixedClock, HeldAi, ScriptedAi, ai_reply, open_client
+from tests.support import FixedClock, HeldAi, ScriptedAi, ai_reply, ledger_lines, open_client
 from tests.teaching_support import (
     events,
     handoff,
@@ -307,3 +315,31 @@ async def test_the_handoff_holds_the_reason_of_the_final_assessment_also_for_a_g
     [record] = [line for line in words.splitlines() if line.startswith('- "Concept C1"')]
     assert "not explained yet" in record
     assert "The full reason of a reteach." in record
+
+
+async def test_a_second_refused_verdict_on_a_new_try_after_the_assessment_makes_the_concept_unavailable(
+    client: httpx.AsyncClient, empty_database: Database, ai: ScriptedAi, clock: FixedClock
+) -> None:
+    material_id = await quizzed_all(client, ai, "probe")
+    clock.time += timedelta(minutes=1)
+    _, shown = await take_part(client, ai, material_id, "reteach")
+    c1 = concept_of(shown, "C1")
+    assert (c1["state"], c1["tries"]) == ("not_yet", 1)
+    # Both answers come after the final assessment.
+    clock.time += timedelta(minutes=1)
+    await work(client, material_id, "Concept C1")
+    ai.scripts["tutor"] = [tried()]
+    await explain(client, material_id, None)
+    ai.scripts["judge"] = [REFUSED]
+    await answer_try(client, material_id, "My answer.")
+    shown = await settled(client, material_id)
+    assert (shown["state"], shown["gap"]["can_try_again"]) == ("gap_question", True)
+    ai.scripts["tutor"] = [tried(question="Another question?")]
+    assert (await again(client, material_id, "C1"))[-1]["type"] == "replied"
+
+    await answer_try(client, material_id, "My answer.")
+    shown = await settled(client, material_id)
+
+    lines = [line for line in await ledger_lines(empty_database, "judge") if line.refused_by]
+    assert [line.after_refusal for line in lines] == ["offered_new_question", "concept_unavailable"]
+    assert (concept_of(shown, "C1")["state"], shown["state"]) == ("unavailable", "results")

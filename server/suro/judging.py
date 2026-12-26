@@ -258,11 +258,11 @@ class Judges(ABC):
         return not isinstance(saved, Lost)
 
 
-async def _in_assessment(db: AsyncSession, question: QuizQuestion) -> bool:
-    """The final assessment asks about the concept now, or it has decided it."""
+async def _assessment_decides(db: AsyncSession, question: QuizQuestion, answer: QuizAnswer) -> bool:
+    """The final assessment asks about the concept now, or it decided it after the answer."""
     record = await db.get(MasteryRecord, question.concept_id)
     if record is not None and record.assessed_at is not None:
-        return True
+        return answer.created_at <= record.assessed_at
     runs = exists().where(
         Concept.id == question.concept_id,
         TutorConversation.objective_id == Concept.objective_id,
@@ -346,8 +346,13 @@ class QuizJudges(Judges):
                 # concept. A late verdict must not take them from it.
                 conversation = None
         if isinstance(result, str):
-            # The final assessment has the last word, also while it runs on the concept.
-            if result == "refused" and refused_before and not await _in_assessment(db, question):
+            # The final assessment has the last word, also while it runs on the concept. An answer
+            # from after it counts again.
+            if (
+                result == "refused"
+                and refused_before
+                and not await _assessment_decides(db, question, answer)
+            ):
                 await make_unavailable(db, question.concept_id, conversation)
             return
         await record_verdict(db, question, answer.id, result.verdict, answer.try_number)

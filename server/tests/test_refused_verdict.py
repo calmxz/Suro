@@ -219,6 +219,26 @@ async def test_a_refused_verdict_on_the_second_try_uses_no_try(
         assert list(tries) == ["refused", None]
 
 
+async def test_a_refusal_on_the_try_after_a_probe_counts_no_refusal_of_the_try_before(
+    client: httpx.AsyncClient, ai: ScriptedAi
+) -> None:
+    # The first try: a refused verdict, and then a probe on the new question.
+    material_id = await with_new_question(client, ai)
+    ai.scripts["judge"] = [judged("probe", "Not yet.", hint="Say more.")]
+    await answer_try(client, material_id, "Hm.")
+    await settled(client, material_id)
+    await work(client, material_id, "Concept C1")
+    ai.scripts["tutor"] = [tried(question="The question of try 2?")]
+    await explain(client, material_id, None)
+    ai.scripts["judge"] = [REFUSED]
+
+    await answer_try(client, material_id, "Hm.")
+    shown = await settled(client, material_id)
+
+    assert (shown["state"], shown["gap"]["can_try_again"]) == ("gap_question", True)
+    assert concept_of(shown, "C1")["state"] == "not_yet"
+
+
 async def test_a_refused_new_question_makes_the_concept_unavailable(
     client: httpx.AsyncClient, empty_database: Database, ai: ScriptedAi
 ) -> None:
