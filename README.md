@@ -10,6 +10,22 @@ The server uses the owner's budget of $20 a month, which starts again on the 11t
 | `web/` | The learner app: React with TypeScript |
 | `docs/adr/` | The decisions, one file for each |
 
+`server/suro/` has one folder for each feature, and `server/tests/` uses the same names. What the whole server uses, such as the tables in `models.py`, is at the top of `server/suro/`. Start with `app.py`, which puts the routes together.
+
+| Folder in `server/suro/` | Content |
+|---|---|
+| `sessions/` | The list of sessions, and the deletion of one |
+| `material/` | From a new material to its saved objectives: the checks, the reading, and the split |
+| `review/` | The learner reviews the objectives and asks for a change |
+| `teaching/` | The conversation on an objective, what its screen shows, and the handoff after a pause |
+| `tutor/` | The tutor's model call and its replies |
+| `quiz/` | The quiz of an objective |
+| `gap/` | The work on a concept that is not explained yet |
+| `assessment/` | The final assessment, with its tables and the question writer |
+| `judge/` | The judge's model call, and the record of each concept's state |
+| `doubt/` | The check for doubted statements, and its report |
+| `outside/` | The outside services and the clock: see ADR 0011 |
+
 ## Set up
 
 You need [uv](https://docs.astral.sh/uv/), [Node.js](https://nodejs.org/) 26, and [Docker](https://www.docker.com/). uv installs the correct Python version.
