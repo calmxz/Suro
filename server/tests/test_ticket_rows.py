@@ -228,3 +228,24 @@ def test_add_prints_no_empty_line_when_it_has_no_notes(
     computer.run("add", "7")
 
     assert "" not in capsys.readouterr().out.splitlines()
+
+
+def test_add_says_when_the_branch_holds_more_work_than_main(
+    computer: Computer, capsys: pytest.CaptureFixture[str]
+) -> None:
+    computer.log("aaaa", reply(1, "m1"))
+    computer.commit("docs: plan (#7)", {"plan.md": "x\n"})
+    computer.git("switch", "--quiet", "--create", BRANCH)
+    work = {"app.py": "one\ntwo\nthree\n"}
+    computer.commit("feat: work", work)
+
+    computer.run("add", "7")
+    assert f"Note: The work on {BRANCH}" in capsys.readouterr().out
+
+    # After the merge, main holds the same work, also when the branch is still checked out.
+    computer.git("switch", "--quiet", "main")
+    computer.commit("feat: work (#7) (#9)", work)
+    computer.git("switch", "--quiet", BRANCH)
+    computer.run("add", "7")
+    assert "Note:" not in capsys.readouterr().out
+    assert computer.rows["7"]["added"] == 1

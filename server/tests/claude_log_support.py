@@ -70,7 +70,7 @@ class Computer:
         self.root.mkdir()
         self.logs.mkdir(parents=True)
         self.git("init", "--quiet", "--initial-branch=main")
-        self.commit("chore: start", {"app.py": "one\ntwo\n"})
+        self.commit("chore: start", {"app.py": "one\ntwo\n", ".gitignore": "docs/local/\n"})
 
     def git(self, *arguments: str) -> None:
         name = ["-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false"]

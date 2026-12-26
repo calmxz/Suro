@@ -139,7 +139,7 @@ def measured_in_logs(logs: list[Path], ticket: str) -> tuple[Record, list[str]]:
 def lines_of(ticket: str, root: Path) -> tuple[Record, list[str]]:
     """The lines that the ticket added and removed, without generated files and documents.
 
-    The values are empty when Git does not show them, and the note says why.
+    The values are empty when Git does not show them. The notes say what is missing.
     """
     closes = rf"\b(?:close[sd]?|fix(?:es|ed)?|resolve[sd]?) #{ticket}\b"
     names = re.compile(rf"\A.*\(#{ticket}\b|{closes}", re.IGNORECASE)
@@ -150,7 +150,11 @@ def lines_of(ticket: str, root: Path) -> tuple[Record, list[str]]:
         if names.search(message)
     ]
     branch = git(root, "branch", "--show-current").strip()
+    notes = []
     if commits:
+        if holds_number(branch, ticket) and git(root, "diff", "--name-only", "main", "HEAD"):
+            note = f"The work on {branch} that is not on main has no lines in the row."
+            notes = [f"{note} Run add again after the merge."]
         listing = "".join(git(root, "show", "--numstat", "--format=", commit) for commit in commits)
     elif holds_number(branch, ticket):
         listing = git(root, "diff", "--numstat", "main...HEAD")
@@ -166,7 +170,7 @@ def lines_of(ticket: str, root: Path) -> tuple[Record, list[str]]:
             continue
         added += int(plus)
         removed += int(minus)
-    return {"added": added, "removed": removed}, []
+    return {"added": added, "removed": removed}, notes
 
 
 def add(options: argparse.Namespace, rows: dict[str, Record], root: Path, logs: list[Path]) -> None:
