@@ -1,0 +1,42 @@
+---
+status: accepted
+---
+
+# The final assessment runs one objective at a time, and its result has the last word on a concept
+
+After every objective has had its quiz, the learner starts the final assessment. One call of the question writer writes the new questions of one objective, plain code shows them one after another, and the judge reads each answer in the background. When the questions of the objective are over, plain code records the results, and they decide the state of each concept. We chose one objective at a time because the learner can stop between two of them, and because the question writer then reads only the pages of that objective.
+
+The spec decided the rules, in [the comment on the final assessment](https://github.com/calmxz/Suro/issues/53#issuecomment-7686189132). ADR 0003 and ADR 0004 hold their history. The owner decided points 1 to 4 on 2026-12-26, at the start of the work on [Take the final assessment](https://github.com/calmxz/Suro/issues/67), and did not object to points 5 to 9. The other points are the agent's part.
+
+## The decision
+
+1. **The first call also writes a question in reserve for each question.** The one more question after a probe then shows at once, with no wait and no second call that can fail. The new question after a refused verdict uses the reserve too. When the reserve is used up, the learner asks for another question with a button.
+2. **If a model refuses the call of the question writer, each concept of that call becomes unavailable.** "Try again" on one of them asks for questions on that concept only. So one refused idea does not hold the others, and the final assessment goes on. This follows points 3 and 9 of ADR 0026.
+3. **The words for a session with every quiz and no final assessment are "The final assessment is next".** The screen names each open idea there. At the end, it gives a count, such as "You explained 27 of 30", and the name of each open idea.
+4. **The list of sessions says "Complete" for a complete session.**
+5. **Each of the two questions on a procedure or a calculation can get its own one more question.**
+6. **No button pauses the final assessment.** The screen says that the learner can stop, as in a quiz: see point 5 of ADR 0022.
+7. **The verdicts show when the questions of the objective are over,** and the judge does not change. Suro asks each first question, also after a reteach on the other question of the same concept. Otherwise a missing question would tell the verdict.
+8. **The question writer gets every message of the tutor on the objective, as text to avoid.** No turn says which concept it explains. The call holds no word of the learner.
+9. **A verdict on an answer from before the final assessment does not change its result.** An answer from after it does, such as one to a new try.
+10. **The questions and the answers have their own tables.** A quiz answer always belongs to a saved quiz question, and the rules of the quiz and of the tries read all of them. The record of a concept holds the time when the final assessment decided it. Everything else is worked out from the saved questions and answers.
+11. **The questions and answers join the tutor conversation of their objective,** with the state "assessment". So every other act of the learner on the material is refused while a question is open, and the tutor sees them when the learner later works on a gap.
+12. **The judge gets the one more question as the second try.** Its hint then names the missing part. The questions of the final assessment count as none of the three tries.
+13. **Code drops a question that is empty, that repeats another one word for word, or that nobody asked for,** and keeps the paid rest. Suro asks for a missing one later.
+14. **A concept that becomes available after its objective was done gets its questions later.** The final assessment is over only when no such concept is left.
+15. **The turn of an answer to a question that Suro showed is marked as `quiz_answer`.** The tutor's rule on the language needs it: see point 4 of ADR 0021. Before, code compared the time and the text of the answer with the saved answers.
+
+## Considered options
+
+- **Write the one more question only after a probe.** It writes no question that nobody needs. We rejected it because the learner then waits a second time in most objectives. By an estimate from the local ledger, both ways cost about the same.
+- **Hold the objective when the model refuses its questions, and offer to try all of them again.** We rejected it because the session could then never be complete if the model refuses each time.
+- **Save the answers of the final assessment as quiz answers.** We rejected it because each reader of the quiz would then have to leave them out.
+- **Record each concept as soon as its answers decide it.** We rejected it because the panel would then have to hide a record that the database already shows.
+
+## Consequences
+
+- A learner who does not press "Try again" can complete a session without the concepts that a model refused. The result names them.
+- A gap that only the final assessment found has no button yet. [Close the last gaps and check a concept again](https://github.com/calmxz/Suro/issues/68) builds it. Until then, such a session cannot become complete.
+- A question that rewords a quiz question passes the check of point 13. Only the instruction forbids it. [Test the questions and verdicts of the final assessment](https://github.com/calmxz/Suro/issues/94) tests the question writer.
+- Scripted replies cannot show how well the real question writer writes. The paid run of the ticket shows it on a few questions.
+- A learner who works on a gap between two objectives of the final assessment can change a concept that the assessment has not asked yet. The assessment then still decides.
