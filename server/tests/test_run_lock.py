@@ -111,7 +111,8 @@ async def test_a_second_run_stops_before_its_first_test_and_names_the_cause(
     (first_folder / "go").touch()
     first_output = await output_of(first)
 
-    assert "Another run of pytest uses the test databases" in second_output
+    slot_in_message = f" in slot {slot}" if slot else ""
+    assert f"Another run of pytest{slot_in_message} uses the test databases" in second_output
     assert second.returncode != 0
     assert not (second_folder / "started").exists()
     assert first.returncode == 0, first_output
@@ -130,6 +131,16 @@ async def test_runs_with_different_slots_work_at_the_same_time(runs: Runs) -> No
     outputs = [await output_of(run) for run, _ in started]
 
     assert [run.returncode for run, _ in started] == [0, 0, 0], outputs
+
+
+@pytest.mark.parametrize("runs", [["-n", "7"]], ids=["7 workers"], indirect=True)
+async def test_a_run_with_a_slot_uses_at_most_6_workers(runs: Runs) -> None:
+    run, folder = runs.start("run", "1")
+    (folder / "go").touch()
+    output = await output_of(run)
+
+    assert run.returncode == 0, output
+    assert "6 workers [1 item]" in output
 
 
 def test_each_slot_has_its_own_database_names(monkeypatch: pytest.MonkeyPatch) -> None:

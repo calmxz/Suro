@@ -1,6 +1,6 @@
 import asyncio
 import os
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Generator
 from pathlib import Path
 
 import httpx
@@ -18,6 +18,18 @@ from tests.claude_log_support import Computer
 from tests.support import FixedClock, ScriptedAi, open_client, prepare_test_database, slot_suffix
 
 TEST_DATABASE = "suro_behavior_test"
+
+# Two runs with a slot work side by side, and Postgres allows 100 connections: see ADR 0018.
+MOST_WORKERS_WITH_A_SLOT = 6
+
+
+@pytest.hookimpl(wrapper=True)
+def pytest_cmdline_main(config: pytest.Config) -> Generator[None, object, object]:
+    """Limits the workers of a run with a slot, before xdist reads the limit."""
+    if os.environ.get("SURO_TEST_SLOT"):
+        limit = config.option.maxprocesses or MOST_WORKERS_WITH_A_SLOT
+        config.option.maxprocesses = min(limit, MOST_WORKERS_WITH_A_SLOT)
+    return (yield)
 
 
 def pytest_sessionstart(session: pytest.Session) -> None:
@@ -44,11 +56,16 @@ def pytest_sessionstart(session: pytest.Session) -> None:
     config.add_cleanup(lambda: runner.run(connection.close()))
     lock = text(f"SELECT pg_try_advisory_lock(hashtext('{lock_name}'))")
     if not runner.run(connection.scalar(lock)):
-        pytest.exit(
+        message = (
             "Another run of pytest uses the test databases. "
-            "Wait until it ends, and then start this run again.",
-            returncode=1,
+            "Wait until it ends, and then start this run again."
         )
+        if slot := os.environ.get("SURO_TEST_SLOT"):
+            message = (
+                f"Another run of pytest in slot {slot} uses the test databases. "
+                "Wait until it ends, or start this run again in another slot."
+            )
+        pytest.exit(message, returncode=1)
 
 
 @pytest.fixture(scope="session")
