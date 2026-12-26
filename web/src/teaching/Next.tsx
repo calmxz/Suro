@@ -1,5 +1,6 @@
-import type { PanelConcept, Teaching } from './api.ts';
-import { WaitsInPanel } from './Quiz.tsx';
+import type { PanelConcept, Teaching } from '../api.ts';
+import { WaitsInPanel } from './ConceptPanel.tsx';
+import { canTryAgain } from './progress.ts';
 
 type Suggestion = NonNullable<NonNullable<Teaching['quiz']>['suggestion']>;
 
@@ -14,18 +15,6 @@ const because: Record<Suggestion['because'], string> = {
 };
 
 export const listFormat = new Intl.ListFormat('en');
-
-/** The learner is between two objectives: the quiz of one is over, and the next can open. */
-export function isBetween(teaching: Teaching | null): teaching is Teaching {
-  return teaching !== null && (teaching.next !== null || teaching.every_objective_done);
-}
-
-/** Suro can explain a concept now, or ask a new question on it, after a model refused that. */
-export function canTryAgain(teaching: Teaching, except?: number): boolean {
-  return teaching.objectives.some((objective) =>
-    objective.concepts.some((concept) => concept.can_try_again && concept.id !== except),
-  );
-}
 
 /** The concept that Suro suggests to work on now, with its reason. */
 export function Suggested({

@@ -1,6 +1,6 @@
-import { TRIES } from './api.ts';
-import type { Teaching } from './api.ts';
-import { ReadAgainAt } from './Quiz.tsx';
+import { TRIES } from '../api.ts';
+import type { Teaching } from '../api.ts';
+import { ReadAgainAt } from './ReadAgain.tsx';
 
 type GapView = NonNullable<Teaching['gap']>;
 

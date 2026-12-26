@@ -1,6 +1,6 @@
 import { memo } from 'react';
-import { TRIES } from './api.ts';
-import type { PanelConcept, Teaching } from './api.ts';
+import { TRIES } from '../api.ts';
+import type { PanelConcept, Teaching } from '../api.ts';
 
 const stateWords: Record<PanelConcept['state'], string> = {
   explained: 'Explained',
@@ -181,3 +181,13 @@ export const ConceptPanel = memo(function ConceptPanel({
     </aside>
   );
 });
+
+/** Where the learner finds the concepts that a model refused to explain or to check. */
+export function WaitsInPanel() {
+  return (
+    <p>
+      What Suro could not explain or check waits under &ldquo;Come back to these&rdquo; in the
+      concept panel.
+    </p>
+  );
+}

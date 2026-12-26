@@ -1,5 +1,5 @@
 import { memo } from 'react';
-import type { Teaching } from './api.ts';
+import type { Teaching } from '../api.ts';
 import { boldParts } from './bold.ts';
 
 export type Turn = Teaching['turns'][number];

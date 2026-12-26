@@ -10,11 +10,11 @@ import {
   startTeaching,
   tryAgain,
   unreachable,
-} from './api.ts';
-import type { Answer, ReplyEnd, Teaching as TeachingView } from './api.ts';
-import { boxFor, requestFor, sentOf, withRequest } from './box.ts';
-import type { Drafts, Request, Sent } from './box.ts';
-import { isBetween } from './Next.tsx';
+} from '../api.ts';
+import type { Answer, ReplyEnd, Teaching as TeachingView } from '../api.ts';
+import { boxFor, requestFor, sentOf, withRequest } from '../box.ts';
+import type { Drafts, Request, Sent } from '../box.ts';
+import { isAfterQuiz, isBetween } from './progress.ts';
 
 const stillWriting = 'Suro is still writing its reply. Reload the page later to see it.';
 const stillReading =
@@ -46,11 +46,6 @@ function isReading(view: TeachingView | null): boolean {
 /** The answers that the learner can have read again. */
 function unreadOf(view: TeachingView | null): number {
   return (view?.quiz?.unread ?? 0) + (view?.assessment?.unread ?? 0);
-}
-
-/** The quiz is over, and the learner chooses what comes next or is on a break. */
-export function isAfterQuiz(view: TeachingView | null): boolean {
-  return view?.state === 'results' || view?.state === 'on_break';
 }
 
 /**

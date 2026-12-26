@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import { archiveSession, deleteSession, listSessions, noAnswer, renameSession } from './api.ts';
-import type { Answer, Session } from './api.ts';
-import './base.css';
+import { archiveSession, deleteSession, listSessions, noAnswer, renameSession } from '../api.ts';
+import type { Answer, Session } from '../api.ts';
+import '../base.css';
 import './sessions.css';
 
 const notTheName = 'This is not the name of the session. Suro deleted nothing.';
