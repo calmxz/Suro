@@ -160,6 +160,20 @@ def cost(since: int) -> None:
     subprocess.run([*psql.split(), "-c", calls, "-c", total], check=True)
 
 
+def what_is_left(part: str, shown: dict[str, Any], sent: int) -> str | None:
+    """What the agent must know when no question is open. None: nothing."""
+    if shown.get("reading"):
+        return f"STILL READING after {READING_LIMIT} s: run this action again"
+    if unread := shown.get("unread"):
+        again = "run assess-again" if part == "assessment" else "send POST quiz/read-again"
+        return f"NOT READ, {unread} of the answers: {again}, and then run this action again"
+    if shown.get("needs_question"):
+        return "NOT OVER, a new question is needed: run assess, which is a paid call"
+    if not sent:
+        return "NOTHING SENT: no question was open"
+    return None
+
+
 def answer_all(client: httpx.Client, action: str, path: str, answers: dict[str, str]) -> None:
     """Answers each open question of the quiz or of the assessment, until none is left.
 
@@ -167,6 +181,7 @@ def answer_all(client: httpx.Client, action: str, path: str, answers: dict[str, 
     """
     part = "quiz" if action == "answers" else "assessment"
     view = client.get(f"{path}/teaching").raise_for_status().json()
+    sent = 0
     # A lost call of the judge never ends the reading.
     end = time.monotonic() + READING_LIMIT
     while True:
@@ -185,6 +200,7 @@ def answer_all(client: httpx.Client, action: str, path: str, answers: dict[str, 
             if answer.status_code != 200:
                 print("REFUSED", answer.status_code, answer.text)
                 return
+            sent += 1
             end = time.monotonic() + READING_LIMIT
         elif shown.get("reading") and time.monotonic() < end:
             time.sleep(POLL_SECONDS)
@@ -193,6 +209,8 @@ def answer_all(client: httpx.Client, action: str, path: str, answers: dict[str, 
             break
     log(action, None, 200, view)
     show(view)
+    if left := what_is_left(part, shown, sent):
+        print(left)
 
 
 def main() -> None:
@@ -239,7 +257,8 @@ def main() -> None:
                 show(answer.json())
             return
         if action in ("answers", "assess-answers"):
-            answers = json.loads(Path(sys.argv[3]).read_text(encoding="utf-8"))
+            # PowerShell 5.1 writes a byte order mark, which "utf-8" would keep.
+            answers = json.loads(Path(sys.argv[3]).read_text(encoding="utf-8-sig"))
             answer_all(client, action, path, answers)
             return
         if action == "start":

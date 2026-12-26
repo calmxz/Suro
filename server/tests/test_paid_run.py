@@ -59,7 +59,9 @@ async def run(
     with monkeypatch.context() as patch:
         patch.setattr(httpx, "Client", lambda **_: to_app)
         patch.setattr("sys.argv", ["paid_run", *arguments])
-        await asyncio.to_thread(paid_run.main)
+        # A script that never ends fails the test. The thread ends when the test releases the judge.
+        async with asyncio.timeout(60):
+            await asyncio.to_thread(paid_run.main)
     return writes
 
 
@@ -196,12 +198,13 @@ def answers_file(tmp_path: Path, empty_database: Database) -> Callable[..., Awai
     async def write(
         *without: str,
         text: str = "My answer.",
+        encoding: str = "utf-8",
         of: type[AssessmentQuestion | QuizQuestion] = AssessmentQuestion,
     ) -> str:
         questions = await rows(empty_database, of)
         answers = {q.id: text for q in questions if q.question not in without}
         file = tmp_path / "answers.json"
-        file.write_text(json.dumps(answers), encoding="utf-8")
+        file.write_text(json.dumps(answers), encoding=encoding)
         return str(file)
 
     return write
@@ -319,7 +322,9 @@ async def test_it_stops_after_the_time_limit_when_the_judge_does_not_answer(
 
     assert len(writes) == 3
     assert polled.is_set()
-    assert '"reading": true' in capsys.readouterr().out
+    printed = capsys.readouterr().out
+    assert '"reading": true' in printed
+    assert "STILL READING" in printed
 
 
 async def test_the_action_of_the_quiz_answers_the_whole_quiz_and_waits_for_the_judge(
@@ -349,3 +354,100 @@ async def test_the_action_of_the_quiz_answers_the_whole_quiz_and_waits_for_the_j
     printed = capsys.readouterr().out
     assert "state: results" in printed
     assert '"reading": false' in printed
+
+
+@pytest.mark.parametrize("action", ["answers", "assess-answers"])
+async def test_it_says_that_nothing_is_in_work_when_it_sends_no_answer(
+    client: httpx.AsyncClient,
+    ai: ScriptedAi,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    tmp_path: Path,
+    polled: asyncio.Event,
+    action: str,
+) -> None:
+    before_quiz = action == "answers"
+    material_id = await (in_review if before_quiz else quizzed_all)(client, ai)
+    file = tmp_path / "answers.json"
+    file.write_text('{"1": "My answer."}', encoding="utf-8")
+
+    writes = await run(client, monkeypatch, action, str(material_id), str(file))
+
+    assert writes == []
+    assert "NOTHING SENT" in capsys.readouterr().out
+
+
+async def test_it_says_that_a_broken_answer_needs_assess_again(
+    client: httpx.AsyncClient,
+    ai: ScriptedAi,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    answers_file: Callable[..., Awaitable[str]],
+    polled: asyncio.Event,
+) -> None:
+    material_id = await quizzed_all(client, ai)
+    await start(client, material_id)
+    ai.scripts["judge"] = [ai_reply("not JSON"), judged()]
+
+    await run(client, monkeypatch, "assess-answers", str(material_id), await answers_file())
+
+    after = (await view(client, material_id))["assessment"]
+    assert (after["running"], after["reading"], after["question"]) == (True, False, None)
+    assert (after["unread"], after["needs_question"]) == (1, False)
+    assert "run assess-again" in capsys.readouterr().out
+
+
+async def test_it_says_that_a_missing_question_needs_assess(
+    client: httpx.AsyncClient,
+    ai: ScriptedAi,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    answers_file: Callable[..., Awaitable[str]],
+    polled: asyncio.Event,
+) -> None:
+    material_id = await quizzed_all(client, ai)
+    await start(client, material_id)
+    # A cut-off reply uses up each question and its reserve.
+    ai.scripts["judge"] = [judged(stop_reason="max_tokens")]
+
+    await run(client, monkeypatch, "assess-answers", str(material_id), await answers_file())
+
+    after = (await view(client, material_id))["assessment"]
+    assert (after["running"], after["reading"], after["question"]) == (True, False, None)
+    assert (after["unread"], after["needs_question"]) == (0, True)
+    assert "run assess, " in capsys.readouterr().out
+
+
+async def test_it_says_that_a_broken_answer_of_the_quiz_is_not_read(
+    client: httpx.AsyncClient,
+    ai: ScriptedAi,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    answers_file: Callable[..., Awaitable[str]],
+    polled: asyncio.Event,
+) -> None:
+    ai.scripts["judge"] = [ai_reply("not JSON"), judged()]
+    material_id = await in_review(client, ai)
+    await know(client, material_id, "O1")
+    file = await answers_file(of=QuizQuestion)
+
+    await run(client, monkeypatch, "answers", str(material_id), file)
+
+    assert (await view(client, material_id))["quiz"]["unread"] == 1
+    assert "send POST quiz/read-again" in capsys.readouterr().out
+
+
+async def test_it_reads_an_answers_file_with_a_byte_order_mark(
+    client: httpx.AsyncClient,
+    ai: ScriptedAi,
+    monkeypatch: pytest.MonkeyPatch,
+    answers_file: Callable[..., Awaitable[str]],
+    polled: asyncio.Event,
+) -> None:
+    material_id = await quizzed_all(client, ai)
+    await start(client, material_id)
+    file = await answers_file(encoding="utf-8-sig")
+
+    writes = await run(client, monkeypatch, "assess-answers", str(material_id), file)
+
+    assert len(writes) == 3
