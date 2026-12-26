@@ -489,5 +489,4 @@ test('a start that failed says why, also when an outage hid the end of another w
   await start?.abort();
 
   await expect(page.getByRole('alert')).toHaveText('The start failed.');
-  await page.unroute('**/teaching');
 });

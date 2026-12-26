@@ -1,17 +1,49 @@
+import asyncio
+import os
 from collections.abc import AsyncIterator
 from pathlib import Path
 
 import httpx
 import pytest
+from sqlalchemy import NullPool, text
+from sqlalchemy.ext.asyncio import create_async_engine
 
 from suro import saving
 from suro.database import Database
 from suro.models import Base, Learner
 from suro.outside import OutsideServices
 from suro.outside.storage import LocalStorage
+from suro.settings import database_url
 from tests.support import FixedClock, ScriptedAi, open_client, prepare_test_database
 
 TEST_DATABASE = "suro_behavior_test"
+
+
+def pytest_sessionstart(session: pytest.Session) -> None:
+    """Takes the lock of the run, before any test deletes a database.
+
+    Postgres frees the lock when the connection ends, also when the process of the run is killed.
+    """
+    config = session.config
+    # The run that started a worker holds the lock. A list of the tests deletes no database.
+    if "PYTEST_XDIST_WORKER" in os.environ or config.option.collectonly:
+        return
+    # The connection stays open between two calls of this runner, until the end of the run.
+    runner = asyncio.Runner()
+    config.add_cleanup(runner.close)
+    engine = create_async_engine(database_url(), isolation_level="AUTOCOMMIT", poolclass=NullPool)
+    try:
+        connection = runner.run(engine.connect().start())
+    except OSError as error:
+        pytest.exit(f"The test database does not answer. Is Docker running? {error}", returncode=1)
+    config.add_cleanup(lambda: runner.run(connection.close()))
+    lock = text("SELECT pg_try_advisory_lock(hashtext('suro tests'))")
+    if not runner.run(connection.scalar(lock)):
+        pytest.exit(
+            "Another run of pytest uses the test databases. "
+            "Wait until it ends, and then start this run again.",
+            returncode=1,
+        )
 
 
 @pytest.fixture(scope="session")

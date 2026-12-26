@@ -1,15 +1,6 @@
 import { expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
-import {
-  answerBox,
-  giveMaterial,
-  ignoreLastPoll,
-  panel,
-  results,
-  send,
-  startWriting,
-  tutor,
-} from './support.ts';
+import { answerBox, giveMaterial, panel, results, send, startWriting, tutor } from './support.ts';
 import { test } from './worker.ts';
 
 // A material whose second objective builds on the first one.
@@ -38,8 +29,6 @@ async function ask(page: Page, text: string) {
   await page.getByLabel('Ask Suro for a change').fill(text);
   await page.getByRole('button', { name: 'Ask for this change' }).click();
 }
-
-test.afterEach(({ page }) => ignoreLastPoll(page));
 
 test('the learner puts an objective first, reads that it builds on the other, and starts with it', async ({
   page,
