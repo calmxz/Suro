@@ -1,6 +1,7 @@
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { test as base } from '@playwright/test';
+import type { BrowserContext } from '@playwright/test';
 import { build, preview } from 'vite';
 
 // Each worker adds its index to these ports. They differ from the ports of a normal start, so both
@@ -75,6 +76,16 @@ export async function startApp(parallelIndex: number) {
 }
 
 /**
+ * For the end of a test. A poll can still run then, and its handler would fail when the browser
+ * closes. Without the handlers, Playwright sends each request that a test held back on to the
+ * server, where it could disturb the next test. So the pages go offline first.
+ */
+export async function endRequests(context: BrowserContext) {
+  await context.setOffline(true);
+  await Promise.all(context.pages().map((page) => page.unrouteAll({ behavior: 'ignoreErrors' })));
+}
+
+/**
  * The tests of one worker share a scripted server, its database, and a build of the app that
  * knows the address of that server. No two workers share a learner, who has one step at a time.
  */
@@ -94,5 +105,9 @@ export const test = base.extend<object, { appUrl: string }>({
   ],
   baseURL: async ({ appUrl }, provide) => {
     await provide(appUrl);
+  },
+  context: async ({ context }, provide) => {
+    await provide(context);
+    await endRequests(context);
   },
 });

@@ -6,7 +6,6 @@ import {
   choices,
   firstMessage,
   giveMaterial,
-  ignoreLastPoll,
   learner,
   messageBox,
   panel,
@@ -61,8 +60,6 @@ async function reopen(page: Page): Promise<Page> {
   await opened.goto(address);
   return opened;
 }
-
-test.afterEach(({ page }) => ignoreLastPoll(page));
 
 test('the learner closes the app in a teaching, in a quiz, and between two objectives, and goes on with nothing lost', async ({
   page: first,
@@ -365,8 +362,6 @@ test('a verdict on a try shows also when the screen gave up its wait for an olde
   await send(page, close, answerBox(page));
 
   await expect(page.getByLabel('What is unclear to you')).toBeVisible({ timeout: 10_000 });
-  // The page still asks, because the lost answer never ends here.
-  await page.unrouteAll({ behavior: 'ignoreErrors' });
 });
 
 test('when the connection drops while the quiz of a known objective opens, the screen waits for it', async ({
