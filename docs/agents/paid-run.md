@@ -10,15 +10,16 @@ A paid run sends a real material through the final code, with the real key. The 
 4. Run `uv run migrate.py copy` in `server/`. The run uses the copy `suro_dev`, and never `suro`: see ADR 0023.
 5. Run `uv run alembic upgrade head` in `server/`.
 6. Run `uv run --env-file ../.env python -m tests.paid_run server` in `server/`. If port 8000 is in use, ask the owner to stop the other server.
-7. Run `uv run python -m tests.paid_run sessions` in `server/`. It lists each session, its state, and the objective that opens next. Then choose a session from the list that has the state that the ticket needs, or give a new material.
-8. Send the requests of the ticket with `uv run python -m tests.paid_run` in `server/`.
-9. Do not delete a session that came with the copy, and do not change the objectives of one whose start failed. The copy and `suro` name the same files, so the deletion of a file breaks the session in `suro`. Delete only a session that you gave in this run.
-10. Keep the server logs in the folder `suro-paid-<ticket>` in the temporary folder of the system.
-11. Read the cost after each request with the action `cost <since id>` of `paid_run.py`.
-12. Read each reply as the learner sees it. Note each fault, also a fault outside the ticket.
-13. Stop the server that you started.
-14. Write the results, the cost, and each fault in a comment on the ticket. The next copy removes the ledger lines of this run.
-15. Add each file that the run left at Anthropic to the cleanup list in `docs/local/owner-tasks.md`.
+7. Run `uv run python -m tests.paid_run sessions` in `server/`. It lists each session, its state, and the objective that opens next.
+8. Choose a session in the state that the ticket needs, or give a new material.
+9. Send the requests of the ticket with `uv run python -m tests.paid_run` in `server/`.
+10. Do not delete a session that came with the copy, and do not change the objectives of one whose start failed. The copy and `suro` name the same files, so the deletion of a file breaks the session in `suro`. Delete only a session that you gave in this run.
+11. Keep the server logs in the folder `suro-paid-<ticket>` in the temporary folder of the system.
+12. Read the cost after each request with the action `cost <since id>` of `paid_run.py`.
+13. Read each reply as the learner sees it. Note each fault, also a fault outside the ticket.
+14. Stop the server that you started.
+15. Write the results, the cost, and each fault in a comment on the ticket. The next copy removes the ledger lines of this run.
+16. Add each file that the run left at Anthropic to the cleanup list in `docs/local/owner-tasks.md`.
 
 Do not continue after a result that you did not expect. Each new request costs money.
 
@@ -38,7 +39,7 @@ Run a query with `docker compose exec -T database psql -U suro -d suro_dev -c "<
 - A real refusal does not come on purpose. To show what the tutor does after one, set the mark on the copy and then run the action `again <id> <concept id>`. For a concept with no quiz answer: `update concepts set unavailable = true where id = <concept id>`. For a new question after a refused verdict, take a concept with one quiz question, and remove its verdict: `delete from question_verdicts where answer_id = <answer id>`, `delete from mastery_records where concept_id = <concept id>`, and `update quiz_answers set verdict = null, failure = 'refused' where id = <answer id>`.
 - A material that you give a second time continues its session, and makes no call. For a new reading, change one character of the text, or delete the session of this run first.
 - To give a material, send it to `POST /api/materials/text` or `POST /api/materials/pdf`. Then run the action `wait <id>` of `paid_run.py`, which ends when Suro has read the material.
-- The file `server/tests/paid_run.py` lists its actions. It writes each request and each reply to `suro-paid-run/requests.jsonl` in the temporary folder of the system. If the ticket needs a new request, add an action.
+- The file `server/tests/paid_run.py` lists its actions. Except for `material`, `wait`, and `sessions`, it writes each request and each reply to `suro-paid-run/requests.jsonl` in the temporary folder of the system. If the ticket needs a new request, add an action.
 - A long material does not give a long objective. The split gave a text of 26 pages six objectives of 5 pages or fewer. Read the pages of each objective before you start the teaching.
 - Every route of the server is in `http://127.0.0.1:8000/openapi.json`.
 - Before the first request, run the action `cost 0`, add `| tail -5` to print only its end, and note the `last_id`. Then `cost <that id>` shows only this run.

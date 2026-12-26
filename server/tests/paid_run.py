@@ -42,6 +42,7 @@ import httpx
 import uvicorn
 from sqlalchemy import make_url
 
+from suro.doubt_report import _quoted
 from suro.settings import COPY_DATABASE, LOCAL_DATABASE_URL
 
 PORT = 8000
@@ -80,7 +81,7 @@ def show(view: dict[str, Any]) -> None:
 def why_no_next(state: str, view: dict[str, Any]) -> str:
     """Why the teaching view names no next objective. The server decides that it names none."""
     if state != "ready":
-        return "none, because Suro has not read the material"
+        return "none, because the material is not ready"
     if view["every_objective_done"]:
         return "none, because every objective is done"
     if view["state"] == "not_started":
@@ -88,6 +89,8 @@ def why_no_next(state: str, view: dict[str, Any]) -> str:
         return "not named, because the teaching has not started: see the action material"
     if view["state"].startswith("gap_"):
         return "none, because the learner works on a gap"
+    if view["try_again_on"] is not None:
+        return "none, because the learner tries a concept again"
     return "none, because the quiz of the current objective is not over"
 
 
@@ -95,14 +98,13 @@ def sessions(client: httpx.Client) -> None:
     """Prints each session of the copy, with what the server says that a start opens next."""
     for session in client.get(BASE).raise_for_status().json():
         view = client.get(f"{BASE}/{session['id']}/teaching").raise_for_status().json()
-        print(session["id"], json.dumps(session["session_name"], ensure_ascii=False))
+        print(session["id"], _quoted(session["session_name"]))
         print("  material:", session["state"], "| archived:", session["archived"])
         print("  state:", view["state"], "| writing:", view["writing"])
         if (following := view["next"]) is None:
             print("  next:", why_no_next(session["state"], view))
         else:
-            title = json.dumps(following["title"], ensure_ascii=False)
-            quiz = following["can_quiz"]
+            title, quiz = _quoted(following["title"]), following["can_quiz"]
             print("  next:", following["id"], title, "| straight to its quiz:", quiz)
         print()
 

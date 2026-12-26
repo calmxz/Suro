@@ -11,8 +11,18 @@ from suro.settings import LOCAL_DATABASE_URL, database_url
 from tests import paid_run
 from tests.gap_support import work
 from tests.objective_support import know, quizzed_known, take_quiz
+from tests.quiz_support import judged
+from tests.refusal_support import again, quizzed_but_c1
 from tests.review_support import id_of, in_review, material
-from tests.support import ScriptedAi, ai_reply, give_text, ledger_lines, split_json
+from tests.support import (
+    ScriptedAi,
+    ai_reply,
+    concept,
+    give_text,
+    ledger_lines,
+    objective,
+    split_json,
+)
 from tests.teaching_support import started
 
 
@@ -29,8 +39,8 @@ async def listed(
         reply = asyncio.run_coroutine_threadsafe(client.get(request.url.path), loop).result(10)
         return httpx.Response(reply.status_code, content=reply.content)
 
-    learner = httpx.Client(transport=httpx.MockTransport(to_the_app))
-    monkeypatch.setattr(httpx, "Client", lambda **_: learner)
+    to_app = httpx.Client(transport=httpx.MockTransport(to_the_app))
+    monkeypatch.setattr(httpx, "Client", lambda **_: to_app)
     monkeypatch.setattr("sys.argv", ["paid_run", "sessions"])
     capsys.readouterr()
 
@@ -75,7 +85,7 @@ async def test_the_list_names_the_objective_that_opens_next_and_makes_no_call(
     assert len(await ledger_lines(empty_database)) == lines
 
 
-async def test_the_list_says_why_no_next_objective_can_open(
+async def test_the_list_says_why_it_names_no_next_objective(
     client: httpx.AsyncClient,
     ai: ScriptedAi,
     monkeypatch: pytest.MonkeyPatch,
@@ -94,7 +104,7 @@ async def test_the_list_says_why_no_next_objective_can_open(
 
     reasons = {number: block.splitlines()[-1].strip() for number, block in shown.items()}
     assert reasons == {
-        failed: "next: none, because Suro has not read the material",
+        failed: "next: none, because the material is not ready",
         teaching: "next: none, because the quiz of the current objective is not over",
         in_quiz: "next: none, because the quiz of the current objective is not over",
         on_gap: "next: none, because the learner works on a gap",
@@ -116,3 +126,36 @@ async def test_the_list_says_that_every_objective_is_done(
     shown = await listed(client, monkeypatch, capsys)
 
     assert shown[done].endswith("next: none, because every objective is done")
+
+
+async def test_the_list_says_that_a_concept_of_try_again_holds_the_next_objective(
+    client: httpx.AsyncClient,
+    ai: ScriptedAi,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    trying = await quizzed_but_c1(client, ai)
+    await again(client, trying, "C1")
+
+    shown = await listed(client, monkeypatch, capsys)
+
+    assert "state: teaching" in shown[trying]
+    assert shown[trying].endswith("next: none, because the learner tries a concept again")
+
+
+async def test_a_control_character_in_a_title_does_not_reach_the_console(
+    client: httpx.AsyncClient,
+    ai: ScriptedAi,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    first = objective("O1", [concept("C1")])
+    second = objective("O2", [concept("C2")]) | {"title": "Año\x9b2J\u202e"}
+    between = await in_review(client, ai, split_json([first, second]))
+    ai.scripts["judge"] = [judged()]
+    await know(client, between, "O1")
+    await take_quiz(client, between)
+
+    shown = await listed(client, monkeypatch, capsys)
+
+    assert '"Año\\u009b2J\\u202e"' in shown[between]
