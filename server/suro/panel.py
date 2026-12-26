@@ -13,6 +13,7 @@ from pydantic import BaseModel
 from sqlalchemy import Nullable, Row, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from suro.assessment_rules import AssessedConcept, Assessment
 from suro.gap_rules import NOT_MOVE_ON
 from suro.judge import PLAIN_HINT, hidden_words, holds_hidden_word, own_words
 from suro.judging import passage_of
@@ -33,7 +34,8 @@ class PanelConcept(BaseModel):
     id: int
     name: str
     state: ConceptState
-    # The quiz questions of the concept whose latest verdict is move on.
+    # The quiz questions of the concept whose latest verdict is move on. After the final assessment,
+    # these fields are about its questions, until a later check.
     move_ons: int
     question_count: int
     # For not_yet: what the learner reads of the verdict on its first quiz question with a
@@ -64,7 +66,7 @@ class PanelObjective(BaseModel):
 
 @dataclass(frozen=True)
 class LatestVerdict:
-    """The latest verdict of a quiz question with its reason and date, if it has one."""
+    """The latest verdict of a question with its reason and date, if it has one."""
 
     verdict: str | None
     reason: str | None
@@ -88,13 +90,26 @@ class PanelRows:
     """What the panel reads from the database, before a quiz hides a part of it."""
 
     concepts: Sequence[Row[Objective, int | None, str, bool, str, int]]
-    # The latest verdict of each quiz question, by concept, in the order of the questions.
+    # The latest verdict of each question, by concept, in the order of the questions.
     verdicts: dict[int, list[LatestVerdict]]
     # The own words of each concept whose judge's text holds a hidden word.
     own: dict[int, set[str]]
 
 
-async def panel_rows(db: AsyncSession, material_id: int) -> PanelRows:
+def _assessed(concept: AssessedConcept) -> list[LatestVerdict]:
+    """The latest verdict of each question of the final assessment on the concept."""
+    latest = [slot.judged[-1][1] if slot.judged else None for slot in concept.slots]
+    return [
+        LatestVerdict(None, None, None, None)
+        if a is None
+        else LatestVerdict(a.verdict, a.reason, a.hint, a.judged_at)
+        for a in latest
+    ]
+
+
+async def panel_rows(
+    db: AsyncSession, material_id: int, assessments: Mapping[int, Assessment]
+) -> PanelRows:
     concepts = (
         await db.execute(
             select(
@@ -128,19 +143,23 @@ async def panel_rows(db: AsyncSession, material_id: int) -> PanelRows:
             .order_by(QuizQuestion.concept_id, QuizQuestion.position)
         )
     ).all()
+    verdicts: dict[int, list[LatestVerdict]] = defaultdict(list)
+    for concept_id, verdict, reason, hint, judged_at in questions:
+        verdicts[concept_id].append(LatestVerdict(verdict, reason, hint, judged_at))
+    # The final assessment has the last word, until a later answer on a new try.
+    for concept in (c for a in assessments.values() for c in a.concepts):
+        if concept.has_last_word:
+            verdicts[concept.concept.id] = _assessed(concept)
     # A hidden word in a judge's text can be the concept's own word, which the passage holds.
     with_hidden_words = {
         concept_id
-        for concept_id, verdict, reason, hint, _ in questions
-        if verdict in NOT_MOVE_ON and hidden_words(hint or reason or "")
+        for concept_id, latest in verdicts.items()
+        if any(v.verdict in NOT_MOVE_ON and hidden_words(v.hint or v.reason or "") for v in latest)
     }
     own = {
         concept.id: own_words(concept.name, await passage_of(db, material_id, concept))
         for concept in await db.scalars(select(Concept).where(Concept.id.in_(with_hidden_words)))
     }
-    verdicts: dict[int, list[LatestVerdict]] = defaultdict(list)
-    for concept_id, verdict, reason, hint, judged_at in questions:
-        verdicts[concept_id].append(LatestVerdict(verdict, reason, hint, judged_at))
     return PanelRows(concepts, verdicts, own)
 
 
@@ -188,7 +207,8 @@ def panel_of(
             verdict_date=max((v.judged_at for v in verdicts if v.judged_at), default=None)
             if mastery
             else None,
-            unchecked_answers=0 if unavailable else unchecked.get(concept_id, 0),
+            # At mastery, a quiz answer can still be unchecked: the final assessment decided.
+            unchecked_answers=0 if unavailable or mastery else unchecked.get(concept_id, 0),
             tries=(tries or 0) if checked else 0,
             can_work=concept_id in workable,
             can_try_again=concept_id in again,

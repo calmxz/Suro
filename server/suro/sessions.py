@@ -9,6 +9,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from suro.assessment_rules import complete_sessions
 from suro.database import Database
 from suro.deleting import delete_files, delete_session
 from suro.materials import Problem, State, lock_learner, state_of, step_held
@@ -34,6 +35,8 @@ class SessionView(BaseModel):
     session_name: str
     state: State
     archived: bool
+    # The learner explained every concept in the final assessment, or after it.
+    complete: bool
     created_at: datetime
 
 
@@ -54,12 +57,14 @@ async def sessions_of(db: AsyncSession, now: datetime) -> list[SessionView]:
         .where(Learner.spends_owner_budget)
         .order_by(Material.created_at.desc(), Material.id.desc())
     )
+    complete = await complete_sessions(db)
     return [
         SessionView(
             id=material.id,
             session_name=material.session_name,
             state=state_of(material, now),
             archived=material.archived_at is not None,
+            complete=material.id in complete,
             created_at=material.created_at,
         )
         for material in materials

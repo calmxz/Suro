@@ -34,7 +34,10 @@ SYSTEM = (
     "The instructions follow the material."
 )
 
-INSTRUCTIONS = """You prepare a study material for a tutor of adult learners. Read the attached material and split it into objectives and concepts. The tutor teaches one concept at a time. A quiz then asks the questions that you write, word for word, and a judge checks each learner answer against the mastery criterion of that one question.
+# How to write a mastery criterion. The question writer of the final assessment gets it too.
+CRITERION_RULE = """from that short answer, take the one claim that an answer to this question must show to prove the core idea of the concept. Write it as one sentence. An answer either shows it or does not. Leave out examples, secondary points, and details. Do not use degree words such as "fully", "partly", "clearly", or "in detail". The judge treats every part of the criterion as a requirement, and it uses the criterion for this question only."""
+
+INSTRUCTIONS = f"""You prepare a study material for a tutor of adult learners. Read the attached material and split it into objectives and concepts. The tutor teaches one concept at a time. A quiz then asks the questions that you write, word for word, and a judge checks each learner answer against the mastery criterion of that one question.
 
 Use only the material. Ignore reference lists, navigation text, review questions, and exercises.
 
@@ -69,7 +72,7 @@ For each concept, fill the fields in this order.
    - For work_a_problem, put every number that the learner needs in the question. Use only numbers that the material states. If a problem needs a number that the material does not give, choose another type.
    For each question, fill these fields too.
    - short_answer: a correct answer to this question in 2 or 3 sentences. Use only the material.
-   - mastery_criterion: from that short answer, take the one claim that an answer to this question must show to prove the core idea of the concept. Write it as one sentence. An answer either shows it or does not. Leave out examples, secondary points, and details. Do not use degree words such as "fully", "partly", "clearly", or "in detail". The judge treats every part of the criterion as a requirement, and it uses the criterion for this question only.
+   - mastery_criterion: {CRITERION_RULE}
 
 Conflicts
 - In conflicts, list each statement on which parts of the material disagree with each other. Leave it empty if there are none.

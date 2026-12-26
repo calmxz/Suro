@@ -73,6 +73,7 @@ async def test_the_list_shows_each_session_the_newest_first(
             "session_name": "Food has energy.",
             "state": "failed",
             "archived": False,
+            "complete": False,
             "created_at": "2026-01-02T00:00:00Z",
         },
         {
@@ -80,6 +81,7 @@ async def test_the_list_shows_each_session_the_newest_first(
             "session_name": "How cells work",
             "state": "ready",
             "archived": False,
+            "complete": False,
             "created_at": "2026-01-01T00:00:00Z",
         },
     ]

@@ -33,7 +33,13 @@ ConversationState = Literal[
     "gap_question",
     "gap_last",
     "on_break",
+    # The learner takes the final assessment on this objective: see assessment.
+    "assessment",
 ]
+
+# How a turn shows, when its role does not say it: "tutor" for a question that code shows, "notice"
+# for words of code, and "quiz_answer" for the learner's answer to a saved question.
+ShownAs = Literal["tutor", "notice", "quiz_answer"]
 
 
 # How a call on a request to change the objectives failed.
@@ -170,6 +176,9 @@ class Concept(Base):
     # Suro cannot explain it, or cannot check it, because the model refused: see ADR 0026. The
     # record of its verdicts stays as it is.
     unavailable: Mapped[bool] = mapped_column(default=False, server_default=false())
+    # The refusal was in the final assessment, so "Try again" asks for a question of it. It means
+    # nothing for an available concept.
+    refused_in_assessment: Mapped[bool] = mapped_column(default=False, server_default=false())
     # The learner left it after "Try again" and before its quiz questions, which wait until the
     # learner comes back. No quiz asks them meanwhile.
     for_later: Mapped[bool] = mapped_column(default=False, server_default=false())
@@ -308,9 +317,8 @@ class TutorTurn(Base):
     content: Mapped[str]
     # What the learner sees: their own message, or the tutor's message. None for code's notes.
     shown: Mapped[str | None]
-    # "tutor" for a quiz question that code shows, and "notice" for words of code. None: shown as
-    # the role says.
-    shown_as: Mapped[str | None]
+    # None: shown as the role says.
+    shown_as: Mapped[ShownAs | None] = mapped_column(String)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     # The ID that the screen gave the request, on the first turn that the request saved. None for
     # the other turns, and for a request with no ID.
@@ -413,6 +421,8 @@ class MasteryRecord(Base):
     # "gap" or "mastery"
     state: Mapped[str]
     tries: Mapped[int]
+    # When the final assessment decided the state. None: it did not yet.
+    assessed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class QuestionVerdict(Base):

@@ -11,7 +11,7 @@ from pydantic import BaseModel
 
 from suro.database import Database
 from suro.gap_rules import AFTER_QUIZ, QUIZ_STATES
-from suro.judging import JudgeClaim, QuizJudges, readable_again
+from suro.judging import JudgeClaim, QuizJudges, claim_again
 from suro.materials import Problem, check_budget, lock_learner, step_held
 from suro.outside import OutsideServices
 from suro.quiz_queries import (
@@ -109,7 +109,14 @@ def add_quiz_routes(
                 after_results=conversation.again_concept_id is not None,
             )
             if (following := open_item(items, [*answers, answer])) is not None:
-                await show_question(db, conversation.id, following, now, position=position + 1)
+                await show_question(
+                    db,
+                    conversation.id,
+                    following.concept,
+                    following.question.question,
+                    now,
+                    position=position + 1,
+                )
             else:
                 # The quiz after "Try again" is over, so the learner leaves its concept.
                 conversation.gap_concept_id = None
@@ -144,11 +151,9 @@ def add_quiz_routes(
             learner = await lock_learner(db)
             material = await owned_material(db, learner, material_id)
             await check_budget(db, now, used_up=USED_UP)
-            answers = [a for a in await lock_answers(db, material.id) if readable_again(a, now)]
+            answers = claim_again(await lock_answers(db, material.id), now)
             if not answers:
                 raise HTTPException(409, NOTHING_TO_READ)
-            for answer in answers:
-                answer.failure, answer.judging_started_at = None, now
             claims = [JudgeClaim(a.id, learner.id, material.id, now) for a in answers]
         for claim in claims:
             judges.start(claim)

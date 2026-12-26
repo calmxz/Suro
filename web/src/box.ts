@@ -9,7 +9,8 @@ export type Sent = {
   said: string | null;
   /**
    * Tells two requests with no text apart that the same screen can send: "Try again" on each
-   * concept, and the start of the next objective. Empty for every other request.
+   * concept, the start of the next objective, and the questions of the final assessment. Empty for
+   * every other request.
    */
   target: string;
   /** An earlier try had the same ID. That one, or this one, can still be on its way. */
@@ -76,12 +77,15 @@ export type Draft = {
 export type Drafts = Map<number, Draft>;
 
 /**
- * What the text box is for: the open quiz question, the question of a try or what is unclear, or
- * a message. When it changes, the box empties.
+ * What the text box is for: the open question of a quiz or of the final assessment, the question of
+ * a try or what is unclear, or a message. When it changes, the box empties.
  */
 export function boxFor(view: Teaching | null): string {
   if (view?.quiz?.question) {
     return `quiz ${view.quiz.question.id}`;
+  }
+  if (view?.assessment?.question) {
+    return `assessment ${view.assessment.question.id}`;
   }
   if (view?.gap) {
     return `${view.state} ${view.gap.concept_id} ${view.gap.try_number} ${view.gap.answered}`;

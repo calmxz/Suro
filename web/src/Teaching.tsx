@@ -1,23 +1,26 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import {
+  answerAssessment,
   answerGap,
   answerQuiz,
   answerQuizOffer,
   knowObjective,
   leaveGap,
+  readAssessmentAgain,
   readQuizAgain,
   startQuiz,
   takeBreak,
   workOnGap,
 } from './api.ts';
 import type { PanelConcept, Teaching as TeachingView } from './api.ts';
+import { FinalAssessment } from './Assessment.tsx';
 import type { Drafts } from './box.ts';
 import { ConceptPanel } from './ConceptPanel.tsx';
 import { GapWork, LeaveTryAgain } from './Gap.tsx';
 import { Message } from './Message.tsx';
 import { canTryAgain, isBetween, WhatNext } from './Next.tsx';
-import { OpenQuestion, QuizOffer, QuizResults, QuizStart } from './Quiz.tsx';
+import { OpenQuestion, QuizOffer, QuizResults, QuizStart, ReadAgain, Results } from './Quiz.tsx';
 import { isAfterQuiz, useTeaching } from './useTeaching.ts';
 import './base.css';
 import './teaching.css';
@@ -56,14 +59,29 @@ export function Teaching({
   const [isWide, setWide] = useState(() => window.matchMedia(wide).matches);
   const [panelOpen, setPanelOpen] = useState(isWide);
   const log = useRef<HTMLDivElement>(null);
-  const { teaching, pending, busy, alert, setAlert, text, setText, reply, replyAgain, act } =
-    useTeaching(materialId, start, drafts);
+  const {
+    teaching,
+    pending,
+    busy,
+    alert,
+    setAlert,
+    text,
+    setText,
+    reply,
+    replyAgain,
+    replyAssessment,
+    act,
+  } = useTeaching(materialId, start, drafts);
   const turns = teaching?.turns ?? [];
   const state = teaching?.state;
   const quiz = teaching?.quiz ?? null;
   const question = quiz?.question ?? null;
   const gap = teaching?.gap ?? null;
+  const assessment = teaching?.assessment ?? null;
+  const assessed = assessment?.question ?? null;
+  // The results of the final assessment take the place of those of the last quiz.
   const afterQuiz = isAfterQuiz(teaching);
+  const isAssessed = assessment?.started === true;
 
   useEffect(() => {
     const media = window.matchMedia(wide);
@@ -77,7 +95,7 @@ export function Teaching({
 
   useEffect(() => {
     log.current?.scrollTo({ top: log.current.scrollHeight });
-  }, [turns.length, pending, state, quiz?.reading]);
+  }, [turns.length, pending, state, quiz?.reading, assessment?.results.length]);
 
   function send(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -91,6 +109,9 @@ export function Teaching({
     } else if (question !== null) {
       const questionId = question.id;
       void act((id) => answerQuiz(materialId, id, questionId, text), text);
+    } else if (assessed !== null) {
+      const questionId = assessed.id;
+      void act((id) => answerAssessment(materialId, id, questionId, text), text);
     } else if (gap !== null && gap.question_id !== null) {
       const questionId = gap.question_id;
       void act((id) => answerGap(materialId, id, questionId, text), text);
@@ -106,8 +127,9 @@ export function Teaching({
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- Both, with no text, need only the view.
     [materialId, teaching],
   );
-  // The box is the answer of a quiz question or of a try, what is unclear, or a message.
-  const answering = question !== null || state === 'gap_question';
+  // The box is the answer of a quiz question, of one of the final assessment, or of a try, what is
+  // unclear, or a message.
+  const answering = question !== null || assessed !== null || state === 'gap_question';
   const askingUnclear = state === 'gap_unclear';
 
   return (
@@ -144,17 +166,38 @@ export function Teaching({
               <Message turn={{ role: 'tutor', text: pending.text }} />
             )}
             {pending !== null && pending.text === '' && <p className="writing">Suro is writing.</p>}
-            {afterQuiz && quiz !== null && pending === null && (
+            {afterQuiz && !isAssessed && quiz !== null && pending === null && (
               <QuizResults
                 quiz={quiz}
                 busy={busy}
                 onReadAgain={() => void act(() => readQuizAgain(materialId))}
               />
             )}
+            {assessment !== null && assessment.results.length > 0 && pending === null && (
+              <Results results={assessment.results} />
+            )}
+            {afterQuiz && isAssessed && quiz !== null && pending === null && (
+              <ReadAgain
+                quiz={quiz}
+                busy={busy}
+                onReadAgain={() => void act(() => readQuizAgain(materialId))}
+              />
+            )}
           </div>
-          {isBetween(teaching) && pending === null && (
+          {teaching !== null && assessment !== null && pending === null && gap === null && (
+            <FinalAssessment
+              teaching={teaching}
+              assessment={assessment}
+              busy={busy}
+              onStart={() => void replyAssessment()}
+              onReadAgain={() => void act(() => readAssessmentAgain(materialId))}
+              onWork={workOn}
+            />
+          )}
+          {teaching !== null && teaching.next !== null && pending === null && (
             <WhatNext
               teaching={teaching}
+              next={teaching.next}
               busy={busy}
               onWork={workOn}
               onGoOn={() => void reply(null)}
@@ -213,6 +256,7 @@ export function Teaching({
             state === 'offer_open' ||
             state === 'ended' ||
             question !== null ||
+            assessed !== null ||
             askingUnclear ||
             (state === 'gap_question' && gap?.answered === false)) && (
             <form className="composer" onSubmit={send}>

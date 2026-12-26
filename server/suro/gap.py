@@ -15,8 +15,9 @@ from pydantic import BaseModel
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from suro import tutor
+from suro import assessment_writing, tutor
 from suro.again_reply import again_failure, ask_again, teach_again
+from suro.assessment_rules import assessments_of
 from suro.database import Database
 from suro.gap_reply import explain, failure_with_no_text
 from suro.gap_rules import (
@@ -160,7 +161,8 @@ def add_gap_routes(
         quiz = await quiz_state(db, conversation, now)
         if not quiz.over:
             raise HTTPException(409, NOT_OVER)
-        gaps = await gap_concepts(db, conversation, quiz.answers)
+        assessments = await assessments_of(db, material_id)
+        gaps = await gap_concepts(db, conversation, quiz.answers, assessments)
         if not can_ask_new_tries(conversation):
             raise HTTPException(409, OLD_CONVERSATION)
         concept = next((gap for gap in gaps if gap.id == concept_id), None)
@@ -289,6 +291,10 @@ def add_gap_routes(
                 raise HTTPException(409, CANNOT_TRY_AGAIN)
             await claim_step(db, learner, now, used_up=USED_UP, busy=BUSY)
         claim = Claim(learner.id, material_id, now, message_id)
+        if again == "assess":
+            return assessment_writing.start(
+                replies, claim, conversation.objective_id, body.concept_id
+            )
         reply = teach_again if again == "teach" else ask_again
         return replies.run(
             claim,
@@ -307,7 +313,7 @@ def add_gap_routes(
         """Streams the tutor's reply on a concept that a model refused: see ADR 0026.
 
         It explains a concept that Suro could not explain, or it asks a new question in place of
-        one whose answer Suro could not check. Newline-delimited JSON.
+        one whose answer Suro could not check, also in the final assessment. Newline-delimited JSON.
         """
         async for event in streamed(events, lambda: view(material_id)):
             yield event

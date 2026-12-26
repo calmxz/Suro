@@ -39,6 +39,7 @@ type Path =
   | `/api/materials/${number}/teaching`
   | `/api/materials/${number}/teaching/${'start' | 'messages' | 'offer'}`
   | `/api/materials/${number}/quiz/${'start' | 'answers' | 'read-again' | 'break'}`
+  | `/api/materials/${number}/assessment/${'start' | 'answers' | 'read-again'}`
   | `/api/materials/${number}/gap/${'work' | 'explain' | 'again' | 'answers' | 'later'}`;
 
 /** The server's message about why it refused the request. It throws for any other failure. */
@@ -269,6 +270,38 @@ export async function answerQuiz(
 /** Suro reads again each answer whose reading broke off. */
 export async function readQuizAgain(id: number): Promise<Answer<Teaching>> {
   return send(`/api/materials/${id}/quiz/read-again`, { method: 'POST' });
+}
+
+/**
+ * Starts the final assessment on the next objective, or gets the question that it needs. The reply
+ * streams only its end.
+ */
+export async function startAssessment(
+  id: number,
+  messageId: string,
+  onText: OnText,
+): Promise<Answer<ReplyEnd | null>> {
+  const headers = { 'Message-Id': messageId };
+  return stream(`/api/materials/${id}/assessment/start`, { method: 'POST', headers }, onText);
+}
+
+/** Saves the answer to the open question of the final assessment. */
+export async function answerAssessment(
+  id: number,
+  messageId: string,
+  questionId: number,
+  text: string,
+): Promise<Answer<Teaching>> {
+  const answer = {
+    question_id: questionId,
+    text,
+  } satisfies components['schemas']['AssessmentAnswerBody'];
+  return post(`/api/materials/${id}/assessment/answers`, answer, messageId);
+}
+
+/** Suro reads again each answer of the final assessment whose reading broke off. */
+export async function readAssessmentAgain(id: number): Promise<Answer<Teaching>> {
+  return send(`/api/materials/${id}/assessment/read-again`, { method: 'POST' });
 }
 
 /** The learner takes a break after a quiz. To go on, they start the next objective. */

@@ -422,7 +422,7 @@ export interface paths {
          * @description Streams the tutor's reply on a concept that a model refused: see ADR 0026.
          *
          *     It explains a concept that Suro could not explain, or it asks a new question in place of
-         *     one whose answer Suro could not check. Newline-delimited JSON.
+         *     one whose answer Suro could not check, also in the final assessment. Newline-delimited JSON.
          */
         post: operations["tryAgain"];
         delete?: never;
@@ -468,6 +468,68 @@ export interface paths {
          *     again", the quiz questions of the concept wait: see ADR 0026.
          */
         post: operations["leaveGap"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/materials/{material_id}/assessment/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start Assessment
+         * @description Starts the final assessment on the next objective, or writes a question that it needs.
+         *
+         *     Streams the end of the step, as newline-delimited JSON.
+         */
+        post: operations["startAssessment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/materials/{material_id}/assessment/answers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Answer Assessment
+         * @description Saves the answer and shows the next question. The judge reads the answer meanwhile.
+         */
+        post: operations["answerAssessment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/materials/{material_id}/assessment/read-again": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read Assessment Again
+         * @description The judge reads again each answer whose call broke off or was lost.
+         */
+        post: operations["readAssessmentAgain"];
         delete?: never;
         options?: never;
         head?: never;
@@ -539,6 +601,60 @@ export interface components {
         Archived: {
             /** Archived */
             archived: boolean;
+        };
+        /** AssessmentAnswerBody */
+        AssessmentAnswerBody: {
+            /** Question Id */
+            question_id: number;
+            /** Text */
+            text: string;
+        };
+        /** AssessmentQuestionView */
+        AssessmentQuestionView: {
+            /** Id */
+            id: number;
+            /** Concept */
+            concept: string;
+            /**
+             * Asks
+             * @enum {string}
+             */
+            asks: "use" | "why";
+            /**
+             * Because
+             * @enum {string}
+             */
+            because: "first" | "close" | "not_checked";
+        };
+        /** AssessmentView */
+        AssessmentView: {
+            /** Started */
+            started: boolean;
+            /** Running */
+            running: boolean;
+            /** Objective */
+            objective: string | null;
+            question: components["schemas"]["AssessmentQuestionView"] | null;
+            /** Reading */
+            reading: boolean;
+            /** Read Again At */
+            read_again_at: string | null;
+            /** Unread */
+            unread: number;
+            /** Needs Question */
+            needs_question: boolean;
+            /** Results */
+            results: components["schemas"]["PanelConcept"][];
+            /** Explained */
+            explained: number;
+            /** Concept Count */
+            concept_count: number;
+            /** Open Ideas */
+            open_ideas: string[];
+            /** Unavailable */
+            unavailable: string[];
+            /** Complete */
+            complete: boolean;
         };
         /** Body_givePdf */
         Body_givePdf: {
@@ -849,6 +965,8 @@ export interface components {
             state: "reading" | "failed" | "refused" | "too_long" | "unreadable" | "unreadable_pages" | "ready";
             /** Archived */
             archived: boolean;
+            /** Complete */
+            complete: boolean;
             /**
              * Created At
              * Format: date-time
@@ -871,7 +989,7 @@ export interface components {
              * State
              * @enum {string}
              */
-            state: "results" | "not_started" | "teaching" | "offer_open" | "ended" | "quiz" | "gap_unclear" | "gap_question" | "gap_last" | "on_break";
+            state: "results" | "not_started" | "teaching" | "offer_open" | "ended" | "quiz" | "gap_unclear" | "gap_question" | "gap_last" | "on_break" | "assessment";
             /** Turns */
             turns: components["schemas"]["TurnView"][];
             /** Objectives */
@@ -891,6 +1009,7 @@ export interface components {
             next: components["schemas"]["NextObjective"] | null;
             /** Every Objective Done */
             every_objective_done: boolean;
+            assessment: components["schemas"]["AssessmentView"] | null;
         };
         /**
          * TextPiece
@@ -2420,6 +2539,209 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    startAssessment: {
+        parameters: {
+            query?: never;
+            header?: {
+                "message-id"?: string | null;
+            };
+            path: {
+                material_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/jsonl": unknown;
+                };
+                itemContent: {
+                    "application/jsonl": components["schemas"]["TextPiece"] | components["schemas"]["Restarted"] | components["schemas"]["SavedReply"] | components["schemas"]["Failed"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    answerAssessment: {
+        parameters: {
+            query?: never;
+            header?: {
+                "message-id"?: string | null;
+            };
+            path: {
+                material_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssessmentAnswerBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeachingView"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Content Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    readAssessmentAgain: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                material_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeachingView"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
                 };
             };
         };

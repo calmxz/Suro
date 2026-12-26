@@ -6,7 +6,7 @@ that a route refuses.
 """
 
 import json
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Literal
@@ -14,8 +14,9 @@ from typing import Literal
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from suro.assessment_rules import Assessment, assessments_of
 from suro.judge import TRIES
-from suro.judging import being_read
+from suro.judging import NEW_QUESTION_AFTER, being_read
 from suro.models import (
     Concept,
     ConversationState,
@@ -32,7 +33,7 @@ GAP_STATES: tuple[ConversationState, ...] = ("gap_unclear", "gap_question", "gap
 # The states of a conversation whose quiz started. Each one after "quiz" comes after its end.
 QUIZ_STATES: tuple[ConversationState, ...] = ("quiz", *GAP_STATES, "on_break")
 # The states that come after the end of the quiz.
-AFTER_QUIZ = QUIZ_STATES[1:]
+AFTER_QUIZ: tuple[ConversationState, ...] = (*QUIZ_STATES[1:], "assessment")
 # The states in which the tutor explains the concept next.
 EXPLAIN_STATES: tuple[ConversationState, ...] = ("gap_unclear", "gap_last")
 # The states from which the learner can start to work on a gap. "quiz" only once it is over.
@@ -45,9 +46,6 @@ LEAVE_STATES: tuple[ConversationState, ...] = ("teaching", "ended")
 # The fields of the tutor's reply that a question for a new try needs.
 TRY_FIELDS = ("new_try_question", "short_answer", "mastery_criterion")
 NOT_MOVE_ON = ("probe", "reteach")
-# The failures of a judge call that would come again for the same answer, so the learner gets a new
-# question: see ADR 0026. A broken call can be read again.
-NEW_QUESTION_AFTER = ("refused", "cut_off")
 
 
 @dataclass(frozen=True)
@@ -60,6 +58,15 @@ class LatestQuestionVerdict:
     asked: str
     verdict: str | None
     reason: str | None
+
+
+@dataclass(frozen=True)
+class NotShown:
+    """An answer that did not show the idea yet, as the tutor reads it."""
+
+    asked: str
+    verdict: str
+    reason: str
 
 
 @dataclass(frozen=True)
@@ -93,7 +100,13 @@ class GapConcept:
     # The conversation can ask a new try: see can_ask_new_tries.
     can_ask: bool
     unavailable: bool
+    # The refusal that made it unavailable was in the final assessment.
+    refused_in_assessment: bool
     for_later: bool
+    # The latest answers that did not show the idea yet: those of the quiz and its new tries, or
+    # those of the final assessment when it had the last word.
+    not_shown: list[NotShown]
+    by_assessment: bool
     # A quiz question of the concept has an answer, so the learner knows the concept.
     answered: bool
     # The first quiz question whose newest answer needs a new question.
@@ -130,18 +143,32 @@ class GapConcept:
         )
 
     def question_waits(self) -> bool:
-        """The concept has a question of the tutor that the learner left with no answer."""
-        return self.pending is not None and self.pending_answer is None and not self.unavailable
+        """The concept has a question of the tutor that the learner left with no answer.
+
+        A move on in the final assessment closes the concept, and then nothing waits any more.
+        """
+        return (
+            self.pending is not None
+            and self.pending_answer is None
+            and not self.unavailable
+            and self.state != "mastery"
+        )
 
     def workable(self) -> bool:
         """The learner can start to work on the concept: a new try, or the full teaching."""
         return self.question_waits() or self.can_try() or self.can_teach_again()
 
-    def again(self) -> Literal["teach", "question"] | None:
+    def again(self) -> Literal["teach", "question", "assess"] | None:
         """What a new call can do after a refusal: teach the concept, or write a new question.
 
-        Suro teaches a concept that it never explained. None: no call failed, or a question waits.
+        Suro teaches a concept that it never explained. "assess" is for a refusal in the final
+        assessment. None: no call failed, a question waits, or the final assessment closed the
+        concept.
         """
+        if self.unavailable and self.refused_in_assessment:
+            return "assess"
+        if self.state == "mastery" and not self.unavailable:
+            return None
         if self.unavailable and not self.answered:
             return "teach"
         if self.failed is not None and self.can_ask and not self.question_waits():
@@ -150,7 +177,7 @@ class GapConcept:
 
     def close(self) -> bool:
         """Each latest verdict of the concept with no move on is a probe."""
-        return all(q.verdict == "probe" for q in self.questions if q.verdict in NOT_MOVE_ON)
+        return all(answer.verdict == "probe" for answer in self.not_shown)
 
 
 def quiz_over(items: list[QuizItem], answers: list[QuizAnswer], now: datetime) -> bool:
@@ -246,11 +273,14 @@ def can_ask_new_tries(conversation: TutorConversation) -> bool:
 
 
 async def gap_concepts(
-    db: AsyncSession, conversation: TutorConversation, answers: list[QuizAnswer]
+    db: AsyncSession,
+    conversation: TutorConversation,
+    answers: list[QuizAnswer],
+    assessments: Mapping[int, Assessment],
 ) -> list[GapConcept]:
     """The concepts of the conversation's objective in order, with their tries.
 
-    The answers are those of the conversation.
+    The answers are those of the conversation, and the assessments are those of its material.
     """
     concepts = (
         await db.execute(
@@ -258,6 +288,7 @@ async def gap_concepts(
                 Concept.id,
                 Concept.name,
                 Concept.unavailable,
+                Concept.refused_in_assessment,
                 Concept.for_later,
                 MasteryRecord.state,
                 MasteryRecord.tries,
@@ -322,13 +353,27 @@ async def gap_concepts(
                 return FailedAnswer(a.quiz_question_id, a.try_number, asked.question)
         return None
 
+    assessment = assessments.get(conversation.objective_id)
+    assessed = {} if assessment is None else {c.concept.id: c for c in assessment.concepts}
     gaps = []
-    for concept_id, name, unavailable, for_later, state, tries in concepts:
+    for concept_id, name, unavailable, refused_in_assessment, for_later, state, tries in concepts:
         pending = newest.get(concept_id)
         pending_answer = None if pending is None else answer_of_try.get(pending.id)
         if pending_answer is not None and pending_answer.verdict is not None:
             pending = pending_answer = None
         of_concept = results.get(concept_id, [])
+        not_shown = [
+            NotShown(q.asked, q.verdict, q.reason or "")
+            for q in of_concept
+            if q.verdict in NOT_MOVE_ON
+        ]
+        last_word = assessed.get(concept_id)
+        by_assessment = last_word is not None and last_word.has_last_word
+        if last_word is not None and by_assessment:
+            not_shown = [
+                NotShown(asked, answer.verdict or "", answer.reason or "")
+                for asked, answer in last_word.not_shown()
+            ]
         gaps.append(
             GapConcept(
                 id=concept_id,
@@ -342,7 +387,10 @@ async def gap_concepts(
                 waiting=concept_id in waiting,
                 can_ask=can_ask,
                 unavailable=unavailable,
+                refused_in_assessment=refused_in_assessment,
                 for_later=for_later,
+                not_shown=not_shown,
+                by_assessment=by_assessment,
                 answered=any(q.question.id in latest for q in of_concept),
                 failed=failed_of(of_concept),
             )
@@ -354,7 +402,9 @@ async def gap_concept(
     db: AsyncSession, conversation: TutorConversation, concept_id: int | None
 ) -> GapConcept:
     """One concept of the conversation's objective."""
-    gaps = await gap_concepts(db, conversation, await answers_of(db, conversation.id))
+    answers = await answers_of(db, conversation.id)
+    assessments = await assessments_of(db, conversation.material_id)
+    gaps = await gap_concepts(db, conversation, answers, assessments)
     return next(gap for gap in gaps if gap.id == concept_id)
 
 

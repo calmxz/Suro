@@ -24,6 +24,9 @@ Run it in server/: uv run python -m tests.paid_run <action> ...
   gap-answer <id>                        sends the answer of the new try on stdin
   gap-later <id>                         comes back to the gap later
   again <id> <concept id>                tries a concept again after a refusal
+  assess <id>                            starts the final assessment on the next objective
+  assess-answer <id>                     sends the answer on stdin to its open question
+  assess-again <id>                      has its broken answers read again
   cost <since id>                        shows the AI calls after this line of the ledger
 """
 
@@ -71,6 +74,7 @@ def show(view: dict[str, Any]) -> None:
     print("state:", view.get("state"), "| writing:", view.get("writing"))
     print("quiz:", json.dumps(view.get("quiz"), indent=1, ensure_ascii=False))
     print("gap:", json.dumps(view.get("gap"), ensure_ascii=False))
+    print("assessment:", json.dumps(view.get("assessment"), indent=1, ensure_ascii=False))
     print("next:", json.dumps(view.get("next"), ensure_ascii=False))
     turns = view.get("turns") or []
     if turns:
@@ -228,6 +232,9 @@ def main() -> None:
         if action == "start":
             stream(client, action, f"{path}/teaching/start", None)
             return
+        if action == "assess":
+            stream(client, action, f"{path}/assessment/start", None)
+            return
         if action == "say":
             stream(client, action, f"{path}/teaching/messages", {"text": sys.stdin.read().strip()})
             return
@@ -271,6 +278,12 @@ def main() -> None:
         elif action == "answer":
             body = {"question_id": int(sys.argv[3]), "text": sys.stdin.read().strip()}
             url = f"{path}/quiz/answers"
+        elif action == "assess-answer":
+            question = client.get(f"{path}/teaching").json()["assessment"]["question"]
+            body = {"question_id": question["id"], "text": sys.stdin.read().strip()}
+            url = f"{path}/assessment/answers"
+        elif action == "assess-again":
+            url, body = f"{path}/assessment/read-again", None
         elif action == "break":
             url, body = f"{path}/quiz/break", None
         elif action == "gap-work":

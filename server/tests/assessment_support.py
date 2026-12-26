@@ -1,0 +1,153 @@
+"""What the tests of the final assessment share."""
+
+import asyncio
+import json
+from typing import Any
+
+import httpx
+
+from suro.outside import AiReply, AiRequest
+from tests.objective_support import know, take_quiz
+from tests.quiz_support import judged, view
+from tests.review_support import in_review
+from tests.support import ScriptedAi, ai_reply, concept, objective, split_json
+from tests.teaching_support import events, said
+
+START_ASSESSMENT = "/api/materials/{}/assessment/start"
+ASSESSMENT_ANSWERS = "/api/materials/{}/assessment/answers"
+ASSESSMENT_READ_AGAIN = "/api/materials/{}/assessment/read-again"
+
+# O1 has a fact and a procedure. O2 has an idea, and an idea with no quiz question.
+SPLIT = split_json(
+    [
+        objective(
+            "O1",
+            [
+                concept("C1", "fact_or_definition", pages=[2]),
+                concept("C2", "procedure_or_calculation", pages=[3]),
+            ],
+        ),
+        objective("O2", [concept("C3", pages=[4]), concept("C4", pages=[5]) | {"questions": []}]),
+    ]
+)
+# What the question writer writes for each objective: its concepts in order, and what each asks.
+O1_ASKS = {"C1": ["use"], "C2": ["use", "why"]}
+O2_ASKS = {"C3": ["use"], "C4": ["use"]}
+
+
+def question(name: str, asks: str, number: int, id_: str, **fields: str) -> dict[str, str]:
+    """A question of the writer. The first one on a concept is number 1, and its reserve is 2."""
+    return {
+        "concept_id": id_,
+        "asks": asks,
+        "question": f"New {asks} question {number} on {name}?",
+        "short_answer": f"The answer to {asks} {number} on {name}.",
+        "mastery_criterion": f"The criterion of {asks} {number} on {name}.",
+    } | fields
+
+
+def written(asks: dict[str, list[str]], numbers: tuple[int, ...] = (1, 2)) -> AiReply:
+    """The reply of the question writer. It names the concepts of its call C1, C2, and so on."""
+    questions = [
+        question(name, kind, number, f"C{position}")
+        for position, (name, kinds) in enumerate(asks.items(), 1)
+        for kind in kinds
+        for number in numbers
+    ]
+    return ai_reply(json.dumps({"questions": questions}))
+
+
+def writer_requests(ai: ScriptedAi) -> list[AiRequest]:
+    return [request for request in ai.requests if request.job == "question_writer"]
+
+
+def concepts_asked(text: str) -> list[dict[str, Any]]:
+    """The concepts in the text of a request to the question writer."""
+    return json.loads(text.split("each one:\n", 1)[1].split("\n\nWhat each", 1)[0])
+
+
+async def quizzed_all(
+    client: httpx.AsyncClient, ai: ScriptedAi, *quiz: str | AiReply, split: str = SPLIT
+) -> int:
+    """A material whose every objective had its quiz, with these verdicts and then move ons.
+
+    The final assessment comes next, and each answer in it gets a move on.
+    """
+    verdicts = [judged(v, f"The reason of a {v}.") if isinstance(v, str) else v for v in quiz]
+    ai.scripts["judge"] = [*verdicts, judged()]
+    ai.scripts.setdefault("tutor", [said()])
+    ai.scripts["question_writer"] = [written(O1_ASKS), written(O2_ASKS)]
+    material_id = await in_review(client, ai, split)
+    for title in [o["title"].removeprefix("Objective ") for o in json.loads(split)["objectives"]]:
+        assert (await know(client, material_id, title)).status_code == 200
+        await take_quiz(client, material_id)
+    ai.scripts["judge"] = [judged()]
+    return material_id
+
+
+async def ask_start(client: httpx.AsyncClient, material_id: int, **kw: Any) -> httpx.Response:
+    return await client.post(START_ASSESSMENT.format(material_id), **kw)
+
+
+async def start(client: httpx.AsyncClient, material_id: int) -> dict[str, Any]:
+    """Starts the final assessment on the next objective. It gives the view."""
+    response = await ask_start(client, material_id)
+    assert response.status_code == 200, response.text
+    [event] = events(response)
+    assert event["type"] == "replied", event
+    return event["teaching"]
+
+
+async def reply_to(
+    client: httpx.AsyncClient, material_id: int, text: str = "My answer.", **kw: Any
+) -> httpx.Response:
+    """Answers the open question of the final assessment, or no question when there is none."""
+    asked = (await view(client, material_id))["assessment"]["question"] or {"id": 0}
+    body = {"question_id": asked["id"], "text": text}
+    return await client.post(ASSESSMENT_ANSWERS.format(material_id), json=body, **kw)
+
+
+async def once_read(client: httpx.AsyncClient, material_id: int) -> dict[str, Any]:
+    """The view once Suro reads no answer of the final assessment."""
+    async with asyncio.timeout(5):
+        while True:
+            shown = await view(client, material_id)
+            if not shown["assessment"]["reading"]:
+                return shown
+            await asyncio.sleep(0.01)
+
+
+async def take_part(
+    client: httpx.AsyncClient, ai: ScriptedAi, material_id: int, *verdicts: str | AiReply
+) -> tuple[list[str], dict[str, Any]]:
+    """Starts the next objective, and answers until no question is open.
+
+    The verdicts are those of the answers in order, and each later one is a move on. It gives the
+    questions in order, and the view after them.
+    """
+    shown = await start(client, material_id)
+    return await answer_on(client, ai, material_id, shown, *verdicts)
+
+
+async def answer_on(
+    client: httpx.AsyncClient,
+    ai: ScriptedAi,
+    material_id: int,
+    shown: dict[str, Any],
+    *verdicts: str | AiReply,
+) -> tuple[list[str], dict[str, Any]]:
+    left = list(verdicts)
+    asked = []
+    while shown["assessment"]["question"] is not None:
+        verdict = left.pop(0) if left else "move_on"
+        reply = (
+            judged(verdict, f"The full reason of a {verdict}.", hint=f"Hint: {verdict}.")
+            if isinstance(verdict, str)
+            else verdict
+        )
+        ai.scripts["judge"] = [reply]
+        asked.append(shown["turns"][-1]["text"])
+        assert (await reply_to(client, material_id)).status_code == 200
+        shown = await once_read(client, material_id)
+    assert left == []
+    return asked, shown

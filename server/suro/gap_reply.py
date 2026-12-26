@@ -12,7 +12,7 @@ from sqlalchemy import exists, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from suro import tutor
-from suro.gap_rules import NOT_MOVE_ON, GapConcept, concept_in_work
+from suro.gap_rules import GapConcept, concept_in_work
 from suro.handoff import History, history_of
 from suro.judge import TRIES
 from suro.materials import Claim
@@ -42,15 +42,11 @@ def failure_with_no_text(failure: Failure, *, last: bool) -> str:
 
 
 def _verdicts(concept: GapConcept) -> str:
-    """The questions of the concept with no move on, each with the judge's full reason.
-
-    Each one is the question that the latest answer answered, also the question of a new try.
-    """
+    """The questions whose latest answer did not show the idea, each with the judge's full reason."""
     return "\n".join(
-        f"- Question: {json.dumps(q.asked, ensure_ascii=False)}. Latest verdict: "
-        f"{q.verdict}. The judge's reason: {json.dumps(q.reason or '', ensure_ascii=False)}"
-        for q in concept.questions
-        if q.verdict in NOT_MOVE_ON
+        f"- Question: {json.dumps(a.asked, ensure_ascii=False)}. Latest verdict: "
+        f"{a.verdict}. The judge's reason: {json.dumps(a.reason, ensure_ascii=False)}"
+        for a in concept.not_shown
     )
 
 
@@ -93,9 +89,11 @@ def _reteach_job(name: str) -> str:
 
 
 def last_note(concept: GapConcept) -> str:
-    """Code's note after the last try with no move on."""
+    """Code's note after the last try with no move on, or for a gap of the final assessment that
+    has no try left."""
+    found = "answer in the final assessment" if concept.by_assessment else "last try"
     return (
-        f'The learner\'s last try on "{concept.name}" did not show the idea yet, so the concept '
+        f'The learner\'s {found} on "{concept.name}" did not show the idea yet, so the concept '
         f"stays open for now, after {TRIES} tries.\n"
         f"The answers on it that did not show the idea yet:\n{_verdicts(concept)}\n"
         f'Tell the learner so with no blame, and teach "{concept.name}" again in full, from its '

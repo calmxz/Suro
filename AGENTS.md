@@ -40,12 +40,11 @@ These rules are for a ticket with the label `ready-for-agent`.
    - The only reviews are `mattpocock-skills:code-review` with its two reviewers, `/simplify`, `/security-review`, and `/code-review`. Start no other reviewer, also with ultracode on. The verifier below is the one exception. The next review in the list reads the fixes of the one before it.
    - A finding is a claim. A fault of the app is proven when a test fails for the reason that the finding gives. Write that test before the fix. A weak test is proven when it still passes after you break the code that it guards. A fault in a document or a name needs only a look at the text.
    - Fix a proven fault that a learner can meet in ordinary use, or whose test shows lost saved work, a second paid call, or a hole in access. For each other finding, leave the code alone, and list what must happen at once for a learner to meet it.
-   - **Verifier, a trial on #67:** when a review leaves five or more findings that need a test, start one fresh subagent to verify them all in one batch. Give it each claim, its location, and its failure scenario, without the reasoning of the reviewer or your opinion.
+   - **Verifier:** when a review leaves five or more findings that need a test, start one fresh subagent to verify them all in one batch. Give it each claim, its location, and its failure scenario, without the reasoning of the reviewer or your opinion.
      - For each finding, it reports CONFIRMED, with the test that fails for the reason in the claim, REJECTED, with the code or the test run that disproves it, or UNCERTAIN, with what it tried.
      - It edits only test files, and leaves each failing test in place. It checks only the findings that it got.
      - Until it reports, edit nothing and run no test. A second run of the tests stops while another one works.
      - Then apply the rules here on which proven faults to fix. List the rest for the owner, with each UNCERTAIN finding.
-     - At the end of the ticket, tell the owner how many findings it confirmed, rejected, and left uncertain, whether the rejections were right, and how many tokens it used. The owner then keeps or drops this rule.
    - After you prove a finding, look for the same fault in the rest of the change.
    - When a review finds a fault that a fix caused, list every way that code can end, and then write one rule for all of them.
    - When a fix needs a new design, write the failing tests first. Try each design against them in a scratch copy before you recommend one.

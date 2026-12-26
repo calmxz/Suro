@@ -5,7 +5,7 @@ import json
 from dataclasses import dataclass
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from suro import doubting, intake, text_layer, tutor
@@ -14,7 +14,7 @@ from suro.materials import FILE_TYPES, Claim
 from suro.models import Concept, Material, Page, TutorConversation, TutorTurn
 from suro.outside import OutsideServices
 from suro.tutor_events import TurnFailed
-from suro.tutor_queries import IN_QUIZ, ObjectiveConcepts, index_of, objectives_of
+from suro.tutor_queries import ObjectiveConcepts, index_of, objectives_of
 
 
 @dataclass(frozen=True)
@@ -143,20 +143,20 @@ async def language_quotes(db: AsyncSession, material_id: int) -> str:
         .where(
             TutorConversation.material_id == material_id,
             TutorTurn.shown.is_not(None),
-            TutorTurn.shown_as.is_(None),
+            or_(TutorTurn.shown_as.is_(None), TutorTurn.shown_as == "quiz_answer"),
         )
         .order_by(
             TutorTurn.created_at.desc(), TutorTurn.conversation_id.desc(), TutorTurn.position.desc()
         )
     )
     wrote = await db.execute(
-        newest_first.add_columns(IN_QUIZ)
+        newest_first.add_columns(TutorTurn.shown_as)
         .where(TutorTurn.role == "user")
         .limit(tutor.SAMPLE_MESSAGES)
     )
     messages = [
-        {"quiz_answer" if quizzed else "learner_message": text[: tutor.SAMPLE_LENGTH]}
-        for text, quizzed in wrote
+        {shown_as or "learner_message": text[: tutor.SAMPLE_LENGTH]}
+        for text, shown_as in wrote
         if text is not None
     ]
     if not messages:

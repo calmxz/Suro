@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { QuizQuestion, Teaching } from './api.ts';
 import { ConceptLine } from './ConceptPanel.tsx';
 
@@ -126,29 +127,77 @@ export function QuizResults({
     );
   }
   return (
+    <Results results={quiz.results}>
+      <ReadAgain quiz={quiz} busy={busy} onReadAgain={onReadAgain} />
+    </Results>
+  );
+}
+
+/** Each concept with what the answers showed, of a quiz or of the final assessment. No score. */
+export function Results({
+  results,
+  children,
+}: {
+  results: QuizView['results'];
+  children?: ReactNode;
+}) {
+  return (
     <section className="results" aria-labelledby="results-title">
       <h2 id="results-title">What your answers showed</h2>
       <ul className="concepts">
-        {quiz.results.map((concept, position) => (
-          <li key={position}>
+        {results.map((concept) => (
+          <li key={concept.id}>
             <ConceptLine concept={concept} stateOnly />
           </li>
         ))}
       </ul>
+      {children}
+    </section>
+  );
+}
+
+/** What Suro still reads, and the button for the answers that it could not read. */
+export function ReadAgain({
+  quiz,
+  busy,
+  onReadAgain,
+}: {
+  quiz: Pick<QuizView, 'reading' | 'read_again_at' | 'unread'>;
+  busy: boolean;
+  onReadAgain: () => void;
+}) {
+  return (
+    <>
       {quiz.reading && (
         <>
           <p>Suro is reading one of your answers.</p>
           <ReadAgainAt at={quiz.read_again_at} />
         </>
       )}
-      {quiz.unread > 0 && (
-        <p>
-          Suro could not read {quiz.unread} of your answers.{' '}
-          <button type="button" disabled={busy} onClick={onReadAgain}>
-            Read again
-          </button>
-        </p>
-      )}
-    </section>
+      <Unread count={quiz.unread} busy={busy} onReadAgain={onReadAgain} />
+    </>
+  );
+}
+
+/** The button for the answers that Suro could not read, if there are any. */
+export function Unread({
+  count,
+  busy,
+  onReadAgain,
+}: {
+  count: number;
+  busy: boolean;
+  onReadAgain: () => void;
+}) {
+  if (count === 0) {
+    return null;
+  }
+  return (
+    <p>
+      Suro could not read {count} of your answers.{' '}
+      <button type="button" disabled={busy} onClick={onReadAgain}>
+        Read again
+      </button>
+    </p>
   );
 }

@@ -10,6 +10,7 @@ from sqlalchemy import func, select, update
 
 from suro import deleting, sessions, teaching
 from suro.app import create_app
+from suro.assessment_models import AssessmentAnswer, AssessmentQuestion
 from suro.database import Database
 from suro.materials import STEP_EXPIRY
 from suro.models import (
@@ -62,7 +63,11 @@ def copies(storage: LocalStorage) -> list[Path]:
 
 
 async def test_a_deletion_removes_every_record_and_both_files_and_keeps_the_spending(
-    client: httpx.AsyncClient, empty_database: Database, ai: ScriptedAi, storage: LocalStorage
+    client: httpx.AsyncClient,
+    empty_database: Database,
+    ai: ScriptedAi,
+    storage: LocalStorage,
+    clock: FixedClock,
 ) -> None:
     ai.scripts["doubt_check"] = [ai_reply(doubts_json((2, "Cells make energy.")))]
     material_id = await at_try_question(client, ai)
@@ -72,6 +77,25 @@ async def test_a_deletion_removes_every_record_and_both_files_and_keeps_the_spen
         second = await db.scalar(select(func.max(Objective.id)))
         first = await db.scalar(select(func.min(Concept.id)))
         db.add(BuildsOn(objective_id=second, concept_id=first))
+        # The final assessment comes only after every quiz.
+        asked = AssessmentQuestion(
+            concept_id=first,
+            asks="use",
+            question="Q",
+            short_answer="A",
+            mastery_criterion="M",
+            created_at=clock.time,
+        )
+        db.add(asked)
+        await db.flush()
+        db.add(
+            AssessmentAnswer(
+                question_id=asked.id,
+                answer="A",
+                created_at=clock.time,
+                judging_started_at=clock.time,
+            )
+        )
     before = await row_counts(empty_database)
     spent = [(line.job, line.cost, line.learner_id) for line in await ledger_lines(empty_database)]
     # A table with no row here would prove nothing. A new table of a session joins this test, and

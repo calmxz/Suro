@@ -5,6 +5,7 @@ changed shows. A verdict on a new try after the quiz hides nothing.
 """
 
 from collections import Counter
+from collections.abc import Mapping
 from datetime import datetime
 from typing import Literal, cast
 from uuid import UUID
@@ -14,6 +15,8 @@ from pydantic import BaseModel
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from suro.assessment_rules import Assessment, assessments_of, complete_sessions
+from suro.assessment_view import AssessmentView, assessment_view
 from suro.database import Database
 from suro.gap_rules import (
     GAP_STATES,
@@ -130,6 +133,8 @@ class TeachingView(BaseModel):
     next: NextObjective | None
     # The learner is after the last objective.
     every_objective_done: bool
+    # The final assessment. None until every objective has had its quiz.
+    assessment: AssessmentView | None
 
 
 async def owned_material(db: AsyncSession, learner: Learner, material_id: int) -> Material:
@@ -227,7 +232,11 @@ async def turns_and_ids(db: AsyncSession, material_id: int) -> tuple[list[TurnVi
 
 
 async def earlier_concepts(
-    db: AsyncSession, material_id: int, quizzes: list[QuizState], quizzed: QuizState | None
+    db: AsyncSession,
+    material_id: int,
+    quizzes: list[QuizState],
+    quizzed: QuizState | None,
+    assessments: Mapping[int, Assessment],
 ) -> list[GapConcept]:
     """The concepts of each other quiz that is over, and of each objective that waits for its quiz.
 
@@ -240,7 +249,7 @@ async def earlier_concepts(
     )
     works = [(q.conversation, q.answers) for q in quizzes if q.over and q is not quizzed]
     works += [(conversation, []) for conversation in taught]
-    return [gap for c, answers in works for gap in await gap_concepts(db, c, answers)]
+    return [gap for c, answers in works for gap in await gap_concepts(db, c, answers, assessments)]
 
 
 async def teaching_view(
@@ -260,11 +269,12 @@ async def teaching_view(
         quizzes = await quizzes_of(db, material_id, now)
         # The quiz of the current objective, if it started.
         quizzed = next((q for q in quizzes if q.conversation is conversation), None)
+        assessments = await assessments_of(db, material_id)
         gaps = []
         # The results and the suggestion after the quiz, or the concept of a try.
         if quizzed is not None and (quizzed.over or quizzed.conversation.state in GAP_STATES):
-            gaps = await gap_concepts(db, quizzed.conversation, quizzed.answers)
-        rows = await panel_rows(db, material_id)
+            gaps = await gap_concepts(db, quizzed.conversation, quizzed.answers, assessments)
+        rows = await panel_rows(db, material_id, assessments)
         following = None
         if quizzed is not None:
             between = quizzed.next_can_open()
@@ -272,14 +282,22 @@ async def teaching_view(
             between = conversation is not None and await objective_over(db, conversation, now)
         if between:
             following = await next_objective(db, material_id)
+        every_objective_done = between and following is None
+        complete = None
+        if conversation is not None and (
+            every_objective_done or conversation.state == "assessment"
+        ):
+            complete = material_id in await complete_sessions(db, material_id)
         # The concepts that the learner can start now, also of an earlier objective.
         workable: set[int] = set()
         again: set[int] = set()
         if conversation is not None and can_open_again(conversation, over=between):
-            earlier = await earlier_concepts(db, material_id, quizzes, quizzed)
+            earlier = await earlier_concepts(db, material_id, quizzes, quizzed, assessments)
             again = {gap.id for gap in [*gaps, *earlier] if gap.again()}
             workable = {
-                gap.id for gap in [*gaps, *earlier] if gap.for_later or (between and gap.workable())
+                gap.id
+                for gap in [*gaps, *earlier]
+                if (gap.for_later and gap.state != "mastery") or (between and gap.workable())
             }
 
     state: TeachingState = "not_started"
@@ -349,6 +367,21 @@ async def teaching_view(
         if quizzed.over:
             quiz.results = results
         gap = gap_view(quizzed.conversation, gaps, {c.id: c.reason for c in results}, now)
+    assessment = None
+    if conversation is not None and complete is not None:
+        # An answer on a hidden concept does not count yet: its quiz still runs.
+        last_quizzed = max(
+            (
+                (a.created_at, q.conversation.objective_id)
+                for q in quizzes
+                for a in q.answers
+                if concept_of[a.quiz_question_id] not in hidden
+            ),
+            default=None,
+        )
+        assessment = assessment_view(
+            conversation, assessments, panel, now, last_quizzed=last_quizzed, complete=complete
+        )
     return TeachingView(
         state=state,
         turns=turns,
@@ -361,5 +394,6 @@ async def teaching_view(
         gap=gap,
         try_again_on=try_again_on,
         next=following,
-        every_objective_done=between and following is None,
+        every_objective_done=every_objective_done,
+        assessment=assessment,
     )
