@@ -6,6 +6,7 @@ import {
   getTeaching,
   noAnswer,
   sendMessage,
+  startAssessment,
   startTeaching,
   tryAgain,
   unreachable,
@@ -32,6 +33,19 @@ function isSaved(view: TeachingView, id: string): boolean {
 /** Why the reply to the request with this ID failed. Null if the last failure is another one's. */
 function failureOf(view: TeachingView, id: string): string | null {
   return view.failed_message_id === id ? view.failure : null;
+}
+
+/** Suro reads answers, and the learner waits for what they showed. */
+function isReading(view: TeachingView | null): boolean {
+  if (view?.state === 'assessment') {
+    return view.assessment?.reading === true && view.assessment.question === null;
+  }
+  return (isAfterQuiz(view) || view?.state === 'gap_question') && view?.quiz?.reading === true;
+}
+
+/** The answers that the learner can have read again. */
+function unreadOf(view: TeachingView | null): number {
+  return (view?.quiz?.unread ?? 0) + (view?.assessment?.unread ?? 0);
 }
 
 /** The quiz is over, and the learner chooses what comes next or is on a break. */
@@ -62,10 +76,11 @@ export function useTeaching(materialId: number, start: boolean, drafts: Drafts) 
   const readWaits = useRef(0);
   const turns = teaching?.turns ?? [];
   const state = teaching?.state;
-  const quiz = teaching?.quiz ?? null;
   // Every question has an answer, and Suro still reads at least one. Or Suro reads the answer of
-  // a try. Or Suro reads an answer again after the quiz.
-  const reading = (isAfterQuiz(teaching) || state === 'gap_question') && quiz?.reading === true;
+  // a try. Or Suro reads an answer again after the quiz. In the final assessment, no question is
+  // open then either.
+  const reading = isReading(teaching);
+  const readAgainAt = teaching?.assessment?.read_again_at ?? teaching?.quiz?.read_again_at;
 
   // Whatever brought the view: a text for one thing must not be sent as another, such as a message
   // as the answer of a quiz question. The end of a request says nothing about the new box either.
@@ -141,7 +156,10 @@ export function useTeaching(materialId: number, start: boolean, drafts: Drafts) 
           // The screen loaded while Suro writes a reply.
           void writing(null, async () => {
             const end = await waitForReply();
-            if (end !== undefined && (answer.value.turns.length === 0 || isBetween(answer.value))) {
+            const { state: before, turns: shown } = answer.value;
+            const isSilent =
+              shown.length === 0 || before === 'assessment' || isBetween(answer.value);
+            if (end !== undefined && isSilent) {
               // Nothing else on the screen says what failed, such as the start of an objective.
               setAlert(end.failure);
             }
@@ -168,7 +186,7 @@ export function useTeaching(materialId: number, start: boolean, drafts: Drafts) 
     readWaits.current += 1;
     const mine = readWaits.current;
     void waitFor(
-      (now) => now.quiz?.reading !== true,
+      (now) => !isReading(now),
       () => mine === readWaits.current,
     ).then((end) => {
       if (end === 'unreachable') {
@@ -179,7 +197,7 @@ export function useTeaching(materialId: number, start: boolean, drafts: Drafts) 
     });
     // The time changes when Suro starts to read one more answer, also while it reads another one.
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- The wait runs once each time Suro starts to read.
-  }, [reading, quiz?.read_again_at]);
+  }, [reading, readAgainAt]);
 
   /**
    * Says why the last request did not succeed. When the reply to its only try failed, it has
@@ -277,6 +295,11 @@ export function useTeaching(materialId: number, start: boolean, drafts: Drafts) 
         ? startTeaching(materialId, id, appendText)
         : sendMessage(materialId, id, said, appendText);
     });
+  }
+
+  /** Suro writes the questions of the final assessment that come next. */
+  function replyAssessment(): Promise<void> {
+    return stream(null, 'assessment', (id) => startAssessment(materialId, id, appendText));
   }
 
   /** Streams what Suro does again on a concept after a refusal: see tryAgain in api.ts. */
@@ -462,8 +485,7 @@ export function useTeaching(materialId: number, start: boolean, drafts: Drafts) 
         // unread answers.
         const isDone =
           end.state !== state ||
-          (!opening &&
-            (end.turns.length !== turns.length || (end.quiz?.unread ?? 0) < (quiz?.unread ?? 0)));
+          (!opening && (end.turns.length !== turns.length || unreadOf(end) < unreadOf(teaching)));
         if (!isDone) {
           setAlert((opening ? end.failure : null) ?? noAnswer);
         }
@@ -473,5 +495,17 @@ export function useTeaching(materialId: number, start: boolean, drafts: Drafts) 
     }
   }
 
-  return { teaching, pending, busy, alert, setAlert, text, setText, reply, replyAgain, act };
+  return {
+    teaching,
+    pending,
+    busy,
+    alert,
+    setAlert,
+    text,
+    setText,
+    reply,
+    replyAgain,
+    replyAssessment,
+    act,
+  };
 }

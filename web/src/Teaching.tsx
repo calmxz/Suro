@@ -1,17 +1,20 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import {
+  answerAssessment,
   answerGap,
   answerQuiz,
   answerQuizOffer,
   knowObjective,
   leaveGap,
+  readAssessmentAgain,
   readQuizAgain,
   startQuiz,
   takeBreak,
   workOnGap,
 } from './api.ts';
 import type { PanelConcept, Teaching as TeachingView } from './api.ts';
+import { AssessmentResults, FinalAssessment } from './Assessment.tsx';
 import type { Drafts } from './box.ts';
 import { ConceptPanel } from './ConceptPanel.tsx';
 import { GapWork, LeaveTryAgain } from './Gap.tsx';
@@ -56,14 +59,28 @@ export function Teaching({
   const [isWide, setWide] = useState(() => window.matchMedia(wide).matches);
   const [panelOpen, setPanelOpen] = useState(isWide);
   const log = useRef<HTMLDivElement>(null);
-  const { teaching, pending, busy, alert, setAlert, text, setText, reply, replyAgain, act } =
-    useTeaching(materialId, start, drafts);
+  const {
+    teaching,
+    pending,
+    busy,
+    alert,
+    setAlert,
+    text,
+    setText,
+    reply,
+    replyAgain,
+    replyAssessment,
+    act,
+  } = useTeaching(materialId, start, drafts);
   const turns = teaching?.turns ?? [];
   const state = teaching?.state;
   const quiz = teaching?.quiz ?? null;
   const question = quiz?.question ?? null;
   const gap = teaching?.gap ?? null;
-  const afterQuiz = isAfterQuiz(teaching);
+  const assessment = teaching?.assessment ?? null;
+  const assessed = assessment?.question ?? null;
+  // The results of the final assessment take the place of those of the last quiz.
+  const afterQuiz = isAfterQuiz(teaching) && assessment?.started !== true;
 
   useEffect(() => {
     const media = window.matchMedia(wide);
@@ -77,7 +94,7 @@ export function Teaching({
 
   useEffect(() => {
     log.current?.scrollTo({ top: log.current.scrollHeight });
-  }, [turns.length, pending, state, quiz?.reading]);
+  }, [turns.length, pending, state, quiz?.reading, assessment?.results.length]);
 
   function send(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -91,6 +108,9 @@ export function Teaching({
     } else if (question !== null) {
       const questionId = question.id;
       void act((id) => answerQuiz(materialId, id, questionId, text), text);
+    } else if (assessed !== null) {
+      const questionId = assessed.id;
+      void act((id) => answerAssessment(materialId, id, questionId, text), text);
     } else if (gap !== null && gap.question_id !== null) {
       const questionId = gap.question_id;
       void act((id) => answerGap(materialId, id, questionId, text), text);
@@ -107,7 +127,7 @@ export function Teaching({
     [materialId, teaching],
   );
   // The box is the answer of a quiz question or of a try, what is unclear, or a message.
-  const answering = question !== null || state === 'gap_question';
+  const answering = question !== null || assessed !== null || state === 'gap_question';
   const askingUnclear = state === 'gap_unclear';
 
   return (
@@ -151,8 +171,21 @@ export function Teaching({
                 onReadAgain={() => void act(() => readQuizAgain(materialId))}
               />
             )}
+            {assessment !== null && assessment.results.length > 0 && pending === null && (
+              <AssessmentResults results={assessment.results} />
+            )}
           </div>
-          {isBetween(teaching) && pending === null && (
+          {teaching !== null && assessment !== null && pending === null && gap === null && (
+            <FinalAssessment
+              teaching={teaching}
+              assessment={assessment}
+              busy={busy}
+              onStart={() => void replyAssessment()}
+              onReadAgain={() => void act(() => readAssessmentAgain(materialId))}
+              onWork={workOn}
+            />
+          )}
+          {isBetween(teaching) && assessment === null && pending === null && (
             <WhatNext
               teaching={teaching}
               busy={busy}
@@ -213,6 +246,7 @@ export function Teaching({
             state === 'offer_open' ||
             state === 'ended' ||
             question !== null ||
+            assessed !== null ||
             askingUnclear ||
             (state === 'gap_question' && gap?.answered === false)) && (
             <form className="composer" onSubmit={send}>

@@ -167,7 +167,8 @@ export function Sessions({
       <li key={id} aria-labelledby={title}>
         <h3 id={title}>{name}</h3>
         <p className="about">
-          Started on {dates.format(new Date(session.created_at))}. {stateWords[session.state]}
+          Started on {dates.format(new Date(session.created_at))}.{' '}
+          {session.complete ? 'Complete.' : stateWords[session.state]}
         </p>
         <div className="actions">
           {!archived && (

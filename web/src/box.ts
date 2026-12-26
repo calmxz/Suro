@@ -76,12 +76,15 @@ export type Draft = {
 export type Drafts = Map<number, Draft>;
 
 /**
- * What the text box is for: the open quiz question, the question of a try or what is unclear, or
+ * What the text box is for: the open question of a quiz or of the final assessment, the question of a try or what is unclear, or
  * a message. When it changes, the box empties.
  */
 export function boxFor(view: Teaching | null): string {
   if (view?.quiz?.question) {
     return `quiz ${view.quiz.question.id}`;
+  }
+  if (view?.assessment?.question) {
+    return `assessment ${view.assessment.question.id}`;
   }
   if (view?.gap) {
     return `${view.state} ${view.gap.concept_id} ${view.gap.try_number} ${view.gap.answered}`;

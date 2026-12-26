@@ -134,13 +134,13 @@ test('"I know this" goes to the quiz of the next objective, and after the last q
   for (let n = 0; n < 4; n += 1) {
     await send(page, fine, answerBox(page));
   }
-  await expect(choices(page)).toContainText('You went through every objective.');
-  await expect(choices(page)).toContainText('The open ideas wait under “Come back to these”');
-  await expect(choices(page).getByRole('button')).toHaveCount(0);
+  const last = page.getByRole('region', { name: 'The final assessment is next' });
+  await expect(last).toContainText('You find it under “Come back to these”');
+  await expect(last.getByRole('button')).toHaveText(['Start the final assessment']);
   await panel(page).getByRole('button', { name: 'Work on this now' }).click();
   await expect(page.getByRole('region', { name: 'Concept C1', exact: true })).toBeVisible();
   await button(page, 'Come back to this later').click();
-  await expect(choices(page)).toContainText('You went through every objective.');
+  await expect(last).toBeVisible();
 });
 
 test('when the next objective does not open, the reason shows, and the choices stay', async ({

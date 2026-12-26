@@ -66,9 +66,7 @@ export function WhatNext({
       {suggestion !== null && target === undefined && next !== null && (
         <p>Suro suggests: go on, {because[suggestion.because]}.</p>
       )}
-      {next === null ? (
-        <p>You went through every objective.</p>
-      ) : (
+      {next !== null && (
         <p>
           The next objective is &ldquo;{next.title}&rdquo;.
           {next.builds_on_open.length > 0 &&
