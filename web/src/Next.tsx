@@ -27,6 +27,21 @@ export function canTryAgain(teaching: Teaching, except?: number): boolean {
   );
 }
 
+/** The concept that Suro suggests to work on now, with its reason. */
+export function Suggested({
+  concept,
+  suggestion,
+}: {
+  concept: PanelConcept;
+  suggestion: Suggestion;
+}) {
+  return (
+    <p>
+      Suro suggests: work on {concept.name} now, {because[suggestion.because]}.
+    </p>
+  );
+}
+
 /** The button that starts the work on the concept that Suro suggests. */
 export function WorkOn({
   concept,
@@ -80,9 +95,7 @@ export function WhatNext({
         <p>Suro saved your work. You can close Suro, and go on from here on any day.</p>
       )}
       {suggestion !== null && target !== undefined && (
-        <p>
-          Suro suggests: work on {target.name} now, {because[suggestion.because]}.
-        </p>
+        <Suggested concept={target} suggestion={suggestion} />
       )}
       {suggestion !== null && target === undefined && (
         <p>Suro suggests: go on, {because[suggestion.because]}.</p>

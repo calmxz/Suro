@@ -1,5 +1,5 @@
 import type { PanelConcept, Teaching } from './api.ts';
-import { canTryAgain, listFormat, WorkOn } from './Next.tsx';
+import { canTryAgain, listFormat, Suggested, WorkOn } from './Next.tsx';
 import { ReadAgainAt, Unread, WaitsInPanel } from './Quiz.tsx';
 
 type AssessmentView = NonNullable<Teaching['assessment']>;
@@ -18,8 +18,8 @@ function Before({
   onStart: () => void;
   onWork: (concept: PanelConcept) => void;
 }) {
-  const suggested = teaching.quiz?.suggestion?.concept_id;
-  const target = teaching.quiz?.results.find((concept) => concept.id === suggested);
+  const suggestion = teaching.quiz?.suggestion ?? null;
+  const target = teaching.quiz?.results.find((concept) => concept.id === suggestion?.concept_id);
   const { open_ideas: open } = assessment;
   return (
     <section className="next offer" aria-labelledby="assessment-title">
@@ -35,6 +35,9 @@ function Before({
           {target === undefined &&
             ` You find ${open.length === 1 ? 'it' : 'them'} under “Come back to these” in the concept panel.`}
         </p>
+      )}
+      {suggestion !== null && target !== undefined && (
+        <Suggested concept={target} suggestion={suggestion} />
       )}
       {canTryAgain(teaching, target?.id) && <WaitsInPanel />}
       {target !== undefined && <WorkOn concept={target} busy={busy} onWork={onWork} />}

@@ -5,6 +5,7 @@ import {
   button,
   apiOf,
   comeBack,
+  giveMaterial,
   messageBox,
   panel,
   quizAll,
@@ -151,4 +152,26 @@ test('between two objectives of the final assessment, the conversation shows the
 
   await expect(panel(page).locator('.objectives')).toContainText(hint);
   await expect(page.getByRole('main')).toContainText(hint);
+});
+
+test('before the final assessment, the button for a new question has its reason', async ({
+  page,
+}) => {
+  await giveMaterial(page);
+  const second = page.getByRole('listitem').filter({ hasText: 'Objective O2' });
+  await second.getByRole('button', { name: 'Remove' }).click();
+  await button(page, 'Start learning').click();
+  await expect(messageBox(page)).toBeEnabled();
+  await send(page, strong);
+  await send(page, strong);
+  await button(page, 'Start the quiz').click();
+  for (const text of [refuse, fine, fine]) {
+    await send(page, text, answerBox(page));
+  }
+
+  const next = page.getByRole('region', { name: 'The final assessment is next' });
+  await expect(
+    next.getByRole('button', { name: 'Get a new question on Concept C1' }),
+  ).toBeVisible();
+  await expect(next).toContainText('Suro could not check your answer');
 });
