@@ -19,7 +19,6 @@ from tests.assessment_support import (
     reply_to,
     start,
     take_part,
-    writer_requests,
     written,
 )
 from tests.gap_support import answer_try, explain, later, tried, work
@@ -33,7 +32,7 @@ from tests.quiz_support import (
     until,
     view,
 )
-from tests.refusal_support import again, concept_of
+from tests.refusal_support import again, ask_again, concept_of
 from tests.review_support import in_review
 from tests.support import FixedClock, HeldAi, ScriptedAi, ai_reply, ledger_lines, open_client
 from tests.teaching_support import (
@@ -190,16 +189,14 @@ async def test_try_again_never_pays_for_a_question_that_does_not_show(
     ai = HeldAi("nothing")
     async with open_client(empty_database, OutsideServices(ai, clock, storage)) as client:
         material_id, shown = await refused_twice_beside_a_reteach(client, ai, clock)
-        if not concept_of(shown, "C2")["can_try_again"]:
-            return
+        assert concept_of(shown, "C2")["can_try_again"] is False
         ai.scripts["question_writer"] = [written({"C2": ["use"]}, (3,))]
-        before = len(writer_requests(ai))
-        [event] = await again(client, material_id, "C2")
-        paid = len(writer_requests(ai)) - before
+        before = len(ai.requests)
+        # An old second tab can still send the request.
+        refused = await ask_again(client, material_id, "C2")
 
-    assert event["type"] == "replied"
-    question = event["teaching"]["assessment"]["question"]
-    assert question is not None or paid == 0
+    assert refused.status_code == 409
+    assert len(ai.requests) == before
 
 
 async def test_a_late_refused_quiz_verdict_does_not_leave_the_assessment_with_no_way_on(
