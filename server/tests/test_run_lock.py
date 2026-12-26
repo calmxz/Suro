@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from tests.support import SERVER_FOLDER, prepare_test_database, slot_suffix
+from tests.support import SERVER_FOLDER, name_for_this_run, prepare_test_database, slot_suffix
 
 # The only test of the runs that this file starts. It says that it runs, and then it waits.
 WAITING_TEST = """
@@ -78,7 +78,11 @@ async def lock_database() -> str:
     return await prepare_test_database("suro_run_lock_test")
 
 
-@pytest.fixture(params=[["-n", "0"], ["-n", "1"]], ids=["one process", "workers"])
+ONE_PROCESS = ["-n", "0"]
+WORKERS = ["-n", "1"]
+
+
+@pytest.fixture(params=[ONE_PROCESS, WORKERS], ids=["one process", "workers"])
 def runs(lock_database: str, tmp_path: Path, request: pytest.FixtureRequest) -> Iterator[Runs]:
     runs = Runs(lock_database, tmp_path, request.param)
     yield runs
@@ -89,7 +93,13 @@ async def output_of(process: subprocess.Popen[str]) -> str:
     return (await asyncio.to_thread(process.communicate, timeout=40))[0]
 
 
-@pytest.mark.parametrize("slot", ["", "1"], ids=["no slot", "same slot"])
+# The slot only changes the name of the lock, so one process is enough for the runs with a slot.
+@pytest.mark.parametrize(
+    ("runs", "slot"),
+    [(ONE_PROCESS, ""), (WORKERS, ""), (ONE_PROCESS, "1")],
+    ids=["one process", "workers", "same slot"],
+    indirect=["runs"],
+)
 async def test_a_second_run_stops_before_its_first_test_and_names_the_cause(
     runs: Runs, slot: str
 ) -> None:
@@ -107,28 +117,27 @@ async def test_a_second_run_stops_before_its_first_test_and_names_the_cause(
     assert first.returncode == 0, first_output
 
 
-@pytest.mark.parametrize("first_slot", ["", "1"], ids=["none and 2", "1 and 2"])
-async def test_two_runs_with_different_slots_work_at_the_same_time(
-    runs: Runs, first_slot: str
-) -> None:
-    first, first_folder = await runs.start_and_wait("first", first_slot)
-    second, second_folder = await runs.start_and_wait("second", "2")
+@pytest.mark.parametrize("runs", [ONE_PROCESS], ids=["one process"], indirect=True)
+async def test_runs_with_different_slots_work_at_the_same_time(runs: Runs) -> None:
+    started = await asyncio.gather(
+        runs.start_and_wait("no slot"),
+        runs.start_and_wait("slot 1", "1"),
+        runs.start_and_wait("slot 2", "2"),
+    )
 
-    for folder in (first_folder, second_folder):
+    for _, folder in started:
         (folder / "go").touch()
-    outputs = [await output_of(run) for run in (first, second)]
+    outputs = [await output_of(run) for run, _ in started]
 
-    assert [run.returncode for run in (first, second)] == [0, 0], outputs
+    assert [run.returncode for run, _ in started] == [0, 0, 0], outputs
 
 
-async def test_each_slot_has_its_own_databases(monkeypatch: pytest.MonkeyPatch) -> None:
-    # This run can have a slot too, and another run can do this test at the same time.
-    name = f"suro_slots{slot_suffix()}_run_test"
-    urls = []
+def test_each_slot_has_its_own_database_names(monkeypatch: pytest.MonkeyPatch) -> None:
+    names = set()
     for slot in ("", "1", "2"):
         monkeypatch.setenv("SURO_TEST_SLOT", slot)
-        urls.append(await prepare_test_database(name))
-    assert len(set(urls)) == 3
+        names.add(name_for_this_run("suro_behavior_test"))
+    assert len(names) == 3
 
 
 @pytest.mark.parametrize("slot", ["0", "12", "a", "1\n", "\u0661"])

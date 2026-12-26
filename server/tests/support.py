@@ -499,8 +499,8 @@ def slot_suffix() -> str:
     return f"_slot{slot}" if slot else ""
 
 
-async def prepare_test_database(name: str) -> str:
-    """Makes an empty database, runs every migration on it, and returns its URL.
+def name_for_this_run(name: str) -> str:
+    """Returns the name of a test database with the slot and the worker of this run.
 
     Each worker of `pytest -n` gets its own copy: "suro_behavior_test" becomes
     "suro_behavior_gw0_test", or "suro_behavior_slot1_gw0_test" in a run with a slot.
@@ -509,7 +509,15 @@ async def prepare_test_database(name: str) -> str:
         raise ValueError(f"{name} is deleted and made again, so its name must end with _test")
     worker = os.environ.get("PYTEST_XDIST_WORKER")
     worker_suffix = f"_{worker}" if worker else ""
-    name = f"{name.removesuffix('_test')}{slot_suffix()}{worker_suffix}_test"
+    return f"{name.removesuffix('_test')}{slot_suffix()}{worker_suffix}_test"
+
+
+async def prepare_test_database(name: str) -> str:
+    """Makes an empty database, runs every migration on it, and returns its URL.
+
+    The database gets the name that `name_for_this_run` returns.
+    """
+    name = name_for_this_run(name)
     main_url = make_url(database_url())
     engine = create_async_engine(main_url, isolation_level="AUTOCOMMIT")
     async with engine.connect() as connection:
