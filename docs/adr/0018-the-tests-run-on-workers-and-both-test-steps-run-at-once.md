@@ -56,7 +56,7 @@ A runner of CI has few cores, so more workers alone did not help there. The owne
 ## Considered options
 
 - **Turn off the disk safety of the database:** `fsync=off`, `synchronous_commit=off`, and `full_page_writes=off`. We rejected it. It made no clear difference to the check: 127.8 s with it, and 131.2 s without it. On the behavior tests alone, it saved 0 s in one process and about 13 s on 16 workers. The same Docker database also holds the data of a normal start, and a crash of Docker could then lose or break it.
-- **`-n auto` in `pytest.ini`.** We rejected it, so that `uv run pytest <file>` stays one process. For one file, the start of the workers costs more than it saves.
+- **`-n auto` in `pytest.ini`.** We rejected it, so that `uv run pytest <file>` stays one process. For one file, the start of the workers costs more than it saves. On 2026-12-26, that was true only for the smallest files: `test_guardrails.py` took 11 s in one process and 16 s with `-n auto`, but `test_refused_verdict.py` took 45 s and 15 s. So `AGENTS.md` tells agents to add `-n auto`, and `pytest.ini` stays as it is.
 - **A list of servers in `playwright.config.ts`.** We rejected it. The config cannot see how many workers a run needs, so a run of one test would start every server.
 - **Only the ports of the workers, with no port for the whole run.** We rejected it after a trial on 2026-12-26. Playwright empties `web/test-results` before any setup of ours, while the first run still writes there. Tests of the first run failed, their workers started again, and the second run took the ports that were free for that moment. The first run then failed 171 of 194 tests.
 

@@ -7,13 +7,13 @@ These locations override any global rule.
 - **Decisions:** `docs/adr/`, one numbered file per decision.
 - **Pending work:** GitHub Issues.
 - **Technical reference:** the file that it is about, such as `README.md`, `AGENTS.md`, or a file in `docs/agents/`.
-- **Handoff context:** `HANDOFF.md`, overwritten each session. Git ignores it. It names the ticket and the pull request. Before a session ends, put each open decision in an open issue that fits, and link to it. Before you overwrite `HANDOFF.md` for another ticket, list each fault of the app under "Left alone" for the owner, who accepts it or keeps it. Add a kept fault as a comment on the open issue that fits. Open a new issue only when none fits. For the state of the branch, the next session runs `git fetch` and `git status -sb`. "Good to know" holds only what the next session needs and no file of the repo says.
+- **Handoff context:** `HANDOFF.md`, overwritten each session. Git ignores it. It names the ticket and the pull request. Before a session ends, put each open decision in an open issue that fits, and link to it. Before you overwrite `HANDOFF.md` for another ticket, list each fault of the app under "Left alone" for the owner, who accepts it or keeps it. Add a kept fault as a comment on the open issue that fits. Open a new issue only when none fits. For the state of the branch, the next session runs `git fetch` and `git status -sb`. Write the next steps so that they stay true after the merge: "If pull request 168 is merged, start #68." "Good to know" holds only what the next session needs and no file of the repo says.
 
 ## Checks and tests
 
 - Before you write or review code, read `CODING_STANDARDS.md`. It holds the rules that no check covers.
-- Run every check and every test with `uv run check.py` from the repo root. Docker must be running. Make it the whole command, with no pipe or redirect and nothing after it, so that its exit code is the result. For the format, lint, and type checks alone, run `uv run check.py --part quick`. The local commit hook runs it when code is staged.
-- Before `uv run check.py`, run the test files that the change touched, and fix what fails: `uv run pytest <files>` in `server/`, and `npm run test:browser -- <file>` in `web/`.
+- Run every check and every test with `uv run check.py` from the repo root. Docker must be running. Make it the whole command, with no pipe or redirect and nothing after it, so that its exit code is the result. For the format, lint, and type checks alone, run `uv run check.py --part quick`. The local commit hook runs it when code is staged. To format, run `npm run format` in `web/`, and `uv run ruff format .` in `server/`.
+- Before `uv run check.py`, run the test files that the change touched, and fix what fails: `uv run pytest -n auto <files>` in `server/`, and `npm run test:browser -- <file>` in `web/`.
 - Start `uv run check.py` when no review is running and no finding is open. Edit nothing while it runs.
 - After a test passes, run it again only when the code changed. Do not benchmark or compare old and new code unless the ticket asks for it. For a bug that is hard to reproduce, or a risky change such as a migration, check as much as the risk needs.
 - A flaky test is a bug. When a test fails, and then passes with no change that explains it, find the cause and fix it before you go on.
