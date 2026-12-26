@@ -1,6 +1,6 @@
 import asyncio
 import os
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Generator
 from pathlib import Path
 
 import httpx
@@ -15,9 +15,21 @@ from suro.outside import OutsideServices
 from suro.outside.storage import LocalStorage
 from suro.settings import database_url
 from tests.claude_log_support import Computer
-from tests.support import FixedClock, ScriptedAi, open_client, prepare_test_database
+from tests.support import FixedClock, ScriptedAi, open_client, prepare_test_database, slot_suffix
 
 TEST_DATABASE = "suro_behavior_test"
+
+# Two runs with a slot work side by side, and Postgres allows 100 connections: see ADR 0018.
+MOST_WORKERS_WITH_A_SLOT = 6
+
+
+@pytest.hookimpl(wrapper=True)
+def pytest_cmdline_main(config: pytest.Config) -> Generator[None, object, object]:
+    """Limits the workers of a run with a slot, before xdist reads the limit."""
+    if os.environ.get("SURO_TEST_SLOT"):
+        limit = config.option.maxprocesses or MOST_WORKERS_WITH_A_SLOT
+        config.option.maxprocesses = min(limit, MOST_WORKERS_WITH_A_SLOT)
+    return (yield)
 
 
 def pytest_sessionstart(session: pytest.Session) -> None:
@@ -29,6 +41,10 @@ def pytest_sessionstart(session: pytest.Session) -> None:
     # The run that started a worker holds the lock. A list of the tests deletes no database.
     if "PYTEST_XDIST_WORKER" in os.environ or config.option.collectonly:
         return
+    try:
+        lock_name = f"suro tests{slot_suffix()}"
+    except ValueError as error:
+        pytest.exit(str(error), returncode=1)
     # The connection stays open between two calls of this runner, until the end of the run.
     runner = asyncio.Runner()
     config.add_cleanup(runner.close)
@@ -38,13 +54,18 @@ def pytest_sessionstart(session: pytest.Session) -> None:
     except OSError as error:
         pytest.exit(f"The test database does not answer. Is Docker running? {error}", returncode=1)
     config.add_cleanup(lambda: runner.run(connection.close()))
-    lock = text("SELECT pg_try_advisory_lock(hashtext('suro tests'))")
+    lock = text(f"SELECT pg_try_advisory_lock(hashtext('{lock_name}'))")
     if not runner.run(connection.scalar(lock)):
-        pytest.exit(
+        message = (
             "Another run of pytest uses the test databases. "
-            "Wait until it ends, and then start this run again.",
-            returncode=1,
+            "Wait until it ends, and then start this run again."
         )
+        if slot := os.environ.get("SURO_TEST_SLOT"):
+            message = (
+                f"Another run of pytest in slot {slot} uses the test databases. "
+                "Wait until it ends, or start this run again in another slot."
+            )
+        pytest.exit(message, returncode=1)
 
 
 @pytest.fixture(scope="session")
