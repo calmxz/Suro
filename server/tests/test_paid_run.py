@@ -337,9 +337,8 @@ async def test_the_action_of_the_quiz_answers_the_whole_quiz_and_waits_for_the_j
     next_reply = ai.next_reply
 
     async def once_polled(request: AiRequest) -> Scripted:
-        reply = await next_reply(request)
         await polled.wait()
-        return reply
+        return await next_reply(request)
 
     monkeypatch.setattr(ai, "next_reply", once_polled)
 

@@ -160,13 +160,12 @@ def cost(since: int) -> None:
     subprocess.run([*psql.split(), "-c", calls, "-c", total], check=True)
 
 
-def answer_all(
-    client: httpx.Client, action: str, path: str, part: str, answers: dict[str, str]
-) -> None:
-    """Answers each open question of this part, "quiz" or "assessment", until none is left.
+def answer_all(client: httpx.Client, action: str, path: str, answers: dict[str, str]) -> None:
+    """Answers each open question of the quiz or of the assessment, until none is left.
 
     It waits for the judge, because a verdict can bring one more question.
     """
+    part = "quiz" if action == "answers" else "assessment"
     view = client.get(f"{path}/teaching").raise_for_status().json()
     # A lost call of the judge never ends the reading.
     end = time.monotonic() + READING_LIMIT
@@ -240,9 +239,8 @@ def main() -> None:
                 show(answer.json())
             return
         if action in ("answers", "assess-answers"):
-            part = "quiz" if action == "answers" else "assessment"
             answers = json.loads(Path(sys.argv[3]).read_text(encoding="utf-8"))
-            answer_all(client, action, path, part, answers)
+            answer_all(client, action, path, answers)
             return
         if action == "start":
             stream(client, action, f"{path}/teaching/start", None)
