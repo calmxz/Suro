@@ -12,16 +12,27 @@ A paid run sends a real material through the final code, with the real key. The 
 6. Run `uv run --env-file ../.env python -m tests.paid_run server` in `server/`. If port 8000 is in use, ask the owner to stop the other server.
 7. Run `uv run python -m tests.paid_run sessions` in `server/`. It lists each session, its state, and the objective that opens next.
 8. Choose a session in the state that the ticket needs, or give a new material.
-9. Send the requests of the ticket with `uv run python -m tests.paid_run` in `server/`.
+9. Go through the steps that the ticket changes in the browser: see "Use the browser". Send the other requests, such as the ones that only reach the right state, with `uv run python -m tests.paid_run` in `server/`.
 10. Do not delete a session that came with the copy, and do not change the objectives of one whose start failed. The copy and `suro` name the same files, so the deletion of a file breaks the session in `suro`. Delete only a session that you gave in this run.
 11. Keep the server logs in the folder `suro-paid-<ticket>` in the temporary folder of the system.
 12. Read the cost after each request with the action `cost <since id>` of `paid_run.py`.
 13. Read each reply as the learner sees it. Note each fault, also a fault outside the ticket.
-14. Stop the server that you started.
+14. Stop each server that you started.
 15. Write the results, the cost, and each fault in a comment on the ticket. The next copy removes the ledger lines of this run.
 16. Add each file that the run left at Anthropic to the cleanup list in `docs/local/owner-tasks.md`.
 
 Do not continue after a result that you did not expect. Each new request costs money.
+
+## Use the browser
+
+The learner sees the replies on the screen, so a request from a script does not show how a real reply arrives, how long the wait is, or how the text fits.
+
+1. Run `npm run dev` in `web/`. The learner app then uses the server of step 6.
+2. Open `http://localhost:5173/?material=<id>`. Do not use `127.0.0.1`, because the server accepts only this origin.
+3. Click each step once. Each answer and each message to the tutor is a paid call.
+4. Look at the screen while a reply arrives, and after it. Take a screenshot at a wide and at a narrow width.
+
+The log `requests.jsonl` does not hold what the browser sends. Read the cost with the action `cost`, as after any other request.
 
 ## Queries
 

@@ -1,13 +1,13 @@
 ---
 name: run-suro
-description: Start Suro with its scripted server, drive it, and take screenshots with no paid call. Use to run, look at, or screenshot the app, or to check a screen after a change.
+description: Start Suro with its scripted server or with real saved sessions, drive it, and take screenshots with no paid call. Use to run, look at, or screenshot the app, or to check a screen after a change.
 ---
 
 # Run Suro
 
-Use the scripted server of the browser tests. Do not use "Start Suro" in `README.md` for a check: that start uses the real key, and each material costs money. For a run with the real AI, follow `docs/agents/paid-run.md`.
+Use the scripted server of the browser tests to go through steps and states. Its replies are short and always the same, so also use "Look at real replies" to check long text, other languages, and how a real conversation reads. Do not use "Start Suro" in `README.md` for a check: that start uses the real key, and each material costs money. For a run with the real AI, follow `docs/agents/paid-run.md`.
 
-Each scripted server uses its own database, whose name has the port of the server, such as `suro_browser_8010_test`. The server makes it again at each start. It never touches `suro` or `suro_dev`.
+Each scripted server uses its own database, whose name has the port of the server, such as `suro_browser_8010_test`. The server makes it again at each start. It never touches `suro` or `suro_dev`. Only "Look at real replies" uses `suro_dev`.
 
 ## Before you start
 
@@ -51,6 +51,20 @@ Use this way to explore, or when the owner wants to try the app.
 3. Open `http://127.0.0.1:4203`. Do not use `localhost`, because the server accepts only this origin.
 4. Paste a text, such as `Cells make energy from food.`, and wait for "Start learning". The app asks the server every 2 seconds.
 5. Stop both servers. On Windows, a stop of `uv` can leave its Python process running, so make sure that port 8030 is free. Then delete the folder `.playwright-mcp/` if the browser tool made it.
+
+## Look at real replies
+
+The database `suro_dev` holds the sessions of the paid runs, with the real replies. This way shows them with no key, so no call can cost money.
+
+1. Start the server in the background, in `server/`, in Git Bash. The empty folder keeps the files of the materials safe, because `suro` uses the same files: `env -u ANTHROPIC_API_KEY SURO_DATABASE_URL=postgresql+asyncpg://suro:suro@127.0.0.1:54329/suro_dev SURO_MATERIAL_FOLDER="$(cygpath -m "$(mktemp -d)")" SURO_WEB_ORIGIN=http://127.0.0.1:4205 uv run uvicorn suro.main:app --port 8040`
+2. Start the learner app in the background, in `web/`: `VITE_API_URL=http://127.0.0.1:8040 npm run dev -- --host 127.0.0.1 --port 4205 --strictPort`
+3. Open `http://127.0.0.1:4205`, and choose a session under "Your sessions" that shows the changed screen. `http://127.0.0.1:4205/?material=<id>` opens one directly.
+4. Look at it at a wide and at a narrow width. Only read. Do not send an answer or start a step, because the call fails without a key, and the failure stays in the session.
+5. Stop both servers, and make sure that port 8040 is free.
+
+If the server reports a missing column, `suro_dev` does not have the migration of the branch: run `uv run alembic upgrade head` in `server/`.
+
+Do not post these screenshots in an issue or a pull request without the owner's approval. `suro_dev` is a copy of the owner's own materials, and the repo is public.
 
 ## Reach a special state
 
