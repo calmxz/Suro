@@ -4,7 +4,7 @@ import { existsSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { expect } from '@playwright/test';
 import { hold } from './support.ts';
-import { endRequests, startApp, test } from './worker.ts';
+import { endReading, endRequests, startApp, test } from './worker.ts';
 
 test('a worker leaves the app folder alone when its port is in use', async ({ appUrl }, {
   parallelIndex,
@@ -25,11 +25,15 @@ test('a second run stops when it reads the config, because this run holds its po
   expect(second.status).toBe(1);
 });
 
-/** A server that counts the requests and never answers. */
-async function silentServer() {
+/** A server that counts the requests. It never answers, or gives these answers in turn. */
+async function countingServer(answers: Array<string> = []) {
   const seen = { requests: 0 };
-  const server = createServer(() => {
+  const server = createServer((_, response) => {
+    const answer = answers[seen.requests];
     seen.requests += 1;
+    if (answer !== undefined) {
+      response.end(answer);
+    }
   });
   await once(server.listen(0, '127.0.0.1').unref(), 'listening');
   const address = server.address();
@@ -43,7 +47,7 @@ test('a test passes when a poll still runs at its end, also in a page that it op
   page: first,
   context,
 }) => {
-  const { seen, url } = await silentServer();
+  const { seen, url } = await countingServer();
   for (const page of [first, await context.newPage()]) {
     await page.route(url, async (route) => {
       const response = await route.fetch();
@@ -59,7 +63,7 @@ test('the end of a test does not send a request that the test held back', async 
   page,
   context,
 }) => {
-  const { seen, url } = await silentServer();
+  const { seen, url } = await countingServer();
   await page.goto('/');
   const heldRequest = await hold(page, url);
   await page.evaluate((address) => void fetch(address).catch(() => null), url);
@@ -70,4 +74,13 @@ test('the end of a test does not send a request that the test held back', async 
   // Time for the request to arrive, if it was sent.
   await page.waitForTimeout(500);
   expect(seen.requests).toBe(0);
+});
+
+test('the end of a test waits until the server has read its material', async () => {
+  const answers = ['reading', 'reading', 'ready'].map((state) => JSON.stringify([{ state }]));
+  const { seen, url } = await countingServer(answers);
+
+  await endReading(url.slice(0, -1));
+
+  expect(seen.requests).toBe(3);
 });
