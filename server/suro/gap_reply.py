@@ -99,9 +99,10 @@ def _reteach_job(name: str) -> str:
 
 def last_note(concept: GapConcept) -> str:
     """Code's note for a concept that has no try left, of the quiz or of the final assessment."""
+    # The last try can have closed one part of a procedure, so the note does not say that it failed.
     return (
-        f'The learner\'s last try on "{concept.name}" did not show the idea yet, so the concept '
-        f"stays open for now, after {TRIES} tries.\n"
+        f'The learner had their last try on "{concept.name}". A part of the idea is still not '
+        f"shown, so the concept stays open for now, after {TRIES} tries.\n"
         f"The answers on it that did not show the idea yet:\n{_verdicts(concept)}\n"
         f'Tell the learner so with no blame, and teach "{concept.name}" again in full, from its '
         f"pages. {ASKS_NO_QUESTION}: leave new_try_question, short_answer, and mastery_criterion "

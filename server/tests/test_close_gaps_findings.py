@@ -96,6 +96,27 @@ async def test_the_note_of_the_full_explanation_names_the_last_try_after_two_new
     assert ("last try" in first, "answer in the final assessment" in first) == (True, False), first
 
 
+async def test_the_note_after_a_move_on_at_the_last_try_does_not_say_that_the_try_failed(
+    client: httpx.AsyncClient, ai: ScriptedAi, clock: FixedClock
+) -> None:
+    material_id = await quizzed_all(client, ai)
+    await assessed(client, ai, clock, material_id, "move_on", "reteach", "reteach")
+    await work(client, material_id, "Concept C2")
+    await new_try(client, ai, material_id, "reteach")
+    shown = await new_try(client, ai, material_id, "move_on", "All of it.")
+    c2 = concept_of(shown, "C2")
+    assert (c2["state"], c2["move_ons"], c2["tries"]) == ("not_yet", 1, 3)
+    assert (await work(client, material_id, "Concept C2")).json()["state"] == "gap_last"
+    ai.scripts["tutor"] = [said("Here it is again.", asks=False)]
+    await explain(client, material_id, None)
+
+    note = note_of(tutor_requests(ai)[-1])
+    assert "did not show the idea yet, so" not in note
+    # It names the part that is still open, and not the one that the learner just closed.
+    assert "New why question 1 on C2?" in note
+    assert "New use question 1 on C2?" not in note
+
+
 async def test_the_note_of_a_new_try_tells_which_of_two_missing_parts_the_question_covers(
     client: httpx.AsyncClient, ai: ScriptedAi, clock: FixedClock
 ) -> None:
