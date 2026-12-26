@@ -29,6 +29,10 @@ def pytest_sessionstart(session: pytest.Session) -> None:
     # The run that started a worker holds the lock. A list of the tests deletes no database.
     if "PYTEST_XDIST_WORKER" in os.environ or config.option.collectonly:
         return
+    try:
+        lock_name = f"suro tests{slot_suffix()}"
+    except ValueError as error:
+        pytest.exit(str(error), returncode=1)
     # The connection stays open between two calls of this runner, until the end of the run.
     runner = asyncio.Runner()
     config.add_cleanup(runner.close)
@@ -38,7 +42,7 @@ def pytest_sessionstart(session: pytest.Session) -> None:
     except OSError as error:
         pytest.exit(f"The test database does not answer. Is Docker running? {error}", returncode=1)
     config.add_cleanup(lambda: runner.run(connection.close()))
-    lock = text(f"SELECT pg_try_advisory_lock(hashtext('suro tests{slot_suffix()}'))")
+    lock = text(f"SELECT pg_try_advisory_lock(hashtext('{lock_name}'))")
     if not runner.run(connection.scalar(lock)):
         pytest.exit(
             "Another run of pytest uses the test databases. "

@@ -25,7 +25,7 @@ def test_waits():
 
 
 class Runs:
-    """Starts runs of pytest that share a lock."""
+    """Starts runs of pytest that take their locks in one database."""
 
     def __init__(self, url: str, folder: Path, arguments: list[str]) -> None:
         self._folder = folder
@@ -107,9 +107,11 @@ async def test_a_second_run_stops_before_its_first_test_and_names_the_cause(
     assert first.returncode == 0, first_output
 
 
-@pytest.mark.parametrize("slot", ["", "1"], ids=["no slot", "another slot"])
-async def test_two_runs_with_different_slots_work_at_the_same_time(runs: Runs, slot: str) -> None:
-    first, first_folder = await runs.start_and_wait("first", slot)
+@pytest.mark.parametrize("first_slot", ["", "1"], ids=["none and 2", "1 and 2"])
+async def test_two_runs_with_different_slots_work_at_the_same_time(
+    runs: Runs, first_slot: str
+) -> None:
+    first, first_folder = await runs.start_and_wait("first", first_slot)
     second, second_folder = await runs.start_and_wait("second", "2")
 
     for folder in (first_folder, second_folder):
@@ -130,7 +132,7 @@ async def test_each_slot_has_its_own_databases(monkeypatch: pytest.MonkeyPatch) 
 
 
 @pytest.mark.parametrize("slot", ["0", "12", "a", "1\n", "\u0661"])
-def test_a_slot_that_is_not_one_digit_is_refused(
+def test_a_slot_that_is_not_a_digit_from_1_to_9_is_refused(
     monkeypatch: pytest.MonkeyPatch, slot: str
 ) -> None:
     monkeypatch.setenv("SURO_TEST_SLOT", slot)
