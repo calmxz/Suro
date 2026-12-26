@@ -44,8 +44,8 @@ class AssessmentView(BaseModel):
     unread: int
     # Suro must write another question before the objective in work goes on.
     needs_question: bool
-    # Each concept of the objective that the learner answered on last, in the final assessment or on
-    # a gap after it. Empty before the first question, and while an objective is in work.
+    # Each concept of the objective that the learner answered on last, in the final assessment, on
+    # a gap after it, or in a new check. Empty before the first question, and while an objective is in work.
     results: list[PanelConcept]
     # The result of the session: the count of the concepts that Suro could check.
     explained: int

@@ -18,8 +18,9 @@ The owner decided points 1 to 4 on 2026-12-26, at the start of the work on [Clos
 6. **After the final assessment, a try counts for a question of it, and not for a quiz question.** The concept is at mastery when the latest answer on each of these questions got a move on. If both questions of a procedure had none, both need one. This replaces the second sentence of point 9 of ADR 0028.
 7. **After the final assessment, nothing of the quiz counts any more:** no answer that Suro could not check, and no open question of an earlier try.
 8. **A refusal in a check follows the rules of the final assessment.** The concept becomes unavailable, also if it was explained before. "Try again" goes on with the check.
-9. **When Suro never checked one question of a procedure, no try counts for it.** This happens when the judge refused its answers twice, and the other question got a reteach. After a move on for the other question, the learner gets a new check.
-10. **Each question of the final assessment has the number of its check.** 1 is the final assessment. A check has its result when the record of the concept has a later time than the start of the check.
+9. **When Suro never checked one question of a procedure, no try counts for it.** This happens when the other question got a reteach, and Suro could not check the answer to this one or could not write it. After a move on for the other question, the learner gets a new check.
+10. **No check starts while Suro can still read an answer of a new try again.** Otherwise a late verdict could use up the tries that the check gives.
+11. **Each question of the final assessment has the number of its check.** 1 is the final assessment. A check has its result when the record of the concept has a later time than the start of the check.
 
 ## Considered options
 

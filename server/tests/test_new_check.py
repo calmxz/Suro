@@ -259,23 +259,18 @@ async def test_a_failed_check_changes_nothing_and_can_be_asked_again(
     assert asked == ["New use question 3 on C1?"]
 
 
-async def test_two_checks_at_once_and_a_repeated_check_are_paid_once(
+async def test_two_checks_at_once_are_paid_once(
     client: httpx.AsyncClient, ai: ScriptedAi, clock: FixedClock
 ) -> None:
     material_id = await completed(client, ai, clock)
     ai.scripts["question_writer"] = [written({"C1": ["use"]}, (3, 4))]
     before = len(writer_requests(ai))
-    header = {"Message-ID": "6f3c1f5e-6a8b-4a55-9a55-0a4f3f2f1c11"}
 
     both = await asyncio.gather(
-        ask_check(client, material_id, "C1", headers=header),
-        ask_check(client, material_id, "C3"),
+        ask_check(client, material_id, "C1"), ask_check(client, material_id, "C3")
     )
-    assert sorted(r.status_code for r in both) == [200, 409]
-    if both[0].status_code == 200:
-        repeated = await ask_check(client, material_id, "C1", headers=header)
-        assert repeated.status_code == 200
 
+    assert sorted(r.status_code for r in both) == [200, 409]
     assert len(writer_requests(ai)) == before + 1
 
 

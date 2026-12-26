@@ -1,4 +1,4 @@
-"""The tutor's reply on a concept after the quiz: the concept again, and a question for a new try.
+"""The tutor's reply on a gap: the concept again, and a question for a new try.
 
 The reply runs in its own task, as each tutor reply does: see tutor_reply. Code's record of the
 teaching does not move. The save adds the question of the try, or ends the work on the concept
@@ -91,9 +91,8 @@ def _reteach_job(name: str) -> str:
 
 def last_note(concept: GapConcept) -> str:
     """Code's note for a concept that has no try left, of the quiz or of the final assessment."""
-    found = "answer in the final assessment" if concept.by_assessment else "last try"
     return (
-        f'The learner\'s {found} on "{concept.name}" did not show the idea yet, so the concept '
+        f'The learner\'s last try on "{concept.name}" did not show the idea yet, so the concept '
         f"stays open for now, after {TRIES} tries.\n"
         f"The answers on it that did not show the idea yet:\n{_verdicts(concept)}\n"
         f'Tell the learner so with no blame, and teach "{concept.name}" again in full, from its '

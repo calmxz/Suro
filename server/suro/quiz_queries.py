@@ -12,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from suro import tutor
 from suro.models import (
     Concept,
+    MasteryRecord,
     QuizAnswer,
     QuizQuestion,
     ShownAs,
@@ -68,13 +69,22 @@ async def answers_of(db: AsyncSession, conversation_id: int) -> list[QuizAnswer]
 
 
 async def lock_answers(db: AsyncSession, material_id: int) -> list[QuizAnswer]:
-    """The answers of every quiz and every new try of the material, locked."""
+    """The answers of every quiz and every new try of the material that still count, locked.
+
+    After the final assessment decided a concept, its quiz questions count no more: see ADR 0029.
+    """
+    decided = (
+        select(QuizQuestion.id)
+        .join(MasteryRecord, MasteryRecord.concept_id == QuizQuestion.concept_id)
+        .where(MasteryRecord.assessed_at.is_not(None))
+    )
     query = (
         select(QuizAnswer)
         .where(
             QuizAnswer.conversation_id.in_(
                 select(TutorConversation.id).where(TutorConversation.material_id == material_id)
-            )
+            ),
+            QuizAnswer.quiz_question_id.is_(None) | QuizAnswer.quiz_question_id.not_in(decided),
         )
         .order_by(QuizAnswer.id)
         .with_for_update()

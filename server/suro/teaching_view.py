@@ -357,7 +357,12 @@ async def teaching_view(
         item = open_item(quizzed.items, quizzed.answers)
         if quizzed.conversation.state == "quiz":
             state = "quiz" if item is not None else "results"
-        every_answer = [a for q in quizzes for a in q.answers]
+        every_answer = [
+            a
+            for q in quizzes
+            for a in q.answers
+            if concept_of.get(a.quiz_question_id) not in decided_ids
+        ]
         read = [a for a in every_answer if being_read(a, now)]
         quiz = QuizView(
             question=None

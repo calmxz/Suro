@@ -1,6 +1,7 @@
-"""Code's rules for the work on a gap after a quiz: which concept can get a new try, and which.
+"""Code's rules for the work on a gap: which concept can get a new try, and which.
 
-A concept has three tries. The quiz is the first, and each new try is one question that the
+A concept has three tries. The quiz is the first one, and after the final assessment, that one is
+the first: see ADR 0029. Each new try is one question that the
 tutor writes. The routes and the screen read the same rules, so the screen never offers a try
 that a route refuses.
 """
@@ -36,10 +37,10 @@ QUIZ_STATES: tuple[ConversationState, ...] = ("quiz", *GAP_STATES, "on_break")
 AFTER_QUIZ: tuple[ConversationState, ...] = (*QUIZ_STATES[1:], "assessment")
 # The states in which the tutor explains the concept next.
 EXPLAIN_STATES: tuple[ConversationState, ...] = ("gap_unclear", "gap_last")
-# The states from which the learner can start to work on a gap. "quiz" only once it is over.
+# The states between two objectives. "quiz" only once it is over.
 WORK_STATES: tuple[ConversationState, ...] = ("quiz", "on_break")
 # The same, with an objective whose quiz did not start or has no question. From these, the learner
-# can also try a concept again after a refusal.
+# can work on a gap, try a concept again after a refusal, or ask for a new check.
 AGAIN_STATES: tuple[ConversationState, ...] = (*WORK_STATES, "ended")
 # The states in which the learner can leave a concept after "Try again": before its quiz.
 LEAVE_STATES: tuple[ConversationState, ...] = ("teaching", "ended")
@@ -191,11 +192,14 @@ class GapConcept:
         Complete says whether the session is. Before that, a check is only for a concept that no
         new try can close.
         """
-        if not self.by_assessment or self.unavailable or self.waiting:
+        if not self.by_assessment or self.unavailable:
+            return False
+        if self.waiting or self.pending_answer is not None:
+            # A late verdict on the answer of a try would count against the result of the check.
             return False
         if self.state == "mastery":
             return complete
-        return not (self.can_try() or self.question_waits()) and self.failed is None
+        return not (self.can_try() or self.question_waits())
 
     def close(self) -> bool:
         """Each latest verdict of the concept with no move on is a probe."""
@@ -247,7 +251,7 @@ async def objective_over(db: AsyncSession, conversation: TutorConversation, now:
 
 
 def can_open_again(current: TutorConversation, *, over: bool) -> bool:
-    """No question is open, so the learner can try a concept again after a refusal.
+    """No question is open, so the learner can try a concept again or ask for a new check.
 
     That is between two objectives, when the current one is over, and after the teaching and before
     the quiz. The learner first ends the quiz on the concept of an earlier "Try again".
@@ -362,7 +366,8 @@ async def gap_concepts(
     for concept_id, name, unavailable, refused_in_assessment, for_later, state, tries in concepts:
         decided = assessed[concept_id].decided if concept_id in assessed else []
         if decided:
-            of_concept = [_latest_of(slot) for slot in decided]
+            # The question writer can leave out one question of a procedure.
+            of_concept = [_latest_of(slot) for slot in decided if slot.asked]
             new = sorted((t for slot in decided for t in slot.tries), key=lambda t: t.question.id)
             answered = [(t.answer, t.question.question) for t in new if t.answer is not None]
         else:

@@ -357,7 +357,8 @@ class TryQuestion(Base):
     """The tutor's question for a new try on a concept.
 
     It counts for one quiz question, or for one question of the final assessment or of a later check
-    when that decided the concept: see ADR 0029. A try whose answer got no verdict can have a second question: see ADR 0026.
+    when that decided the concept: see ADR 0029. A try whose answer got no verdict can have a second
+    question: see ADR 0026.
     """
 
     __tablename__ = "try_questions"

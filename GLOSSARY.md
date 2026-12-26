@@ -61,7 +61,7 @@ A statement of the material that Suro doubts and shows to the learner on a card.
 _Avoid_: Wrong statement, error in the material, source of truth
 
 **Mastery**:
-The state in which a learner has shown, by explaining or applying a concept, that they understand it. A concept reaches mastery when the latest verdict on each of its quiz questions is move on, or when its questions in the final assessment end with a move on. A learner reaches mastery of a material when every concept that is not skipped and not unavailable has a move on in the final assessment, or in a check after it.
+The state in which a learner has shown, by explaining or applying a concept, that they understand it. A concept reaches mastery when the latest verdict on each of its quiz questions is move on, or when its questions in the final assessment end with a move on. After the final assessment, a move on in a new try or in a new check counts too. A learner reaches mastery of a material when every concept that is not skipped and not unavailable has a move on in the final assessment, or in a new try or a new check after it.
 _Avoid_: Demonstrated understanding, completion, proficiency
 
 **Not checked**:
