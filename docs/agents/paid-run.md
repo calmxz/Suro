@@ -10,7 +10,7 @@ A paid run sends a real material through the final code, with the real key. The 
 4. Run `uv run migrate.py copy` in `server/`. The run uses the copy `suro_dev`, and never `suro`: see ADR 0023.
 5. Run `uv run alembic upgrade head` in `server/`.
 6. Run `uv run --env-file ../.env python -m tests.paid_run server` in `server/`. If port 8000 is in use, ask the owner to stop the other server.
-7. Give a new material, or find a material in the state "ready" whose teaching has not started.
+7. Run `uv run python -m tests.paid_run sessions` in `server/`. It lists each session, its state, and the objective that opens next. Then choose a session from the list that has the state that the ticket needs, or give a new material.
 8. Send the requests of the ticket with `uv run python -m tests.paid_run` in `server/`.
 9. Do not delete a session that came with the copy, and do not change the objectives of one whose start failed. The copy and `suro` name the same files, so the deletion of a file breaks the session in `suro`. Delete only a session that you gave in this run.
 10. Keep the server logs in the folder `suro-paid-<ticket>` in the temporary folder of the system.

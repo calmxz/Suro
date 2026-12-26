@@ -2,6 +2,7 @@
 
 Run it in server/: uv run python -m tests.paid_run <action> ...
   server                                 starts the server on the copy of the main database
+  sessions                               lists each session, and the objective that opens next
   give <text file>                       gives a material
   material <id>                          shows the material and its state
   wait <id>                              waits until Suro has read the material
@@ -74,6 +75,36 @@ def show(view: dict[str, Any]) -> None:
     turns = view.get("turns") or []
     if turns:
         print("last turn:", json.dumps(turns[-1], ensure_ascii=False)[:1500])
+
+
+def why_no_next(state: str, view: dict[str, Any]) -> str:
+    """Why the teaching view names no next objective. The server decides that it names none."""
+    if state != "ready":
+        return "none, because Suro has not read the material"
+    if view["every_objective_done"]:
+        return "none, because every objective is done"
+    if view["state"] == "not_started":
+        # A start opens the first objective, and the view does not say which one that is.
+        return "not named, because the teaching has not started: see the action material"
+    if view["state"].startswith("gap_"):
+        return "none, because the learner works on a gap"
+    return "none, because the quiz of the current objective is not over"
+
+
+def sessions(client: httpx.Client) -> None:
+    """Prints each session of the copy, with what the server says that a start opens next."""
+    for session in client.get(BASE).raise_for_status().json():
+        view = client.get(f"{BASE}/{session['id']}/teaching").raise_for_status().json()
+        print(session["id"], json.dumps(session["session_name"], ensure_ascii=False))
+        print("  material:", session["state"], "| archived:", session["archived"])
+        print("  state:", view["state"], "| writing:", view["writing"])
+        if (following := view["next"]) is None:
+            print("  next:", why_no_next(session["state"], view))
+        else:
+            title = json.dumps(following["title"], ensure_ascii=False)
+            quiz = following["can_quiz"]
+            print("  next:", following["id"], title, "| straight to its quiz:", quiz)
+        print()
 
 
 def stream(client: httpx.Client, action: str, url: str, body: dict[str, Any] | None) -> None:
@@ -149,7 +180,7 @@ def main() -> None:
     if sys.argv[1:] == ["server"]:
         serve()
         return
-    if len(sys.argv) < 3:
+    if len(sys.argv) < 3 and sys.argv[1:] != ["sessions"]:
         sys.exit(__doc__)
     # The console of Windows does not use UTF-8, and a learner can write in any language.
     for stream_of_text in (sys.stdin, sys.stdout):
@@ -160,6 +191,9 @@ def main() -> None:
         cost(int(sys.argv[2]))
         return
     with httpx.Client(timeout=1500) as client:
+        if action == "sessions":
+            sessions(client)
+            return
         if action == "give":
             text = Path(sys.argv[2]).read_text(encoding="utf-8")
             answer = client.post(f"{BASE}/text", json={"text": text})
