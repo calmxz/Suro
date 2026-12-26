@@ -203,10 +203,15 @@ def quiz_over(items: list[QuizItem], answers: list[QuizAnswer], now: datetime) -
     """Every quiz question has an answer, and Suro reads no answer of the quiz itself.
 
     An answer of a new try that Suro reads does not hide the results of the quiz, and neither does
-    an answer of the quiz after "Try again".
+    an answer of the quiz after "Try again", or on a concept that the final assessment decided.
     """
+    counting = {i.question.id for i in items if not i.decided}
     return open_item(items, answers) is None and not any(
-        a.try_question_id is None and not a.after_results and being_read(a, now) for a in answers
+        a.try_question_id is None
+        and not a.after_results
+        and a.quiz_question_id in counting
+        and being_read(a, now)
+        for a in answers
     )
 
 

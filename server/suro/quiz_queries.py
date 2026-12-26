@@ -31,6 +31,8 @@ class QuizItem:
     types: list[str]
     # The concept is unavailable, or the learner left it for later, so no quiz asks the question.
     left_out: bool
+    # The final assessment decided the concept, so an answer to the question counts no more.
+    decided: bool
 
 
 async def quiz_order(db: AsyncSession, objective_id: int) -> list[QuizItem]:
@@ -40,20 +42,27 @@ async def quiz_order(db: AsyncSession, objective_id: int) -> list[QuizItem]:
     """
     rows = (
         await db.execute(
-            select(Concept.id, Concept.name, Concept.unavailable | Concept.for_later, QuizQuestion)
+            select(
+                Concept.id,
+                Concept.name,
+                Concept.unavailable | Concept.for_later,
+                MasteryRecord.assessed_at.is_not(None),
+                QuizQuestion,
+            )
             .join(QuizQuestion, QuizQuestion.concept_id == Concept.id)
+            .outerjoin(MasteryRecord, MasteryRecord.concept_id == Concept.id)
             .where(Concept.objective_id == objective_id)
             .order_by(Concept.position, QuizQuestion.position)
         )
     ).all()
-    by_concept: dict[int, tuple[str, bool, list[QuizQuestion]]] = {}
-    for concept_id, name, left_out, question in rows:
-        by_concept.setdefault(concept_id, (name, left_out, []))[2].append(question)
+    by_concept: dict[int, tuple[str, bool, bool, list[QuizQuestion]]] = {}
+    for concept_id, name, left_out, decided, question in rows:
+        by_concept.setdefault(concept_id, (name, left_out, decided, []))[3].append(question)
     items = []
-    for name, left_out, group in by_concept.values():
+    for name, left_out, decided, group in by_concept.values():
         types = [question.type for question in group]
         items.extend(
-            QuizItem(question, name, number, types, left_out)
+            QuizItem(question, name, number, types, left_out, decided)
             for number, question in enumerate(group, 1)
         )
     return items

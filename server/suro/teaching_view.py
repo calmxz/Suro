@@ -311,20 +311,9 @@ async def teaching_view(
     concept_of: dict[int | None, int] = {
         i.question.id: i.question.concept_id for q in quizzes for i in q.items
     }
-    # The quiz after "Try again" asks about one concept, also of an earlier objective. Only that
-    # concept hides until Suro has read its last answer.
-    hidden = {
-        concept_of[a.quiz_question_id]
-        for q in quizzes
-        for a in q.answers
-        if a.after_results and being_read(a, now)
-    }
-    # Any other quiz that is not over hides everything that a verdict changed in its objective.
-    if quizzed is not None and not quizzed.over:
-        tried = quizzed.conversation.again_concept_id
-        hidden |= {i.question.concept_id for i in quizzed.items} if tried is None else {tried}
     # After the final assessment decided a concept, only the new tries for its questions count. The
-    # route of "read again" follows the same rule: see lock_answers.
+    # route of "read again" follows the same rule, and so does the end of a quiz: see lock_answers and
+    # quiz_over.
     decided = [c for a in assessments.values() for c in a.concepts if c.decided]
     decided_ids = {c.concept.id for c in decided}
     counting = [
@@ -333,6 +322,15 @@ async def teaching_view(
         for a in q.answers
         if concept_of.get(a.quiz_question_id) not in decided_ids
     ]
+    # The quiz after "Try again" asks about one concept, also of an earlier objective. Only that
+    # concept hides until Suro has read its last answer.
+    hidden = {
+        concept_of[a.quiz_question_id] for a in counting if a.after_results and being_read(a, now)
+    }
+    # Any other quiz that is not over hides everything that a verdict changed in its objective.
+    if quizzed is not None and not quizzed.over:
+        tried = quizzed.conversation.again_concept_id
+        hidden |= {i.question.concept_id for i in quizzed.items} if tried is None else {tried}
     # A quiz question is unchecked while its newest answer has no verdict and Suro does not read it.
     newest = {a.quiz_question_id: a for a in counting if a.quiz_question_id is not None}
     unchecked = Counter(
