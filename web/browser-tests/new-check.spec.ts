@@ -156,3 +156,24 @@ test('the results of the final assessment do not say that Suro could not check a
   await expect(results(page)).not.toContainText('Suro could not check');
   await expect(comeBack(page).getByRole('button')).toHaveText(['Work on this now']);
 });
+
+test('on a narrow screen, the panel closes when the learner starts something from it', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await assessAll(page, reteach);
+
+  await button(page, 'Concepts').click();
+  await comeBack(page).getByRole('button', { name: 'Work on this now' }).click();
+  await expect(panel(page)).toBeHidden();
+  await button(page, 'Skip this').click();
+  await expect(tutor(page).last()).toContainText('Try 2: a cell has no food for a day.');
+  await send(page, fine, answerBox(page));
+  await expect(region(page, 'This session is complete')).toBeVisible();
+
+  await button(page, 'Concepts').click();
+  await line(page, 'C1').getByRole('button', { name: 'Check this again' }).click();
+  await expect(panel(page)).toBeHidden();
+  await expect(region(page, 'New check on Concept C1')).toBeVisible();
+  await expect(answerBox(page)).toBeEditable();
+});
