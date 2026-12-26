@@ -51,11 +51,14 @@ REPAIRS = {
 
 # The limit of the local commit hook: one file holds one job. A token is 4 bytes.
 TOKEN_LIMIT = 5000
+# A larger file is near the limit, and the check lists it.
+NEAR_LIMIT = TOKEN_LIMIT * 9 // 10
 # Files that nobody writes by hand, and ADRs: one decision stays in one file.
 NO_LIMIT = ("docs/adr/", ".gen.", "uv.lock", "package-lock.json", "prototypes/")
 
 
-def large_files() -> list[str]:
+def large_files() -> list[tuple[int, str]]:
+    """The size in tokens and the name of each file near or over the limit, largest first."""
     # A new file counts before it is staged.
     listing = subprocess.run(
         ["git", "ls-files", "--cached", "--others", "--exclude-standard"],
@@ -70,9 +73,9 @@ def large_files() -> list[str]:
         if any(part in name for part in NO_LIMIT) or not file.is_file():
             continue
         tokens = (file.stat().st_size + 3) // 4
-        if tokens > TOKEN_LIMIT:
-            large.append(f"{name}: {tokens} tokens (limit {TOKEN_LIMIT})")
-    return large
+        if tokens > NEAR_LIMIT:
+            large.append((tokens, name))
+    return sorted(large, reverse=True)
 
 
 def run_step(folder: Path, command: str, *, quiet: bool) -> tuple[bool, bytes, float]:
@@ -123,8 +126,10 @@ def main() -> int:
     print("\n== File sizes", flush=True)
     large = large_files()
     if large:
-        print("Split each file by its jobs. Do not trim it to fit.")
-        print("\n".join(large))
+        print(f"These files are near or over the limit of {TOKEN_LIMIT} tokens:")
+        print("\n".join(f"{tokens} tokens  {name}" for tokens, name in large))
+    if any(tokens > TOKEN_LIMIT for tokens, _ in large):
+        print("Split each file over the limit by its jobs. Do not trim it to fit.")
         print("\n[ERROR] Failed: File sizes. The later steps did not run.")
         return 1
     # The quick steps come first, so a failure costs seconds and not the time of the tests.
