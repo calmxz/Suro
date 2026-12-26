@@ -220,15 +220,26 @@ async def test_a_lost_judge_call_can_be_read_again_after_its_time(
     async with open_client(empty_database, outside) as client:
         material_id = await quizzed_all(client, ai)
         await start(client, material_id)
+        before = len(judge_requests(ai))
         ai.job = "judge"
         await reply_to(client, material_id)
         during = (await view(client, material_id))["assessment"]
         clock.time += judging.STUCK_AFTER
         after = (await view(client, material_id))["assessment"]
+        ai.job = "nothing"
+        ai.scripts["judge"] = [judged()]
+        url = ASSESSMENT_READ_AGAIN.format(material_id)
+        replies = await asyncio.gather(*(client.post(url) for _ in range(2)))
+        read = (await once_read(client, material_id))["assessment"]
+        calls = len(judge_requests(ai))
         ai.release.set()
 
     assert (during["reading"], during["unread"]) == (True, 0)
+    assert during["read_again_at"] == "2026-01-01T00:25:00Z"
     assert (after["reading"], after["unread"]) == (False, 1)
+    # The lost call, and one more for two requests at once.
+    assert sorted(r.status_code for r in replies) == [200, 409]
+    assert (calls, read["unread"]) == (before + 2, 0)
 
 
 async def test_a_verdict_that_brings_a_question_leaves_the_open_question_in_place(
@@ -253,7 +264,7 @@ async def test_a_verdict_that_brings_a_question_leaves_the_open_question_in_plac
     # C3 came first, and the probe on C4 did not take its place.
     assert opened["turns"][-1]["text"] == "New use question 2 on C3?"
     assert after["assessment"]["question"] == opened["assessment"]["question"]
-    assert after["assessment"]["question"]["one_more"] is True
+    assert after["assessment"]["question"]["because"] == "close"
 
 
 async def test_two_starts_at_once_make_one_call(client: httpx.AsyncClient, ai: ScriptedAi) -> None:
@@ -327,6 +338,24 @@ async def test_questions_whose_save_reported_a_failure_after_its_commit_are_save
 
 
 @pytest.mark.usefixtures("fast_retries")
+async def test_questions_that_the_database_always_refuses_say_so_and_leave_the_start(
+    client: httpx.AsyncClient,
+    empty_database: Database,
+    ai: ScriptedAi,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    material_id = await quizzed_all(client, ai)
+    monkeypatch.setattr(assessment_writing, "go_on", refuse)
+    [failed] = events(await ask_start(client, material_id))
+    monkeypatch.undo()
+
+    assert failed == {"type": "failed", "detail": assessment_writing.failure_words("broken")}
+    assert await rows(empty_database, AssessmentQuestion) == []
+    assert len(await ledger_lines(empty_database, "question_writer")) == 1
+    assert (await view(client, material_id))["assessment"]["started"] is False
+
+
+@pytest.mark.usefixtures("fast_retries")
 async def test_a_verdict_that_the_database_always_refuses_leaves_the_answer_to_read_again(
     client: httpx.AsyncClient, ai: ScriptedAi, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -378,8 +407,16 @@ async def test_an_answer_or_a_start_over_the_budget_is_refused_and_pays_nothing(
     await start(client, material_id)
     await spend(empty_database, "20", clock.time)
     asked = len(ai.requests)
-
     refused = await reply_to(client, material_id)
+    clock.time += timedelta(days=60)
+    for _ in range(3):
+        await reply_to(client, material_id)
+        await once_read(client, material_id)
+    await spend(empty_database, "20", clock.time)
+    paid = len(ai.requests)
 
-    assert refused.status_code == 429
-    assert len(ai.requests) == asked
+    not_started = await ask_start(client, material_id)
+
+    assert (refused.status_code, not_started.status_code) == (429, 429)
+    assert paid == asked + 3
+    assert len(ai.requests) == paid

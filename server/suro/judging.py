@@ -18,7 +18,15 @@ from suro.assessment_models import AssessmentAnswer
 from suro.database import Database
 from suro.ledger import ask
 from suro.mastery import record_verdict
-from suro.models import Concept, Page, QuizAnswer, QuizQuestion, TryQuestion, TutorConversation
+from suro.models import (
+    Concept,
+    MasteryRecord,
+    Page,
+    QuizAnswer,
+    QuizQuestion,
+    TryQuestion,
+    TutorConversation,
+)
 from suro.outside import CALL_TIME_LIMIT, OutsideServices
 from suro.saving import Lost, save
 
@@ -28,6 +36,10 @@ log = logging.getLogger(__name__)
 # a server that stopped. The learner can then have it read again.
 STUCK_AFTER = timedelta(minutes=25)
 assert STUCK_AFTER > CALL_TIME_LIMIT
+
+# The failures of a judge call that would come again for the same answer, so the learner gets a new
+# question: see ADR 0026. A broken call can be read again.
+NEW_QUESTION_AFTER = ("refused", "cut_off")
 
 # An answer that the judge reads.
 type JudgedAnswer = QuizAnswer | AssessmentAnswer
@@ -113,10 +125,18 @@ def after_try(
 
 
 async def make_unavailable(
-    db: AsyncSession, concept_id: int, conversation: TutorConversation | None
+    db: AsyncSession,
+    concept_id: int,
+    conversation: TutorConversation | None,
+    *,
+    in_assessment: bool = False,
 ) -> None:
     """Suro cannot check the concept now. A learner who works on it goes back to the results."""
-    await db.execute(update(Concept).where(Concept.id == concept_id).values(unavailable=True))
+    await db.execute(
+        update(Concept)
+        .where(Concept.id == concept_id)
+        .values(unavailable=True, refused_in_assessment=in_assessment)
+    )
     if conversation is not None and conversation.asks_try_on(concept_id):
         conversation.end_gap_work()
 
@@ -226,6 +246,19 @@ class Judges(ABC):
         return not isinstance(saved, Lost)
 
 
+async def _in_assessment(db: AsyncSession, question: QuizQuestion) -> bool:
+    """The final assessment asks about the concept now, or it has decided it."""
+    record = await db.get(MasteryRecord, question.concept_id)
+    if record is not None and record.assessed_at is not None:
+        return True
+    runs = exists().where(
+        Concept.id == question.concept_id,
+        TutorConversation.objective_id == Concept.objective_id,
+        TutorConversation.state == "assessment",
+    )
+    return bool(await db.scalar(select(runs)))
+
+
 class QuizJudges(Judges):
     """The judge of the answers of a quiz and of the new tries."""
 
@@ -301,7 +334,8 @@ class QuizJudges(Judges):
                 # concept. A late verdict must not take them from it.
                 conversation = None
         if isinstance(result, str):
-            if result == "refused" and refused_before:
+            # The final assessment has the last word, also while it runs on the concept.
+            if result == "refused" and refused_before and not await _in_assessment(db, question):
                 await make_unavailable(db, question.concept_id, conversation)
             return
         await record_verdict(db, question, answer.id, result.verdict, answer.try_number)

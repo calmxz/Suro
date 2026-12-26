@@ -620,8 +620,11 @@ export interface components {
              * @enum {string}
              */
             asks: "use" | "why";
-            /** One More */
-            one_more: boolean;
+            /**
+             * Because
+             * @enum {string}
+             */
+            because: "first" | "close" | "not_checked";
         };
         /** AssessmentView */
         AssessmentView: {

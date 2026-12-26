@@ -4,19 +4,18 @@ Every reader works them out from the saved questions and answers: see ADR 0028.
 """
 
 from collections import defaultdict
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, true
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from suro import tutor
 from suro.assessment_models import Asks, AssessmentAnswer, AssessmentQuestion
-from suro.gap_rules import NEW_QUESTION_AFTER
-from suro.judging import waits_for_verdict
-from suro.mastery import State
+from suro.judging import NEW_QUESTION_AFTER, waits_for_verdict
+from suro.mastery import State, record_assessment
 from suro.models import Concept, MasteryRecord, Objective, QuizAnswer, TutorConversation
 from suro.quiz_queries import add_turn
 
@@ -48,13 +47,17 @@ class Slot:
         return next((q.question for q in self.questions if q.question.asked_at is None), None)
 
     @property
-    def verdicts(self) -> list[AssessmentAnswer]:
-        """The answers that got a verdict."""
-        return [q.answer for q in self.asked if q.answer is not None and q.answer.verdict]
+    def judged(self) -> list[tuple[str, AssessmentAnswer]]:
+        """Each answer that got a verdict, with the question that it answered."""
+        return [
+            (q.question.question, q.answer)
+            for q in self.asked
+            if q.answer is not None and q.answer.verdict is not None
+        ]
 
     def result(self) -> State | None:
         """None while the answers do not decide yet."""
-        verdicts = [answer.verdict for answer in self.verdicts]
+        verdicts = [answer.verdict for _, answer in self.judged]
         if "reteach" in verdicts or verdicts.count("probe") >= PROBES:
             return "gap"
         return "mastery" if "move_on" in verdicts else None
@@ -68,6 +71,10 @@ class Slot:
         last = self.asked[-1].answer
         return last is not None and (last.verdict == "probe" or last.failure in NEW_QUESTION_AFTER)
 
+    def needs_writing(self) -> bool:
+        """It wants a question that nobody wrote yet."""
+        return self.wants_question() and self.reserve is None
+
     def waits(self) -> bool:
         """The latest answer waits for its verdict: Suro reads it, or can read it again."""
         last = self.asked[-1].answer if self.asked else None
@@ -78,8 +85,20 @@ class Slot:
 class AssessedConcept:
     concept: Concept
     slots: list[Slot]
-    # The final assessment has decided the state of the concept.
-    assessed: bool
+    # When the final assessment decided the state of the concept. None: it did not yet.
+    assessed_at: datetime | None
+
+    def has_last_word(self, quiz_answers: Iterable[datetime | None]) -> bool:
+        """The final assessment decided the concept, and no answer on a new try came after it.
+
+        The times are those of the answers with the latest verdict on each quiz question.
+        """
+        at = self.assessed_at
+        return at is not None and not any(t is not None and t > at for t in quiz_answers)
+
+    def not_shown(self) -> list[tuple[str, AssessmentAnswer]]:
+        """The answers that made the concept a gap, each with its question."""
+        return [slot.judged[-1] for slot in self.slots if slot.result() == "gap"]
 
     def result(self) -> State | None:
         """One gap decides. A procedure or a calculation needs a move on for both questions."""
@@ -98,7 +117,7 @@ class Assessment:
     @property
     def due(self) -> list[AssessedConcept]:
         """The concepts that Suro can ask and whose result is not recorded yet."""
-        return [c for c in self.concepts if not c.assessed and not c.concept.unavailable]
+        return [c for c in self.concepts if c.assessed_at is None and not c.concept.unavailable]
 
     @property
     def open_slots(self) -> list[Slot]:
@@ -106,9 +125,18 @@ class Assessment:
         return [slot for c in self.due if c.result() is None for slot in c.slots]
 
     @property
+    def _unrecorded(self) -> list[Slot]:
+        """The slots of each concept with no result yet, also of an unavailable one.
+
+        Each answer gets its verdict before the results: a reteach decides a concept, also after a
+        refusal on its other question.
+        """
+        return [slot for c in self.concepts if c.assessed_at is None for slot in c.slots]
+
+    @property
     def answers(self) -> list[AssessmentAnswer]:
         """The answers on the concepts whose result is not recorded yet."""
-        asked = (q for c in self.due for slot in c.slots for q in slot.asked)
+        asked = (q for slot in self._unrecorded for q in slot.asked)
         return [q.answer for q in asked if q.answer is not None]
 
     def question(self) -> Asked | None:
@@ -135,10 +163,10 @@ class Assessment:
 
     def to_write(self) -> list[Slot]:
         """The slots that need a question that nobody wrote yet."""
-        return [s for s in self.open_slots if s.wants_question() and s.reserve is None]
+        return [slot for slot in self.open_slots if slot.needs_writing()]
 
     def waits(self) -> bool:
-        return any(slot.waits() for c in self.due for slot in c.slots)
+        return any(slot.waits() for slot in self._unrecorded)
 
     def needs_writing(self) -> bool:
         """Nothing goes on until Suro writes another question."""
@@ -176,7 +204,7 @@ async def assessments_of(db: AsyncSession, material_id: int) -> dict[int, Assess
         slots = [
             Slot(concept, asks, questions.get((concept.id, asks), [])) for asks in asks_of(concept)
         ]
-        assessed = AssessedConcept(concept, slots, assessed_at is not None)
+        assessed = AssessedConcept(concept, slots, assessed_at)
         found.setdefault(concept.objective_id, Assessment([])).concepts.append(assessed)
     return found
 
@@ -186,18 +214,20 @@ def next_due(assessments: Mapping[int, Assessment]) -> int | None:
     return next((id_ for id_, assessment in assessments.items() if assessment.due), None)
 
 
-async def complete_sessions(db: AsyncSession) -> set[int]:
+async def complete_sessions(db: AsyncSession, material_id: int | None = None) -> set[int]:
     """The materials whose every concept has a move on in the final assessment, or after it.
 
-    A skipped concept does not count, and neither does an unavailable one.
+    A skipped concept does not count, and neither does an unavailable one. With an ID, it looks at
+    that material only.
     """
     explained = (MasteryRecord.state == "mastery") & MasteryRecord.assessed_at.is_not(None)
+    of = Objective.material_id == material_id if material_id is not None else true()
     return set(
         await db.scalars(
             select(Objective.material_id)
             .join(Concept, Concept.objective_id == Objective.id)
             .outerjoin(MasteryRecord, MasteryRecord.concept_id == Concept.id)
-            .where(~Objective.removed, ~Concept.unavailable)
+            .where(of, ~Objective.removed, ~Concept.unavailable)
             .group_by(Objective.material_id)
             .having(func.bool_and(func.coalesce(explained, False)))
         )
@@ -227,7 +257,7 @@ async def go_on(
             c.concept.name for c in assessment.concepts if c.concept.id == question.concept_id
         )
         words = (
-            f'Suro showed the learner this question of the final assessment on "{name}", word for '
+            f'Suro showed the learner this quiz question of the final assessment on "{name}", word for '
             f"word:\n{question.question}"
         )
         await add_turn(
@@ -251,11 +281,5 @@ async def _record(db: AsyncSession, assessment: Assessment, now: datetime) -> No
     """The results of the objective. They have the last word on each concept."""
     for assessed in assessment.due:
         state = assessed.result()
-        if state is None:
-            continue
-        record = await db.get(MasteryRecord, assessed.concept.id, with_for_update=True)
-        if record is None:
-            # The questions of the final assessment are none of the three tries.
-            record = MasteryRecord(concept_id=assessed.concept.id, tries=0)
-            db.add(record)
-        record.state, record.assessed_at = state, now
+        if state is not None:
+            await record_assessment(db, assessed.concept.id, state, now)

@@ -125,7 +125,13 @@ function Questions({
     return (
       <section className="next quiz-question" aria-labelledby="question-title">
         <h2 id="question-title">Final assessment on {question.concept}</h2>
-        {question.one_more && <p>This is one more question on this idea.</p>}
+        {question.because === 'close' && <p>This is one more question on this idea.</p>}
+        {question.because === 'not_checked' && (
+          <p>
+            Suro could not check your last answer on this idea. That is no fault of yours. This is a
+            new question on it.
+          </p>
+        )}
         <p>You can stop here. Suro keeps your answers.</p>
       </section>
     );

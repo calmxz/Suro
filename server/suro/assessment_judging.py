@@ -5,7 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from suro import judge
 from suro.assessment_models import AssessmentAnswer, AssessmentQuestion
-from suro.assessment_rules import go_on
+from suro.assessment_rules import assessments_of, go_on
 from suro.judging import (
     JudgeClaim,
     Judges,
@@ -83,7 +83,15 @@ class AssessmentJudges(Judges):
         now = self.outside.clock.now()
         if not save_result(answer, claim, result, now):
             return
-        if result == "refused" and refused_before:
-            await make_unavailable(db, concept_id, None)
+        await db.flush()
+        assessment = (await assessments_of(db, claim.material_id))[conversation.objective_id]
+        assessed = next(c for c in assessment.concepts if c.concept.id == concept_id)
+        concept = assessed.concept
+        if assessed.result() == "gap":
+            # A reteach decides a procedure at once, also when its other question was refused twice.
+            if concept.refused_in_assessment:
+                concept.unavailable = False
+        elif result == "refused" and refused_before:
+            await make_unavailable(db, concept_id, None, in_assessment=True)
         if conversation.state == "assessment":
             await go_on(db, conversation, now)

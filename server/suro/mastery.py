@@ -3,6 +3,7 @@
 Time alone changes nothing in a record: only a new verdict does.
 """
 
+from datetime import datetime
 from typing import Literal, cast
 
 from sqlalchemy import select
@@ -64,3 +65,15 @@ async def record_verdict(
     answer = await db.get_one(QuizAnswer, answer_id)
     if record.assessed_at is None or answer.created_at > record.assessed_at:
         record.state = state
+
+
+async def record_assessment(db: AsyncSession, concept_id: int, state: State, now: datetime) -> None:
+    """Records what the final assessment decided. It uses none of the three tries.
+
+    It writes in the caller's transaction.
+    """
+    record = await db.get(MasteryRecord, concept_id, with_for_update=True)
+    if record is None:
+        record = MasteryRecord(concept_id=concept_id, tries=0)
+        db.add(record)
+    record.state, record.assessed_at = state, now

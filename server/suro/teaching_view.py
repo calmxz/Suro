@@ -269,7 +269,7 @@ async def teaching_view(
         if quizzed is not None and (quizzed.over or quizzed.conversation.state in GAP_STATES):
             gaps = await gap_concepts(db, quizzed.conversation, quizzed.answers)
         assessments = await assessments_of(db, material_id)
-        complete = material_id in await complete_sessions(db)
+        complete = material_id in await complete_sessions(db, material_id)
         rows = await panel_rows(db, material_id, assessments)
         following = None
         if quizzed is not None:

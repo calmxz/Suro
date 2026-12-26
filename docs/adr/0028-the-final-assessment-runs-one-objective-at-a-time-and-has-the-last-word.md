@@ -11,20 +11,21 @@ The spec decided the rules, in [the comment on the final assessment](https://git
 ## The decision
 
 1. **The first call also writes a question in reserve for each question.** The one more question after a probe then shows at once, with no wait and no second call that can fail. The new question after a refused verdict uses the reserve too. When the reserve is used up, the learner asks for another question with a button.
-2. **If a model refuses the call of the question writer, each concept of that call becomes unavailable.** "Try again" on one of them asks for questions on that concept only. So one refused idea does not hold the others, and the final assessment goes on. This follows points 3 and 9 of ADR 0026.
+2. **If a model refuses the call of the question writer, each concept of that call becomes unavailable.** "Try again" on one of them asks for questions on that concept only. So one refused idea does not hold the others, and the final assessment goes on. This follows points 3 and 9 of ADR 0026. A mark on the concept says that the refusal was in the final assessment, so that "Try again" does not teach a concept that Suro taught already.
 3. **The words for a session with every quiz and no final assessment are "The final assessment is next".** The screen names each open idea there. At the end, it gives a count, such as "You explained 27 of 30", and the name of each open idea.
 4. **The list of sessions says "Complete" for a complete session.**
 5. **Each of the two questions on a procedure or a calculation can get its own one more question.**
 6. **No button pauses the final assessment.** The screen says that the learner can stop, as in a quiz: see point 5 of ADR 0022.
-7. **The verdicts show when the questions of the objective are over,** and the judge does not change. Suro asks each first question, also after a reteach on the other question of the same concept. Otherwise a missing question would tell the verdict.
+7. **The verdicts show when the questions of the objective are over,** and the judge does not change. Suro asks each first question, also after a reteach on the other question of the same concept. Otherwise a missing question would tell the verdict. Each answer gets its verdict before the results come. When Suro could not check an answer, the next question says so, as after each refusal.
 8. **The question writer gets every message of the tutor on the objective, as text to avoid.** No turn says which concept it explains. The call holds no word of the learner.
-9. **A verdict on an answer from before the final assessment does not change its result.** An answer from after it does, such as one to a new try.
+9. **A verdict on an answer from before the final assessment does not change its result.** An answer from after it does, such as one to a new try. A late refusal of the quiz judge does not make the concept unavailable either.
 10. **The questions and the answers have their own tables.** A quiz answer always belongs to a saved quiz question, and the rules of the quiz and of the tries read all of them. The record of a concept holds the time when the final assessment decided it. Everything else is worked out from the saved questions and answers.
 11. **The questions and answers join the tutor conversation of their objective,** with the state "assessment". So every other act of the learner on the material is refused while a question is open, and the tutor sees them when the learner later works on a gap.
 12. **The judge gets the one more question as the second try.** Its hint then names the missing part. The questions of the final assessment count as none of the three tries.
 13. **Code drops a question that is empty, that repeats another one word for word, or that nobody asked for,** and keeps the paid rest. Suro asks for a missing one later.
 14. **A concept that becomes available after its objective was done gets its questions later.** The final assessment is over only when no such concept is left.
-15. **The turn of an answer to a question that Suro showed is marked as `quiz_answer`.** The tutor's rule on the language needs it: see point 4 of ADR 0021. Before, code compared the time and the text of the answer with the saved answers.
+15. **A reteach on one question of a procedure wins over two refused verdicts on the other one.** The concept is then a gap and not unavailable. The spec has both rules and does not say which one wins.
+16. **The turn of an answer to a question that Suro showed is marked as `quiz_answer`.** The tutor's rule on the language needs it: see point 4 of ADR 0021. Before, code compared the time and the text of the answer with the saved answers.
 
 ## Considered options
 
@@ -38,5 +39,7 @@ The spec decided the rules, in [the comment on the final assessment](https://git
 - A learner who does not press "Try again" can complete a session without the concepts that a model refused. The result names them.
 - A gap that only the final assessment found has no button yet. [Close the last gaps and check a concept again](https://github.com/calmxz/Suro/issues/68) builds it. Until then, such a session cannot become complete.
 - A question that rewords a quiz question passes the check of point 13. Only the instruction forbids it. [Test the questions and verdicts of the final assessment](https://github.com/calmxz/Suro/issues/94) tests the question writer.
+- If the pages of an objective are too long for the question writer, the final assessment stays at that objective. The tutor read the same pages before, so we expect this only with a very long conversation.
+- The ledger line of a refused call for a whole objective names no concept, because the call was about more than one.
 - Scripted replies cannot show how well the real question writer writes. The paid run of the ticket shows it on a few questions.
 - A learner who works on a gap between two objectives of the final assessment can change a concept that the assessment has not asked yet. The assessment then still decides.

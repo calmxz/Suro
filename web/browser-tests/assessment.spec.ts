@@ -4,7 +4,6 @@ import {
   answerAll,
   answerBox,
   comeBack,
-  hold,
   isWriting,
   named,
   newName,
@@ -183,8 +182,9 @@ test('when Suro cannot write the questions of an objective, the reason shows and
     'Suro cannot write new questions on this now. You can try each idea again in the concept panel.',
   );
   await expect(panel(page).locator('ul li').first()).toContainText('Concept C1 Unavailable');
-  await expect(region(page, 'The final assessment is next')).toBeVisible();
   await expect(comeBack(page).getByRole('button', { name: 'Try again' })).toHaveCount(2);
+  await button(page, 'Start the final assessment').click();
+  await expect(tutor(page).last()).toHaveText('New use question 1 on Concept C3?');
 });
 
 test('a start whose connection breaks shows the first question once Suro wrote it', async ({
@@ -218,22 +218,21 @@ test('two quick clicks on the start send one request', async ({ page }) => {
   expect(requests).toBe(1);
 });
 
-test('an answer that Suro refuses stays in the box, and a lost one is sent again and saved once', async ({
+test('an answer that arrived although its reply was lost shows once, and the next question opens', async ({
   page,
 }) => {
   await quizAll(page);
   await startAssessment(page);
-  await page.route('**/assessment/answers', (route) => route.abort());
-  await send(page, 'My lost answer.', answerBox(page));
-  await expect(page.getByRole('alert')).toHaveText('Suro did not answer. Try again.');
-  await expect(answerBox(page)).toHaveValue('My lost answer.');
-  await page.unroute('**/assessment/answers');
+  await page.route('**/assessment/answers', async (route) => {
+    await route.fetch();
+    await route.abort();
+  });
 
-  const held = await hold(page, '**/assessment/answers');
-  await button(page, 'Send').click();
-  await (await held()).continue();
+  await send(page, 'My lost answer.', answerBox(page));
 
   await expect(tutor(page).last()).toHaveText('New use question 1 on Concept C2?');
   await expect(answerBox(page)).toHaveValue('');
   await expect(page.getByRole('article', { name: 'You' }).last()).toHaveText('My lost answer.');
+  await expect(page.getByRole('article').filter({ hasText: 'My lost answer.' })).toHaveCount(1);
+  await expect(page.getByRole('alert')).toHaveCount(0);
 });

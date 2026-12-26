@@ -20,7 +20,7 @@ import { ConceptPanel } from './ConceptPanel.tsx';
 import { GapWork, LeaveTryAgain } from './Gap.tsx';
 import { Message } from './Message.tsx';
 import { canTryAgain, isBetween, WhatNext } from './Next.tsx';
-import { OpenQuestion, QuizOffer, QuizResults, QuizStart } from './Quiz.tsx';
+import { OpenQuestion, QuizOffer, QuizResults, QuizStart, ReadAgain } from './Quiz.tsx';
 import { isAfterQuiz, useTeaching } from './useTeaching.ts';
 import './base.css';
 import './teaching.css';
@@ -80,7 +80,8 @@ export function Teaching({
   const assessment = teaching?.assessment ?? null;
   const assessed = assessment?.question ?? null;
   // The results of the final assessment take the place of those of the last quiz.
-  const afterQuiz = isAfterQuiz(teaching) && assessment?.started !== true;
+  const afterQuiz = isAfterQuiz(teaching);
+  const isAssessed = assessment?.started === true;
 
   useEffect(() => {
     const media = window.matchMedia(wide);
@@ -126,7 +127,8 @@ export function Teaching({
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- Both, with no text, need only the view.
     [materialId, teaching],
   );
-  // The box is the answer of a quiz question or of a try, what is unclear, or a message.
+  // The box is the answer of a quiz question, of one of the final assessment, or of a try, what is
+  // unclear, or a message.
   const answering = question !== null || assessed !== null || state === 'gap_question';
   const askingUnclear = state === 'gap_unclear';
 
@@ -164,7 +166,7 @@ export function Teaching({
               <Message turn={{ role: 'tutor', text: pending.text }} />
             )}
             {pending !== null && pending.text === '' && <p className="writing">Suro is writing.</p>}
-            {afterQuiz && quiz !== null && pending === null && (
+            {afterQuiz && !isAssessed && quiz !== null && pending === null && (
               <QuizResults
                 quiz={quiz}
                 busy={busy}
@@ -173,6 +175,13 @@ export function Teaching({
             )}
             {assessment !== null && assessment.results.length > 0 && pending === null && (
               <AssessmentResults results={assessment.results} />
+            )}
+            {afterQuiz && isAssessed && quiz !== null && pending === null && (
+              <ReadAgain
+                quiz={quiz}
+                busy={busy}
+                onReadAgain={() => void act(() => readQuizAgain(materialId))}
+              />
             )}
           </div>
           {teaching !== null && assessment !== null && pending === null && gap === null && (

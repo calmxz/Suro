@@ -111,7 +111,7 @@ async def _read(
     slots = assessment.to_write()
     if concept_id is not None:
         of_concept = next(c for c in assessment.concepts if c.concept.id == concept_id)
-        slots = [s for s in of_concept.slots if s.wants_question() and s.reserve is None]
+        slots = [s for s in of_concept.slots if s.needs_writing()]
     objective = Objective(
         title=taught.objective.title,
         file_id=conversation.file_id,
@@ -202,7 +202,7 @@ async def _refused(
     conversation: TutorConversation,
 ) -> None:
     for concept in concepts:
-        await make_unavailable(db, concept.concept_id, None)
+        await make_unavailable(db, concept.concept_id, None, in_assessment=True)
     # The objective can be over without them.
     if conversation.state == "assessment":
         await go_on(db, conversation, replies.outside.clock.now())

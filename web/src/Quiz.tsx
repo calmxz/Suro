@@ -135,6 +135,23 @@ export function QuizResults({
           </li>
         ))}
       </ul>
+      <ReadAgain quiz={quiz} busy={busy} onReadAgain={onReadAgain} />
+    </section>
+  );
+}
+
+/** What Suro still reads, and the button for the answers that it could not read. */
+export function ReadAgain({
+  quiz,
+  busy,
+  onReadAgain,
+}: {
+  quiz: Pick<QuizView, 'reading' | 'read_again_at' | 'unread'>;
+  busy: boolean;
+  onReadAgain: () => void;
+}) {
+  return (
+    <>
       {quiz.reading && (
         <>
           <p>Suro is reading one of your answers.</p>
@@ -149,6 +166,6 @@ export function QuizResults({
           </button>
         </p>
       )}
-    </section>
+    </>
   );
 }

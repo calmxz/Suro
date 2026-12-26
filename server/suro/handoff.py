@@ -148,24 +148,27 @@ async def _records(db: AsyncSession, material_id: int) -> str:
         )
     ).all()
     reasons: dict[int, list[str]] = {}
-    for concept_id, reason in await db.execute(
-        select(QuizQuestion.concept_id, QuizAnswer.reason)
+    answered_at: dict[int, list[datetime | None]] = {}
+    for concept_id, verdict, reason, at in await db.execute(
+        select(
+            QuizQuestion.concept_id,
+            QuestionVerdict.verdict,
+            QuizAnswer.reason,
+            QuizAnswer.created_at,
+        )
         .join(QuestionVerdict, QuestionVerdict.quiz_question_id == QuizQuestion.id)
         .join(QuizAnswer, QuizAnswer.id == QuestionVerdict.answer_id)
-        .where(
-            QuizQuestion.concept_id.in_([row.id for row in concepts]),
-            QuestionVerdict.verdict.in_(NOT_MOVE_ON),
-        )
+        .where(QuizQuestion.concept_id.in_([row.id for row in concepts]))
         .order_by(QuizQuestion.position)
     ):
-        reasons.setdefault(concept_id, []).append(reason or "")
-    # The final assessment can leave a gap on a concept whose quiz answers all got a move on.
+        answered_at.setdefault(concept_id, []).append(at)
+        if verdict in NOT_MOVE_ON:
+            reasons.setdefault(concept_id, []).append(reason or "")
     for assessment in (await assessments_of(db, material_id)).values():
         for assessed in assessment.concepts:
-            if assessed.assessed and assessed.concept.id not in reasons:
-                found = [s.verdicts[-1].reason or "" for s in assessed.slots if s.result() == "gap"]
-                if found:
-                    reasons[assessed.concept.id] = found
+            id_ = assessed.concept.id
+            if assessed.has_last_word(answered_at.get(id_, [])):
+                reasons[id_] = [answer.reason or "" for _, answer in assessed.not_shown()]
     lines = []
     for concept_id, name, title, record in concepts:
         line = f"- {quoted(name)} of {quoted(title)}: "

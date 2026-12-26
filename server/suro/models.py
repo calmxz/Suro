@@ -176,6 +176,9 @@ class Concept(Base):
     # Suro cannot explain it, or cannot check it, because the model refused: see ADR 0026. The
     # record of its verdicts stays as it is.
     unavailable: Mapped[bool] = mapped_column(default=False, server_default=false())
+    # The refusal was in the final assessment, so "Try again" asks for a question of it. It means
+    # nothing for an available concept.
+    refused_in_assessment: Mapped[bool] = mapped_column(default=False, server_default=false())
     # The learner left it after "Try again" and before its quiz questions, which wait until the
     # learner comes back. No quiz asks them meanwhile.
     for_later: Mapped[bool] = mapped_column(default=False, server_default=false())

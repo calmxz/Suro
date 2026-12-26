@@ -2,6 +2,7 @@
 
 from collections.abc import Mapping
 from datetime import datetime
+from typing import Literal
 
 from pydantic import BaseModel
 
@@ -11,13 +12,16 @@ from suro.judging import being_read, lost_at, readable_again
 from suro.models import TutorConversation
 from suro.panel import PanelConcept, PanelObjective
 
+# Why Suro asks the question: the first one on the concept, one more after a probe, or a new one in
+# place of a question whose answer Suro could not check.
+Because = Literal["first", "close", "not_checked"]
+
 
 class AssessmentQuestionView(BaseModel):
     id: int
     concept: str
     asks: Asks
-    # It follows a probe, or an answer that Suro could not check.
-    one_more: bool
+    because: Because
 
 
 class AssessmentView(BaseModel):
@@ -50,17 +54,17 @@ class AssessmentView(BaseModel):
 
 
 def _question(assessment: Assessment) -> AssessmentQuestionView | None:
-    for concept in assessment.concepts:
-        for slot in concept.slots:
-            for asked in slot.asked:
-                if asked.answer is None:
-                    return AssessmentQuestionView(
-                        id=asked.question.id,
-                        concept=concept.concept.name,
-                        asks=slot.asks,
-                        one_more=len(slot.asked) > 1,
-                    )
-    return None
+    asked = assessment.question()
+    if asked is None:
+        return None
+    slot = next(s for c in assessment.concepts for s in c.slots if asked in s.questions)
+    before = slot.asked[-2].answer if len(slot.asked) > 1 else None
+    because: Because = "first"
+    if before is not None:
+        because = "close" if before.verdict == "probe" else "not_checked"
+    return AssessmentQuestionView(
+        id=asked.question.id, concept=slot.concept.name, asks=slot.asks, because=because
+    )
 
 
 def _latest(assessments: Mapping[int, Assessment]) -> int | None:

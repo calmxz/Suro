@@ -91,7 +91,7 @@ def learner_text(hint: str | None, reason: str | None, own: set[str]) -> str | N
 class PanelRows:
     """What the panel reads from the database, before a quiz hides a part of it."""
 
-    concepts: Sequence[Row[Objective, int | None, str, bool, str, int, datetime | None]]
+    concepts: Sequence[Row[Objective, int | None, str, bool, str, int]]
     # The latest verdict of each question, by concept, in the order of the questions.
     verdicts: dict[int, list[LatestVerdict]]
     # The own words of each concept whose judge's text holds a hidden word.
@@ -102,7 +102,7 @@ class PanelRows:
 
 def _assessed(concept: AssessedConcept) -> list[LatestVerdict]:
     """The latest verdict of each question of the final assessment on the concept."""
-    latest = [slot.verdicts[-1] if slot.verdicts else None for slot in concept.slots]
+    latest = [slot.judged[-1][1] if slot.judged else None for slot in concept.slots]
     return [
         LatestVerdict(None, None, None, None, None)
         if a is None
@@ -123,7 +123,6 @@ async def panel_rows(
                 Concept.unavailable,
                 MasteryRecord.state,
                 MasteryRecord.tries,
-                MasteryRecord.assessed_at,
             )
             .outerjoin(Concept, Concept.objective_id == Objective.id)
             .outerjoin(MasteryRecord, MasteryRecord.concept_id == Concept.id)
@@ -154,13 +153,10 @@ async def panel_rows(
         latest = LatestVerdict(verdict, reason, hint, judged_at, answered_at)
         verdicts[concept_id].append(latest)
     # The final assessment has the last word, until a later answer on a new try.
-    assessed_at = {row.id: row.assessed_at for row in concepts if row.assessed_at is not None}
     assessed = set()
     for concept in (c for a in assessments.values() for c in a.concepts):
         id_ = concept.concept.id
-        if id_ in assessed_at and not any(
-            v.answered_at is not None and v.answered_at > assessed_at[id_] for v in verdicts[id_]
-        ):
+        if concept.has_last_word(v.answered_at for v in verdicts[id_]):
             verdicts[id_] = _assessed(concept)
             assessed.add(id_)
     # A hidden word in a judge's text can be the concept's own word, which the passage holds.
@@ -191,7 +187,7 @@ def panel_of(
     learner can start to work on the workable ones, and can try the last ones again.
     """
     panel: dict[int, PanelObjective] = {}
-    for objective, concept_id, name, unavailable, record, tries, _ in rows.concepts:
+    for objective, concept_id, name, unavailable, record, tries in rows.concepts:
         shown = panel.setdefault(
             objective.id,
             PanelObjective(
@@ -221,7 +217,7 @@ def panel_of(
             if mastery
             else None,
             unchecked_answers=0
-            if unavailable or concept_id in rows.assessed
+            if unavailable or (mastery and concept_id in rows.assessed)
             else unchecked.get(concept_id, 0),
             tries=(tries or 0) if checked else 0,
             can_work=concept_id in workable,
