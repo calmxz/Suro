@@ -9,8 +9,8 @@
      - It edits only test files, and leaves each failing test in place. When it breaks the code for a moment to prove a weak test, it puts the code back at once. It checks only the findings that it got.
      - Until every verifier has sent its final report, edit nothing and run no test.
      - **Two verifiers:** start them at the same time. Give each one half of the claims, its own slot, and the name of its own new test file.
-       - One runs `pytest` only as `SURO_TEST_SLOT=1 uv run pytest -n 6 <file>`, and the other one with `SURO_TEST_SLOT=2`. More workers would need too many connections: see ADR 0018.
-       - Give one of them every claim that needs a browser test, or that needs the code to be broken for a moment, also when these are more than half.
+       - In Git Bash, one runs `pytest` only as `SURO_TEST_SLOT=1 uv run pytest -n 6 <file>`, and the other one with `SURO_TEST_SLOT=2`. More workers would need too many connections: see ADR 0018.
+       - Give one of them every claim that needs a browser test, or that needs the code to be broken for a moment, also when these are more than half. When no claim is left for the other one, start only one verifier.
        - Broken code would also break the tests of the other one. So this verifier leaves the claims that need broken code for last, and stops before them with a first report. When the other one has sent its final report, tell this one to go on.
      - Then apply the rules here on which proven faults to fix. List the rest for the owner, with each UNCERTAIN finding.
    - After you prove a finding, look for the same fault in the rest of the change.
