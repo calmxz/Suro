@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { test as base } from '@playwright/test';
+import { expect, test as base } from '@playwright/test';
 import type { BrowserContext } from '@playwright/test';
 import { build, preview } from 'vite';
 
@@ -86,6 +86,18 @@ export async function endRequests(context: BrowserContext) {
 }
 
 /**
+ * Waits until the server reads no material. A test can end while Suro still reads, and the next
+ * test shares its learner, so the server would refuse the material of that test.
+ */
+export async function endReading(serverUrl: string) {
+  await expect
+    .poll(async () => await (await fetch(`${serverUrl}/api/materials`)).text(), {
+      message: 'The server still reads a material of this test.',
+    })
+    .not.toContain('"state":"reading"');
+}
+
+/**
  * The tests of one worker share a scripted server, its database, and a build of the app that
  * knows the address of that server. No two workers share a learner, who has one step at a time.
  */
@@ -106,8 +118,9 @@ export const test = base.extend<object, { appUrl: string }>({
   baseURL: async ({ appUrl }, provide) => {
     await provide(appUrl);
   },
-  context: async ({ context }, provide) => {
+  context: async ({ context }, provide, { parallelIndex }) => {
     await provide(context);
     await endRequests(context);
+    await endReading(`http://${host}:${portsOf(parallelIndex).serverPort}`);
   },
 });
