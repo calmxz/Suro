@@ -7,7 +7,7 @@ These locations override any global rule.
 - **Decisions:** `docs/adr/`, one numbered file per decision.
 - **Pending work:** GitHub Issues.
 - **Technical reference:** the file that it is about, such as `README.md`, `AGENTS.md`, or a file in `docs/agents/`.
-- **Handoff context:** `HANDOFF.md`, overwritten each session. Git ignores it. It names the ticket and the pull request. Before a session ends, put each fault that is neither fixed nor accepted, and each open decision, in an open issue that fits. Open a new issue only when none fits. Link to it. For the state of the branch, the next session runs `git fetch` and `git status -sb`. "Good to know" holds only what the next session needs and no file of the repo says.
+- **Handoff context:** `HANDOFF.md`, overwritten each session. Git ignores it. It names the ticket and the pull request. Before a session ends, put each open decision in an open issue that fits, and link to it. Before you overwrite `HANDOFF.md` for another ticket, list each fault of the app under "Left alone" for the owner, who accepts it or keeps it. Add a kept fault as a comment on the open issue that fits. Open a new issue only when none fits. For the state of the branch, the next session runs `git fetch` and `git status -sb`. "Good to know" holds only what the next session needs and no file of the repo says.
 
 ## Checks and tests
 
@@ -51,7 +51,7 @@ These rules are for a ticket with the label `ready-for-agent`.
 2. Overwrite `HANDOFF.md`, and suggest the commands for a fresh session, with the reason: `/simplify` first, then the reviews. `/code-review` goes last, because `/security-review` ends with its report and cannot go on to the full check. Write each command on its own line, because the owner sends one command in one message.
    - By default: `/code-review medium --include-nits`. Add `/security-review` if the change is big, or touches user input, learner data, or access.
    - High-risk change, which adds a paid call, a write of learner data, or a migration that changes rows: `/code-review high --include-nits` and `/security-review`. Suggest `ultra` only when a mistake is costly or hard to undo.
-3. In the fresh session, run `/simplify`, and then the reviews. Handle each finding as in step 1, then run `uv run check.py` once. `/code-review` hands back `(none)` when it finds nothing. Each review adds its name, the commit that it read, and its result to `HANDOFF.md`. `/security-review` does this before its report, because the report ends its turn.
+3. In the fresh session, run `/simplify`, and then the reviews. Before `/simplify` changes something that the ticket names, read the brief. The brief wins unless the owner agrees. Handle each finding as in step 1, then run `uv run check.py` once. `/code-review` hands back `(none)` when it finds nothing. Each review adds its name, the commit that it read, and its result to `HANDOFF.md`. `/security-review` does this before its report, because the report ends its turn.
 4. If the ticket adds or changes a paid call, ask the owner for one paid run, after the last code change. See `docs/agents/paid-run.md`.
 
 ## Pull requests
