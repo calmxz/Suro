@@ -5,8 +5,8 @@ from typing import Annotated, Any, Literal
 
 from pydantic import AfterValidator, BaseModel
 
+from suro.material.text_layer import clean
 from suro.outside import TOO_LONG_STOP_REASONS, AiReply
-from suro.text_layer import clean
 
 # Postgres text holds neither a NUL nor a lone surrogate, so one must not throw a paid reply away.
 Text = Annotated[str, AfterValidator(clean)]

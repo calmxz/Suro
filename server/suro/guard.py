@@ -5,7 +5,9 @@ from starlette.datastructures import Headers
 from starlette.responses import JSONResponse
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-from suro import intake, sessions, teaching
+from suro.material import intake
+from suro.sessions import sessions
+from suro.teaching import teaching
 
 SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
 

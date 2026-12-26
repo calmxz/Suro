@@ -12,7 +12,7 @@ from judge_set import __main__ as command
 from judge_set.answers import SET_FOLDER, load
 from judge_set.report import LINES
 from judge_set.report import report as make_report
-from suro import judge
+from suro.judge import judge
 from suro.outside import AiReply, AiRequest, Attempt, NotSent
 from tests.quiz_support import REFUSED, judge_message
 from tests.support import FixedClock, ai_reply

@@ -21,7 +21,7 @@ The owner decided points 1 to 5 on 2026-12-23, at the start of the work on [Keep
 9. **The ledger keeps each line, with no link to the session.** The money already spent still counts for the month.
 10. **A material from before this decision has no fingerprint.** If the learner gives it again, a new session starts.
 11. **The fingerprint is a hash of the bytes and of the kind of the material.** It is in the row of the material, so it goes with the session.
-12. **The deletion is the module `server/suro/deleting.py`.** A new table of a session joins `clear_session` there. A behavior test fails when a table keeps a row, or when the test has no row for a table.
+12. **The deletion is the module `server/suro/sessions/deleting.py`.** A new table of a session joins `clear_session` there. A behavior test fails when a table keeps a row, or when the test has no row for a table.
 
 ## Considered options
 

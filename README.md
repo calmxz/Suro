@@ -10,6 +10,22 @@ The server uses the owner's budget of $20 a month, which starts again on the 11t
 | `web/` | The learner app: React with TypeScript |
 | `docs/adr/` | The decisions, one file for each |
 
+`server/suro/` has one folder for each feature. What no single feature owns, such as `models.py` with most of the tables, is at the top. `server/tests/` uses the same folder names, and keeps its shared helpers and the tests of the whole app and of the tools at the top. Start with `app.py`, which puts the routes together.
+
+| Folder in `server/suro/` | Content |
+|---|---|
+| `sessions/` | The list of sessions, and the name, the archive, and the deletion of one |
+| `material/` | From a new material to its saved objectives: the checks, the reading, and the split. Also the claim of the learner's step and the check of the budget, which other features use |
+| `review/` | The learner reviews the objectives and asks for a change |
+| `teaching/` | The conversation on an objective, what its screen shows, and the handoff after a pause |
+| `tutor/` | The tutor's model call, and what runs and saves each reply |
+| `quiz/` | The quiz of an objective |
+| `gap/` | The work on a gap, and "Try again" on an unavailable concept |
+| `assessment/` | The final assessment, with its tables and the question writer |
+| `judge/` | The judge's model call, and the record of each concept's state |
+| `doubt/` | The check for doubted statements, and its report |
+| `outside/` | The outside services and the clock: see ADR 0011 |
+
 ## Set up
 
 You need [uv](https://docs.astral.sh/uv/), [Node.js](https://nodejs.org/) 26, and [Docker](https://www.docker.com/). uv installs the correct Python version.
@@ -37,7 +53,7 @@ Four settings change the server. `SURO_DATABASE_URL` is the address of the datab
 
 One more setting chooses how a new tutor conversation runs, for the trial of ADR 0014. It is off by default. To give the tutor the advisor tool, set `SURO_TUTOR_ADVISOR` to `on`. The server reads the setting when it starts, and a conversation keeps the setting that it started with.
 
-To see the doubted statements, run `uv run python -m suro.doubt_report` in `server/`. The report reads the database of `SURO_DATABASE_URL`. For each objective with a tutor conversation, it gives the state of the check, the count of its doubts, and the count of the tutor's marks. It counts apart the marks on pages that the check does not read, such as the pages of a concept that the objective builds on. If the check is done, it also counts the marks on the objective's own pages that the check did not name, and lists each one. Two statements with the same page and the same words count once, with no regard to case, spaces, or punctuation. For each material, it gives the totals and the cost of the check. The totals of the marks that the check did not name leave out each objective whose check is not done. See ADR 0016.
+To see the doubted statements, run `uv run python -m suro.doubt.doubt_report` in `server/`. The report reads the database of `SURO_DATABASE_URL`. For each objective with a tutor conversation, it gives the state of the check, the count of its doubts, and the count of the tutor's marks. It counts apart the marks on pages that the check does not read, such as the pages of a concept that the objective builds on. If the check is done, it also counts the marks on the objective's own pages that the check did not name, and lists each one. Two statements with the same page and the same words count once, with no regard to case, spaces, or punctuation. For each material, it gives the totals and the cost of the check. The totals of the marks that the check did not name leave out each objective whose check is not done. See ADR 0016.
 
 ## Run the checks and the tests
 
@@ -56,7 +72,7 @@ The database `suro` holds your materials and the ledger. Make and try each migra
 
 1. Run `uv run migrate.py copy` in `server/`. This command writes a dump of `suro_dev` to `docs/local/backups/`, and then makes it again from `suro`. It keeps the newest 10 of these dumps.
 2. Run `uv run alembic upgrade head`.
-3. Change the models in `server/suro/models.py`.
+3. Change the models in `server/suro/models.py`, or in `server/suro/assessment/assessment_models.py` for the final assessment.
 4. Run `uv run alembic revision --autogenerate -m "<what changes>"`.
 5. Read the new file in `server/migrations/versions/`, and correct it.
 6. Run `uv run alembic upgrade head`.

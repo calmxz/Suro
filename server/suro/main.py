@@ -12,7 +12,7 @@ from suro.settings import (
     tutor_advisor,
     web_origin,
 )
-from suro.tutor import TutorForm
+from suro.tutor.tutor import TutorForm
 
 app = create_app(
     Database(database_url()),

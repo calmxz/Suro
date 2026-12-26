@@ -13,10 +13,10 @@ from pathlib import Path
 
 import uvicorn
 
-from suro.again_reply import ASKED_AGAIN, NOT_CHECKED
 from suro.app import create_app
 from suro.database import Database
-from suro.gap_reply import ASKS_NO_QUESTION, NEW_QUESTION
+from suro.gap.again_reply import ASKED_AGAIN, NOT_CHECKED
+from suro.gap.gap_reply import ASKS_NO_QUESTION, NEW_QUESTION
 from suro.outside import BROKEN_OFF, TOO_LONG, AiReply, AiRequest, OutsideServices
 from suro.outside.storage import LocalStorage
 from tests.assessment_support import concepts_asked

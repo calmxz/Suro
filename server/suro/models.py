@@ -18,8 +18,8 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
+from suro.material.text_layer import Reason
 from suro.outside import Effort
-from suro.text_layer import Reason
 
 # Every state that the database keeps for a tutor conversation, and the only list of them. The
 # states after "quiz" come after the end of the quiz: see gap_rules.

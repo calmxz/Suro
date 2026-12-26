@@ -9,11 +9,11 @@ import pytest
 from alembic import command
 
 from suro.database import Database
-from suro.gap_rules import QUIZ_STATES
+from suro.gap.gap_rules import QUIZ_STATES
 from suro.models import ConversationState
 from suro.outside.anthropic import AnthropicAi
 from suro.outside.storage import LocalStorage
-from suro.teaching import MESSAGE_STATES, NO_MESSAGE_NOW
+from suro.teaching.teaching import MESSAGE_STATES, NO_MESSAGE_NOW
 from tests.support import ScriptedAi, alembic_config, prepare_test_database, split_request
 
 BOUNDARY_CALLS: dict[str, Callable[[Path], Awaitable[object]]] = {

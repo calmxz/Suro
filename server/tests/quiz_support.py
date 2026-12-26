@@ -11,10 +11,10 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from suro import quiz_judging
 from suro.database import Database
 from suro.models import MasteryRecord, QuizAnswer
 from suro.outside import AiReply, AiRequest
+from suro.quiz import quiz_judging
 from tests.support import ScriptedAi, ai_reply, concept, give_pdf, objective, refuse, split_json
 from tests.teaching_support import OFFER, TEACHING, rated, said, send
 

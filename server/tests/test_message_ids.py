@@ -7,10 +7,10 @@ from typing import Any
 import httpx
 import pytest
 
-from suro import tutor_reply
 from suro.database import Database
 from suro.outside import OutsideServices
 from suro.outside.storage import LocalStorage
+from suro.tutor import tutor_reply
 from tests.gap_support import (
     EXPLAIN,
     GAP_ANSWERS,

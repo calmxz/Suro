@@ -1,0 +1,189 @@
+"""A split that the model refused, and the log of a refusal."""
+
+from typing import Any
+
+import httpx
+import pytest
+
+from suro.database import Database
+from suro.material import materials
+from suro.material.materials import STEP_EXPIRY
+from suro.models import Page
+from suro.outside import BROKEN_OFF
+from suro.outside.anthropic import reply_from_message
+from tests.quiz_support import REFUSED
+from tests.review_support import material
+from tests.support import (
+    FixedClock,
+    ScriptedAi,
+    ai_reply,
+    give_pdf,
+    give_text,
+    ledger_lines,
+    spend,
+)
+from tests.teaching_support import rows
+from tests.test_spending import fallback_message
+
+SPLIT_AGAIN = "/api/materials/{}/split-again"
+
+
+async def test_a_refused_split_can_be_tried_again_with_only_the_split_call(
+    client: httpx.AsyncClient, empty_database: Database, ai: ScriptedAi
+) -> None:
+    ai.replies = [REFUSED, ai_reply()]
+
+    material_id = await give_pdf(client)
+    refused = await material(client, material_id)
+    uploads, asked = len(ai.uploads), len(ai.requests)
+    again = await client.post(SPLIT_AGAIN.format(material_id))
+    after = await material(client, material_id)
+
+    assert (refused["state"], refused["objectives"]) == ("refused", [])
+    assert again.status_code == 202
+    assert (after["state"], len(after["objectives"])) == ("ready", 2)
+    assert ai.jobs()[asked:] == ["split"]
+    assert len(ai.uploads) == uploads
+    assert len(await rows(empty_database, Page)) == 3
+
+
+async def test_a_split_that_is_refused_again_can_be_tried_once_more(
+    client: httpx.AsyncClient, ai: ScriptedAi
+) -> None:
+    ai.replies = [REFUSED]
+    material_id = await give_text(client)
+
+    await client.post(SPLIT_AGAIN.format(material_id))
+
+    assert (await material(client, material_id))["state"] == "refused"
+    assert (await client.post(SPLIT_AGAIN.format(material_id))).status_code == 202
+    assert ai.jobs().count("split") == 3
+
+
+async def test_a_second_try_of_the_split_that_breaks_does_not_pay_for_the_reading_again(
+    client: httpx.AsyncClient, ai: ScriptedAi
+) -> None:
+    ai.replies = [REFUSED, ai_reply("", stop_reason=BROKEN_OFF), ai_reply()]
+    material_id = await give_text(client)
+
+    await client.post(SPLIT_AGAIN.format(material_id))
+    broken = await material(client, material_id)
+    again = await client.post(SPLIT_AGAIN.format(material_id))
+
+    assert (broken["state"], again.status_code) == ("refused", 202)
+    assert (await material(client, material_id))["state"] == "ready"
+    assert ai.jobs() == ["reading_check", "split", "split", "split"]
+
+
+async def test_a_server_stop_during_a_second_try_of_the_split_does_not_pay_for_the_reading_again(
+    client: httpx.AsyncClient, ai: ScriptedAi, clock: FixedClock, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    ai.replies = [REFUSED, ai_reply("", stop_reason=BROKEN_OFF), ai_reply()]
+    material_id = await give_text(client)
+
+    async def stopped(*_: Any, **__: Any) -> None:
+        """A server that stops during the call saves no end of the step."""
+
+    with monkeypatch.context() as patch:
+        patch.setattr(materials, "save", stopped)
+        await client.post(SPLIT_AGAIN.format(material_id))
+    during = await material(client, material_id)
+    clock.time += STEP_EXPIRY
+    expired = await material(client, material_id)
+    again = await client.post(SPLIT_AGAIN.format(material_id))
+
+    assert (during["state"], expired["state"], again.status_code) == ("reading", "refused", 202)
+    assert (await material(client, material_id))["state"] == "ready"
+    assert ai.jobs() == ["reading_check", "split", "split", "split"]
+
+
+async def test_the_split_of_a_material_that_was_not_refused_cannot_be_tried_again(
+    client: httpx.AsyncClient, ai: ScriptedAi
+) -> None:
+    material_id = await give_text(client)
+
+    again = await client.post(SPLIT_AGAIN.format(material_id))
+    missing = await client.post(SPLIT_AGAIN.format(0))
+
+    assert (again.status_code, missing.status_code) == (409, 404)
+    assert ai.jobs().count("split") == 1
+
+
+async def test_with_no_budget_a_refused_split_is_not_tried_again(
+    client: httpx.AsyncClient, empty_database: Database, ai: ScriptedAi, clock
+) -> None:
+    ai.replies = [REFUSED, ai_reply()]
+    material_id = await give_text(client)
+    await spend(empty_database, "20", clock.now())
+
+    again = await client.post(SPLIT_AGAIN.format(material_id))
+
+    assert again.status_code == 429
+    assert (await material(client, material_id))["state"] == "refused"
+    assert ai.jobs().count("split") == 1
+
+
+async def test_a_refused_material_that_the_learner_gives_again_waits_for_their_choice(
+    client: httpx.AsyncClient, ai: ScriptedAi
+) -> None:
+    ai.replies = [REFUSED]
+    material_id = await give_text(client, "Cells.")
+
+    given = await client.post("/api/materials/text", json={"text": "Cells."})
+
+    assert given.json() == {"id": material_id, "given_before": True}
+    assert ai.jobs().count("split") == 1
+
+
+async def test_the_log_of_a_refused_split_names_the_model_and_what_followed(
+    client: httpx.AsyncClient, empty_database: Database, ai: ScriptedAi
+) -> None:
+    ai.replies = [REFUSED]
+    material_id = await give_text(client)
+
+    [line] = await ledger_lines(empty_database, "split")
+    [reading] = await ledger_lines(empty_database, "reading_check")
+
+    assert (line.material_id, line.concept_id, line.request_id) == (
+        material_id,
+        None,
+        "req_scripted",
+    )
+    assert (line.refused_by, line.refused_in_part, line.refusal_category, line.after_refusal) == (
+        ["claude-sonnet-5-5"],
+        False,
+        "bio",
+        "offered_try_again",
+    )
+    assert (reading.refused_by, reading.refused_in_part, reading.after_refusal) == ([], None, None)
+
+
+async def test_the_log_holds_a_refusal_after_which_the_fallback_served_the_reply(
+    client: httpx.AsyncClient, empty_database: Database, ai: ScriptedAi
+) -> None:
+    ai.replies = [
+        reply_from_message(fallback_message(), model_asked="claude-sonnet-5-5", request_id="req_1")
+    ]
+
+    material_id = await give_text(client)
+
+    assert (await material(client, material_id))["state"] == "ready"
+    [line] = await ledger_lines(empty_database, "split")
+    # Sonnet 5.5 wrote the first 40 characters, and then it refused.
+    assert (line.refused_by, line.refused_in_part, line.model_served, line.after_refusal) == (
+        ["claude-sonnet-5-5"],
+        True,
+        "claude-sonnet-5",
+        "served_by_fallback",
+    )
+
+
+def test_a_refusal_of_every_model_names_each_one_in_order() -> None:
+    message = fallback_message()
+    # The fallback refused too, and neither model wrote a text.
+    message = message.model_copy(update={"content": message.content[1:2], "stop_reason": "refusal"})
+
+    reply = reply_from_message(message, model_asked="claude-sonnet-5-5", request_id=None)
+
+    assert reply.refused_by == ("claude-sonnet-5-5", "claude-sonnet-5")
+    assert reply.refused_in_part is False
