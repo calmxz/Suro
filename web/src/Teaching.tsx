@@ -14,13 +14,13 @@ import {
   workOnGap,
 } from './api.ts';
 import type { PanelConcept, Teaching as TeachingView } from './api.ts';
-import { AssessmentResults, FinalAssessment } from './Assessment.tsx';
+import { FinalAssessment } from './Assessment.tsx';
 import type { Drafts } from './box.ts';
 import { ConceptPanel } from './ConceptPanel.tsx';
 import { GapWork, LeaveTryAgain } from './Gap.tsx';
 import { Message } from './Message.tsx';
 import { canTryAgain, isBetween, WhatNext } from './Next.tsx';
-import { OpenQuestion, QuizOffer, QuizResults, QuizStart, ReadAgain } from './Quiz.tsx';
+import { OpenQuestion, QuizOffer, QuizResults, QuizStart, ReadAgain, Results } from './Quiz.tsx';
 import { isAfterQuiz, useTeaching } from './useTeaching.ts';
 import './base.css';
 import './teaching.css';
@@ -174,7 +174,7 @@ export function Teaching({
               />
             )}
             {assessment !== null && assessment.results.length > 0 && pending === null && (
-              <AssessmentResults results={assessment.results} />
+              <Results results={assessment.results} />
             )}
             {afterQuiz && isAssessed && quiz !== null && pending === null && (
               <ReadAgain
@@ -194,9 +194,10 @@ export function Teaching({
               onWork={workOn}
             />
           )}
-          {isBetween(teaching) && assessment === null && pending === null && (
+          {teaching !== null && teaching.next !== null && pending === null && (
             <WhatNext
               teaching={teaching}
+              next={teaching.next}
               busy={busy}
               onWork={workOn}
               onGoOn={() => void reply(null)}

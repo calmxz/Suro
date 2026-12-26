@@ -4,7 +4,7 @@ Every reader works them out from the saved questions and answers: see ADR 0028.
 """
 
 from collections import defaultdict
-from collections.abc import Iterable, Mapping
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime
 from uuid import UUID
@@ -12,12 +12,19 @@ from uuid import UUID
 from sqlalchemy import func, select, true
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from suro import tutor
 from suro.assessment_models import Asks, AssessmentAnswer, AssessmentQuestion
 from suro.judging import NEW_QUESTION_AFTER, waits_for_verdict
 from suro.mastery import State, record_assessment
-from suro.models import Concept, MasteryRecord, Objective, QuizAnswer, TutorConversation
-from suro.quiz_queries import add_turn
+from suro.models import (
+    Concept,
+    MasteryRecord,
+    Objective,
+    QuestionVerdict,
+    QuizAnswer,
+    QuizQuestion,
+    TutorConversation,
+)
+from suro.quiz_queries import show_question
 
 # The probes that a question can get. After the first one, the learner gets one more question.
 PROBES = 2
@@ -87,14 +94,14 @@ class AssessedConcept:
     slots: list[Slot]
     # When the final assessment decided the state of the concept. None: it did not yet.
     assessed_at: datetime | None
+    # The time of the newest answer among those with the latest verdict on each quiz question.
+    quizzed_at: datetime | None
 
-    def has_last_word(self, quiz_answers: Iterable[datetime | None]) -> bool:
-        """The final assessment decided the concept, and no answer on a new try came after it.
-
-        The times are those of the answers with the latest verdict on each quiz question.
-        """
+    @property
+    def has_last_word(self) -> bool:
+        """The final assessment decided the concept, and no answer on a new try came after it."""
         at = self.assessed_at
-        return at is not None and not any(t is not None and t > at for t in quiz_answers)
+        return at is not None and (self.quizzed_at is None or self.quizzed_at <= at)
 
     def not_shown(self) -> list[tuple[str, AssessmentAnswer]]:
         """The answers that made the concept a gap, each with its question."""
@@ -139,10 +146,10 @@ class Assessment:
         asked = (q for slot in self._unrecorded for q in slot.asked)
         return [q.answer for q in asked if q.answer is not None]
 
-    def question(self) -> Asked | None:
-        """The open question, which the learner sees."""
-        asked = (q for c in self.concepts for slot in c.slots for q in slot.asked)
-        return next((q for q in asked if q.answer is None), None)
+    def open_slot(self) -> Slot | None:
+        """The slot whose latest question is open. The learner sees that question."""
+        slots = (slot for c in self.concepts for slot in c.slots)
+        return next((s for s in slots if s.asked and s.asked[-1].answer is None), None)
 
     def next_question(self) -> AssessmentQuestion | None:
         """The question to ask next: each first question, and then the ones that follow an answer.
@@ -150,16 +157,9 @@ class Assessment:
         Each first question comes, also after a reteach on the other one, so the screen tells
         nothing of a verdict before the end.
         """
-        first = [
-            slot.reserve
-            for c in self.due
-            for slot in c.slots
-            if not slot.asked and slot.reserve is not None
-        ]
-        if first:
-            return first[0]
-        wanted = (slot.reserve for slot in self.open_slots if slot.wants_question())
-        return next((question for question in wanted if question is not None), None)
+        first = [slot for c in self.due for slot in c.slots if not slot.asked]
+        after = [slot for slot in self.open_slots if slot.wants_question()]
+        return next((slot.reserve for slot in [*first, *after] if slot.reserve is not None), None)
 
     def to_write(self) -> list[Slot]:
         """The slots that need a question that nobody wrote yet."""
@@ -170,10 +170,10 @@ class Assessment:
 
     def needs_writing(self) -> bool:
         """Nothing goes on until Suro writes another question."""
-        return self.question() is None and not self.waits() and bool(self.to_write())
+        return self.open_slot() is None and not self.waits() and bool(self.to_write())
 
     def over(self) -> bool:
-        return self.question() is None and not self.waits() and not self.open_slots
+        return self.open_slot() is None and not self.waits() and not self.open_slots
 
 
 def asks_of(concept: Concept) -> tuple[Asks, ...]:
@@ -182,9 +182,17 @@ def asks_of(concept: Concept) -> tuple[Asks, ...]:
 
 async def assessments_of(db: AsyncSession, material_id: int) -> dict[int, Assessment]:
     """The final assessment of each objective that the learner kept, in order, by its ID."""
+    quizzed_at = (
+        select(func.max(QuizAnswer.created_at))
+        .join(QuestionVerdict, QuestionVerdict.answer_id == QuizAnswer.id)
+        .join(QuizQuestion, QuizQuestion.id == QuestionVerdict.quiz_question_id)
+        .where(QuizQuestion.concept_id == Concept.id)
+        .correlate(Concept)
+        .scalar_subquery()
+    )
     rows = (
         await db.execute(
-            select(Concept, MasteryRecord.assessed_at)
+            select(Concept, MasteryRecord.assessed_at, quizzed_at)
             .join(Objective, Objective.id == Concept.objective_id)
             .outerjoin(MasteryRecord, MasteryRecord.concept_id == Concept.id)
             .where(Objective.material_id == material_id, ~Objective.removed)
@@ -195,16 +203,16 @@ async def assessments_of(db: AsyncSession, material_id: int) -> dict[int, Assess
     for question, answer in await db.execute(
         select(AssessmentQuestion, AssessmentAnswer)
         .outerjoin(AssessmentAnswer, AssessmentAnswer.question_id == AssessmentQuestion.id)
-        .where(AssessmentQuestion.concept_id.in_([concept.id for concept, _ in rows]))
+        .where(AssessmentQuestion.concept_id.in_([concept.id for concept, *_ in rows]))
         .order_by(AssessmentQuestion.id)
     ):
         questions[question.concept_id, question.asks].append(Asked(question, answer))
     found: dict[int, Assessment] = {}
-    for concept, assessed_at in rows:
+    for concept, assessed_at, last_quizzed_at in rows:
         slots = [
             Slot(concept, asks, questions.get((concept.id, asks), [])) for asks in asks_of(concept)
         ]
-        assessed = AssessedConcept(concept, slots, assessed_at)
+        assessed = AssessedConcept(concept, slots, assessed_at, last_quizzed_at)
         found.setdefault(concept.objective_id, Assessment([])).concepts.append(assessed)
     return found
 
@@ -248,25 +256,19 @@ async def go_on(
     """
     await db.flush()
     assessment = (await assessments_of(db, conversation.material_id))[conversation.objective_id]
-    if assessment.question() is not None:
+    if assessment.open_slot() is not None:
         return
     question = assessment.next_question()
     if question is not None:
         question.asked_at = now
-        name = next(
-            c.concept.name for c in assessment.concepts if c.concept.id == question.concept_id
-        )
-        words = (
-            f'Suro showed the learner this quiz question of the final assessment on "{name}", word for '
-            f"word:\n{question.question}"
-        )
-        await add_turn(
+        concept = await db.get_one(Concept, question.concept_id)
+        await show_question(
             db,
             conversation.id,
-            [tutor.note(words)],
+            concept.name,
             question.question,
             now,
-            shown_as="tutor",
+            what="quiz question of the final assessment",
             message_id=message_id,
         )
     elif assessment.over():

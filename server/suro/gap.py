@@ -17,6 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from suro import assessment_writing, tutor
 from suro.again_reply import again_failure, ask_again, teach_again
+from suro.assessment_rules import assessments_of
 from suro.database import Database
 from suro.gap_reply import explain, failure_with_no_text
 from suro.gap_rules import (
@@ -160,7 +161,8 @@ def add_gap_routes(
         quiz = await quiz_state(db, conversation, now)
         if not quiz.over:
             raise HTTPException(409, NOT_OVER)
-        gaps = await gap_concepts(db, conversation, quiz.answers)
+        assessments = await assessments_of(db, material_id)
+        gaps = await gap_concepts(db, conversation, quiz.answers, assessments)
         if not can_ask_new_tries(conversation):
             raise HTTPException(409, OLD_CONVERSATION)
         concept = next((gap for gap in gaps if gap.id == concept_id), None)

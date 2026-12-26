@@ -3,15 +3,17 @@ import type { Page } from '@playwright/test';
 import {
   answerAll,
   answerBox,
+  button,
   comeBack,
   isWriting,
   named,
   newName,
   panel,
+  quizAll,
   results,
   send,
   session,
-  startQuiz,
+  startAssessment,
   toSessions,
   tutor,
 } from './support.ts';
@@ -26,29 +28,8 @@ const reteach = 'Suro judges this reteach: cells eat light.';
 const refuse = 'Suro refuses this judge. Cells make energy.';
 const fine = 'Cells make energy from food.';
 
-function button(page: Page, name: string) {
-  return page.getByRole('button', { name, exact: true });
-}
-
 function region(page: Page, name: string) {
   return page.getByRole('region', { name, exact: true });
-}
-
-/** Takes the quiz of both objectives. The first answer is the one on C1. */
-async function quizAll(page: Page, first = fine, material?: string) {
-  await startQuiz(page, material);
-  await answerAll(page, [first, fine, fine]);
-  await button(page, 'I know this. Go to its quiz').click();
-  await expect(tutor(page).last()).toHaveText('Question 1 on C3?');
-  for (let n = 0; n < 4; n += 1) {
-    await send(page, fine, answerBox(page));
-  }
-  await expect(region(page, 'The final assessment is next')).toBeVisible();
-}
-
-async function startAssessment(page: Page) {
-  await button(page, 'Start the final assessment').click();
-  await expect(tutor(page).last()).toHaveText('New use question 1 on Concept C1?');
 }
 
 test('the learner takes the final assessment one objective at a time, and the session is complete', async ({

@@ -1,6 +1,5 @@
 """The final assessment: when it opens, what it asks, and what its answers decide."""
 
-import json
 from datetime import timedelta
 from typing import Any
 
@@ -11,10 +10,12 @@ from suro import assessment
 from suro.database import Database
 from suro.models import MasteryRecord
 from tests.assessment_support import (
+    O1_ASKS,
     O2_ASKS,
     SPLIT,
     answer_on,
     ask_start,
+    concepts_asked,
     once_read,
     quizzed_all,
     reply_to,
@@ -43,7 +44,7 @@ async def sessions(client: httpx.AsyncClient) -> list[bool]:
 async def test_the_final_assessment_opens_only_after_every_quiz_and_names_each_open_gap(
     client: httpx.AsyncClient, ai: ScriptedAi
 ) -> None:
-    ai.scripts["question_writer"] = [written({"C1": ["use"], "C2": ["use", "why"]})]
+    ai.scripts["question_writer"] = [written(O1_ASKS)]
     material_id = await in_review(client, ai, SPLIT)
     before_any = await ask_start(client, material_id)
     await know(client, material_id, "O1")
@@ -89,7 +90,7 @@ async def test_one_call_writes_the_questions_of_an_objective_from_its_pages_and_
     ai.scripts["tutor"] = [said("Think of a cell as a kitchen.")]
     ai.scripts["tutor_rating"] = [said("", "strong", asks=False)]
     ai.scripts["tutor_move"] = [said("Here is the next one.")]
-    ai.scripts["question_writer"] = [written({"C1": ["use"], "C2": ["use", "why"]})]
+    ai.scripts["question_writer"] = [written(O1_ASKS)]
     material_id = await in_review(client, ai, SPLIT)
     await start_ended(client, material_id)
     for _ in range(2):
@@ -106,7 +107,7 @@ async def test_one_call_writes_the_questions_of_an_objective_from_its_pages_and_
     # O1 is on pages 2 and 3.
     assert ai.page_count(request) == 2
     text = request.messages[0]["content"][-1]["text"]
-    listed = json.loads(text.split("each one:\n", 1)[1].split("\n\nWhat each", 1)[0])
+    listed = concepts_asked(text)
     # One question for each, and one in reserve for a probe.
     assert [c["questions_to_write"] for c in listed] == [{"use": 2}, {"use": 2, "why": 2}]
     assert "Question 1 on C1?" in text

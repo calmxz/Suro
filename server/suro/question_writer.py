@@ -17,6 +17,7 @@ from suro import replies, tutor
 from suro.assessment_models import Asks
 from suro.outside import AiReply, AiRequest, Effort
 from suro.replies import ReadFailure, Text, lowercase
+from suro.split import CRITERION_RULE
 
 # The settings of the split, because it does the same work: see ADR 0004.
 MODEL = "claude-sonnet-5-5"
@@ -75,7 +76,7 @@ For each question, fill these fields.
 - asks: use or why.
 - question: the question alone.
 - short_answer: a correct answer to this question in 2 or 3 sentences.
-- mastery_criterion: from that short answer, take the one claim that an answer to this question must show to prove the core idea of the concept. Write it as one sentence. An answer either shows it or does not. Leave out examples, secondary points, and details. Do not use degree words such as "fully", "partly", "clearly", or "in detail". The judge treats every part of the criterion as a requirement, and it uses the criterion for this question only.
+- mastery_criterion: {criterion_rule}
 
 The questions that the learner already got, as JSON:
 {already}
@@ -131,6 +132,7 @@ def request(objective: Objective, concepts: Sequence[ToWrite]) -> AiRequest:
     ]
     text = INSTRUCTIONS.format(
         objective=objective.title,
+        criterion_rule=CRITERION_RULE,
         concepts=json.dumps(listed, ensure_ascii=False, indent=1),
         already=json.dumps(objective.already, ensure_ascii=False, indent=1),
         told=json.dumps(objective.told, ensure_ascii=False, indent=1),

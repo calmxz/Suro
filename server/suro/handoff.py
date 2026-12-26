@@ -148,27 +148,23 @@ async def _records(db: AsyncSession, material_id: int) -> str:
         )
     ).all()
     reasons: dict[int, list[str]] = {}
-    answered_at: dict[int, list[datetime | None]] = {}
-    for concept_id, verdict, reason, at in await db.execute(
-        select(
-            QuizQuestion.concept_id,
-            QuestionVerdict.verdict,
-            QuizAnswer.reason,
-            QuizAnswer.created_at,
-        )
+    for concept_id, reason in await db.execute(
+        select(QuizQuestion.concept_id, QuizAnswer.reason)
         .join(QuestionVerdict, QuestionVerdict.quiz_question_id == QuizQuestion.id)
         .join(QuizAnswer, QuizAnswer.id == QuestionVerdict.answer_id)
-        .where(QuizQuestion.concept_id.in_([row.id for row in concepts]))
+        .where(
+            QuizQuestion.concept_id.in_([row.id for row in concepts]),
+            QuestionVerdict.verdict.in_(NOT_MOVE_ON),
+        )
         .order_by(QuizQuestion.position)
     ):
-        answered_at.setdefault(concept_id, []).append(at)
-        if verdict in NOT_MOVE_ON:
-            reasons.setdefault(concept_id, []).append(reason or "")
+        reasons.setdefault(concept_id, []).append(reason or "")
     for assessment in (await assessments_of(db, material_id)).values():
         for assessed in assessment.concepts:
-            id_ = assessed.concept.id
-            if assessed.has_last_word(answered_at.get(id_, [])):
-                reasons[id_] = [answer.reason or "" for _, answer in assessed.not_shown()]
+            if assessed.has_last_word:
+                reasons[assessed.concept.id] = [
+                    answer.reason or "" for _, answer in assessed.not_shown()
+                ]
     lines = []
     for concept_id, name, title, record in concepts:
         line = f"- {quoted(name)} of {quoted(title)}: "

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { QuizQuestion, Teaching } from './api.ts';
 import { ConceptLine } from './ConceptPanel.tsx';
 
@@ -126,16 +127,31 @@ export function QuizResults({
     );
   }
   return (
+    <Results results={quiz.results}>
+      <ReadAgain quiz={quiz} busy={busy} onReadAgain={onReadAgain} />
+    </Results>
+  );
+}
+
+/** Each concept with what the answers showed, of a quiz or of the final assessment. No score. */
+export function Results({
+  results,
+  children,
+}: {
+  results: QuizView['results'];
+  children?: ReactNode;
+}) {
+  return (
     <section className="results" aria-labelledby="results-title">
       <h2 id="results-title">What your answers showed</h2>
       <ul className="concepts">
-        {quiz.results.map((concept, position) => (
-          <li key={position}>
+        {results.map((concept) => (
+          <li key={concept.id}>
             <ConceptLine concept={concept} stateOnly />
           </li>
         ))}
       </ul>
-      <ReadAgain quiz={quiz} busy={busy} onReadAgain={onReadAgain} />
+      {children}
     </section>
   );
 }
@@ -158,14 +174,30 @@ export function ReadAgain({
           <ReadAgainAt at={quiz.read_again_at} />
         </>
       )}
-      {quiz.unread > 0 && (
-        <p>
-          Suro could not read {quiz.unread} of your answers.{' '}
-          <button type="button" disabled={busy} onClick={onReadAgain}>
-            Read again
-          </button>
-        </p>
-      )}
+      <Unread count={quiz.unread} busy={busy} onReadAgain={onReadAgain} />
     </>
+  );
+}
+
+/** The button for the answers that Suro could not read, if there are any. */
+export function Unread({
+  count,
+  busy,
+  onReadAgain,
+}: {
+  count: number;
+  busy: boolean;
+  onReadAgain: () => void;
+}) {
+  if (count === 0) {
+    return null;
+  }
+  return (
+    <p>
+      Suro could not read {count} of your answers.{' '}
+      <button type="button" disabled={busy} onClick={onReadAgain}>
+        Read again
+      </button>
+    </p>
   );
 }

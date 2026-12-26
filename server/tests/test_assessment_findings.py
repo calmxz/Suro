@@ -44,12 +44,7 @@ LISTED = "The answers on it that did not show the idea yet:\n"
 
 async def quizzed_with_refused_c1(client: httpx.AsyncClient, ai: ScriptedAi) -> int:
     """Every objective had its quiz. The judge refused the quiz answer on C1, and nothing else."""
-    ai.scripts["tutor"] = [said()]
-    ai.scripts["judge"] = [REFUSED, judged()]
-    material_id = await in_review(client, ai, SPLIT)
-    for title in ("O1", "O2"):
-        assert (await know(client, material_id, title)).status_code == 200
-        await take_quiz(client, material_id)
+    material_id = await quizzed_all(client, ai, REFUSED)
     shown = await view(client, material_id)
     assert concept_of(shown, "C1")["unchecked_answers"] == 1
     assert shown["assessment"]["started"] is False

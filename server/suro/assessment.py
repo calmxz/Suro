@@ -17,7 +17,7 @@ from suro.assessment_models import AssessmentAnswer
 from suro.assessment_rules import assessments_of, go_on, next_due
 from suro.database import Database
 from suro.gap_rules import objective_over
-from suro.judging import JudgeClaim, readable_again
+from suro.judging import JudgeClaim, claim_again
 from suro.materials import Claim, Problem, check_budget, claim_step, lock_learner
 from suro.next_objective import next_objective
 from suro.outside import OutsideServices
@@ -108,8 +108,8 @@ def add_assessment_routes(
             if conversation is None or conversation.state != "assessment":
                 raise HTTPException(409, NOT_OPEN)
             assessments = await assessments_of(db, material.id)
-            asked = assessments[conversation.objective_id].question()
-            if asked is None or asked.question.id != body.question_id:
+            slot = assessments[conversation.objective_id].open_slot()
+            if slot is None or slot.asked[-1].question.id != body.question_id:
                 raise HTTPException(409, NOT_OPEN)
             await check_budget(db, now, used_up=USED_UP)
             # The claim of the judge call, in the transaction of the budget check.
@@ -168,11 +168,9 @@ def add_assessment_routes(
             if conversation is not None and conversation.state == "assessment":
                 assessments = await assessments_of(db, material.id)
                 answers = assessments[conversation.objective_id].answers
-            unread = [a for a in answers if readable_again(a, now)]
+            unread = claim_again(answers, now)
             if not unread:
                 raise HTTPException(409, NOTHING_TO_READ)
-            for answer in unread:
-                answer.failure, answer.judging_started_at = None, now
             claims = [JudgeClaim(a.question_id, learner.id, material.id, now) for a in unread]
         for claim in claims:
             judges.start(claim)

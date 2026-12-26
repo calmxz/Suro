@@ -61,14 +61,20 @@ def writer_requests(ai: ScriptedAi) -> list[AiRequest]:
     return [request for request in ai.requests if request.job == "question_writer"]
 
 
+def concepts_asked(text: str) -> list[dict[str, Any]]:
+    """The concepts in the text of a request to the question writer."""
+    return json.loads(text.split("each one:\n", 1)[1].split("\n\nWhat each", 1)[0])
+
+
 async def quizzed_all(
-    client: httpx.AsyncClient, ai: ScriptedAi, *quiz: str, split: str = SPLIT
+    client: httpx.AsyncClient, ai: ScriptedAi, *quiz: str | AiReply, split: str = SPLIT
 ) -> int:
     """A material whose every objective had its quiz, with these verdicts and then move ons.
 
     The final assessment comes next, and each answer in it gets a move on.
     """
-    ai.scripts["judge"] = [*(judged(v, f"The reason of a {v}.") for v in quiz), judged()]
+    verdicts = [judged(v, f"The reason of a {v}.") if isinstance(v, str) else v for v in quiz]
+    ai.scripts["judge"] = [*verdicts, judged()]
     ai.scripts.setdefault("tutor", [said()])
     ai.scripts["question_writer"] = [written(O1_ASKS), written(O2_ASKS)]
     material_id = await in_review(client, ai, split)

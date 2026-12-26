@@ -107,6 +107,28 @@ export async function answerAll(page: Page, answers: [string, string, string]) {
   }
 }
 
+export function button(page: Page, name: string) {
+  return page.getByRole('button', { name, exact: true });
+}
+
+/** Takes the quiz of both objectives. The first answer is the one on C1. */
+export async function quizAll(page: Page, first?: string, material?: string) {
+  const fine = 'Cells make energy from food.';
+  await startQuiz(page, material);
+  await answerAll(page, [first ?? fine, fine, fine]);
+  await button(page, 'I know this. Go to its quiz').click();
+  await expect(tutor(page).last()).toHaveText('Question 1 on C3?');
+  for (let n = 0; n < 4; n += 1) {
+    await send(page, fine, answerBox(page));
+  }
+  await expect(page.getByRole('region', { name: 'The final assessment is next' })).toBeVisible();
+}
+
+export async function startAssessment(page: Page) {
+  await button(page, 'Start the final assessment').click();
+  await expect(tutor(page).last()).toHaveText('New use question 1 on Concept C1?');
+}
+
 /** A name that no other session has. */
 export function newName(start = 'Cells'): string {
   return `${start} ${crypto.randomUUID().slice(0, 8)}`;

@@ -183,24 +183,25 @@ async def save_answer(
 async def show_question(
     db: AsyncSession,
     conversation_id: int,
-    item: QuizItem,
+    concept: str,
+    question: str,
     now: datetime,
     *,
+    what: str = "quiz question",
     position: int | None = None,
+    message_id: UUID | None = None,
 ) -> None:
-    """Code shows a saved quiz question word for word, as the tutor's, in the conversation."""
-    words = (
-        f'Suro showed the learner this quiz question on "{item.concept}", word for word:\n'
-        f"{item.question.question}"
-    )
+    """Code shows a saved question word for word, as the tutor's, in the conversation."""
+    words = f'Suro showed the learner this {what} on "{concept}", word for word:\n{question}'
     await add_turn(
         db,
         conversation_id,
         [tutor.note(words)],
-        item.question.question,
+        question,
         now,
         shown_as="tutor",
         position=position,
+        message_id=message_id,
     )
 
 
@@ -214,5 +215,5 @@ async def begin_quiz(db: AsyncSession, conversation: TutorConversation, now: dat
     if item is None:
         return False
     conversation.state = "quiz"
-    await show_question(db, conversation.id, item, now)
+    await show_question(db, conversation.id, item.concept, item.question.question, now)
     return True

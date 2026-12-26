@@ -1,14 +1,15 @@
 import { expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import {
-  answerAll,
   answerBox,
+  button,
   apiOf,
   comeBack,
   panel,
+  quizAll,
   results,
   send,
-  startQuiz,
+  startAssessment,
   tutor,
 } from './support.ts';
 import { test } from './worker.ts';
@@ -21,21 +22,10 @@ const refuse = 'Suro refuses this judge. Cells make energy.';
 const breaks = 'Suro breaks this judge. Cells make energy.';
 const fine = 'Cells make energy from food.';
 
-function button(page: Page, name: string) {
-  return page.getByRole('button', { name, exact: true });
-}
-
 /** Takes the quiz of both objectives, and starts the final assessment. */
 async function intoAssessment(page: Page, first: string) {
-  await startQuiz(page);
-  await answerAll(page, [first, fine, fine]);
-  await button(page, 'I know this. Go to its quiz').click();
-  await expect(tutor(page).last()).toHaveText('Question 1 on C3?');
-  for (let n = 0; n < 4; n += 1) {
-    await send(page, fine, answerBox(page));
-  }
-  await button(page, 'Start the final assessment').click();
-  await expect(tutor(page).last()).toHaveText('New use question 1 on Concept C1?');
+  await quizAll(page, first);
+  await startAssessment(page);
 }
 
 test('an answer to a new try that Suro could not read can be read again after the final assessment started', async ({

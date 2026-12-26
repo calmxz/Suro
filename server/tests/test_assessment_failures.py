@@ -32,7 +32,7 @@ from tests.assessment_support import (
     writer_requests,
     written,
 )
-from tests.quiz_support import READ_AGAIN, REFUSED, judge_requests, judged, view
+from tests.quiz_support import READ_AGAIN, REFUSED, judge_requests, judged, settled, view
 from tests.refusal_support import again, can_try_again, concept_of
 from tests.support import (
     FixedClock,
@@ -388,12 +388,7 @@ async def test_a_late_verdict_of_a_quiz_does_not_change_what_the_final_assessmen
     ai.scripts["judge"] = [judged()]
 
     assert (await client.post(READ_AGAIN.format(material_id))).status_code == 200
-    async with asyncio.timeout(5):
-        while True:
-            shown = await view(client, material_id)
-            if not shown["quiz"]["reading"]:
-                break
-            await asyncio.sleep(0.01)
+    shown = await settled(client, material_id)
 
     was, now = concept_of(before, "C1"), concept_of(shown, "C1")
     assert (now["state"], now["reason"]) == (was["state"], was["reason"])

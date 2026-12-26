@@ -6,7 +6,7 @@ that a route refuses.
 """
 
 import json
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Literal
@@ -14,7 +14,7 @@ from typing import Literal
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from suro.assessment_rules import assessments_of
+from suro.assessment_rules import Assessment, assessments_of
 from suro.judge import TRIES
 from suro.judging import NEW_QUESTION_AFTER, being_read
 from suro.models import (
@@ -273,11 +273,14 @@ def can_ask_new_tries(conversation: TutorConversation) -> bool:
 
 
 async def gap_concepts(
-    db: AsyncSession, conversation: TutorConversation, answers: list[QuizAnswer]
+    db: AsyncSession,
+    conversation: TutorConversation,
+    answers: list[QuizAnswer],
+    assessments: Mapping[int, Assessment],
 ) -> list[GapConcept]:
     """The concepts of the conversation's objective in order, with their tries.
 
-    The answers are those of the conversation.
+    The answers are those of the conversation, and the assessments are those of its material.
     """
     concepts = (
         await db.execute(
@@ -302,7 +305,6 @@ async def gap_concepts(
                 TryQuestion.question,
                 QuestionVerdict.verdict,
                 QuizAnswer.reason,
-                QuizAnswer.created_at,
             )
             .join(Concept, Concept.id == QuizQuestion.concept_id)
             .outerjoin(QuestionVerdict, QuestionVerdict.quiz_question_id == QuizQuestion.id)
@@ -320,9 +322,7 @@ async def gap_concepts(
         )
     ).all()
     results: dict[int, list[LatestQuestionVerdict]] = {}
-    answered_at: dict[int, list[datetime | None]] = {}
-    for question, tried, verdict, reason, at in questions:
-        answered_at.setdefault(question.concept_id, []).append(at)
+    for question, tried, verdict, reason in questions:
         results.setdefault(question.concept_id, []).append(
             LatestQuestionVerdict(question, tried or question.question, verdict, reason)
         )
@@ -353,7 +353,7 @@ async def gap_concepts(
                 return FailedAnswer(a.quiz_question_id, a.try_number, asked.question)
         return None
 
-    assessment = (await assessments_of(db, conversation.material_id)).get(conversation.objective_id)
+    assessment = assessments.get(conversation.objective_id)
     assessed = {} if assessment is None else {c.concept.id: c for c in assessment.concepts}
     gaps = []
     for concept_id, name, unavailable, refused_in_assessment, for_later, state, tries in concepts:
@@ -368,9 +368,7 @@ async def gap_concepts(
             if q.verdict in NOT_MOVE_ON
         ]
         last_word = assessed.get(concept_id)
-        by_assessment = last_word is not None and last_word.has_last_word(
-            answered_at.get(concept_id, [])
-        )
+        by_assessment = last_word is not None and last_word.has_last_word
         if last_word is not None and by_assessment:
             not_shown = [
                 NotShown(asked, answer.verdict or "", answer.reason or "")
@@ -404,7 +402,9 @@ async def gap_concept(
     db: AsyncSession, conversation: TutorConversation, concept_id: int | None
 ) -> GapConcept:
     """One concept of the conversation's objective."""
-    gaps = await gap_concepts(db, conversation, await answers_of(db, conversation.id))
+    answers = await answers_of(db, conversation.id)
+    assessments = await assessments_of(db, conversation.material_id)
+    gaps = await gap_concepts(db, conversation, answers, assessments)
     return next(gap for gap in gaps if gap.id == concept_id)
 
 

@@ -3,6 +3,7 @@ import type { Page } from '@playwright/test';
 import {
   answerAll,
   answerBox,
+  button,
   choices,
   firstMessage,
   giveMaterial,
@@ -23,10 +24,6 @@ const close = 'Suro judges this probe. Cells make energy.';
 const fine = 'Cells make energy from food.';
 const buildsOn = 'Suro builds the second on the first. Cells make energy from food.';
 const stop = 'You can stop here. Suro keeps your answers.';
-
-function button(page: Page, name: string) {
-  return page.getByRole('button', { name, exact: true });
-}
 
 /** The words of the whole conversation, in order. */
 async function conversation(page: Page) {

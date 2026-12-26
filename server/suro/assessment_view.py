@@ -54,16 +54,15 @@ class AssessmentView(BaseModel):
 
 
 def _question(assessment: Assessment) -> AssessmentQuestionView | None:
-    asked = assessment.question()
-    if asked is None:
+    slot = assessment.open_slot()
+    if slot is None:
         return None
-    slot = next(s for c in assessment.concepts for s in c.slots if asked in s.questions)
     before = slot.asked[-2].answer if len(slot.asked) > 1 else None
     because: Because = "first"
     if before is not None:
         because = "close" if before.verdict == "probe" else "not_checked"
     return AssessmentQuestionView(
-        id=asked.question.id, concept=slot.concept.name, asks=slot.asks, because=because
+        id=slot.asked[-1].question.id, concept=slot.concept.name, asks=slot.asks, because=because
     )
 
 

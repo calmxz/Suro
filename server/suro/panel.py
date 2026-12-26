@@ -72,8 +72,6 @@ class LatestVerdict:
     reason: str | None
     hint: str | None
     judged_at: datetime | None
-    # When the learner gave the answer.
-    answered_at: datetime | None
 
 
 def learner_text(hint: str | None, reason: str | None, own: set[str]) -> str | None:
@@ -96,17 +94,15 @@ class PanelRows:
     verdicts: dict[int, list[LatestVerdict]]
     # The own words of each concept whose judge's text holds a hidden word.
     own: dict[int, set[str]]
-    # The concepts whose state comes from the final assessment.
-    assessed: set[int]
 
 
 def _assessed(concept: AssessedConcept) -> list[LatestVerdict]:
     """The latest verdict of each question of the final assessment on the concept."""
     latest = [slot.judged[-1][1] if slot.judged else None for slot in concept.slots]
     return [
-        LatestVerdict(None, None, None, None, None)
+        LatestVerdict(None, None, None, None)
         if a is None
-        else LatestVerdict(a.verdict, a.reason, a.hint, a.judged_at, a.created_at)
+        else LatestVerdict(a.verdict, a.reason, a.hint, a.judged_at)
         for a in latest
     ]
 
@@ -138,7 +134,6 @@ async def panel_rows(
                 QuizAnswer.reason,
                 QuizAnswer.hint,
                 QuizAnswer.judged_at,
-                QuizAnswer.created_at,
             )
             .join(Concept, Concept.id == QuizQuestion.concept_id)
             .join(Objective, Objective.id == Concept.objective_id)
@@ -149,16 +144,12 @@ async def panel_rows(
         )
     ).all()
     verdicts: dict[int, list[LatestVerdict]] = defaultdict(list)
-    for concept_id, verdict, reason, hint, judged_at, answered_at in questions:
-        latest = LatestVerdict(verdict, reason, hint, judged_at, answered_at)
-        verdicts[concept_id].append(latest)
+    for concept_id, verdict, reason, hint, judged_at in questions:
+        verdicts[concept_id].append(LatestVerdict(verdict, reason, hint, judged_at))
     # The final assessment has the last word, until a later answer on a new try.
-    assessed = set()
     for concept in (c for a in assessments.values() for c in a.concepts):
-        id_ = concept.concept.id
-        if concept.has_last_word(v.answered_at for v in verdicts[id_]):
-            verdicts[id_] = _assessed(concept)
-            assessed.add(id_)
+        if concept.has_last_word:
+            verdicts[concept.concept.id] = _assessed(concept)
     # A hidden word in a judge's text can be the concept's own word, which the passage holds.
     with_hidden_words = {
         concept_id
@@ -169,7 +160,7 @@ async def panel_rows(
         concept.id: own_words(concept.name, await passage_of(db, material_id, concept))
         for concept in await db.scalars(select(Concept).where(Concept.id.in_(with_hidden_words)))
     }
-    return PanelRows(concepts, verdicts, own, assessed)
+    return PanelRows(concepts, verdicts, own)
 
 
 def panel_of(
@@ -216,9 +207,8 @@ def panel_of(
             verdict_date=max((v.judged_at for v in verdicts if v.judged_at), default=None)
             if mastery
             else None,
-            unchecked_answers=0
-            if unavailable or (mastery and concept_id in rows.assessed)
-            else unchecked.get(concept_id, 0),
+            # At mastery, a quiz answer can still be unchecked: the final assessment decided.
+            unchecked_answers=0 if unavailable or mastery else unchecked.get(concept_id, 0),
             tries=(tries or 0) if checked else 0,
             can_work=concept_id in workable,
             can_try_again=concept_id in again,

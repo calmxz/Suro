@@ -1,27 +1,8 @@
 import type { PanelConcept, Teaching } from './api.ts';
-import { ConceptLine } from './ConceptPanel.tsx';
-import { canTryAgain } from './Next.tsx';
-import { ReadAgainAt, WaitsInPanel } from './Quiz.tsx';
+import { canTryAgain, listFormat, WorkOn } from './Next.tsx';
+import { ReadAgainAt, Unread, WaitsInPanel } from './Quiz.tsx';
 
 type AssessmentView = NonNullable<Teaching['assessment']>;
-
-const listFormat = new Intl.ListFormat('en');
-
-/** What the answers on the latest objective showed. No score. */
-export function AssessmentResults({ results }: { results: Array<PanelConcept> }) {
-  return (
-    <section className="results" aria-labelledby="results-title">
-      <h2 id="results-title">What your answers showed</h2>
-      <ul className="concepts">
-        {results.map((concept) => (
-          <li key={concept.id}>
-            <ConceptLine concept={concept} stateOnly />
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-}
 
 /** Before the first question: the open ideas, and the start. The learner chooses the day. */
 function Before({
@@ -56,13 +37,7 @@ function Before({
         </p>
       )}
       {canTryAgain(teaching, target?.id) && <WaitsInPanel />}
-      {target !== undefined && (
-        <button type="button" disabled={busy} onClick={() => onWork(target)}>
-          {target.can_try_again
-            ? `Get a new question on ${target.name}`
-            : `Work on ${target.name} now`}
-        </button>
-      )}
+      {target !== undefined && <WorkOn concept={target} busy={busy} onWork={onWork} />}
       <button type="button" disabled={busy} onClick={onStart}>
         Start the final assessment
       </button>
@@ -145,14 +120,7 @@ function Questions({
           <ReadAgainAt at={assessment.read_again_at} />
         </>
       )}
-      {unread > 0 && (
-        <p>
-          Suro could not read {unread} of your answers.{' '}
-          <button type="button" disabled={busy} onClick={onReadAgain}>
-            Read again
-          </button>
-        </p>
-      )}
+      <Unread count={unread} busy={busy} onReadAgain={onReadAgain} />
       {assessment.needs_question && (
         <p>
           Suro has to write another question before the results come.{' '}

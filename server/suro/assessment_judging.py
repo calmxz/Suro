@@ -1,6 +1,6 @@
 """The judge of the answers of the final assessment. Each verdict can bring the next question."""
 
-from sqlalchemy import exists, func, select
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from suro import judge
@@ -22,26 +22,11 @@ class AssessmentJudges(Judges):
         question = await db.get_one(AssessmentQuestion, claim.answer_id)
         answer = await db.get_one(AssessmentAnswer, claim.answer_id)
         concept = await db.get_one(Concept, question.concept_id)
-        refused_before = await db.scalar(
-            select(
-                exists().where(
-                    AssessmentAnswer.question_id == AssessmentQuestion.id,
-                    AssessmentQuestion.concept_id == question.concept_id,
-                    AssessmentQuestion.asks == question.asks,
-                    AssessmentAnswer.failure == "refused",
-                )
-            )
-        )
-        probes = await db.scalar(
-            select(func.count())
-            .select_from(AssessmentAnswer)
-            .join(AssessmentQuestion)
-            .where(
-                AssessmentQuestion.concept_id == question.concept_id,
-                AssessmentQuestion.asks == question.asks,
-                AssessmentAnswer.verdict == "probe",
-            )
-        )
+        assessment = (await assessments_of(db, claim.material_id))[concept.objective_id]
+        slots = (slot for c in assessment.concepts for slot in c.slots)
+        slot = next(s for s in slots if any(q.question.id == question.id for q in s.asked))
+        probes = sum(judged.verdict == "probe" for _, judged in slot.judged)
+        refused_before = any(q.answer and q.answer.failure == "refused" for q in slot.asked)
         to_judge = judge.AnswerToJudge(
             concept=concept.name,
             passage=await passage_of(db, claim.material_id, concept),
@@ -50,9 +35,9 @@ class AssessmentJudges(Judges):
             answer=answer.answer,
             # The judge knows only tries. The one more question counts as the second one, so its
             # hint names what is missing.
-            try_number=1 + (probes or 0),
+            try_number=1 + probes,
         )
-        return ToJudge(to_judge, concept.id, bool(refused_before))
+        return ToJudge(to_judge, concept.id, refused_before)
 
     async def _write(
         self,

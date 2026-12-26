@@ -7,6 +7,7 @@ transaction of its budget check. A learner who leaves the page does not stop a j
 import asyncio
 import logging
 from abc import ABC, abstractmethod
+from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
@@ -74,6 +75,17 @@ def readable_again(answer: JudgedAnswer, now: datetime) -> bool:
     A refused or cut-off call would fail the same way again, so the learner gets a new question.
     """
     return answer.verdict is None and (answer.failure == "broken" or stuck(answer, now))
+
+
+def claim_again[A: JudgedAnswer](answers: Iterable[A], now: datetime) -> list[A]:
+    """Claims a new judge call for each answer that can be read again, and returns those answers.
+
+    The caller locks the answers and checks the budget, in the same transaction.
+    """
+    claimed = [answer for answer in answers if readable_again(answer, now)]
+    for answer in claimed:
+        answer.failure, answer.judging_started_at = None, now
+    return claimed
 
 
 def waits_for_verdict(answer: JudgedAnswer) -> bool:
