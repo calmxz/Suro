@@ -175,3 +175,18 @@ test('before the final assessment, the button for a new question has its reason'
   ).toBeVisible();
   await expect(next).toContainText('Suro could not check your answer');
 });
+
+test('before the final assessment, the screen says where each open idea without a button is', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await quizBoth(page, [probe, fine, fine, probe, fine, probe, fine]);
+
+  const next = page.getByRole('region', { name: 'The final assessment is next' });
+  await expect(next).toContainText('Still open: Concept C1, Concept C3, and Concept C4.');
+  await expect(next.getByRole('button')).toHaveText([
+    'Work on Concept C3 now',
+    'Start the final assessment',
+  ]);
+  await expect(next).toContainText('Come back to these');
+});

@@ -32,7 +32,7 @@ function Before({
         <p>
           Still open: {listFormat.format(open)}. It is better to work on{' '}
           {open.length === 1 ? 'this' : 'these'} first, but you can start now.
-          {target === undefined &&
+          {open.some((name) => name !== target?.name) &&
             ` You find ${open.length === 1 ? 'it' : 'them'} under “Come back to these” in the concept panel.`}
         </p>
       )}
