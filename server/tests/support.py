@@ -488,16 +488,28 @@ def alembic_config(url: str) -> Config:
     return config
 
 
+def slot_suffix() -> str:
+    """What a run of pytest adds to the names that another run must not share: see ADR 0018.
+
+    It is "_slot1" when SURO_TEST_SLOT is 1, and empty when a run has no slot.
+    """
+    slot = os.environ.get("SURO_TEST_SLOT", "")
+    if slot and slot not in tuple("123456789"):
+        raise ValueError(f"SURO_TEST_SLOT is {slot!r}, and it must be a digit from 1 to 9")
+    return f"_slot{slot}" if slot else ""
+
+
 async def prepare_test_database(name: str) -> str:
     """Makes an empty database, runs every migration on it, and returns its URL.
 
     Each worker of `pytest -n` gets its own copy: "suro_behavior_test" becomes
-    "suro_behavior_gw0_test".
+    "suro_behavior_gw0_test", or "suro_behavior_slot1_gw0_test" in a run with a slot.
     """
     if not name.endswith("_test"):
         raise ValueError(f"{name} is deleted and made again, so its name must end with _test")
-    if worker := os.environ.get("PYTEST_XDIST_WORKER"):
-        name = f"{name.removesuffix('_test')}_{worker}_test"
+    worker = os.environ.get("PYTEST_XDIST_WORKER")
+    worker_suffix = f"_{worker}" if worker else ""
+    name = f"{name.removesuffix('_test')}{slot_suffix()}{worker_suffix}_test"
     main_url = make_url(database_url())
     engine = create_async_engine(main_url, isolation_level="AUTOCOMMIT")
     async with engine.connect() as connection:

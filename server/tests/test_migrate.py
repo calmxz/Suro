@@ -12,7 +12,7 @@ from sqlalchemy import URL, make_url, text
 from sqlalchemy.ext import asyncio as sqlalchemy_asyncio
 
 import migrate
-from tests.support import SERVER_FOLDER, alembic_config, prepare_test_database
+from tests.support import SERVER_FOLDER, alembic_config, prepare_test_database, slot_suffix
 
 
 async def one_migration_behind(name: str) -> str:
@@ -134,13 +134,12 @@ async def test_a_dump_that_fails_leaves_the_old_copy(
 async def test_the_first_copy_needs_no_dump(tmp_path: Path) -> None:
     main = await prepare_test_database("suro_main_test")
     name = make_url(main).database or ""
-    drop = 'DROP DATABASE IF EXISTS "suro_first_copy_test" WITH (FORCE)'
+    copy = f"suro_first_copy{slot_suffix()}_test"
+    drop = f'DROP DATABASE IF EXISTS "{copy}" WITH (FORCE)'
     psql = [*migrate.IN_CONTAINER, "psql", "-q", "-U", "suro", "-d", "postgres", "-c", drop]
     await asyncio.to_thread(subprocess.run, psql, check=True, cwd=SERVER_FOLDER)
 
-    assert (
-        await asyncio.to_thread(migrate.copy_main, name, "suro_first_copy_test", tmp_path) is None
-    )
+    assert await asyncio.to_thread(migrate.copy_main, name, copy, tmp_path) is None
     assert os.listdir(tmp_path) == []
 
 

@@ -15,7 +15,7 @@ from suro.outside import OutsideServices
 from suro.outside.storage import LocalStorage
 from suro.settings import database_url
 from tests.claude_log_support import Computer
-from tests.support import FixedClock, ScriptedAi, open_client, prepare_test_database
+from tests.support import FixedClock, ScriptedAi, open_client, prepare_test_database, slot_suffix
 
 TEST_DATABASE = "suro_behavior_test"
 
@@ -38,7 +38,7 @@ def pytest_sessionstart(session: pytest.Session) -> None:
     except OSError as error:
         pytest.exit(f"The test database does not answer. Is Docker running? {error}", returncode=1)
     config.add_cleanup(lambda: runner.run(connection.close()))
-    lock = text("SELECT pg_try_advisory_lock(hashtext('suro tests'))")
+    lock = text(f"SELECT pg_try_advisory_lock(hashtext('suro tests{slot_suffix()}'))")
     if not runner.run(connection.scalar(lock)):
         pytest.exit(
             "Another run of pytest uses the test databases. "
