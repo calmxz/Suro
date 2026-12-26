@@ -18,7 +18,7 @@ from tests.assessment_support import (
     writer_requests,
     written,
 )
-from tests.gap_support import explain, later, work
+from tests.gap_support import explain, later, tried, work
 from tests.quiz_support import (
     READ_AGAIN,
     REFUSED,
@@ -93,6 +93,21 @@ async def test_the_note_of_the_full_explanation_names_the_last_try_after_two_new
 
     first = note_of(tutor_requests(ai)[-1]).splitlines()[0]
     assert ("last try" in first, "answer in the final assessment" in first) == (True, False), first
+
+
+async def test_the_note_of_a_new_try_tells_which_of_two_missing_parts_the_question_covers(
+    client: httpx.AsyncClient, ai: ScriptedAi, clock: FixedClock
+) -> None:
+    material_id = await quizzed_all(client, ai)
+    await assessed(client, ai, clock, material_id, "move_on", "reteach", "reteach")
+    await work(client, material_id, "Concept C2")
+    ai.scripts["tutor"] = [tried()]
+    await explain(client, material_id, None)
+
+    note = note_of(tutor_requests(ai)[-1])
+    # The try counts for "use". The note names that question alone, or once more than the other one.
+    use, why = (note.count(f"New {asks} question 1 on C2?") for asks in ("use", "why"))
+    assert use > why, note
 
 
 async def test_a_quiz_answer_is_not_read_again_after_the_final_assessment_decided_its_concept(

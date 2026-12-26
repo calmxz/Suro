@@ -63,10 +63,18 @@ def try_note(concept: GapConcept, try_number: int, *, said: bool) -> str:
         else "The learner chose not to say what is unclear."
     )
     over = "final assessment" if concept.by_assessment else "quiz"
+    counted = concept.counted()
+    # A try counts for one question only, so a question on another part would close the wrong one.
+    part = (
+        "The new question must check the same part as this one of them, and no other part: "
+        f"{json.dumps(counted.asked, ensure_ascii=False)}\n"
+        if counted is not None and len(concept.not_shown) > 1
+        else ""
+    )
     return (
         f'The {over} is over, and the learner works again on the concept "{concept.name}". This '
         f"is try {try_number} of {TRIES} on it. {learner}\n"
-        f"The answers on it that did not show the idea yet:\n{_verdicts(concept)}\n"
+        f"The answers on it that did not show the idea yet:\n{_verdicts(concept)}\n{part}"
         f"{_close_job(concept.name) if concept.close() else _reteach_job(concept.name)} Put the "
         "question in new_try_question and not in message, with its short_answer, and a "
         f"mastery_criterion that states what a full answer must show. {NO_RATING}"
