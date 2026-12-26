@@ -1,6 +1,8 @@
-import type { PanelConcept, Teaching } from './api.ts';
-import { canTryAgain, listFormat, Suggested, WorkOn } from './Next.tsx';
-import { ReadAgainAt, Unread, WaitsInPanel } from './Quiz.tsx';
+import type { PanelConcept, Teaching } from '../api.ts';
+import { WaitsInPanel } from './ConceptPanel.tsx';
+import { listFormat, Suggested, WorkOn } from './Next.tsx';
+import { canTryAgain } from './progress.ts';
+import { ReadAgainAt, Unread } from './ReadAgain.tsx';
 
 type AssessmentView = NonNullable<Teaching['assessment']>;
 

@@ -12,17 +12,19 @@ import {
   startQuiz,
   takeBreak,
   workOnGap,
-} from './api.ts';
-import type { PanelConcept, Teaching as TeachingView } from './api.ts';
+} from '../api.ts';
+import type { PanelConcept, Teaching as TeachingView } from '../api.ts';
+import type { Drafts } from '../box.ts';
 import { FinalAssessment } from './Assessment.tsx';
-import type { Drafts } from './box.ts';
 import { ConceptPanel } from './ConceptPanel.tsx';
 import { GapWork, LeaveTryAgain } from './Gap.tsx';
 import { Message } from './Message.tsx';
-import { canTryAgain, isBetween, WhatNext } from './Next.tsx';
-import { OpenQuestion, QuizOffer, QuizResults, QuizStart, ReadAgain, Results } from './Quiz.tsx';
-import { isAfterQuiz, useTeaching } from './useTeaching.ts';
-import './base.css';
+import { WhatNext } from './Next.tsx';
+import { canTryAgain, isAfterQuiz, isBetween } from './progress.ts';
+import { OpenQuestion, QuizOffer, QuizResults, QuizStart, Results } from './Quiz.tsx';
+import { ReadAgain } from './ReadAgain.tsx';
+import { useTeaching } from './useTeaching.ts';
+import '../base.css';
 import './teaching.css';
 
 // The server's limit and messages. The server is the real check: this one only answers fast.

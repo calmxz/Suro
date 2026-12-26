@@ -12,11 +12,11 @@ import {
   preferQuestionTypes,
   removeObjective,
   unreachable,
-} from './api.ts';
-import type { Answer, Material, PracticeType } from './api.ts';
-import { requestFor, sentOf, withRequest } from './box.ts';
-import type { Drafts, Sent } from './box.ts';
-import './base.css';
+} from '../api.ts';
+import type { Answer, Material, PracticeType } from '../api.ts';
+import { requestFor, sentOf, withRequest } from '../box.ts';
+import type { Drafts, Sent } from '../box.ts';
+import '../base.css';
 import './review.css';
 
 type Objective = Material['objectives'][number];

@@ -13,9 +13,9 @@ import {
 } from './api.ts';
 import type { Answer, Material, UnreadablePage } from './api.ts';
 import type { Drafts } from './box.ts';
-import { Review } from './Review.tsx';
-import { Sessions } from './Sessions.tsx';
-import { Teaching } from './Teaching.tsx';
+import { Review } from './review/Review.tsx';
+import { Sessions } from './sessions/Sessions.tsx';
+import { Teaching } from './teaching/Teaching.tsx';
 
 type View =
   | { name: 'start' }
