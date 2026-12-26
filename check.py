@@ -31,6 +31,7 @@ QUICK = [
     ("TypeScript format", WEB, "npm run format:check"),
     ("TypeScript lint", WEB, "npm run lint"),
     ("TypeScript types", WEB, "npm run typecheck"),
+    ("Claude Code hook", ROOT, "node --test .claude/hooks/command-guard.test.mjs"),
 ]
 STEPS = [
     *QUICK,
@@ -42,8 +43,8 @@ STEPS = [
 # test step prints only its last line. Its full output is long, and it has the tracebacks
 # that the browser tests expect.
 TESTS = [
-    # pytest.ini caps the workers.
-    ("Behavior tests", SERVER, "uv run pytest -n auto"),
+    # pytest.ini sets the workers.
+    ("Behavior tests", SERVER, "uv run pytest"),
     BROWSER,
 ]
 
@@ -51,6 +52,7 @@ TESTS = [
 REPAIRS = {
     "Python format": "uv run ruff format . ../check.py --config ruff.toml, in server/",
     "TypeScript format": "npm run format, in web/",
+    "Generated types are up to date": "npm run types, in web/, and commit src/api.gen.ts",
 }
 
 # The limit of the local commit hook: one file holds one job. A token is 4 bytes.

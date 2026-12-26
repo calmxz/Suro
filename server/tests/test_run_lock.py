@@ -75,7 +75,7 @@ async def lock_database() -> str:
     return await prepare_test_database("suro_run_lock_test")
 
 
-@pytest.fixture(params=[[], ["-n", "1"]], ids=["one process", "workers"])
+@pytest.fixture(params=[["-n", "0"], ["-n", "1"]], ids=["one process", "workers"])
 def runs(lock_database: str, tmp_path: Path, request: pytest.FixtureRequest) -> Iterator[Runs]:
     runs = Runs(lock_database, tmp_path, request.param)
     yield runs
