@@ -29,6 +29,7 @@ Run a query with `docker compose exec -T database psql -U suro -d suro_dev -c "<
 
 - **Materials and their pages that Suro can read:** `select m.id, m.kind, m.status, count(p.number) filter (where p.unreadable_reason is null) as readable_pages from materials m left join pages p on p.material_id = m.id group by m.id order by m.id`
 - **Files that the run left at Anthropic:** `select 'material ' || id, file_id from materials where file_id is not null union all select 'conversation of material ' || material_id, file_id from tutor_conversations order by 1`
+- **Questions of a material, with their IDs, also those in reserve:** `select 'quiz' as part, q.id, c.objective_id, q.question from quiz_questions q join concepts c on c.id = q.concept_id join objectives o on o.id = c.objective_id where o.material_id = <id> union all select 'assessment', q.id, c.objective_id, q.question from assessment_questions q join concepts c on c.id = q.concept_id join objectives o on o.id = c.objective_id where o.material_id = <id> order by 1, 2`
 
 ## Good to know
 
@@ -43,6 +44,6 @@ Run a query with `docker compose exec -T database psql -U suro -d suro_dev -c "<
 - A long material does not give a long objective. The split gave a text of 26 pages six objectives of 5 pages or fewer. Read the pages of each objective before you start the teaching.
 - Every route of the server is in `http://127.0.0.1:8000/openapi.json`.
 - Before the first request, run the action `cost 0`, add `| tail -5` to print only its end, and note the `last_id`. Then `cost <that id>` shows only this run.
-- To answer a whole quiz, write a JSON file that maps the ID of each question to an answer, and run the action `answers <id> <file>`.
+- To answer a whole quiz, write a JSON file that maps the ID of each question to an answer, and run the action `answers <id> <file>`. The section "Queries" has a query for the IDs. For the final assessment, the action `assess-answers <id> <file>` does the same for the objective in work. When the file has no answer for a question, the action prints the question with its ID, and stops. Add the answer, and run the action again. When something is left to do, the last line of the output says what.
 - One try does not show that a fault in a model's text is gone. Report the number of tries before and after the change, say "not seen again" and not "fixed", and say whether the cause is known.
 - A material with no readable page for the objective cannot be taught. Choose a material whose `readable_pages` is above 0.
