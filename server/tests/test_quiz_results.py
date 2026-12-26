@@ -48,6 +48,7 @@ def not_asked(concept: dict, name: str, count: int) -> dict:
         "tries": 0,
         "can_work": False,
         "can_try_again": False,
+        "can_check": False,
     }
 
 
