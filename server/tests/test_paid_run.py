@@ -2,7 +2,8 @@
 
 import asyncio
 import json
-from collections.abc import Awaitable, Callable
+import time
+from collections.abc import AsyncIterator, Awaitable, Callable
 from datetime import timedelta
 from pathlib import Path
 
@@ -171,10 +172,21 @@ async def test_a_control_character_in_a_title_does_not_reach_the_console(
 
 
 @pytest.fixture
-def quick(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    """The script looks again at once, and its log is not the one of a real run."""
-    monkeypatch.setattr("tests.paid_run.POLL_SECONDS", 0.01)
+async def polled(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> AsyncIterator[asyncio.Event]:
+    """Set when the script waits for the judge. The waits are short, and the log is not a real one.
+
+    It is set at the end too, so that a judge that waits for it does not outlive the test.
+    """
+    loop, event, sleep = asyncio.get_running_loop(), asyncio.Event(), time.sleep
+
+    def wait(_: float) -> None:
+        loop.call_soon_threadsafe(event.set)
+        sleep(0.01)
+
+    monkeypatch.setattr(paid_run.time, "sleep", wait)
     monkeypatch.setattr(paid_run, "LOG", tmp_path / "log" / "requests.jsonl")
+    yield event
+    event.set()
 
 
 @pytest.fixture
@@ -195,23 +207,25 @@ def answers_file(tmp_path: Path, empty_database: Database) -> Callable[..., Awai
     return write
 
 
-@pytest.mark.usefixtures("quick")
 async def test_one_file_answers_an_objective_with_its_question_in_reserve_and_starts_no_other_one(
     client: httpx.AsyncClient,
     ai: ScriptedAi,
     monkeypatch: pytest.MonkeyPatch,
     answers_file: Callable[..., Awaitable[str]],
+    polled: asyncio.Event,
 ) -> None:
     material_id = await quizzed_all(client, ai)
     await start(client, material_id)
-    # The last answer gets the probe, so its question in reserve shows only after the verdict. The
-    # calls of the judge run at once, so the question decides the verdict, and not the order.
+    # The last answer gets the probe, and only once the script waits for it. The calls of the judge
+    # run at once, so the question decides the verdict, and not the order.
     next_reply = ai.next_reply
 
     async def probe_the_last(request: AiRequest) -> Scripted:
         reply = await next_reply(request)
-        last = request.job == "judge" and "New why question 1 on C2?" in judge_message(request)
-        return judged("probe") if last else reply
+        if request.job == "judge" and "New why question 1 on C2?" in judge_message(request):
+            await polled.wait()
+            return judged("probe")
+        return reply
 
     monkeypatch.setattr(ai, "next_reply", probe_the_last)
 
@@ -231,7 +245,6 @@ async def test_one_file_answers_an_objective_with_its_question_in_reserve_and_st
     assert (after["running"], after["objective"]) == (False, "Objective O2")
 
 
-@pytest.mark.usefixtures("quick")
 async def test_it_stops_and_prints_a_question_with_no_answer_in_the_file_and_then_goes_on(
     client: httpx.AsyncClient,
     ai: ScriptedAi,
@@ -240,6 +253,7 @@ async def test_it_stops_and_prints_a_question_with_no_answer_in_the_file_and_the
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
     answers_file: Callable[..., Awaitable[str]],
+    polled: asyncio.Event,
 ) -> None:
     material_id = await quizzed_all(client, ai)
     # The time puts the question after the turns of the other objective.
@@ -262,13 +276,13 @@ async def test_it_stops_and_prints_a_question_with_no_answer_in_the_file_and_the
     assert (await view(client, material_id))["assessment"]["running"] is False
 
 
-@pytest.mark.usefixtures("quick")
 async def test_it_prints_a_refusal_and_stops(
     client: httpx.AsyncClient,
     ai: ScriptedAi,
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
     answers_file: Callable[..., Awaitable[str]],
+    polled: asyncio.Event,
 ) -> None:
     material_id = await quizzed_all(client, ai)
     await start(client, material_id)
@@ -278,10 +292,9 @@ async def test_it_prints_a_refusal_and_stops(
     writes = await run(client, monkeypatch, "assess-answers", str(material_id), file)
 
     assert len(writes) == 1
-    assert "REFUSED 4" in capsys.readouterr().out
+    assert "REFUSED 400" in capsys.readouterr().out
 
 
-@pytest.mark.usefixtures("quick")
 async def test_it_stops_after_the_time_limit_when_the_judge_does_not_answer(
     empty_database: Database,
     clock: FixedClock,
@@ -289,6 +302,7 @@ async def test_it_stops_after_the_time_limit_when_the_judge_does_not_answer(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
     answers_file: Callable[..., Awaitable[str]],
+    polled: asyncio.Event,
 ) -> None:
     ai = HeldAi("nothing")
     monkeypatch.setattr(paid_run, "READING_LIMIT", 0.1)
@@ -297,29 +311,42 @@ async def test_it_stops_after_the_time_limit_when_the_judge_does_not_answer(
         await start(client, material_id)
         ai.job = "judge"
 
-        writes = await run(
-            client, monkeypatch, "assess-answers", str(material_id), await answers_file()
-        )
-        ai.release.set()
+        file = await answers_file()
+        try:
+            writes = await run(client, monkeypatch, "assess-answers", str(material_id), file)
+        finally:
+            ai.release.set()
 
     assert len(writes) == 3
+    assert polled.is_set()
     assert '"reading": true' in capsys.readouterr().out
 
 
-@pytest.mark.usefixtures("quick")
 async def test_the_action_of_the_quiz_answers_the_whole_quiz_and_waits_for_the_judge(
     client: httpx.AsyncClient,
     ai: ScriptedAi,
     monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
     answers_file: Callable[..., Awaitable[str]],
+    polled: asyncio.Event,
 ) -> None:
     ai.scripts["judge"] = [judged()]
     material_id = await in_review(client, ai)
     await know(client, material_id, "O1")
     file = await answers_file(of=QuizQuestion)
+    next_reply = ai.next_reply
+
+    async def once_polled(request: AiRequest) -> Scripted:
+        reply = await next_reply(request)
+        await polled.wait()
+        return reply
+
+    monkeypatch.setattr(ai, "next_reply", once_polled)
 
     writes = await run(client, monkeypatch, "answers", str(material_id), file)
 
     # O1 has a fact with 1 question, and an idea with 2.
     assert writes == [QUIZ_ANSWERS.format(material_id)] * 3
-    assert (await view(client, material_id))["state"] == "results"
+    printed = capsys.readouterr().out
+    assert "state: results" in printed
+    assert '"reading": false' in printed
