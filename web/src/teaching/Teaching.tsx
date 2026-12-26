@@ -72,6 +72,7 @@ export function Teaching({
     reply,
     replyAgain,
     replyAssessment,
+    replyCheck,
     act,
   } = useTeaching(materialId, start, drafts);
   const turns = teaching?.turns ?? [];
@@ -123,11 +124,22 @@ export function Teaching({
   }
 
   // The panel keeps the same callback while a reply streams: the view does not change then.
+  // On a narrow screen, the panel covers what the learner starts, so it closes.
   const workOn = useCallback(
-    ({ id, can_try_again: isAgain }: PanelConcept) =>
-      void (isAgain ? replyAgain(id) : act(() => workOnGap(materialId, id))),
+    ({ id, can_try_again: isAgain }: PanelConcept) => {
+      setPanelOpen((open) => open && isWide);
+      void (isAgain ? replyAgain(id) : act(() => workOnGap(materialId, id)));
+    },
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- Both, with no text, need only the view.
-    [materialId, teaching],
+    [materialId, teaching, isWide],
+  );
+  const checkOn = useCallback(
+    ({ id }: PanelConcept) => {
+      setPanelOpen((open) => open && isWide);
+      void replyCheck(id);
+    },
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- As above.
+    [materialId, teaching, isWide],
   );
   // The box is the answer of a quiz question, of one of the final assessment, or of a try, what is
   // unclear, or a message.
@@ -289,6 +301,7 @@ export function Teaching({
           inWork={gap?.concept_id ?? null}
           busy={busy}
           onWork={workOn}
+          onCheck={checkOn}
         />
       </div>
     </div>

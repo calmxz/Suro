@@ -45,13 +45,16 @@ function uncheckedWords(concept: PanelConcept): string {
 export function ConceptLine({
   concept,
   stateOnly = false,
+  nameId,
 }: {
   concept: PanelConcept;
   stateOnly?: boolean;
+  /** The ID of the name, for a button that is about the concept. */
+  nameId?: string;
 }) {
   return (
     <>
-      <span>{concept.name}</span>{' '}
+      <span id={nameId}>{concept.name}</span>{' '}
       <span className={`state ${concept.state}`}>
         {stateOnly ? stateWords[concept.state] : panelState(concept)}
       </span>
@@ -76,6 +79,31 @@ function actWords(concept: PanelConcept): string {
   return concept.tries >= TRIES ? 'Explain this again' : 'Work on this now';
 }
 
+/** Asks for new questions on a concept that the final assessment decided. */
+function CheckAgain({
+  concept,
+  busy,
+  nameId,
+  onCheck,
+}: {
+  concept: PanelConcept;
+  busy: boolean;
+  /** The ID of the element that names the concept. */
+  nameId: string;
+  onCheck: (concept: PanelConcept) => void;
+}) {
+  return (
+    <button
+      type="button"
+      disabled={busy}
+      aria-describedby={nameId}
+      onClick={() => onCheck(concept)}
+    >
+      Check this again
+    </button>
+  );
+}
+
 /**
  * Each open idea other than the one in work, and each concept that Suro could not explain or check.
  * A button works on it when that is possible now. Nothing when the list is empty.
@@ -85,11 +113,13 @@ function ComeBack({
   concepts,
   busy,
   onWork,
+  onCheck,
 }: {
   id: string;
   concepts: Array<PanelConcept>;
   busy: boolean;
   onWork: (concept: PanelConcept) => void;
+  onCheck: (concept: PanelConcept) => void;
 }) {
   if (concepts.length === 0) {
     return null;
@@ -104,9 +134,7 @@ function ComeBack({
             {concept.reason !== null && <p className="reason">{concept.reason}</p>}
             {concept.tries >= TRIES && <p className="reason">It had its three tries.</p>}
             {concept.state === 'unavailable' && !concept.can_try_again && (
-              <p className="reason">
-                You can try it again after the teaching of its objective, or after a quiz.
-              </p>
+              <p className="reason">You can try it again after what you work on now.</p>
             )}
             {(concept.can_work || concept.can_try_again) && (
               <button
@@ -117,6 +145,9 @@ function ComeBack({
               >
                 {actWords(concept)}
               </button>
+            )}
+            {concept.can_check && (
+              <CheckAgain {...{ concept, busy, onCheck }} nameId={`${id}-${concept.id}`} />
             )}
           </li>
         ))}
@@ -137,6 +168,7 @@ export const ConceptPanel = memo(function ConceptPanel({
   inWork,
   busy,
   onWork,
+  onCheck,
 }: {
   id: string;
   open: boolean;
@@ -144,6 +176,7 @@ export const ConceptPanel = memo(function ConceptPanel({
   inWork: number | null;
   busy: boolean;
   onWork: (concept: PanelConcept) => void;
+  onCheck: (concept: PanelConcept) => void;
 }) {
   const toComeBack = objectives
     .flatMap((objective) => objective.concepts)
@@ -170,14 +203,21 @@ export const ConceptPanel = memo(function ConceptPanel({
             <ul className="concepts">
               {objective.concepts.map((concept, position) => (
                 <li key={position}>
-                  <ConceptLine concept={concept} />
+                  <ConceptLine concept={concept} nameId={`${id}-name-${concept.id}`} />
+                  {/* An open idea has its buttons in the list below. */}
+                  {concept.can_check && concept.state === 'explained' && (
+                    <CheckAgain
+                      {...{ concept, busy, onCheck }}
+                      nameId={`${id}-name-${concept.id}`}
+                    />
+                  )}
                 </li>
               ))}
             </ul>
           </li>
         ))}
       </ol>
-      <ComeBack id={`${id}-later`} concepts={toComeBack} busy={busy} onWork={onWork} />
+      <ComeBack id={`${id}-later`} concepts={toComeBack} {...{ busy, onWork, onCheck }} />
     </aside>
   );
 });

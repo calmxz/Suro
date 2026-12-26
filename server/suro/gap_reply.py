@@ -1,4 +1,4 @@
-"""The tutor's reply on a concept after the quiz: the concept again, and a question for a new try.
+"""The tutor's reply on a gap: the concept again, and a question for a new try.
 
 The reply runs in its own task, as each tutor reply does: see tutor_reply. Code's record of the
 teaching does not move. The save adds the question of the try, or ends the work on the concept
@@ -12,7 +12,7 @@ from sqlalchemy import exists, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from suro import tutor
-from suro.gap_rules import GapConcept, concept_in_work
+from suro.gap_rules import CountsFor, GapConcept, concept_in_work
 from suro.handoff import History, history_of
 from suro.judge import TRIES
 from suro.materials import Claim
@@ -45,7 +45,7 @@ def _verdicts(concept: GapConcept) -> str:
     """The questions whose latest answer did not show the idea, each with the judge's full reason."""
     return "\n".join(
         f"- Question: {json.dumps(a.asked, ensure_ascii=False)}. Latest verdict: "
-        f"{a.verdict}. The judge's reason: {json.dumps(a.reason, ensure_ascii=False)}"
+        f"{a.verdict}. The judge's reason: {json.dumps(a.reason or '', ensure_ascii=False)}"
         for a in concept.not_shown
     )
 
@@ -62,10 +62,19 @@ def try_note(concept: GapConcept, try_number: int, *, said: bool) -> str:
         if said
         else "The learner chose not to say what is unclear."
     )
+    over = "final assessment" if concept.by_assessment else "quiz"
+    counted = concept.counted()
+    # A try counts for one question only, so a question on another part would close the wrong one.
+    part = (
+        "The new question must check the same part as this one of them, and no other part: "
+        f"{json.dumps(counted.asked, ensure_ascii=False)}\n"
+        if counted is not None and len(concept.not_shown) > 1
+        else ""
+    )
     return (
-        f'The quiz is over, and the learner works again on the concept "{concept.name}". This '
+        f'The {over} is over, and the learner works again on the concept "{concept.name}". This '
         f"is try {try_number} of {TRIES} on it. {learner}\n"
-        f"The answers on it that did not show the idea yet:\n{_verdicts(concept)}\n"
+        f"The answers on it that did not show the idea yet:\n{_verdicts(concept)}\n{part}"
         f"{_close_job(concept.name) if concept.close() else _reteach_job(concept.name)} Put the "
         "question in new_try_question and not in message, with its short_answer, and a "
         f"mastery_criterion that states what a full answer must show. {NO_RATING}"
@@ -89,12 +98,11 @@ def _reteach_job(name: str) -> str:
 
 
 def last_note(concept: GapConcept) -> str:
-    """Code's note after the last try with no move on, or for a gap of the final assessment that
-    has no try left."""
-    found = "answer in the final assessment" if concept.by_assessment else "last try"
+    """Code's note for a concept that has no try left, of the quiz or of the final assessment."""
+    # The last try can have closed one part of a procedure, so the note does not say that it failed.
     return (
-        f'The learner\'s {found} on "{concept.name}" did not show the idea yet, so the concept '
-        f"stays open for now, after {TRIES} tries.\n"
+        f'The learner had their last try on "{concept.name}". A part of the idea is still not '
+        f"shown, so the concept stays open for now, after {TRIES} tries.\n"
         f"The answers on it that did not show the idea yet:\n{_verdicts(concept)}\n"
         f'Tell the learner so with no blame, and teach "{concept.name}" again in full, from its '
         f"pages. {ASKS_NO_QUESTION}: leave new_try_question, short_answer, and mastery_criterion "
@@ -140,14 +148,15 @@ def try_question(
     *,
     conversation_id: int,
     concept_id: int,
-    quiz_question_id: int,
+    counts_for: CountsFor,
     try_number: int,
     now: datetime,
 ) -> TryQuestion:
     return TryQuestion(
         conversation_id=conversation_id,
         concept_id=concept_id,
-        quiz_question_id=quiz_question_id,
+        quiz_question_id=counts_for.quiz_question_id,
+        assessment_question_id=counts_for.assessment_question_id,
         try_number=try_number,
         question=fields.new_try_question.strip(),
         short_answer=fields.short_answer,
@@ -169,8 +178,7 @@ async def explain(replies: TutorReplies, claim: Claim, text: str | None, emit: E
             quotes = f" The learner's message above is newer than the texts below.{quotes}"
     state = conversation.state
     counted = concept.counted()
-    # The quiz question that the try counts for.
-    counted_id = 0 if counted is None else counted.question.id
+    counts_for = CountsFor() if counted is None else counted.counts_for
     try_number = concept.tries + 1
     last = state == "gap_last"
     if last:
@@ -214,7 +222,7 @@ async def explain(replies: TutorReplies, claim: Claim, text: str | None, emit: E
                     fields,
                     conversation_id=now.id,
                     concept_id=concept.id,
-                    quiz_question_id=counted_id,
+                    counts_for=counts_for,
                     try_number=try_number,
                     now=replies.outside.clock.now(),
                 )

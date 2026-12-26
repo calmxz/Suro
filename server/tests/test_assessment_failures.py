@@ -32,7 +32,15 @@ from tests.assessment_support import (
     writer_requests,
     written,
 )
-from tests.quiz_support import READ_AGAIN, REFUSED, judge_requests, judged, settled, view
+from tests.quiz_support import (
+    READ_AGAIN,
+    REFUSED,
+    judge_requests,
+    judge_tasks,
+    judged,
+    until,
+    view,
+)
 from tests.refusal_support import again, can_try_again, concept_of
 from tests.support import (
     FixedClock,
@@ -376,20 +384,29 @@ async def test_a_verdict_that_the_database_always_refuses_leaves_the_answer_to_r
 
 
 async def test_a_late_verdict_of_a_quiz_does_not_change_what_the_final_assessment_decided(
-    client: httpx.AsyncClient, empty_database: Database, ai: ScriptedAi, clock: FixedClock
+    empty_database: Database, clock: FixedClock, storage: LocalStorage
 ) -> None:
-    material_id = await quizzed_all(client, ai, "reteach")
-    async with empty_database.transaction() as db:
+    ai = HeldAi("nothing")
+    async with open_client(empty_database, OutsideServices(ai, clock, storage)) as client:
         # The judge call of the first quiz answer, on C1, broke off.
-        first = (await db.scalars(select(QuizAnswer).order_by(QuizAnswer.id).limit(1))).one()
-        first.verdict, first.failure = None, "broken"
-    clock.time += timedelta(minutes=1)
-    _, before = await take_part(client, ai, material_id, "reteach")
-    ai.scripts["judge"] = [judged()]
+        broken = ai_reply("", stop_reason=BROKEN_OFF)
+        material_id = await quizzed_all(client, ai, broken)
+        clock.time += timedelta(minutes=1)
+        shown = await start(client, material_id)
+        # The learner has it read again, and the judge needs longer than the final assessment.
+        ai.job = "judge"
+        ai.scripts["judge"] = [judged()]
+        assert (await client.post(READ_AGAIN.format(material_id))).status_code == 200
+        await ai.asked.wait()
+        ai.job = "nothing"
+        _, before = await answer_on(client, ai, material_id, shown, "reteach")
 
-    assert (await client.post(READ_AGAIN.format(material_id))).status_code == 200
-    shown = await settled(client, material_id)
+        ai.release.set()
+        await until(lambda: not judge_tasks())
+        shown = await view(client, material_id)
 
+    saved = (await rows(empty_database, QuizAnswer))[0]
+    assert saved.verdict == "move_on"
     was, now = concept_of(before, "C1"), concept_of(shown, "C1")
     assert (now["state"], now["reason"]) == (was["state"], was["reason"])
     assert (now["state"], now["reason"]) == ("not_yet", "Hint: reteach.")

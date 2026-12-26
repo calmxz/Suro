@@ -18,10 +18,10 @@ The spec decided the rules, in [the comment on the final assessment](https://git
 6. **No button pauses the final assessment.** The screen says that the learner can stop, as in a quiz: see point 5 of ADR 0022.
 7. **The verdicts show when the questions of the objective are over,** and the judge does not change. Suro asks each first question, also after a reteach on the other question of the same concept. Otherwise a missing question would tell the verdict. Each answer gets its verdict before the results come. When Suro could not check an answer, the next question says so, as after each refusal.
 8. **The question writer gets every message of the tutor on the objective, as text to avoid.** No turn says which concept it explains. The call holds no word of the learner.
-9. **A verdict on an answer from before the final assessment does not change its result.** An answer from after it does, such as one to a new try. A late refusal of the quiz judge does not make the concept unavailable either.
-10. **The questions and the answers have their own tables.** A quiz answer always belongs to a saved quiz question, and the rules of the quiz and of the tries read all of them. The record of a concept holds the time when the final assessment decided it. Everything else is worked out from the saved questions and answers.
+9. **A verdict on an answer from before the final assessment does not change its result.** An answer to a new try after it does: see ADR 0029. A late refusal of the quiz judge does not make the concept unavailable either.
+10. **The questions and the answers have their own tables.** A quiz answer always belongs to a saved quiz question (since ADR 0029, an answer to a new try after the final assessment belongs to a question of it), and the rules of the quiz and of the tries read all of them. The record of a concept holds the time when the final assessment decided it. Everything else is worked out from the saved questions and answers.
 11. **The questions and answers join the tutor conversation of their objective,** with the state "assessment". So every other act of the learner on the material is refused while a question is open, and the tutor sees them when the learner later works on a gap.
-12. **The judge gets the one more question as the second try.** Its hint then names the missing part. A refusal from before the probe does not count on that try, as in point 7 of ADR 0026. The questions of the final assessment count as none of the three tries.
+12. **The judge gets the one more question as the second try.** Its hint then names the missing part. A refusal from before the probe does not count on that try, as in point 7 of ADR 0026. The questions of the final assessment count as none of the three tries. Since 2026-12-26, the final assessment as a whole counts as the first one: see ADR 0029.
 13. **Code drops a question that is empty, that repeats another one word for word, or that nobody asked for,** and keeps the paid rest. Suro asks for a missing one later.
 14. **A concept that becomes available after its objective was done gets its questions later.** The final assessment is over only when no such concept is left.
 15. **A reteach on one question of a procedure wins over two refused verdicts on the other one.** The concept is then a gap and not unavailable. The spec has both rules and does not say which one wins.
@@ -37,7 +37,7 @@ The spec decided the rules, in [the comment on the final assessment](https://git
 ## Consequences
 
 - A learner who does not press "Try again" can complete a session without the concepts that a model refused. The result names them.
-- A gap that only the final assessment found has no button yet. [Close the last gaps and check a concept again](https://github.com/calmxz/Suro/issues/68) builds it. Until then, such a session cannot become complete.
+- A gap that the final assessment left closes through new tries or a new check: see ADR 0029.
 - A question that rewords a quiz question passes the check of point 13. Only the instruction forbids it. [Test the questions and verdicts of the final assessment](https://github.com/calmxz/Suro/issues/94) tests the question writer.
 - If the pages of an objective are too long for the question writer, the final assessment stays at that objective. The tutor read the same pages before, so we expect this only with a very long conversation.
 - The ledger line of a refused call for a whole objective names no concept, because the call was about more than one.

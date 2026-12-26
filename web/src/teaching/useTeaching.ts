@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import {
   askEvery,
   askFailures,
+  checkAgain,
   explainGap,
   getTeaching,
   noAnswer,
@@ -304,6 +305,13 @@ export function useTeaching(materialId: number, start: boolean, drafts: Drafts) 
     );
   }
 
+  /** Suro writes the questions of a new check of the concept. */
+  function replyCheck(conceptId: number): Promise<void> {
+    return stream(null, `check ${conceptId}`, (id) =>
+      checkAgain(materialId, id, conceptId, appendText),
+    );
+  }
+
   /**
    * Sends a request whose reply streams. The reply ends with the whole view, so the screen never
    * works out what the reply moved. For the target, see box.ts.
@@ -501,6 +509,7 @@ export function useTeaching(materialId: number, start: boolean, drafts: Drafts) 
     reply,
     replyAgain,
     replyAssessment,
+    replyCheck,
     act,
   };
 }

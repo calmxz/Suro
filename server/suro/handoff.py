@@ -161,9 +161,9 @@ async def _records(db: AsyncSession, material_id: int) -> str:
         reasons.setdefault(concept_id, []).append(reason or "")
     for assessment in (await assessments_of(db, material_id)).values():
         for assessed in assessment.concepts:
-            if assessed.has_last_word:
+            if assessed.decided:
                 reasons[assessed.concept.id] = [
-                    answer.reason or "" for _, answer in assessed.not_shown()
+                    answer.reason or "" for answer in assessed.not_shown()
                 ]
     lines = []
     for concept_id, name, title, record in concepts:

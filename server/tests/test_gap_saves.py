@@ -3,7 +3,7 @@ from datetime import UTC, datetime
 import httpx
 import pytest
 
-from suro import judging
+from suro import quiz_judging
 from suro.database import Database
 from tests.gap_support import answer_try, at_try_question, conversation
 from tests.quiz_support import (
@@ -68,7 +68,7 @@ async def test_a_verdict_on_a_new_try_that_the_database_always_refuses_moves_not
 ) -> None:
     material_id = await at_try_question(client, ai)
     ai.scripts["judge"] = [judged()]
-    monkeypatch.setattr(judging, "record_verdict", refuse)
+    monkeypatch.setattr(quiz_judging, "record_verdict", refuse)
 
     await answer_try(client, material_id, "Less.")
     shown = await settled(client, material_id)

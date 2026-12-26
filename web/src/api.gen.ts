@@ -496,6 +496,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/materials/{material_id}/assessment/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check Again
+         * @description Starts a new check of one concept with new questions.
+         *
+         *     Streams the end of the step, as newline-delimited JSON.
+         */
+        post: operations["checkAgain"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/materials/{material_id}/assessment/answers": {
         parameters: {
             query?: never;
@@ -632,6 +654,8 @@ export interface components {
             started: boolean;
             /** Running */
             running: boolean;
+            /** Check On */
+            check_on: string | null;
             /** Objective */
             objective: string | null;
             question: components["schemas"]["AssessmentQuestionView"] | null;
@@ -678,6 +702,11 @@ export interface components {
             message_ids: string[];
             /** Reason */
             reason: string | null;
+        };
+        /** ConceptToCheck */
+        ConceptToCheck: {
+            /** Concept Id */
+            concept_id: number;
         };
         /** ConceptView */
         ConceptView: {
@@ -853,6 +882,8 @@ export interface components {
             can_work: boolean;
             /** Can Try Again */
             can_try_again: boolean;
+            /** Can Check */
+            can_check: boolean;
         };
         /** PanelObjective */
         PanelObjective: {
@@ -2555,6 +2586,73 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/jsonl": unknown;
+                };
+                itemContent: {
+                    "application/jsonl": components["schemas"]["TextPiece"] | components["schemas"]["Restarted"] | components["schemas"]["SavedReply"] | components["schemas"]["Failed"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    checkAgain: {
+        parameters: {
+            query?: never;
+            header?: {
+                "message-id"?: string | null;
+            };
+            path: {
+                material_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConceptToCheck"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {

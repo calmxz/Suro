@@ -11,9 +11,10 @@ from pydantic import BaseModel
 
 from suro.database import Database
 from suro.gap_rules import AFTER_QUIZ, QUIZ_STATES
-from suro.judging import JudgeClaim, QuizJudges, claim_again
+from suro.judging import JudgeClaim, claim_again
 from suro.materials import Problem, check_budget, lock_learner, step_held
 from suro.outside import OutsideServices
+from suro.quiz_judging import QuizJudges
 from suro.quiz_queries import (
     answers_of,
     begin_quiz,

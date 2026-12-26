@@ -61,7 +61,7 @@ A statement of the material that Suro doubts and shows to the learner on a card.
 _Avoid_: Wrong statement, error in the material, source of truth
 
 **Mastery**:
-The state in which a learner has shown, by explaining or applying a concept, that they understand it. A concept reaches mastery when the latest verdict on each of its quiz questions is move on, or when its questions in the final assessment end with a move on. A learner reaches mastery of a material when every concept that is not skipped and not unavailable has a move on in the final assessment, or in a check after it.
+The state in which a learner has shown, by explaining or applying a concept, that they understand it. A concept reaches mastery when the latest verdict on each of its quiz questions is move on, or when its questions in the final assessment end with a move on. After the final assessment, a move on in a new try or in a new check counts too. A learner reaches mastery of a material when every concept that is not skipped and not unavailable has a move on in the final assessment, or in a new try or a new check after it.
 _Avoid_: Demonstrated understanding, completion, proficiency
 
 **Not checked**:
@@ -87,6 +87,10 @@ _Avoid_: Test, objective check
 **Final assessment**:
 The new questions that Suro asks on every concept that is not skipped and not unavailable, after every objective has had its quiz. The learner chooses when to take it, and a session is complete only with it. It has the last word on a concept: a move on closes a gap, and a concept that ends it with no move on is a gap.
 _Avoid_: Exam, final test
+
+**New check**:
+New questions on one concept that the learner asks for after the final assessment, with its rules. It is for any concept of a complete session, and for a gap that no new try can close. It has the last word on the concept, as the final assessment does.
+_Avoid_: Retest, second assessment
 
 **Verdict**:
 Suro's judgment of one answer in which a learner explains or applies a concept: move on, probe, or reteach.

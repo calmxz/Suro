@@ -46,6 +46,7 @@ async def judge_c2(
         await answer(client, material_id, text)
         await settled(client, material_id)
     last = (await saved_answers(database))[2]
+    assert last.quiz_question_id is not None
     return last.id, last.quiz_question_id
 
 

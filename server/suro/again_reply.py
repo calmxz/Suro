@@ -130,7 +130,7 @@ async def ask_again(
                 fields,
                 conversation_id=now.id,
                 concept_id=concept_id,
-                quiz_question_id=failed.quiz_question_id,
+                counts_for=failed.counts_for,
                 try_number=failed.try_number,
                 now=replies.outside.clock.now(),
             )

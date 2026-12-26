@@ -39,7 +39,7 @@ type Path =
   | `/api/materials/${number}/teaching`
   | `/api/materials/${number}/teaching/${'start' | 'messages' | 'offer'}`
   | `/api/materials/${number}/quiz/${'start' | 'answers' | 'read-again' | 'break'}`
-  | `/api/materials/${number}/assessment/${'start' | 'answers' | 'read-again'}`
+  | `/api/materials/${number}/assessment/${'start' | 'check' | 'answers' | 'read-again'}`
   | `/api/materials/${number}/gap/${'work' | 'explain' | 'again' | 'answers' | 'later'}`;
 
 /** The server's message about why it refused the request. It throws for any other failure. */
@@ -283,6 +283,17 @@ export async function startAssessment(
 ): Promise<Answer<ReplyEnd | null>> {
   const headers = { 'Message-Id': messageId };
   return stream(`/api/materials/${id}/assessment/start`, { method: 'POST', headers }, onText);
+}
+
+/** Starts a new check of a concept, after the final assessment. The reply streams only its end. */
+export async function checkAgain(
+  id: number,
+  messageId: string,
+  conceptId: number,
+  onText: OnText,
+): Promise<Answer<ReplyEnd | null>> {
+  const body = { concept_id: conceptId } satisfies components['schemas']['ConceptToCheck'];
+  return stream(`/api/materials/${id}/assessment/check`, postOf(body, messageId), onText);
 }
 
 /** Saves the answer to the open question of the final assessment. */

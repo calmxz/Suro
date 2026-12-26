@@ -46,8 +46,6 @@ from tests.teaching_support import (
     tutor_requests,
 )
 
-LISTED = "The answers on it that did not show the idea yet:\n"
-
 
 async def quizzed_with_refused_c1(client: httpx.AsyncClient, ai: ScriptedAi) -> int:
     """Every objective had its quiz. The judge refused the quiz answer on C1, and nothing else."""
@@ -242,43 +240,6 @@ async def test_a_late_refused_quiz_verdict_does_not_leave_the_assessment_with_no
     assert any(way_on.values()), f"{way_on}, {begun.status_code}, {read.status_code}"
 
 
-async def one_try(
-    client: httpx.AsyncClient, ai: ScriptedAi, material_id: int, verdict: str, said_: str | None
-) -> None:
-    """The learner gets the question of a new try on C1, and its answer gets the verdict."""
-    ai.scripts["tutor"] = [tried()]
-    assert (await explain(client, material_id, said_))[-1]["type"] == "replied"
-    ai.scripts["judge"] = [judged(verdict, f"The try reason of a {verdict}.", hint="H.")]
-    assert (await answer_try(client, material_id, "My answer.")).status_code == 200
-    await settled(client, material_id)
-
-
-async def test_the_last_note_names_the_answer_of_the_assessment_after_a_move_on_at_the_last_try(
-    client: httpx.AsyncClient, ai: ScriptedAi, clock: FixedClock
-) -> None:
-    material_id = await quizzed_all(client, ai, "probe")
-    clock.time += timedelta(minutes=1)
-    await work(client, material_id, "Concept C1")
-    await one_try(client, ai, material_id, "probe", None)
-    await one_try(client, ai, material_id, "move_on", "All of it.")
-    c1 = concept_of(await view(client, material_id), "C1")
-    assert (c1["state"], c1["tries"]) == ("explained", 3)
-    clock.time += timedelta(minutes=1)
-    _, shown = await take_part(client, ai, material_id, "reteach")
-    assert concept_of(shown, "C1")["state"] == "not_yet"
-    clock.time += timedelta(minutes=1)
-    assert (await work(client, material_id, "Concept C1")).json()["state"] == "gap_last"
-    ai.scripts["tutor"] = [said("Here it is again.", asks=False)]
-
-    await explain(client, material_id, None)
-
-    note = note_of(tutor_requests(ai)[-1])
-    assert LISTED in note
-    listed = note.split(LISTED, 1)[1].split("\nTell the learner", 1)[0]
-    # The last try got a move on. Only the answer of the final assessment did not show the idea.
-    assert ("last try" in note, "The full reason of a reteach." in listed) == (False, True), note
-
-
 async def explained_gap_of_both(
     client: httpx.AsyncClient, ai: ScriptedAi, clock: FixedClock, pause: timedelta
 ) -> None:
@@ -365,3 +326,19 @@ async def test_only_a_second_refusal_after_a_probe_makes_the_concept_unavailable
     asked, shown = await take_part(client, ai, material_id, REFUSED)
     assert asked == ["New use question 4 on C3?"]
     assert (concept_of(shown, "C3")["state"], shown["state"]) == ("unavailable", "results")
+
+
+async def test_try_again_during_the_assessment_names_a_time_that_can_still_come(
+    client: httpx.AsyncClient, ai: ScriptedAi
+) -> None:
+    material_id = await quizzed_all(client, ai)
+    ai.scripts["question_writer"] = [REFUSED, written(O2_ASKS)]
+    [failed] = events(await ask_start(client, material_id))
+    assert failed["type"] == "failed"
+    await start(client, material_id)
+
+    refused = await ask_again(client, material_id, "C1")
+
+    assert refused.status_code == 409
+    # Every teaching and every quiz is over.
+    assert "after what you work on now" in refused.json()["detail"]
