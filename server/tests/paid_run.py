@@ -42,7 +42,6 @@ import httpx
 import uvicorn
 from sqlalchemy import make_url
 
-from suro.doubt_report import _quoted
 from suro.settings import COPY_DATABASE, LOCAL_DATABASE_URL
 
 PORT = 8000
@@ -87,7 +86,7 @@ def why_no_next(state: str, view: dict[str, Any]) -> str:
     if view["state"] == "not_started":
         # A start opens the first objective, and the view does not say which one that is.
         return "not named, because the teaching has not started: see the action material"
-    if view["state"].startswith("gap_"):
+    if view["gap"] is not None:
         return "none, because the learner works on a gap"
     if view["try_again_on"] is not None:
         return "none, because the learner tries a concept again"
@@ -96,15 +95,16 @@ def why_no_next(state: str, view: dict[str, Any]) -> str:
 
 def sessions(client: httpx.Client) -> None:
     """Prints each session of the copy, with what the server says that a start opens next."""
+    # A model wrote the names and the titles. `repr` escapes their control characters.
     for session in client.get(BASE).raise_for_status().json():
         view = client.get(f"{BASE}/{session['id']}/teaching").raise_for_status().json()
-        print(session["id"], _quoted(session["session_name"]))
+        print(session["id"], repr(session["session_name"]))
         print("  material:", session["state"], "| archived:", session["archived"])
         print("  state:", view["state"], "| writing:", view["writing"])
         if (following := view["next"]) is None:
             print("  next:", why_no_next(session["state"], view))
         else:
-            title, quiz = _quoted(following["title"]), following["can_quiz"]
+            title, quiz = repr(following["title"]), following["can_quiz"]
             print("  next:", following["id"], title, "| straight to its quiz:", quiz)
         print()
 

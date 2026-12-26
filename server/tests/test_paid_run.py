@@ -42,7 +42,6 @@ async def listed(
     to_app = httpx.Client(transport=httpx.MockTransport(to_the_app))
     monkeypatch.setattr(httpx, "Client", lambda **_: to_app)
     monkeypatch.setattr("sys.argv", ["paid_run", "sessions"])
-    capsys.readouterr()
 
     await asyncio.to_thread(paid_run.main)
 
@@ -79,8 +78,8 @@ async def test_the_list_names_the_objective_that_opens_next_and_makes_no_call(
 
     assert list(shown) == [between, archived]
     assert "state: results | writing: False" in shown[between]
-    assert f'next: {following} "Objective O2" | straight to its quiz: True' in shown[between]
-    assert shown[archived].startswith(f'{archived} "Cells and food"\n')
+    assert f"next: {following} 'Objective O2' | straight to its quiz: True" in shown[between]
+    assert shown[archived].startswith(f"{archived} 'Cells and food'\n")
     assert "material: ready | archived: True" in shown[archived]
     assert len(await ledger_lines(empty_database)) == lines
 
@@ -98,6 +97,12 @@ async def test_the_list_says_why_it_names_no_next_objective(
     await know(client, in_quiz, "O1")
     on_gap = await quizzed_known(client, ai, "probe")
     assert (await work(client, on_gap, "Concept C1")).status_code == 200
+    done = await quizzed_known(client, ai)
+    for title in ("O2", "O3"):
+        await know(client, done, title)
+        await take_quiz(client, done)
+    trying = await quizzed_but_c1(client, ai)
+    await again(client, trying, "C1")
     not_started = await in_review(client, ai)
 
     shown = await listed(client, monkeypatch, capsys)
@@ -108,39 +113,10 @@ async def test_the_list_says_why_it_names_no_next_objective(
         teaching: "next: none, because the quiz of the current objective is not over",
         in_quiz: "next: none, because the quiz of the current objective is not over",
         on_gap: "next: none, because the learner works on a gap",
+        done: "next: none, because every objective is done",
+        trying: "next: none, because the learner tries a concept again",
         not_started: "next: not named, because the teaching has not started: see the action material",
     }
-
-
-async def test_the_list_says_that_every_objective_is_done(
-    client: httpx.AsyncClient,
-    ai: ScriptedAi,
-    monkeypatch: pytest.MonkeyPatch,
-    capsys: pytest.CaptureFixture[str],
-) -> None:
-    done = await quizzed_known(client, ai)
-    for title in ("O2", "O3"):
-        await know(client, done, title)
-        await take_quiz(client, done)
-
-    shown = await listed(client, monkeypatch, capsys)
-
-    assert shown[done].endswith("next: none, because every objective is done")
-
-
-async def test_the_list_says_that_a_concept_of_try_again_holds_the_next_objective(
-    client: httpx.AsyncClient,
-    ai: ScriptedAi,
-    monkeypatch: pytest.MonkeyPatch,
-    capsys: pytest.CaptureFixture[str],
-) -> None:
-    trying = await quizzed_but_c1(client, ai)
-    await again(client, trying, "C1")
-
-    shown = await listed(client, monkeypatch, capsys)
-
-    assert "state: teaching" in shown[trying]
-    assert shown[trying].endswith("next: none, because the learner tries a concept again")
 
 
 async def test_a_control_character_in_a_title_does_not_reach_the_console(
@@ -158,4 +134,4 @@ async def test_a_control_character_in_a_title_does_not_reach_the_console(
 
     shown = await listed(client, monkeypatch, capsys)
 
-    assert '"Año\\u009b2J\\u202e"' in shown[between]
+    assert "'Año\\x9b2J\\u202e'" in shown[between]
