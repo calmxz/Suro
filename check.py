@@ -4,7 +4,8 @@
 """Runs every check and every test: uv run check.py
 
 CI runs three parts on three computers: --part browser-1 and --part browser-2 each run half of the
-browser tests, and --part rest runs everything else.
+browser tests, and --part rest runs everything else. --part quick runs only the format, lint, and
+type checks, in a few seconds. The local commit hook runs it.
 """
 
 import argparse
@@ -23,13 +24,16 @@ WEB = ROOT / "web"
 DATABASE = ("Test database", ROOT, "docker compose up --detach --wait")
 BROWSER = ("Browser tests", WEB, "npm run test:browser")
 
-STEPS = [
+QUICK = [
     ("Python format", SERVER, "uv run ruff format --check . ../check.py --config ruff.toml"),
     ("Python lint", SERVER, "uv run ruff check . ../check.py --config ruff.toml"),
     ("Python types", SERVER, "uv run ty check . ../check.py"),
     ("TypeScript format", WEB, "npm run format:check"),
     ("TypeScript lint", WEB, "npm run lint"),
     ("TypeScript types", WEB, "npm run typecheck"),
+]
+STEPS = [
+    *QUICK,
     ("Generated types are up to date", WEB, "npm run types:check"),
     DATABASE,
 ]
@@ -111,10 +115,12 @@ def write(output: bytes) -> None:
 
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--part", choices=["browser-1", "browser-2", "rest"])
+    parser.add_argument("--part", choices=["quick", "browser-1", "browser-2", "rest"])
     part = parser.parse_args().part
     steps, tests = STEPS, TESTS
-    if part == "rest":
+    if part == "quick":
+        steps, tests = QUICK, []
+    elif part == "rest":
         tests = [test for test in TESTS if test is not BROWSER]
     elif part is not None:
         half = part.removeprefix("browser-")
@@ -144,6 +150,8 @@ def main() -> int:
                 print(f"To repair it, run {REPAIRS[name]}")
             return finish(start, times, f"{name}. The later steps did not run")
 
+    if not tests:
+        return finish(start, times, "")
     print(f"\n== Start: {' and '.join(name for name, _, _ in tests)}", flush=True)
     with ThreadPoolExecutor() as pool:
         results = list(pool.map(lambda test: run_step(*test[1:], quiet=True), tests))

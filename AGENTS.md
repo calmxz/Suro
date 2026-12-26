@@ -12,7 +12,7 @@ These locations override any global rule.
 ## Checks and tests
 
 - Before you write or review code, read `CODING_STANDARDS.md`. It holds the rules that no check covers.
-- Run every check and every test with `uv run check.py` from the repo root. Docker must be running. Make it the whole command, with no pipe or redirect and nothing after it, so that its exit code is the result.
+- Run every check and every test with `uv run check.py` from the repo root. Docker must be running. Make it the whole command, with no pipe or redirect and nothing after it, so that its exit code is the result. For the format, lint, and type checks alone, run `uv run check.py --part quick`. The local commit hook runs it when code is staged.
 - Before `uv run check.py`, run the test files that the change touched, and fix what fails: `uv run pytest <files>` in `server/`, and `npm run test:browser -- <file>` in `web/`.
 - Start `uv run check.py` when no review is running and no finding is open. Edit nothing while it runs.
 - After a test passes, run it again only when the code changed. Do not benchmark or compare old and new code unless the ticket asks for it. For a bug that is hard to reproduce, or a risky change such as a migration, check as much as the risk needs.
