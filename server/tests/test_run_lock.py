@@ -42,6 +42,9 @@ class Runs:
         file.write_text(WAITING_TEST)
         # The file is outside of tests/, so the run needs the conftest by name.
         options = ["-c", "pytest.ini", "-p", "tests.conftest", *self._arguments]
+        # Without this, pytest lists every folder above the file. In the folder for temporary
+        # files, it then fails when another program deletes something during the list.
+        options.append(f"--confcutdir={folder}")
         process = subprocess.Popen(
             [sys.executable, "-m", "pytest", *options, str(file)],
             cwd=SERVER_FOLDER,
