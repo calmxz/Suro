@@ -343,3 +343,28 @@ async def test_a_second_refused_verdict_on_a_new_try_after_the_assessment_makes_
     lines = [line for line in await ledger_lines(empty_database, "judge") if line.refused_by]
     assert [line.after_refusal for line in lines] == ["offered_new_question", "concept_unavailable"]
     assert (concept_of(shown, "C1")["state"], shown["state"]) == ("unavailable", "results")
+
+
+async def test_only_a_second_refusal_after_a_probe_makes_the_concept_unavailable(
+    client: httpx.AsyncClient, ai: ScriptedAi
+) -> None:
+    material_id = await quizzed_all(client, ai)
+    await take_part(client, ai, material_id)
+    asked, shown = await take_part(client, ai, material_id, REFUSED, "move_on", "probe")
+    assert asked[-1] == "New use question 2 on C3?"
+    assert shown["assessment"]["needs_question"] is True
+    ai.scripts["question_writer"] = [written({"C3": ["use"]}, (3,))]
+
+    asked, shown = await take_part(client, ai, material_id, REFUSED)
+
+    assert asked == ["New use question 3 on C3?"]
+    # The verdict on the question after the first refusal was a probe, so this refusal is the first
+    # one on the question after the probe. The panel keeps the state of the quiz until the results.
+    found = (concept_of(shown, "C3")["state"], shown["assessment"]["needs_question"])
+    assert found == ("explained", True)
+
+    # The second refusal after the probe ends the questions on the concept.
+    ai.scripts["question_writer"] = [written({"C3": ["use"]}, (4,))]
+    asked, shown = await take_part(client, ai, material_id, REFUSED)
+    assert asked == ["New use question 4 on C3?"]
+    assert (concept_of(shown, "C3")["state"], shown["state"]) == ("unavailable", "results")

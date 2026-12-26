@@ -1,5 +1,7 @@
 """The judge of the answers of the final assessment. Each verdict can bring the next question."""
 
+from itertools import takewhile
+
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -26,7 +28,10 @@ class AssessmentJudges(Judges):
         slots = (slot for c in assessment.concepts for slot in c.slots)
         slot = next(s for s in slots if any(q.question.id == question.id for q in s.asked))
         probes = sum(judged.verdict == "probe" for _, judged in slot.judged)
-        refused_before = any(q.answer and q.answer.failure == "refused" for q in slot.asked)
+        # The question after a probe is a new try, so a refusal from before the probe does not count.
+        answers = [q.answer for q in reversed(slot.asked) if q.answer is not None]
+        since_probe = takewhile(lambda judged: judged.verdict != "probe", answers)
+        refused_before = any(judged.failure == "refused" for judged in since_probe)
         to_judge = judge.AnswerToJudge(
             concept=concept.name,
             passage=await passage_of(db, claim.material_id, concept),
