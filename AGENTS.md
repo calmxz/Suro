@@ -33,7 +33,7 @@ These rules are for a ticket with the label `ready-for-agent`.
 - Ask the owner every question before the first edit. If you have none, start.
 - Before the first edit, also say where the ticket, the spec, or an ADR has a better approach, with the reason and the extra cost. Leave out matters of taste. If you find one after the first edit, build what the ticket says, and put the better approach first in your report. Stop only when the work would be thrown away.
 - After the first edit, work through step 2 of `docs/agents/finish-ticket.md` without a stop. When something is unclear, choose the reading that fits the ticket best. List each choice at the end. A small choice that you list does not stop a commit or a push to the feature branch.
-- Stop only before a paid run or a step that is hard to undo and that the ticket does not name.
+- Stop only before a paid run other than the learner run of `docs/agents/finish-ticket.md`, or a step that is hard to undo and that the ticket does not name.
 - The three test places of ADR 0011 are agreed. Do not ask the owner to confirm a test seam at one of them.
 
 ## Finish a ticket

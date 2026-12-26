@@ -4,7 +4,7 @@ A paid run sends a real material through the final code, with the real key. The 
 
 ## Do a paid run
 
-1. Estimate the cost of the run from earlier calls of the same jobs in the ledger. Then propose the number of runs and a spending ceiling with a margin, and wait for the owner's answer.
+1. Estimate the cost of the run from earlier calls of the same jobs in the ledger. Then propose the number of runs and a spending ceiling with a margin, and wait for the owner's answer. A learner run of up to $0.50 needs no answer.
 2. Go to the main folder of the repo, with the branch of the ticket checked out. A worktree has no `.env`, and the agent must not open or copy that file.
 3. Run `docker compose up --detach --wait` in the repo root.
 4. Run `uv run migrate.py copy` in `server/`. The run uses the copy `suro_dev`, and never `suro`: see ADR 0023.
@@ -33,6 +33,25 @@ The learner sees the replies on the screen, so a request from a script does not 
 4. Look at the screen while a reply arrives, and after it. Take a screenshot at a wide and at a narrow width.
 
 The log `requests.jsonl` does not hold what the browser sends. Read the cost with the action `cost`, as after any other request.
+
+## Do a learner run
+
+A fresh subagent plays the learner in the browser, with the real AI. It knows nothing about the change, so it does not steer around a weak spot.
+
+1. Do steps 1 to 8 of "Do a paid run". If the estimate, with a new material, is above $0.50, stop and ask the owner.
+2. Bring the session to the state just before the changed step, with `paid_run.py`. These calls count toward the $0.50.
+3. Start the learner app, as in "Use the browser".
+4. Note the `last_id` of the ledger. Then start one fresh subagent with the brief below, and no other information about the ticket.
+5. While it works, read the cost with `cost <last_id>` about once a minute. Stop the subagent at $0.40, because a call that already runs still costs money.
+6. When it has reported, do steps 10 to 16 of "Do a paid run". In the comment on the ticket, name each fault that the tests and the reviews did not find, or say that there was none. The owner decides from these comments whether the trial goes on.
+
+The brief of the learner:
+
+- **Who you are:** a student who studies this material for the first time. Give it the text of the material, the address of the session, and the goal in the words of a learner, such as "find out what you still get wrong, and fix it".
+- **What you use:** only the browser. Do not read the repo, the tickets, the database, or the logs.
+- **What you do, where the screen allows it:** give an answer that is half right, say that you do not understand, ask a side question, write one message in another language, and reload the page while a reply arrives.
+- **The limit:** send at most 20 messages and answers, also counting each click that makes Suro write. Click once, and wait for the reply.
+- **What you report:** each reply that was wrong, confusing, in the wrong language, or did not react to what you wrote, with its exact words. Also each moment when you did not know what to do, and each text that did not fit. Take a screenshot of each one, and of the main screens at a wide and at a narrow width. Say what worked too, and do not guess at causes.
 
 ## Queries
 
