@@ -1,15 +1,8 @@
 """The rows of ticket_rows.py: which sessions and lines count, and which values stay."""
 
-from pathlib import Path
-
 import pytest
 
 from tests.claude_log_support import BRANCH, Computer, owner, reply
-
-
-@pytest.fixture
-def computer(tmp_path: Path) -> Computer:
-    return Computer(tmp_path)
 
 
 def test_the_branch_must_hold_the_whole_number_of_the_ticket(
@@ -144,7 +137,7 @@ def test_add_does_not_call_the_logs_of_named_sessions_gone_when_they_exist(
     capsys.readouterr()
     computer.run("add", "7", "--after-merge", "1")
 
-    assert "logs are gone" not in capsys.readouterr().out
+    assert "are gone" not in capsys.readouterr().out
 
 
 def test_the_lines_stay_when_git_does_not_show_them(computer: Computer) -> None:

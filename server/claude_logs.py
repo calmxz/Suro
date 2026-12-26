@@ -39,6 +39,31 @@ class Problem(Exception):
     """The script cannot measure. The text says why."""
 
 
+def session_logs(root: Path, projects: Path) -> list[Path]:
+    """The logs of all sessions in this repo, one for each session."""
+    name = re.sub(r"[^A-Za-z0-9]", "-", str(root))
+    # A session in a worktree has its own folder.
+    folders = [projects / name, *projects.glob(f"{name}--claude-worktrees-*")]
+    return [log for folder in folders for log in folder.glob("*.jsonl")]
+
+
+def reply_branches(log: Path) -> set[str]:
+    """The branches on which a model replied.
+
+    This reads the text only, so that a strange line in the log of another ticket does no harm.
+    """
+    branches = set()
+    with log.open(encoding="utf-8") as lines:
+        for line in lines:
+            if re.search(r'"type": ?"assistant"', line):
+                branches.update(re.findall(r'"gitBranch": ?"([^"]*)"', line))
+    return branches
+
+
+def subagent_logs(log: Path) -> list[Path]:
+    return list(log.with_suffix("").glob("subagents/**/*.jsonl"))
+
+
 def records_of(file: Path) -> list[Record]:
     """The records of a log. Raises Problem for a line that this script could count wrong."""
     records = []
@@ -187,14 +212,15 @@ def owner_messages(records: list[Record]) -> int:
 
 def checks_of(records: list[Record]) -> list[bool | None]:
     """For each full check, whether it passed, or None when the log does not say so."""
-    commands: dict[str, str] = {}
     # One command can run more than one check.
     outcomes: dict[str, list[bool | None]] = {}
+    # The calls whose exit code is the one of their only check.
+    own_code: set[str] = set()
 
     def exited(id: str, code: int) -> None:
         if code == 2:
-            del commands[id], outcomes[id]  # The check did not start.
-        elif len(outcomes[id]) == 1 and CHECK_IS_LAST.search(commands[id]):
+            del outcomes[id]  # The check did not start.
+        elif id in own_code:
             outcomes[id] = [code == 0]
 
     for record in records:
@@ -202,25 +228,26 @@ def checks_of(records: list[Record]) -> list[bool | None]:
             command = QUOTED.sub("DATA", HEREDOC.sub(r"\3", call["input"].get("command") or ""))
             runs = len(FULL_CHECK.findall(command))
             if call["name"] in ("Bash", "PowerShell") and runs:
-                commands[call["id"]] = command
                 outcomes[call["id"]] = [None] * runs
+                if runs == 1 and CHECK_IS_LAST.search(command):
+                    own_code.add(call["id"])
         for result in results_of(record):
             id = result["tool_use_id"]
-            if id not in commands:
+            if id not in outcomes:
                 continue
             text = text_of(result.get("content") or "")
             code = re.match(r"Exit code (\d+)", text)
-            printed = [mark == FAILED for mark in RESULT.findall(text)]
+            printed: list[bool | None] = [mark == PASSED for mark in RESULT.findall(text)]
             if record.get("toolDenialKind"):
-                del commands[id], outcomes[id]
+                del outcomes[id]
             elif len(outcomes[id]) == 1 and printed:
-                outcomes[id] = [not any(printed)]
+                outcomes[id] = [all(printed)]
             elif len(outcomes[id]) == len(printed):
-                outcomes[id] = [not failed for failed in printed]
+                outcomes[id] = printed
             elif " background " not in text[:80]:
                 exited(id, int(code[1]) if code else int(bool(result.get("is_error"))))
         for id, code in ended_in_background(record):
-            if id in commands:
+            if id in outcomes:
                 exited(id, code)
     return [outcome for each in outcomes.values() for outcome in each]
 

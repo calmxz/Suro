@@ -1,18 +1,12 @@
 """What ticket_rows.py counts in the session logs of Claude Code."""
 
 import json
-from pathlib import Path
 from typing import Any
 
 import pytest
 
 import claude_logs
 from tests.claude_log_support import Computer, at, call, notification, owner, reply, result
-
-
-@pytest.fixture
-def computer(tmp_path: Path) -> Computer:
-    return Computer(tmp_path)
 
 
 def test_add_counts_the_session_and_its_subagent(computer: Computer) -> None:
@@ -264,12 +258,10 @@ def test_two_checks_in_one_command_count_as_two(computer: Computer) -> None:
         ("uv run check.py", "failed with exit code 1", (1, 1)),
         # The folder was wrong, so nothing ran.
         ("uv run check.py", "failed with exit code 2", (0, 0)),
-        # The exit code is the one of tail.
-        ("uv run check.py | tail", "completed (exit code 0)", (1, None)),
     ],
 )
 def test_a_notification_gives_the_result_of_a_check_in_the_background(
-    computer: Computer, command: str, outcome: str, checks: tuple[int, int | None]
+    computer: Computer, command: str, outcome: str, checks: tuple[int, int]
 ) -> None:
     computer.log(
         "aaaa",

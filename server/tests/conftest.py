@@ -14,6 +14,7 @@ from suro.models import Base, Learner
 from suro.outside import OutsideServices
 from suro.outside.storage import LocalStorage
 from suro.settings import database_url
+from tests.claude_log_support import Computer
 from tests.support import FixedClock, ScriptedAi, open_client, prepare_test_database
 
 TEST_DATABASE = "suro_behavior_test"
@@ -81,6 +82,11 @@ def clock() -> FixedClock:
 @pytest.fixture
 def storage(tmp_path: Path) -> LocalStorage:
     return LocalStorage(tmp_path / "materials")
+
+
+@pytest.fixture
+def computer(tmp_path: Path) -> Computer:
+    return Computer(tmp_path)
 
 
 @pytest.fixture

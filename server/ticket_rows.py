@@ -46,6 +46,9 @@ from claude_logs import (
     minutes_in_all,
     owner_messages,
     records_of,
+    reply_branches,
+    session_logs,
+    subagent_logs,
     time_of,
     usage_of,
     work_of,
@@ -57,36 +60,29 @@ ROWS = Path("docs", "local", "ticket-rows.json")
 
 GENERATED = (".gen.", "uv.lock", "package-lock.json")
 
+# The columns of the table. A row holds these values and its sessions.
+COLUMNS = ["started", "models", *TOKENS, "worked_minutes", "owner_messages", "checks"]
+COLUMNS += ["failed_checks", "added", "removed", "findings", "after_merge", "corrections"]
+
 
 def holds_number(branch: str, ticket: str) -> bool:
     return re.search(rf"(?<!\d){ticket}(?!\d)", branch) is not None
 
 
-def logs_of(ticket: str, ids: list[str], folder: Path) -> list[Path]:
+def logs_of(ticket: str, ids: list[str], logs: list[Path]) -> list[Path]:
     """The logs of these sessions, or without IDs, of each session on a branch of the ticket."""
-    # A session in a worktree has its own folder.
-    folders = [folder, *folder.parent.glob(f"{folder.name}--claude-worktrees-*")]
-    logs = [log for each in folders for log in each.glob("*.jsonl")]
     if not ids:
-        return [log for log in logs if on_branch(log, ticket)]
+        # A new session often starts on the branch of the ticket before it, and leaves it before the
+        # first reply. So only the branches with a reply count.
+        return [
+            log
+            for log in logs
+            if any(holds_number(branch, ticket) for branch in reply_branches(log))
+        ]
     for id in ids:
         if sum(log.name.startswith(id) for log in logs) != 1:
-            raise Problem(f"The ID {id} does not name one session in {folder}.")
+            raise Problem(f"The ID {id} does not name one session of this repo.")
     return [log for log in logs if log.name.startswith(tuple(ids))]
-
-
-def on_branch(log: Path, ticket: str) -> bool:
-    """Whether a model replied on a branch of the ticket.
-
-    A new session often starts on the branch of the ticket before it, and leaves it before the first
-    reply. This reads the text only, so that a strange line in another log does no harm.
-    """
-    branches = set()
-    with log.open(encoding="utf-8") as lines:
-        for line in lines:
-            if re.search(r'"type": ?"assistant"', line):
-                branches.update(re.findall(r'"gitBranch": ?"([^"]*)"', line))
-    return any(holds_number(branch, ticket) for branch in branches)
 
 
 def measured_in_logs(logs: list[Path], ticket: str) -> tuple[Record, list[str]]:
@@ -106,13 +102,13 @@ def measured_in_logs(logs: list[Path], ticket: str) -> tuple[Record, list[str]]:
         if others and len(others) < len(branches):
             notes.append(f"Session {log.stem[:8]} counts whole, also its work on {others}.")
         messages += owner_messages(records)
-        subagents = log.with_suffix("").glob("subagents/**/*.jsonl")
-        for part in [records, *map(records_of, subagents)]:
+        for part in [records, *map(records_of, subagent_logs(log))]:
             times += work_of(part)
             checks += checks_of(part)
-            starts += [time_of(r) for r in part if r["type"] == "assistant"]
+            answers = [r for r in part if r["type"] == "assistant"]
+            starts += map(time_of, answers)
             # Claude Code writes one record for each block of a reply, each with the whole usage.
-            replies |= {r["message"]["id"]: r for r in part if r["type"] == "assistant"}
+            replies |= {r["message"]["id"]: r for r in answers}
     if not replies:
         raise Problem("The logs of the ticket hold no reply of a model. No row is written.")
     if None in checks:
@@ -132,7 +128,10 @@ def measured_in_logs(logs: list[Path], ticket: str) -> tuple[Record, list[str]]:
 
 
 def lines_of(ticket: str, root: Path) -> tuple[Record, list[str]]:
-    """The lines that the ticket added and removed, without generated files and documents."""
+    """The lines that the ticket added and removed, without generated files and documents.
+
+    The values are empty when Git does not show them, and the note says why.
+    """
 
     def git(*arguments: str) -> str:
         done = subprocess.run(
@@ -149,7 +148,7 @@ def lines_of(ticket: str, root: Path) -> tuple[Record, list[str]]:
         listing = git("diff", "--numstat", "main...HEAD")
     else:
         note = f"No commit on main names (#{ticket}), and its branch is not checked out: no lines."
-        return {"added": None, "removed": None}, [note]
+        return {}, [note]
     added = removed = 0
     for line in listing.splitlines():
         plus, minus, name = line.split("\t")
@@ -165,34 +164,30 @@ def lines_of(ticket: str, root: Path) -> tuple[Record, list[str]]:
 def add(options: argparse.Namespace, rows: dict[str, Record], root: Path, projects: Path) -> None:
     ticket = str(options.ticket)
     old = rows.get(ticket, {})
-    folder = projects / re.sub(r"[^A-Za-z0-9]", "-", str(root))
+    logs = session_logs(root, projects)
     named = options.sessions or old.get("named_sessions", [])
-    gone = [
-        id
-        for id in old.get("sessions", [])
-        if not list(projects.glob(f"{folder.name}*/{id}.jsonl"))
-    ]
+    gone = set(old.get("sessions", [])) - {log.stem for log in logs}
     if gone and not options.sessions:
-        row = dict(old)
+        measured: Record = {}
         notes = [f"The logs of {len(gone)} sessions are gone, so the values from the logs stay."]
     else:
-        logs = logs_of(ticket, named, folder)
-        if not logs:
+        own = logs_of(ticket, named, logs)
+        if not own:
             raise Problem(
-                f"No session in {folder} has a branch with the number {ticket}. Give --sessions."
+                f"No session of this repo has a branch with the number {ticket}. Give --sessions."
             )
-        row, notes = measured_in_logs(logs, ticket)
-        row["named_sessions"] = row["sessions"] if named else []
+        measured, notes = measured_in_logs(own, ticket)
+        measured["named_sessions"] = measured["sessions"] if named else []
     lines, more = lines_of(ticket, root)
-    if more and old.get("added") is not None:
-        lines = {name: old[name] for name in lines}
+    if not lines and old.get("added") is not None:
         more = ["Git does not show the lines of the ticket now, so the old ones stay."]
-    row |= lines
     notes += more
-    row["findings"] = {**old.get("findings", {}), **dict(options.finding)}
+    given: Record = {"findings": {**old.get("findings", {}), **dict(options.finding)}}
     for name in ("after_merge", "corrections"):
-        given = getattr(options, name)
-        row[name] = old.get(name) if given is None else given
+        if (value := getattr(options, name)) is not None:
+            given[name] = value
+    # A source that does not know a value leaves the old one.
+    row = {**dict.fromkeys(COLUMNS), **old, **measured, **lines, **given}
     rows[ticket] = row
     print("\n".join([f"Row of ticket {ticket}:", *(f"  {k}: {v}" for k, v in row.items())]))
     print("\n".join(f"Note: {note}" for note in notes))
@@ -200,13 +195,11 @@ def add(options: argparse.Namespace, rows: dict[str, Record], root: Path, projec
 
 def table(rows: dict[str, Record]) -> str:
     """The rows as lines of text, oldest first."""
-    names = ["started", "models", *TOKENS, "worked_minutes", "owner_messages", "checks"]
-    names += ["failed_checks", "added", "removed", "findings", "after_merge", "corrections"]
-    lines = [["ticket", *names]]
+    lines = [["ticket", *COLUMNS]]
     for ticket, row in sorted(
         rows.items(), key=lambda item: datetime.fromisoformat(item[1]["started"])
     ):
-        lines.append([ticket, *(cell(name, row[name]) for name in names)])
+        lines.append([ticket, *(cell(name, row[name]) for name in COLUMNS)])
     widths = [max(map(len, column)) for column in zip(*lines, strict=True)]
     return "\n".join(
         "  ".join(text.ljust(width) for text, width in zip(line, widths, strict=True)).rstrip()
