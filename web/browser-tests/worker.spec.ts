@@ -40,17 +40,19 @@ async function silentServer() {
 }
 
 test('a test passes when a poll still runs at its end, also in a page that it opened', async ({
+  page: first,
   context,
 }) => {
   const { seen, url } = await silentServer();
-  const page = await context.newPage();
-  await page.route(url, async (route) => {
-    const response = await route.fetch();
-    await route.fulfill({ response });
-  });
-  await page.goto('/');
-  await page.evaluate((address) => void fetch(address).catch(() => null), url);
-  await expect.poll(() => seen.requests).toBe(1);
+  for (const page of [first, await context.newPage()]) {
+    await page.route(url, async (route) => {
+      const response = await route.fetch();
+      await route.fulfill({ response });
+    });
+    await page.goto('/');
+    await page.evaluate((address) => void fetch(address).catch(() => null), url);
+  }
+  await expect.poll(() => seen.requests).toBe(2);
 });
 
 test('the end of a test does not send a request that the test held back', async ({

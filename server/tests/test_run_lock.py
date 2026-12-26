@@ -3,14 +3,11 @@ import os
 import subprocess
 import sys
 import time
-from collections.abc import AsyncIterator, Iterator
+from collections.abc import AsyncIterator
 from pathlib import Path
 
 import pytest
-from sqlalchemy import make_url, text
-from sqlalchemy.ext.asyncio import create_async_engine
 
-from suro.settings import database_url
 from tests.support import SERVER_FOLDER, prepare_test_database
 
 # The only test of the runs that this file starts. It says that it runs, and then it waits.
@@ -25,18 +22,6 @@ def test_waits():
         assert time.monotonic() < end
         time.sleep(0.05)
 """
-
-
-@pytest.fixture
-async def lock_url() -> AsyncIterator[str]:
-    """A database of its own for the lock, so the run of this test does not block the others."""
-    url = await prepare_test_database("suro_run_lock_test")
-    yield url
-    engine = create_async_engine(make_url(database_url()), isolation_level="AUTOCOMMIT")
-    async with engine.connect() as connection:
-        name = make_url(url).database
-        await connection.execute(text(f'DROP DATABASE "{name}" WITH (FORCE)'))
-    await engine.dispose()
 
 
 class Runs:
@@ -85,8 +70,10 @@ class Runs:
 
 
 @pytest.fixture(params=[[], ["-n", "1"]], ids=["one process", "workers"])
-def runs(lock_url: str, tmp_path: Path, request: pytest.FixtureRequest) -> Iterator[Runs]:
-    runs = Runs(lock_url, tmp_path, request.param)
+async def runs(tmp_path: Path, request: pytest.FixtureRequest) -> AsyncIterator[Runs]:
+    # A lock belongs to one database. With this one, these runs do not meet the run of this test.
+    url = await prepare_test_database("suro_run_lock_test")
+    runs = Runs(url, tmp_path, request.param)
     yield runs
     runs.close()
 
@@ -95,7 +82,7 @@ async def output_of(process: subprocess.Popen[str]) -> str:
     return (await asyncio.to_thread(process.communicate, timeout=40))[0]
 
 
-async def test_a_second_run_stops_with_the_cause_and_the_first_one_passes(runs: Runs) -> None:
+async def test_a_second_run_stops_before_its_first_test_and_names_the_cause(runs: Runs) -> None:
     first, first_folder = await runs.start_and_wait("first")
 
     second, second_folder = runs.start("second")
@@ -104,17 +91,16 @@ async def test_a_second_run_stops_with_the_cause_and_the_first_one_passes(runs: 
     (first_folder / "go").touch()
     first_output = await output_of(first)
 
-    assert "Another run of pytest uses the same test databases" in second_output
+    assert "Another run of pytest uses the test databases" in second_output
     assert second.returncode != 0
     assert not (second_folder / "started").exists()
     assert first.returncode == 0, first_output
 
 
 async def test_a_run_that_was_killed_does_not_stop_the_next_one(runs: Runs) -> None:
-    killed, killed_folder = await runs.start_and_wait("killed")
+    killed, _ = await runs.start_and_wait("killed")
     killed.kill()
     await output_of(killed)
-    (killed_folder / "go").touch()
 
     following, folder = runs.start("following")
     (folder / "go").touch()

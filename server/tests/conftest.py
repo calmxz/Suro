@@ -6,7 +6,7 @@ from pathlib import Path
 import httpx
 import pytest
 from sqlalchemy import text
-from sqlalchemy.ext.asyncio import AsyncConnection, create_async_engine
+from sqlalchemy.ext.asyncio import create_async_engine
 
 from suro import saving
 from suro.database import Database
@@ -22,32 +22,29 @@ TEST_DATABASE = "suro_behavior_test"
 def pytest_sessionstart(session: pytest.Session) -> None:
     """Takes the lock of the run, before any test deletes a database.
 
-    A run on workers and a run in one process use other databases, so each kind has its own
-    lock. Postgres frees the lock when the connection ends, also when the run is killed.
+    Postgres frees the lock when the connection ends, also when the process of the run is killed.
     """
     config = session.config
-    # The run that started this worker holds the lock.
+    # The run that started a worker holds the lock. A list of the tests deletes no database.
     if "PYTEST_XDIST_WORKER" in os.environ or config.option.collectonly:
         return
-    kind = "one process" if config.getoption("dist", "no") == "no" else "workers"
     # The connection stays open between two calls of this runner, until the end of the run.
     runner = asyncio.Runner()
     config.add_cleanup(runner.close)
     engine = create_async_engine(database_url(), isolation_level="AUTOCOMMIT")
     config.add_cleanup(lambda: runner.run(engine.dispose()))
-    connection = runner.run(_connect(engine.connect()))
+    try:
+        connection = runner.run(engine.connect().start())
+    except OSError as error:
+        pytest.exit(f"The test database does not answer. Is Docker running? {error}", returncode=1)
     config.add_cleanup(lambda: runner.run(connection.close()))
-    lock = text("SELECT pg_try_advisory_lock(hashtext(:name))")
-    if not runner.run(connection.scalar(lock, {"name": f"suro tests, {kind}"})):
+    lock = text("SELECT pg_try_advisory_lock(hashtext('suro tests'))")
+    if not runner.run(connection.scalar(lock)):
         pytest.exit(
-            "Another run of pytest uses the same test databases. "
+            "Another run of pytest uses the test databases. "
             "Wait until it ends, and then start this run again.",
             returncode=1,
         )
-
-
-async def _connect(connection: AsyncConnection) -> AsyncConnection:
-    return await connection
 
 
 @pytest.fixture(scope="session")

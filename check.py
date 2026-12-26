@@ -57,7 +57,7 @@ NEAR_LIMIT = TOKEN_LIMIT * 9 // 10
 NO_LIMIT = ("docs/adr/", ".gen.", "uv.lock", "package-lock.json", "prototypes/")
 
 
-def large_files() -> list[tuple[int, str]]:
+def files_near_limit() -> list[tuple[int, str]]:
     """The size in tokens and the name of each file near or over the limit, largest first."""
     # A new file counts before it is staged.
     listing = subprocess.run(
@@ -67,15 +67,15 @@ def large_files() -> list[tuple[int, str]]:
         capture_output=True,
         text=True,
     )
-    large = []
+    near = []
     for name in listing.stdout.splitlines():
         file = ROOT / name
         if any(part in name for part in NO_LIMIT) or not file.is_file():
             continue
         tokens = (file.stat().st_size + 3) // 4
         if tokens > NEAR_LIMIT:
-            large.append((tokens, name))
-    return sorted(large, reverse=True)
+            near.append((tokens, name))
+    return sorted(near, reverse=True)
 
 
 def run_step(folder: Path, command: str, *, quiet: bool) -> tuple[bool, bytes, float]:
@@ -124,11 +124,11 @@ def main() -> int:
 
     start = time.monotonic()
     print("\n== File sizes", flush=True)
-    large = large_files()
-    if large:
+    near = files_near_limit()
+    if near:
         print(f"These files are near or over the limit of {TOKEN_LIMIT} tokens:")
-        print("\n".join(f"{tokens} tokens  {name}" for tokens, name in large))
-    if any(tokens > TOKEN_LIMIT for tokens, _ in large):
+        print("\n".join(f"{tokens} tokens  {name}" for tokens, name in near))
+    if any(tokens > TOKEN_LIMIT for tokens, _ in near):
         print("Split each file over the limit by its jobs. Do not trim it to fit.")
         print("\n[ERROR] Failed: File sizes. The later steps did not run.")
         return 1
