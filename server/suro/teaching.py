@@ -49,6 +49,7 @@ NO_MESSAGE_NOW: dict[ConversationState, str] = {
     "gap_unclear": "Suro is waiting for what is unclear about this concept. Write it there.",
     "gap_question": "Answer the new question on this concept first, or come back to it later.",
     "gap_last": "Suro is about to teach this concept again. Let it do that first.",
+    "assessment": "You take the final assessment now. Answer its question.",
     "on_break": "You are on a break. Go on to the next objective, or work on an open idea.",
 }
 NO_OFFER = "Suro has no open offer of the quiz."

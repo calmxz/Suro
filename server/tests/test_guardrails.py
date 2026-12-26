@@ -53,8 +53,10 @@ def test_each_state_of_a_conversation_takes_a_message_or_has_the_words_that_refu
     assert sorted([*MESSAGE_STATES, *NO_MESSAGE_NOW]) == sorted(get_args(ConversationState))
 
 
-def test_each_state_that_refuses_a_message_after_the_start_is_a_state_of_a_quiz() -> None:
-    assert set(NO_MESSAGE_NOW) - {"not_started"} == set(QUIZ_STATES)
+def test_each_state_that_refuses_a_message_after_the_start_is_one_of_a_quiz_or_of_the_final_assessment() -> (
+    None
+):
+    assert set(NO_MESSAGE_NOW) - {"not_started"} == {*QUIZ_STATES, "assessment"}
 
 
 def test_no_test_can_reach_an_api_key() -> None:

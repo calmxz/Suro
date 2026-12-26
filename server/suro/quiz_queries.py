@@ -10,7 +10,14 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from suro import tutor
-from suro.models import Concept, QuizAnswer, QuizQuestion, TutorConversation, TutorTurn
+from suro.models import (
+    Concept,
+    QuizAnswer,
+    QuizQuestion,
+    ShownAs,
+    TutorConversation,
+    TutorTurn,
+)
 
 
 @dataclass(frozen=True)
@@ -102,7 +109,7 @@ async def add_turn(
     shown: str | None,
     now: datetime,
     *,
-    shown_as: str | None = None,
+    shown_as: ShownAs | None = None,
     position: int | None = None,
     message_id: UUID | None = None,
 ) -> int:
@@ -161,7 +168,14 @@ async def save_answer(
     db.add(answer)
     await db.flush()
     position = await add_turn(
-        db, conversation_id, [tutor.learner_said(text)], text, now, message_id=message_id
+        db,
+        conversation_id,
+        [tutor.learner_said(text)],
+        text,
+        now,
+        # The tutor writes the question of a new try, so the answer to one is a message like any other.
+        shown_as="quiz_answer" if try_question_id is None else None,
+        message_id=message_id,
     )
     return answer, position
 

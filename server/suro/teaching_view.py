@@ -14,6 +14,8 @@ from pydantic import BaseModel
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from suro.assessment_rules import assessments_of, complete_sessions
+from suro.assessment_view import AssessmentView, assessment_view
 from suro.database import Database
 from suro.gap_rules import (
     GAP_STATES,
@@ -130,6 +132,8 @@ class TeachingView(BaseModel):
     next: NextObjective | None
     # The learner is after the last objective.
     every_objective_done: bool
+    # The final assessment. None until every objective has had its quiz.
+    assessment: AssessmentView | None
 
 
 async def owned_material(db: AsyncSession, learner: Learner, material_id: int) -> Material:
@@ -264,7 +268,9 @@ async def teaching_view(
         # The results and the suggestion after the quiz, or the concept of a try.
         if quizzed is not None and (quizzed.over or quizzed.conversation.state in GAP_STATES):
             gaps = await gap_concepts(db, quizzed.conversation, quizzed.answers)
-        rows = await panel_rows(db, material_id)
+        assessments = await assessments_of(db, material_id)
+        complete = material_id in await complete_sessions(db)
+        rows = await panel_rows(db, material_id, assessments)
         following = None
         if quizzed is not None:
             between = quizzed.next_can_open()
@@ -279,7 +285,9 @@ async def teaching_view(
             earlier = await earlier_concepts(db, material_id, quizzes, quizzed)
             again = {gap.id for gap in [*gaps, *earlier] if gap.again()}
             workable = {
-                gap.id for gap in [*gaps, *earlier] if gap.for_later or (between and gap.workable())
+                gap.id
+                for gap in [*gaps, *earlier]
+                if (gap.for_later and gap.state != "mastery") or (between and gap.workable())
             }
 
     state: TeachingState = "not_started"
@@ -349,6 +357,10 @@ async def teaching_view(
         if quizzed.over:
             quiz.results = results
         gap = gap_view(quizzed.conversation, gaps, {c.id: c.reason for c in results}, now)
+    every_objective_done = between and following is None
+    assessment = None
+    if conversation is not None and (every_objective_done or conversation.state == "assessment"):
+        assessment = assessment_view(conversation, assessments, panel, now, complete=complete)
     return TeachingView(
         state=state,
         turns=turns,
@@ -361,5 +373,6 @@ async def teaching_view(
         gap=gap,
         try_again_on=try_again_on,
         next=following,
-        every_objective_done=between and following is None,
+        every_objective_done=every_objective_done,
+        assessment=assessment,
     )

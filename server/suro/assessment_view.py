@@ -1,0 +1,111 @@
+"""What the screen shows of the final assessment."""
+
+from collections.abc import Mapping
+from datetime import datetime
+
+from pydantic import BaseModel
+
+from suro.assessment_models import Asks
+from suro.assessment_rules import Assessment, next_due
+from suro.judging import being_read, lost_at, readable_again
+from suro.models import TutorConversation
+from suro.panel import PanelConcept, PanelObjective
+
+
+class AssessmentQuestionView(BaseModel):
+    id: int
+    concept: str
+    asks: Asks
+    # It follows a probe, or an answer that Suro could not check.
+    one_more: bool
+
+
+class AssessmentView(BaseModel):
+    # The learner has got a question of it.
+    started: bool
+    # The learner is in the questions of an objective.
+    running: bool
+    # The title of the objective in work, or of the next one. None: nothing is left to ask.
+    objective: str | None
+    # The open question of the objective in work.
+    question: AssessmentQuestionView | None
+    # Suro still reads at least one answer on the objective in work.
+    reading: bool
+    # While Suro reads, the time from which the learner can ask Suro to read again.
+    read_again_at: datetime | None
+    # The answers on the objective in work that the learner can have read again.
+    unread: int
+    # Suro must write another question before the objective in work goes on.
+    needs_question: bool
+    # Each concept of the latest objective whose questions are over. Empty while one is in work.
+    results: list[PanelConcept]
+    # The result of the session: the count of the concepts that Suro could check.
+    explained: int
+    concept_count: int
+    # The names of the concepts that are not explained yet, and of those that are unavailable.
+    open_ideas: list[str]
+    unavailable: list[str]
+    # Every concept that Suro can check is explained, so the session is complete.
+    complete: bool
+
+
+def _question(assessment: Assessment) -> AssessmentQuestionView | None:
+    for concept in assessment.concepts:
+        for slot in concept.slots:
+            for asked in slot.asked:
+                if asked.answer is None:
+                    return AssessmentQuestionView(
+                        id=asked.question.id,
+                        concept=concept.concept.name,
+                        asks=slot.asks,
+                        one_more=len(slot.asked) > 1,
+                    )
+    return None
+
+
+def _latest(assessments: Mapping[int, Assessment]) -> int | None:
+    """The objective that got the newest question."""
+    asked = [
+        (q.question.asked_at, q.question.id, objective_id)
+        for objective_id, assessment in assessments.items()
+        for concept in assessment.concepts
+        for slot in concept.slots
+        for q in slot.asked
+        if q.question.asked_at is not None
+    ]
+    return max(asked)[2] if asked else None
+
+
+def assessment_view(
+    conversation: TutorConversation,
+    assessments: Mapping[int, Assessment],
+    panel: Mapping[int, PanelObjective],
+    now: datetime,
+    *,
+    complete: bool,
+) -> AssessmentView:
+    """The view, once every objective has had its quiz."""
+    latest = _latest(assessments)
+    running = conversation.state == "assessment"
+    current = assessments[conversation.objective_id] if running else None
+    objective_id = conversation.objective_id if running else next_due(assessments)
+    answers = [] if current is None else current.answers
+    read = [answer for answer in answers if being_read(answer, now)]
+    kept = [objective for objective in panel.values() if not objective.removed]
+    concepts = [concept for objective in kept for concept in objective.concepts]
+    return AssessmentView(
+        started=latest is not None,
+        running=running,
+        objective=None if objective_id is None else panel[objective_id].title,
+        question=None if current is None else _question(current),
+        reading=bool(read),
+        read_again_at=max((lost_at(answer) for answer in read), default=None),
+        unread=sum(readable_again(answer, now) for answer in answers),
+        needs_question=current is not None and current.needs_writing(),
+        results=[] if running or latest is None else panel[latest].concepts,
+        explained=sum(objective.explained for objective in kept),
+        concept_count=sum(objective.concept_count for objective in kept),
+        open_ideas=[c.name for c in concepts if c.state == "not_yet"],
+        unavailable=[c.name for c in concepts if c.state == "unavailable"],
+        complete=complete,
+    )

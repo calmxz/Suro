@@ -5,7 +5,7 @@ from dataclasses import dataclass, field
 from typing import Any, Literal
 from uuid import UUID
 
-from sqlalchemy import Nullable, Row, exists, select
+from sqlalchemy import Nullable, Row, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from suro import tutor
@@ -14,19 +14,8 @@ from suro.models import (
     Concept,
     Objective,
     Page,
-    QuizAnswer,
     TutorConversation,
     TutorTurn,
-)
-
-# The turn is an answer to a quiz question. The turn does not say so, so the time and the text of
-# the answer do: see save_answer. The tutor writes the question of a new try, so the answer to one
-# is a message like any other.
-IN_QUIZ = exists().where(
-    QuizAnswer.conversation_id == TutorTurn.conversation_id,
-    QuizAnswer.created_at == TutorTurn.created_at,
-    QuizAnswer.answer == TutorTurn.shown,
-    QuizAnswer.try_question_id.is_(None),
 )
 
 
@@ -57,7 +46,7 @@ async def unreadable_pages(db: AsyncSession, material_id: int) -> set[int]:
 
 def speaker(role: str, shown_as: str | None) -> Literal["learner", "tutor"]:
     """Whose words the learner sees in a turn. Code also adds user turns, shown as the tutor's."""
-    return "learner" if role == "user" and shown_as is None else "tutor"
+    return "learner" if role == "user" and shown_as in (None, "quiz_answer") else "tutor"
 
 
 def concept_taught(conversation: TutorConversation, concepts: Sequence[Concept]) -> Concept:
@@ -73,14 +62,19 @@ async def conversation_of(
     """The conversation that the learner is in: the newest one that started.
 
     While the learner works on a gap, or on a concept of "Try again", it is the conversation of that
-    concept, which can be of an earlier objective.
+    concept, which can be of an earlier objective. In the final assessment, it is the one of the
+    objective that the questions are about.
     """
     query = (
         select(TutorConversation)
         .where(
             TutorConversation.material_id == material_id, TutorConversation.state != "not_started"
         )
-        .order_by(TutorConversation.gap_concept_id.is_not(None).desc(), TutorConversation.id.desc())
+        .order_by(
+            (TutorConversation.state == "assessment").desc(),
+            TutorConversation.gap_concept_id.is_not(None).desc(),
+            TutorConversation.id.desc(),
+        )
         .limit(1)
     )
     return await db.scalar(query.with_for_update() if lock else query)

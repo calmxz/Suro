@@ -4,7 +4,8 @@ from alembic import context
 from sqlalchemy import Connection, make_url, pool
 from sqlalchemy.ext.asyncio import create_async_engine
 
-from suro.models import Base
+# With the tables of suro.models, which it imports.
+from suro.assessment_models import Base
 from suro.settings import COPY_DATABASE, LOCAL_DATABASE_URL
 
 

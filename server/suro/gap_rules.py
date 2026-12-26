@@ -32,7 +32,7 @@ GAP_STATES: tuple[ConversationState, ...] = ("gap_unclear", "gap_question", "gap
 # The states of a conversation whose quiz started. Each one after "quiz" comes after its end.
 QUIZ_STATES: tuple[ConversationState, ...] = ("quiz", *GAP_STATES, "on_break")
 # The states that come after the end of the quiz.
-AFTER_QUIZ = QUIZ_STATES[1:]
+AFTER_QUIZ: tuple[ConversationState, ...] = (*QUIZ_STATES[1:], "assessment")
 # The states in which the tutor explains the concept next.
 EXPLAIN_STATES: tuple[ConversationState, ...] = ("gap_unclear", "gap_last")
 # The states from which the learner can start to work on a gap. "quiz" only once it is over.
@@ -130,23 +130,35 @@ class GapConcept:
         )
 
     def question_waits(self) -> bool:
-        """The concept has a question of the tutor that the learner left with no answer."""
-        return self.pending is not None and self.pending_answer is None and not self.unavailable
+        """The concept has a question of the tutor that the learner left with no answer.
+
+        A move on in the final assessment closes the concept, and then nothing waits any more.
+        """
+        return (
+            self.pending is not None
+            and self.pending_answer is None
+            and not self.unavailable
+            and self.state != "mastery"
+        )
 
     def workable(self) -> bool:
         """The learner can start to work on the concept: a new try, or the full teaching."""
         return self.question_waits() or self.can_try() or self.can_teach_again()
 
-    def again(self) -> Literal["teach", "question"] | None:
+    def again(self) -> Literal["teach", "question", "assess"] | None:
         """What a new call can do after a refusal: teach the concept, or write a new question.
 
-        Suro teaches a concept that it never explained. None: no call failed, or a question waits.
+        Suro teaches a concept that it never explained. "assess" is for a refusal in the final
+        assessment. None: no call failed, a question waits, or the final assessment closed the
+        concept.
         """
+        if self.state == "mastery" and not self.unavailable:
+            return None
         if self.unavailable and not self.answered:
             return "teach"
         if self.failed is not None and self.can_ask and not self.question_waits():
             return "question"
-        return None
+        return "assess" if self.unavailable else None
 
     def close(self) -> bool:
         """Each latest verdict of the concept with no move on is a probe."""

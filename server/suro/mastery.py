@@ -10,7 +10,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from suro.judge import Verdict
-from suro.models import Concept, MasteryRecord, QuestionVerdict, QuizQuestion
+from suro.models import Concept, MasteryRecord, QuestionVerdict, QuizAnswer, QuizQuestion
 
 State = Literal["gap", "mastery"]
 
@@ -30,7 +30,8 @@ async def record_verdict(
 ) -> None:
     """Records the latest verdict of a quiz question and the state of its concept.
 
-    It writes in the caller's transaction.
+    An answer from before the final assessment does not change the state that the assessment gave:
+    the assessment has the last word. It writes in the caller's transaction.
     """
     # Two judges of one concept save one after the other, so each reads the other's verdict.
     await db.get_one(Concept, question.concept_id, with_for_update=True)
@@ -58,5 +59,8 @@ async def record_verdict(
     record = await db.get(MasteryRecord, question.concept_id, with_for_update=True)
     if record is None:
         db.add(MasteryRecord(concept_id=question.concept_id, state=state, tries=try_number))
-    else:
-        record.state, record.tries = state, max(record.tries, try_number)
+        return
+    record.tries = max(record.tries, try_number)
+    answer = await db.get_one(QuizAnswer, answer_id)
+    if record.assessed_at is None or answer.created_at > record.assessed_at:
+        record.state = state

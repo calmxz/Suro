@@ -10,6 +10,7 @@ from collections.abc import Iterable
 from sqlalchemy import delete, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from suro.assessment_models import AssessmentAnswer, AssessmentQuestion
 from suro.database import Database
 from suro.models import (
     BuildsOn,
@@ -67,9 +68,12 @@ async def clear_session(db: AsyncSession, material: Material) -> None:
 
     objectives = select(Objective.id).where(Objective.material_id == material.id)
     concepts = select(Concept.id).where(Concept.objective_id.in_(objectives))
+    assessed = select(AssessmentQuestion.id).where(AssessmentQuestion.concept_id.in_(concepts))
     questions = select(QuizQuestion.id).where(QuizQuestion.concept_id.in_(concepts))
     # Each table comes before the ones that it refers to.
     for model, condition in (
+        (AssessmentAnswer, AssessmentAnswer.question_id.in_(assessed)),
+        (AssessmentQuestion, AssessmentQuestion.concept_id.in_(concepts)),
         (QuestionVerdict, QuestionVerdict.quiz_question_id.in_(questions)),
         (QuizAnswer, QuizAnswer.conversation_id.in_(of_material)),
         (TryQuestion, TryQuestion.conversation_id.in_(of_material)),

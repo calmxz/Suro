@@ -14,6 +14,7 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from suro.assessment_rules import assessments_of
 from suro.gap_rules import NOT_MOVE_ON
 from suro.models import (
     Concept,
@@ -30,7 +31,7 @@ from suro.models import (
 from suro.outside import text_of
 from suro.tutor import left_out, quoted
 from suro.tutor_opening import reading_of
-from suro.tutor_queries import IN_QUIZ, concept_taught, objectives_of
+from suro.tutor_queries import concept_taught, objectives_of
 
 # A pause is this time with no new turn. A trial rule: see the owner's decisions on #64.
 PAUSE = timedelta(hours=1)
@@ -158,6 +159,13 @@ async def _records(db: AsyncSession, material_id: int) -> str:
         .order_by(QuizQuestion.position)
     ):
         reasons.setdefault(concept_id, []).append(reason or "")
+    # The final assessment can leave a gap on a concept whose quiz answers all got a move on.
+    for assessment in (await assessments_of(db, material_id)).values():
+        for assessed in assessment.concepts:
+            if assessed.assessed and assessed.concept.id not in reasons:
+                found = [s.verdicts[-1].reason or "" for s in assessed.slots if s.result() == "gap"]
+                if found:
+                    reasons[assessed.concept.id] = found
     lines = []
     for concept_id, name, title, record in concepts:
         line = f"- {quoted(name)} of {quoted(title)}: "
@@ -175,14 +183,13 @@ async def _records(db: AsyncSession, material_id: int) -> str:
 
 
 async def _last_messages(db: AsyncSession, conversation: TutorConversation) -> str:
-    rows = (
-        await db.execute(
-            select(TutorTurn, IN_QUIZ)
+    shown = (
+        await db.scalars(
+            select(TutorTurn)
             .where(TutorTurn.conversation_id == conversation.id, TutorTurn.shown.is_not(None))
             .order_by(TutorTurn.position.desc())
         )
     ).all()
-    shown = [turn for turn, _ in rows]
     count = LAST_MESSAGES
     if question_open(conversation):
         # The newest message that asks a practice question holds the open one.
@@ -202,18 +209,20 @@ async def _last_messages(db: AsyncSession, conversation: TutorConversation) -> s
             asked = (n for n, turn in enumerate(shown, 1) if _asks_new_try(turn, first))
             count = max([count, *asked])
     return "\n".join(
-        json.dumps({_label(turn, in_quiz=in_quiz): turn.shown}, ensure_ascii=False)
-        for turn, in_quiz in reversed(rows[:count])
+        json.dumps({_label(turn): turn.shown}, ensure_ascii=False)
+        for turn in reversed(shown[:count])
     )
 
 
-def _label(turn: TutorTurn, *, in_quiz: bool) -> str:
+def _label(turn: TutorTurn) -> str:
     """Whose words the turn shows. The tutor's rule on the language needs the difference."""
-    if turn.shown_as is not None:
-        return "suro_question" if turn.shown_as == "tutor" else "suro_notice"
-    if turn.role == "assistant":
-        return "tutor_message"
-    return "quiz_answer" if in_quiz else "learner_message"
+    if turn.shown_as is None:
+        return "tutor_message" if turn.role == "assistant" else "learner_message"
+    return {
+        "tutor": "suro_question",
+        "notice": "suro_notice",
+        "quiz_answer": "quiz_answer",
+    }[turn.shown_as]
 
 
 def question_open(conversation: TutorConversation) -> bool:

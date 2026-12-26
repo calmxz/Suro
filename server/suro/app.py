@@ -6,6 +6,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
+from suro.assessment import add_assessment_routes
 from suro.database import Database
 from suro.deleting import delete_files
 from suro.gap import add_gap_routes
@@ -51,5 +52,6 @@ def create_app(
     add_teaching_routes(app, database, outside, replies)
     add_quiz_routes(app, database, outside, replies)
     add_gap_routes(app, database, outside, replies)
+    add_assessment_routes(app, database, outside, replies)
     add_session_routes(app, database, outside)
     return app

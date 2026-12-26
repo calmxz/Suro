@@ -46,6 +46,8 @@ NAMED = re.compile(rb"Suro names this ([^.]+)\.")
 # Suro refuses to explain the concept that follows these words, such as C2. "Try again" works, but
 # for a material with the words "at each try".
 REFUSED_CONCEPT = re.compile(rb"Suro refuses to explain (C\d)")
+# Suro refuses to write the first questions of the final assessment. "Try again" works.
+NO_ASSESSMENT = b"Suro refuses the final questions"
 # Suro refuses to write a new question in place of one whose answer it could not check.
 NO_NEW_QUESTION = b"Suro refuses each new question"
 FIRST_MESSAGE = "Cells make energy from food.\nWhat do cells make?"
@@ -185,6 +187,28 @@ def change_reply(request: AiRequest) -> Scripted:
     return ai_reply(change_json(joined, new=(concept("N1") | {"name": "A broader idea"},)))
 
 
+def written_questions(request: AiRequest) -> Scripted:
+    """The questions that Suro asks the question writer for, such as "New use question 1 on
+    Concept C1?". The reserve is number 2, and a later question on a concept starts at 3."""
+    text = request.messages[0]["content"][-1]["text"]
+    concepts = json.loads(text.split("each one:\n", 1)[1].split("\n\nWhat each", 1)[0])
+    questions = []
+    for c in concepts:
+        for asks, count in c["questions_to_write"].items():
+            first = 1 if f"New {asks} question 1 on {c['name']}?" not in text else 3
+            questions += [
+                {
+                    "concept_id": c["id"],
+                    "asks": asks,
+                    "question": f"New {asks} question {n} on {c['name']}?",
+                    "short_answer": "Food.",
+                    "mastery_criterion": "The answer names food.",
+                }
+                for n in range(first, first + count)
+            ]
+    return ai_reply(json.dumps({"questions": questions}))
+
+
 class BrowserAi(ScriptedAi):
     """Breaks the split of a material that holds the words "Suro fails this split".
 
@@ -199,6 +223,8 @@ class BrowserAi(ScriptedAi):
         self.broken_judges: set[str] = set()
         # The materials whose split was refused once.
         self.refused_splits: set[bytes] = set()
+        # The pages whose first questions of the final assessment were refused.
+        self.refused_writers: set[bytes] = set()
 
     async def next_reply(self, request: AiRequest) -> Scripted:
         if request.job.startswith("tutor"):
@@ -213,6 +239,14 @@ class BrowserAi(ScriptedAi):
             return tutor_reply(request)
         if request.job == "judge":
             return await judge_reply(request, self.broken_judges)
+        if request.job == "question_writer":
+            data, _ = self.document(request)
+            await asyncio.sleep(2 if b"the final questions slowly" in data else 0.3)
+
+            if NO_ASSESSMENT in data and data not in self.refused_writers:
+                self.refused_writers.add(data)
+                return ai_reply("", stop_reason="refusal")
+            return written_questions(request)
         if request.job == "objective_change":
             await asyncio.sleep(0.3)
             return change_reply(request)
