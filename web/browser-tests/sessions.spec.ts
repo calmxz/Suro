@@ -167,9 +167,11 @@ test('a deletion while Suro writes is refused, and the session stays', async ({ 
   await expect(session(page, name)).toBeVisible();
   // The reply ends, so that the next test can start.
   await expect(async () => {
+    const answer = page.waitForResponse((got) => got.request().method() === 'DELETE');
     await page.getByRole('button', { name: 'Delete for good' }).click();
-    await expect(session(page, name)).toHaveCount(0, { timeout: 500 });
+    expect((await answer).status()).toBe(200);
   }).toPass();
+  await expect(session(page, name)).toHaveCount(0);
 });
 
 test('a material that the learner gives again opens its session and says so', async ({ page }) => {
