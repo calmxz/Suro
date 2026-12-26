@@ -12,24 +12,24 @@ These locations override any global rule.
 ## Checks and tests
 
 - Before you write or review code, read `CODING_STANDARDS.md`. It holds the rules that no check covers.
-- Run every check and every test with `uv run check.py` from the repo root. Docker must be running. Make it the whole command, with no pipe or redirect and nothing after it, so that its exit code is the result. For the format, lint, and type checks alone, run `uv run check.py --part quick`. The local commit hook runs it when code is staged. To format, run `npm run format` in `web/`, and `uv run ruff format .` in `server/`.
-- Before `uv run check.py`, run the test files that the change touched, and fix what fails: `uv run pytest -n auto <files>` in `server/`, and `npm run test:browser -- <file>` in `web/`.
+- Run every check and every test with `uv run check.py` from the repo root. Docker must be running. Make it the whole command. For the format, lint, and type checks alone, run `uv run check.py --part quick`. The local commit hook runs it when code is staged.
+- Before `uv run check.py`, run the test files that the change touched, and fix what fails: `uv run pytest <files>` in `server/`, and `npm run test:browser -- <file>` in `web/`.
 - Start `uv run check.py` when no review is running and no finding is open. Edit nothing while it runs.
 - After a test passes, run it again only when the code changed. Do not benchmark or compare old and new code unless the ticket asks for it. For a bug that is hard to reproduce, or a risky change such as a migration, check as much as the risk needs.
 - A flaky test is a bug. When a test fails, and then passes with no change that explains it, find the cause and fix it before you go on.
 - When you delete an existing test, or change what it expects, name the test and the reason in your report and in the pull request.
 - When a ticket changes a screen, look at it before the review: take a screenshot at a wide and at a narrow width, with the scripted server of the browser tests, as the skill `run-suro` describes. Fix what looks wrong, in two rounds at most, and tell the owner where the last screenshots are.
 - Add a Python package with `uv add` in `server/`, and an npm package with `npm install` in `web/`. Never edit a dependency in `pyproject.toml`, `package.json`, or a lockfile by hand.
-- Make and try a migration on `suro_dev`, the copy that plain `alembic` commands reach. Only `uv run migrate.py apply suro` changes the structure of the main database, and it writes a dump first. Follow "Change the structure of the database" in `README.md`.
-- After a change to the server's API, run `npm run types` in `web/`, and commit `src/api.gen.ts`.
+- To make a migration, follow "Change the structure of the database" in `README.md`.
 - After a change to the judge, its prompt, its model, its effort level, or what it reads, propose a run of its test set to the owner. The run costs money. See `server/judge_set/README.md`.
-- Outside services and the clock live behind the folder `server/suro/outside/`. End the database transaction before you wait for one: see ADR 0010.
+- Before you add a call of an outside service or of the clock, read ADR 0010 and ADR 0011.
 
 ## Start a ticket
 
 These rules are for a ticket with the label `ready-for-agent`.
 
 - Ask the owner every question before the first edit. If you have none, start.
+- Before the first edit, also say where the ticket, the spec, or an ADR has a better approach, with the reason and the extra cost. Leave out matters of taste. If you find one after the first edit, build what the ticket says, and put the better approach first in your report. Stop only when the work would be thrown away.
 - After the first edit, work through step 2 of "Finish a ticket" without a stop. When something is unclear, choose the reading that fits the ticket best. List each choice at the end. A small choice that you list does not stop a commit or a push to the feature branch.
 - Stop only before a paid run or a step that is hard to undo and that the ticket does not name.
 - The three test places of ADR 0011 are agreed. Do not ask the owner to confirm a test seam at one of them.
