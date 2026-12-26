@@ -6,7 +6,7 @@ from typing import Any
 import httpx
 import pytest
 
-from suro import assessment
+from suro.assessment import assessment
 from suro.database import Database
 from suro.models import MasteryRecord
 from tests.assessment_support import (

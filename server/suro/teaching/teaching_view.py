@@ -1,0 +1,423 @@
+"""Everything that the screen of the teaching shows: the conversation, the panel, and the quiz.
+
+The learner sees the verdicts of a quiz at its end, so until then nothing that a verdict
+changed shows. A verdict on a new try after the quiz hides nothing.
+"""
+
+from collections import Counter
+from collections.abc import Mapping
+from datetime import datetime
+from typing import Literal, cast
+from uuid import UUID
+
+from fastapi import HTTPException
+from pydantic import BaseModel
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from suro.assessment.assessment_rules import Assessment, assessments_of, complete_sessions
+from suro.assessment.assessment_view import AssessmentView, assessment_view
+from suro.database import Database
+from suro.gap.gap_rules import (
+    GAP_STATES,
+    LEAVE_STATES,
+    GapConcept,
+    QuizState,
+    can_open_again,
+    gap_concepts,
+    objective_over,
+    quizzes_of,
+)
+from suro.judge.judge import TRIES
+from suro.judge.judging import being_read, lost_at, readable_again
+from suro.material.materials import NO_MATERIAL
+from suro.material.split import QuestionType
+from suro.models import Learner, Material, TutorConversation, TutorTurn
+from suro.outside import Clock
+from suro.quiz.quiz_queries import open_item
+from suro.teaching.next_objective import NextObjective, next_objective
+from suro.teaching.panel import PanelConcept, PanelObjective, panel_of, panel_rows
+from suro.tutor.tutor_events import TeachingState
+from suro.tutor.tutor_queries import conversation_of, speaker
+from suro.tutor.tutor_reply import TutorReplies
+
+
+class TurnView(BaseModel):
+    role: Literal["learner", "tutor"]
+    text: str
+
+
+class QuizQuestionView(BaseModel):
+    id: int
+    concept: str
+    # Which question of the concept, from 1.
+    number: int
+    # The types of the concept's quiz questions, in order.
+    types: list[QuestionType]
+
+
+class Suggestion(BaseModel):
+    # None when no concept can get a new try.
+    concept_id: int | None
+    # "close": each verdict with no move on is a probe. "first": the first concept that can get
+    # a new try. "no_tries_left": each concept that is not explained has had its three tries.
+    # "cannot_ask": a concept has a try left, and Suro cannot ask a new try on any one now.
+    # "not_checked": Suro could not check an answer, so the concept gets a new question.
+    because: Literal["close", "first", "not_checked", "no_tries_left", "cannot_ask"]
+
+
+class QuizView(BaseModel):
+    # The open question, or None when every question has an answer.
+    question: QuizQuestionView | None
+    # Suro still reads at least one answer, also of an earlier quiz.
+    reading: bool
+    # While Suro reads, the time from which the learner can ask Suro to read again. None when
+    # Suro reads no answer.
+    read_again_at: datetime | None
+    # The answers that the learner can have read again, also of an earlier quiz.
+    unread: int
+    # Each concept of the quizzed objective. Empty until the quiz is over.
+    results: list[PanelConcept]
+    # The concept that Suro suggests to work on. None unless the quiz is over with a concept
+    # that is not yet explained.
+    suggestion: Suggestion | None
+
+
+class GapView(BaseModel):
+    """The concept of a new try, in the states that start with "gap_"."""
+
+    concept_id: int
+    concept: str
+    # The try of the next or the open question. 1 for a new question in place of one of the quiz, and
+    # 3 after the last try.
+    try_number: int
+    # What the learner reads of what was missing, as the panel shows it.
+    missing: str | None
+    # The learner can skip the question of what is unclear.
+    can_skip: bool
+    # The open question of the try, in "gap_question" only.
+    question_id: int | None
+    # The open question has an answer.
+    answered: bool
+    # Suro reads that answer now. The fields of the quiz cover every other answer too.
+    reading: bool
+    # While Suro reads that answer, the time from which the learner can ask Suro to read it again.
+    read_again_at: datetime | None
+    # The learner can have that answer read again.
+    can_read_again: bool
+    # Suro could not check that answer, and it can ask a new question in its place.
+    can_try_again: bool
+
+
+class TeachingView(BaseModel):
+    state: TeachingState
+    # As the learner saw them: no note of code, no thinking, no advisor.
+    turns: list[TurnView]
+    objectives: list[PanelObjective]
+    # Suro is still writing a reply on this material, also after the connection broke.
+    writing: bool
+    # The words of the last reply on this material if it failed, until the next reply starts.
+    failure: str | None
+    # The ID of the message that this failure is about. None: the request had no ID.
+    failed_message_id: UUID | None
+    # The ID of each request that Suro saved, so that the screen can look for a lost one.
+    message_ids: list[UUID]
+    # None before the quiz of the current objective starts.
+    quiz: QuizView | None
+    gap: GapView | None
+    # The concept that Suro explains after "Try again", which the learner can leave for later. None
+    # at any other time, also in the quiz on that concept.
+    try_again_on: str | None
+    # The objective that opens when the learner goes on. None before the quiz of the current one is
+    # over, and after the last one.
+    next: NextObjective | None
+    # The learner is after the last objective.
+    every_objective_done: bool
+    # The final assessment. None until every objective has had its quiz.
+    assessment: AssessmentView | None
+
+
+async def owned_material(db: AsyncSession, learner: Learner, material_id: int) -> Material:
+    material = await db.scalar(
+        select(Material).where(Material.id == material_id, Material.learner_id == learner.id)
+    )
+    if material is None:
+        raise HTTPException(404, NO_MATERIAL)
+    return material
+
+
+def suggestion(gaps: list[GapConcept]) -> Suggestion | None:
+    """The first concept that can get a new try now, and why. None when no concept is a gap.
+
+    It never names a concept with no try left.
+    """
+    unchecked = next(
+        (
+            gap
+            for gap in gaps
+            if not gap.unavailable and (gap.question_waits() or gap.again() == "question")
+        ),
+        None,
+    )
+    open_gaps = [gap for gap in gaps if gap.state == "gap" and not gap.unavailable]
+    first = next((gap for gap in open_gaps if gap.can_try()), None)
+    if first is not None:
+        return Suggestion(concept_id=first.id, because="close" if first.close() else "first")
+    if unchecked is not None:
+        return Suggestion(concept_id=unchecked.id, because="not_checked")
+    if not open_gaps:
+        return None
+    if all(gap.tries >= TRIES for gap in open_gaps):
+        return Suggestion(concept_id=None, because="no_tries_left")
+    return Suggestion(concept_id=None, because="cannot_ask")
+
+
+def gap_view(
+    conversation: TutorConversation,
+    gaps: list[GapConcept],
+    missing: dict[int, str | None],
+    now: datetime,
+) -> GapView | None:
+    if conversation.state not in GAP_STATES:
+        return None
+    concept = next(gap for gap in gaps if gap.id == conversation.gap_concept_id)
+    try_number = concept.tries + 1
+    if conversation.state == "gap_last":
+        try_number = TRIES
+    elif concept.pending is not None:
+        try_number = concept.pending.try_number
+    question = concept.pending if conversation.state == "gap_question" else None
+    answer = None if question is None else concept.pending_answer
+    reading = answer is not None and being_read(answer, now)
+    return GapView(
+        concept_id=concept.id,
+        concept=concept.name,
+        try_number=try_number,
+        missing=missing.get(concept.id),
+        can_skip=conversation.state == "gap_unclear" and not concept.no_move_on_at_second_try,
+        question_id=None if question is None else question.id,
+        answered=answer is not None,
+        reading=reading,
+        read_again_at=lost_at(answer) if answer is not None and reading else None,
+        can_read_again=answer is not None and readable_again(answer, now),
+        can_try_again=answer is not None and concept.again() is not None,
+    )
+
+
+async def turns_and_ids(db: AsyncSession, material_id: int) -> tuple[list[TurnView], list[UUID]]:
+    """The whole conversation of the learner on the material, in the order in which it ran.
+
+    With it, the IDs of the requests that saved its turns, also of the turns that do not show.
+
+    A gap of an earlier objective adds turns to an earlier tutor conversation, so the time puts
+    the tutor conversations together. The turns of one of them stay in their own order.
+    """
+    time = func.max(TutorTurn.created_at).over(
+        partition_by=TutorTurn.conversation_id, order_by=TutorTurn.position
+    )
+    turns = (
+        await db.execute(
+            select(TutorTurn.role, TutorTurn.shown, TutorTurn.shown_as, TutorTurn.message_id)
+            .join(TutorConversation, TutorConversation.id == TutorTurn.conversation_id)
+            .where(TutorConversation.material_id == material_id)
+            .order_by(time, TutorTurn.conversation_id, TutorTurn.position)
+        )
+    ).all()
+    shown = [
+        TurnView(role=speaker(turn.role, turn.shown_as), text=turn.shown)
+        for turn in turns
+        if turn.shown is not None
+    ]
+    return shown, [turn.message_id for turn in turns if turn.message_id is not None]
+
+
+async def earlier_concepts(
+    db: AsyncSession,
+    material_id: int,
+    quizzes: list[QuizState],
+    quizzed: QuizState | None,
+    assessments: Mapping[int, Assessment],
+) -> list[GapConcept]:
+    """The concepts of each other quiz that is over, and of each objective that waits for its quiz.
+
+    An objective of which Suro could explain nothing waits for its quiz too.
+    """
+    taught = await db.scalars(
+        select(TutorConversation)
+        .where(TutorConversation.material_id == material_id, TutorConversation.state == "ended")
+        .order_by(TutorConversation.id)
+    )
+    works = [(q.conversation, q.answers) for q in quizzes if q.over and q is not quizzed]
+    works += [(conversation, []) for conversation in taught]
+    return [gap for c, answers in works for gap in await gap_concepts(db, c, answers, assessments)]
+
+
+async def teaching_view(
+    database: Database, replies: TutorReplies, clock: Clock, material_id: int
+) -> TeachingView:
+    # Before the turns. A reply ends after it saved its turns and ended its step. The
+    # service runs as one copy, so this process holds every reply: see ADR 0002.
+    writing = any(r.claim.material_id == material_id for r in replies.running.values())
+    failure = replies.failed.get(material_id)
+    now = clock.now()
+    # One snapshot: a verdict that commits between two reads moves the state too.
+    async with database.transaction(snapshot=True) as db:
+        learner = (await db.scalars(select(Learner).where(Learner.spends_owner_budget))).one()
+        await owned_material(db, learner, material_id)
+        conversation = await conversation_of(db, material_id)
+        turns, message_ids = await turns_and_ids(db, material_id)
+        quizzes = await quizzes_of(db, material_id, now)
+        # The quiz of the current objective, if it started.
+        quizzed = next((q for q in quizzes if q.conversation is conversation), None)
+        assessments = await assessments_of(db, material_id)
+        gaps = []
+        # The results and the suggestion after the quiz, or the concept of a try.
+        if quizzed is not None and (quizzed.over or quizzed.conversation.state in GAP_STATES):
+            gaps = await gap_concepts(db, quizzed.conversation, quizzed.answers, assessments)
+        rows = await panel_rows(db, material_id, assessments)
+        following = None
+        if quizzed is not None:
+            between = quizzed.next_can_open()
+        else:
+            between = conversation is not None and await objective_over(db, conversation, now)
+        if between:
+            following = await next_objective(db, material_id)
+        every_objective_done = between and following is None
+        complete = None
+        if conversation is not None and (
+            every_objective_done or conversation.state == "assessment"
+        ):
+            complete = material_id in await complete_sessions(db, material_id)
+        # The concepts that the learner can start now, also of an earlier objective.
+        workable: set[int] = set()
+        again: set[int] = set()
+        checkable: set[int] = set()
+        if conversation is not None and can_open_again(conversation, over=between):
+            earlier = await earlier_concepts(db, material_id, quizzes, quizzed, assessments)
+            again = {gap.id for gap in [*gaps, *earlier] if gap.again()}
+            if between:
+                checkable = {
+                    gap.id for gap in [*gaps, *earlier] if gap.can_check(complete=bool(complete))
+                }
+            workable = {
+                gap.id
+                for gap in [*gaps, *earlier]
+                if (gap.for_later and not gap.by_assessment) or (between and gap.workable())
+            }
+
+    state: TeachingState = "not_started"
+    quiz = None
+    # An answer on a new try after the final assessment has no quiz question.
+    concept_of: dict[int | None, int] = {
+        i.question.id: i.question.concept_id for q in quizzes for i in q.items
+    }
+    # After the final assessment decided a concept, only the new tries for its questions count. The
+    # route of "read again" follows the same rule, and so does the end of a quiz: see lock_answers and
+    # quiz_over.
+    decided = [c for a in assessments.values() for c in a.concepts if c.decided]
+    decided_ids = {c.concept.id for c in decided}
+    counting = [
+        a
+        for q in quizzes
+        for a in q.answers
+        if concept_of.get(a.quiz_question_id) not in decided_ids
+    ]
+    # The quiz after "Try again" asks about one concept, also of an earlier objective. Only that
+    # concept hides until Suro has read its last answer.
+    hidden = {
+        concept_of[a.quiz_question_id] for a in counting if a.after_results and being_read(a, now)
+    }
+    # Any other quiz that is not over hides everything that a verdict changed in its objective.
+    if quizzed is not None and not quizzed.over:
+        tried = quizzed.conversation.again_concept_id
+        hidden |= {i.question.concept_id for i in quizzed.items} if tried is None else {tried}
+    # A quiz question is unchecked while its newest answer has no verdict and Suro does not read it.
+    newest = {a.quiz_question_id: a for a in counting if a.quiz_question_id is not None}
+    unchecked = Counter(
+        concept_of[a.quiz_question_id]
+        for a in newest.values()
+        if a.verdict is None
+        and not being_read(a, now)
+        and concept_of[a.quiz_question_id] not in hidden
+    )
+    for c in decided:
+        unchecked[c.concept.id] = sum(slot.unchecked(now) for slot in c.decided)
+    panel = panel_of(
+        rows,
+        hidden=hidden,
+        unchecked=unchecked,
+        workable=workable,
+        again=again,
+        checkable=checkable,
+    )
+    if conversation is not None:
+        state = conversation.state
+    if quizzed is not None:
+        item = open_item(quizzed.items, quizzed.answers)
+        if quizzed.conversation.state == "quiz":
+            state = "quiz" if item is not None else "results"
+        read = [a for a in counting if being_read(a, now)]
+        quiz = QuizView(
+            question=None
+            if item is None
+            else QuizQuestionView(
+                id=item.question.id,
+                concept=item.concept,
+                number=item.number,
+                types=cast("list[QuestionType]", item.types),
+            ),
+            reading=bool(read),
+            # The latest one: see ADR 0019.
+            read_again_at=max((lost_at(a) for a in read), default=None),
+            unread=sum(readable_again(a, now) for a in counting),
+            results=[],
+            suggestion=suggestion(gaps) if quizzed.over else None,
+        )
+
+    try_again_on = None
+    if conversation is not None and conversation.state in LEAVE_STATES:
+        try_again_on = next(
+            (
+                c.name
+                for o in panel.values()
+                for c in o.concepts
+                if c.id == conversation.gap_concept_id
+            ),
+            None,
+        )
+    gap = None
+    if quiz is not None and quizzed is not None:
+        results = panel[quizzed.conversation.objective_id].concepts
+        if quizzed.over:
+            quiz.results = results
+        gap = gap_view(quizzed.conversation, gaps, {c.id: c.reason for c in results}, now)
+    assessment = None
+    if conversation is not None and complete is not None:
+        # An answer on a hidden concept does not count yet: its quiz still runs.
+        last_quizzed = max(
+            (
+                (a.created_at, q.conversation.objective_id)
+                for q in quizzes
+                for a in q.answers
+                if concept_of.get(a.quiz_question_id) not in hidden
+            ),
+            default=None,
+        )
+        assessment = assessment_view(
+            conversation, assessments, panel, now, last_quizzed=last_quizzed, complete=complete
+        )
+    return TeachingView(
+        state=state,
+        turns=turns,
+        objectives=list(panel.values()),
+        writing=writing,
+        failure=None if failure is None else failure.detail,
+        failed_message_id=None if failure is None else failure.message_id,
+        message_ids=message_ids,
+        quiz=quiz,
+        gap=gap,
+        try_again_on=try_again_on,
+        next=following,
+        every_objective_done=every_objective_done,
+        assessment=assessment,
+    )

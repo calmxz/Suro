@@ -4,8 +4,9 @@ from datetime import UTC, datetime
 import httpx
 import pytest
 
-from suro import quiz, teaching
 from suro.database import Database
+from suro.quiz import quiz
+from suro.teaching import teaching
 from tests.quiz_support import (
     QUIZ_ANSWERS,
     READ_AGAIN,

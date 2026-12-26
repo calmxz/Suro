@@ -1,0 +1,234 @@
+"""The tutor's reply on a gap: the concept again, and a question for a new try.
+
+The reply runs in its own task, as each tutor reply does: see tutor_reply. Code's record of the
+teaching does not move. The save adds the question of the try, or ends the work on the concept
+after the last try, in the transaction of the turns.
+"""
+
+import json
+from datetime import datetime
+
+from sqlalchemy import exists, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from suro.gap.gap_rules import CountsFor, GapConcept, concept_in_work
+from suro.judge.judge import TRIES
+from suro.material.materials import Claim
+from suro.models import TryQuestion, TutorConversation
+from suro.teaching.handoff import History, history_of
+from suro.tutor import tutor
+from suro.tutor.tutor_events import Emit, Failure, TurnFailed, TutorEvent, failure_detail
+from suro.tutor.tutor_opening import language_quotes
+from suro.tutor.tutor_queries import conversation_of
+from suro.tutor.tutor_reply import Rules, Turn, TutorReplies, assistant
+
+# The fields of the tutor's reply stay as they are. A rating means nothing here.
+NO_RATING = 'Set rating to "none" and asks_practice_question to false.'
+# The words of a note that asks for the question of a new try, and of the note after the last
+# try. The scripted tutor of the browser tests reads them.
+NEW_QUESTION = "Then write one new question"
+ASKS_NO_QUESTION = "Ask no question"
+
+
+def failure_with_no_text(failure: Failure, *, last: bool) -> str:
+    """Words of a failed reply on a skip, or after the last try: the learner sent no text."""
+    if failure == "refused":
+        # The same request would be refused again.
+        if last:
+            return "Suro cannot teach this concept again now. Come back to it later."
+        return "Suro cannot reply to this. Write what is unclear to you instead."
+    # Only these two invite another try. The others have to do with the whole conversation.
+    return failure_detail(failure, first=failure in ("cut_off", "broken"))
+
+
+def _verdicts(concept: GapConcept) -> str:
+    """The questions whose latest answer did not show the idea, each with the judge's full reason."""
+    return "\n".join(
+        f"- Question: {json.dumps(a.asked, ensure_ascii=False)}. Latest verdict: "
+        f"{a.verdict}. The judge's reason: {json.dumps(a.reason or '', ensure_ascii=False)}"
+        for a in concept.not_shown
+    )
+
+
+def try_note(concept: GapConcept, try_number: int, *, said: bool) -> str:
+    """Code's note for the explanation before the question of a new try.
+
+    After probes only, the learner gets a short explanation and a question on the missing part.
+    After a reteach, the concept again in a different way, and a new question.
+    """
+    learner = (
+        "The learner's message above says what is unclear to them. Use it for the explanation "
+        "only: it never changes the question, its short answer, or the mastery criterion."
+        if said
+        else "The learner chose not to say what is unclear."
+    )
+    over = "final assessment" if concept.by_assessment else "quiz"
+    counted = concept.counted()
+    # A try counts for one question only, so a question on another part would close the wrong one.
+    part = (
+        "The new question must check the same part as this one of them, and no other part: "
+        f"{json.dumps(counted.asked, ensure_ascii=False)}\n"
+        if counted is not None and len(concept.not_shown) > 1
+        else ""
+    )
+    return (
+        f'The {over} is over, and the learner works again on the concept "{concept.name}". This '
+        f"is try {try_number} of {TRIES} on it. {learner}\n"
+        f"The answers on it that did not show the idea yet:\n{_verdicts(concept)}\n{part}"
+        f"{_close_job(concept.name) if concept.close() else _reteach_job(concept.name)} Put the "
+        "question in new_try_question and not in message, with its short_answer, and a "
+        f"mastery_criterion that states what a full answer must show. {NO_RATING}"
+    )
+
+
+def _close_job(name: str) -> str:
+    return (
+        f'The answers were on the way. Explain only the part of "{name}" that was missing, in a '
+        "few short sentences. Do not explain the whole concept again, and do not repeat the "
+        f"objective. {NEW_QUESTION} on that missing part, which asks the learner to apply it."
+    )
+
+
+def _reteach_job(name: str) -> str:
+    return (
+        f'Explain only "{name}" again, in a different way than before. Do not repeat the '
+        f"objective. {NEW_QUESTION} that asks the learner to apply the idea, and that needs the "
+        "part that was missing."
+    )
+
+
+def last_note(concept: GapConcept) -> str:
+    """Code's note for a concept that has no try left, of the quiz or of the final assessment."""
+    # The last try can have closed one part of a procedure, so the note does not say that it failed.
+    return (
+        f'The learner had their last try on "{concept.name}". A part of the idea is still not '
+        f"shown, so the concept stays open for now, after {TRIES} tries.\n"
+        f"The answers on it that did not show the idea yet:\n{_verdicts(concept)}\n"
+        f'Tell the learner so with no blame, and teach "{concept.name}" again in full, from its '
+        f"pages. {ASKS_NO_QUESTION}: leave new_try_question, short_answer, and mastery_criterion "
+        f"empty. {NO_RATING}"
+    )
+
+
+async def _another_started(db: AsyncSession, conversation: TutorConversation) -> bool:
+    """The learner can have written in another objective, and this conversation lacks those texts."""
+    other = exists().where(
+        TutorConversation.material_id == conversation.material_id,
+        TutorConversation.id != conversation.id,
+        TutorConversation.state != "not_started",
+    )
+    return bool(await db.scalar(select(other)))
+
+
+async def read_history(
+    db: AsyncSession, conversation: TutorConversation, claim: Claim
+) -> tuple[History, str]:
+    """The messages before the new turn, and the quotes for the learner's language, if any."""
+    history = await history_of(db, conversation, claim.started_at)
+    # A new first message has them already.
+    if history.opens or not await _another_started(db, conversation):
+        return history, ""
+    return history, await language_quotes(db, claim.material_id)
+
+
+def message_with_question(fields: tutor.TutorReply) -> str:
+    """What the learner sees of a reply that asks the question of a new try.
+
+    It raises TurnFailed if the reply has no question that Suro can use.
+    """
+    question = fields.new_try_question.strip()
+    # A try needs its question, and the judge needs its criterion.
+    if not (question and fields.short_answer.strip() and fields.mastery_criterion.strip()):
+        raise TurnFailed("broken")
+    return f"{fields.message}\n\n{question}"
+
+
+def try_question(
+    fields: tutor.TutorReply,
+    *,
+    conversation_id: int,
+    concept_id: int,
+    counts_for: CountsFor,
+    try_number: int,
+    now: datetime,
+) -> TryQuestion:
+    return TryQuestion(
+        conversation_id=conversation_id,
+        concept_id=concept_id,
+        quiz_question_id=counts_for.quiz_question_id,
+        assessment_question_id=counts_for.assessment_question_id,
+        try_number=try_number,
+        question=fields.new_try_question.strip(),
+        short_answer=fields.short_answer,
+        mastery_criterion=fields.mastery_criterion,
+        created_at=now,
+    )
+
+
+async def explain(replies: TutorReplies, claim: Claim, text: str | None, emit: Emit) -> TutorEvent:
+    """The tutor's reply on the concept of the conversation. Text None: the learner skipped."""
+    async with replies.database.transaction() as db:
+        conversation = await conversation_of(db, claim.material_id)
+        if conversation is None:
+            raise RuntimeError(f"The material {claim.material_id} has no conversation.")
+        history, quotes = await read_history(db, conversation, claim)
+        concept = await concept_in_work(db, conversation)
+        if quotes and text is not None:
+            # The quotes call themselves the latest texts.
+            quotes = f" The learner's message above is newer than the texts below.{quotes}"
+    state = conversation.state
+    counted = concept.counted()
+    counts_for = CountsFor() if counted is None else counted.counts_for
+    try_number = concept.tries + 1
+    last = state == "gap_last"
+    if last:
+        note = last_note(concept)
+    elif counted is None:
+        raise RuntimeError(f"The concept {concept.id} has no question for a new try.")
+    else:
+        note = try_note(concept, try_number, said=text is not None)
+    said = [] if text is None else [tutor.learner_said(text)]
+    asked = {"role": "user", "content": [*said, tutor.note(note + quotes)]}
+    reply, fields = await replies.call(
+        claim,
+        conversation,
+        [*history.messages, asked],
+        "tutor",
+        emit,
+        concept_id=concept.id,
+        after_refusal="stayed",
+    )
+
+    def unchanged(now: TutorConversation) -> bool:
+        # The step that this reply holds keeps the learner from leaving the concept meanwhile.
+        return now.state == state and now.gap_concept_id == concept.id
+
+    rules: Rules
+    if last:
+        shown = fields.message
+
+        async def rules(_: AsyncSession, now: TutorConversation) -> None:
+            if unchanged(now):
+                now.end_gap_work()
+
+    else:
+        shown = message_with_question(fields)
+
+        async def rules(db: AsyncSession, now: TutorConversation) -> None:
+            if not unchanged(now):
+                return
+            db.add(
+                try_question(
+                    fields,
+                    conversation_id=now.id,
+                    concept_id=concept.id,
+                    counts_for=counts_for,
+                    try_number=try_number,
+                    now=replies.outside.clock.now(),
+                )
+            )
+            now.state = "gap_question"
+
+    turns = [Turn(asked, text), Turn(assistant(reply), shown)]
+    doubts = fields.doubted_statements
+    return await replies.save_reply(claim, conversation.id, history, turns, doubts, rules)

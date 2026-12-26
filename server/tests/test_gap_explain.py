@@ -4,9 +4,10 @@ import httpx
 import pytest
 from sqlalchemy import select
 
-from suro import gap, tutor
 from suro.database import Database
+from suro.gap import gap
 from suro.models import Learner, QuizQuestion, TutorConversation
+from suro.tutor import tutor
 from tests.gap_support import (
     C1_REASON,
     C2_REASON,

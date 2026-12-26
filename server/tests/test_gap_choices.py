@@ -4,9 +4,12 @@ import httpx
 import pytest
 from sqlalchemy import select
 
-from suro import gap, quiz, teaching, tutor
 from suro.database import Database
+from suro.gap import gap
 from suro.models import ConversationState, Learner
+from suro.quiz import quiz
+from suro.teaching import teaching
+from suro.tutor import tutor
 from tests.gap_support import (
     ALL_MOVE_ON,
     C1_HINT,

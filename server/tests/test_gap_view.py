@@ -6,10 +6,10 @@ import pytest
 from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from suro import gap, gap_rules
 from suro.database import Database
-from suro.judge import PLAIN_HINT
-from suro.judging import STUCK_AFTER
+from suro.gap import gap, gap_rules
+from suro.judge.judge import PLAIN_HINT
+from suro.judge.judging import STUCK_AFTER
 from suro.models import Concept, MasteryRecord, Page, QuizAnswer
 from suro.outside import BROKEN_OFF, OutsideServices
 from suro.outside.storage import LocalStorage

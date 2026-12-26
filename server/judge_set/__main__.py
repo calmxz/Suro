@@ -22,7 +22,8 @@ from typing import get_args
 
 from judge_set.answers import SET_FOLDER, SetAnswer, load
 from judge_set.report import Call, comparison, report
-from suro import judge, ledger
+from suro import ledger
+from suro.judge import judge
 from suro.outside import AiReply, AiRequest, Attempt, Batches, Clock, Effort, NotSent, SystemClock
 from suro.outside.batches import AnthropicBatches
 

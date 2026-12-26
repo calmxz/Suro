@@ -2,8 +2,8 @@ import httpx
 import pytest
 from pypdf import PageObject
 
-from suro import text_layer
 from suro.database import Database
+from suro.material import text_layer
 from tests.support import (
     BROKEN,
     DRAWING,

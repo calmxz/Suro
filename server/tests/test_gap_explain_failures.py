@@ -6,11 +6,12 @@ import httpx
 import pytest
 from sqlalchemy import select
 
-from suro import gap_reply, teaching
 from suro.database import Database
+from suro.gap import gap_reply
 from suro.models import Learner, TryQuestion, TutorConversation
 from suro.outside import BROKEN_OFF, Attempt, CancelledWithReply, OutsideServices
 from suro.outside.storage import LocalStorage
+from suro.teaching import teaching
 from tests.gap_support import (
     EXPLAIN,
     ask_explanation,

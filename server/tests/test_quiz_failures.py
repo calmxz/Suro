@@ -5,7 +5,7 @@ import pytest
 from sqlalchemy import select
 
 from suro.database import Database
-from suro.judging import STUCK_AFTER
+from suro.judge.judging import STUCK_AFTER
 from suro.models import MasteryRecord, QuestionVerdict
 from suro.outside import TOO_LONG
 from tests.quiz_support import (

@@ -11,7 +11,6 @@ from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.requests import ClientDisconnect
 
-from suro import teaching_reply, tutor_reply
 from suro.app import create_app
 from suro.database import Database
 from suro.models import Concept, Learner, TutorConversation
@@ -25,6 +24,8 @@ from suro.outside import (
     OutsideServices,
 )
 from suro.outside.storage import LocalStorage
+from suro.teaching import teaching_reply
+from suro.tutor import tutor_reply
 from tests.support import (
     FixedClock,
     ScriptedAi,

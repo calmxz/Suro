@@ -4,7 +4,7 @@ import httpx
 from sqlalchemy import delete
 
 from suro.database import Database
-from suro.doubt_report import Mark, MaterialDoubts, ObjectiveDoubts, doubts, lines
+from suro.doubt.doubt_report import Mark, MaterialDoubts, ObjectiveDoubts, doubts, lines
 from suro.models import LedgerLine
 from suro.outside import BROKEN_OFF, AiReply, Attempt
 from tests.objective_support import know, quizzed_known, take_quiz

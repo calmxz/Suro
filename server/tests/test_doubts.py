@@ -10,8 +10,8 @@ import httpx
 import pytest
 from sqlalchemy import update
 
-from suro import doubt_check, doubting
 from suro.database import Database
+from suro.doubt import doubt_check, doubting
 from suro.models import Concept, DoubtCheck, DoubtedStatement, Objective
 from suro.outside import BROKEN_OFF, TOO_LONG, Attempt, CancelledWithReply, OutsideServices
 from suro.outside.storage import LocalStorage

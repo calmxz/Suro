@@ -11,7 +11,7 @@ import httpx
 import pytest
 import uvicorn
 
-from suro.assessment_models import AssessmentQuestion
+from suro.assessment.assessment_models import AssessmentQuestion
 from suro.database import Database
 from suro.models import QuizQuestion
 from suro.outside import AiRequest, OutsideServices

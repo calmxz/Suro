@@ -8,7 +8,7 @@ import json
 from dataclasses import dataclass
 from pathlib import Path
 
-from suro import judge
+from suro.judge import judge
 
 SET_FOLDER = Path(__file__).parent
 

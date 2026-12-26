@@ -7,8 +7,8 @@ import pytest
 from pypdf import PdfReader
 from sqlalchemy import select
 
-from suro import reading
 from suro.database import Database
+from suro.material import reading
 from suro.models import Material
 from suro.outside import BROKEN_OFF, AiReply, CancelledWithReply
 from tests.support import (

@@ -9,11 +9,12 @@ import httpx
 import pytest
 from sqlalchemy.exc import DBAPIError
 
-from suro import changing, materials
 from suro.database import Database
-from suro.materials import STEP_EXPIRY
+from suro.material import materials
+from suro.material.materials import STEP_EXPIRY
 from suro.models import Concept, Material
 from suro.outside import BROKEN_OFF, AiReply, Attempt, CancelledWithReply
+from suro.review import changing
 from tests.review_support import (
     CHANGE,
     O1,

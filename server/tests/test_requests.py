@@ -4,7 +4,7 @@ import httpx
 import pytest
 
 from suro.guard import DEFAULT_BODY_LIMIT, body_limit
-from suro.intake import SIZE_LIMIT
+from suro.material.intake import SIZE_LIMIT
 from suro.settings import allowed_hosts
 from tests.support import ScriptedAi
 

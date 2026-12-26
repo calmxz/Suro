@@ -7,12 +7,12 @@ from typing import Any
 import httpx
 import pytest
 
-from suro import sessions
 from suro.database import Database
-from suro.materials import STEP_EXPIRY, lock_learner
+from suro.material.materials import STEP_EXPIRY, lock_learner
 from suro.models import FileToDelete, Material
 from suro.outside import OutsideServices
 from suro.outside.storage import LocalStorage
+from suro.sessions import sessions
 from tests.quiz_support import in_quiz, view
 from tests.support import (
     PICTURE,

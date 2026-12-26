@@ -7,11 +7,12 @@ import httpx
 import pytest
 from sqlalchemy.exc import DBAPIError
 
-from suro import teaching, tutor
 from suro.database import Database
 from suro.models import TutorConversation
 from suro.outside import BROKEN_OFF, OutsideServices
 from suro.outside.storage import LocalStorage
+from suro.teaching import teaching
+from suro.tutor import tutor
 from tests.gap_support import answer_try, explain, later, work
 from tests.objective_support import know, quizzed_known, take_quiz
 from tests.quiz_support import QUESTIONS, answer, in_quiz, judged, ready, settled, view

@@ -3,8 +3,8 @@ import pytest
 from sqlalchemy import select
 
 from suro.database import Database
-from suro.judge import Verdict
-from suro.mastery import concept_state, record_verdict
+from suro.judge.judge import Verdict
+from suro.judge.mastery import concept_state, record_verdict
 from suro.models import Concept, MasteryRecord, QuizQuestion
 from tests.quiz_support import answer, in_quiz, judged, saved_answers, settled
 from tests.support import ScriptedAi

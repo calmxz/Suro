@@ -8,11 +8,10 @@ import httpx
 import pytest
 from sqlalchemy import func, select, update
 
-from suro import deleting, sessions, teaching
 from suro.app import create_app
-from suro.assessment_models import AssessmentAnswer, AssessmentQuestion
+from suro.assessment.assessment_models import AssessmentAnswer, AssessmentQuestion
 from suro.database import Database
-from suro.materials import STEP_EXPIRY
+from suro.material.materials import STEP_EXPIRY
 from suro.models import (
     Base,
     BuildsOn,
@@ -25,6 +24,8 @@ from suro.models import (
 )
 from suro.outside import OutsideServices
 from suro.outside.storage import LocalStorage
+from suro.sessions import deleting, sessions
+from suro.teaching import teaching
 from tests.gap_support import at_try_question
 from tests.quiz_support import answer, in_quiz, judged, saved_answers, view
 from tests.review_support import CHANGE, change_json, in_review, kept

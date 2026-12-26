@@ -8,9 +8,9 @@ import httpx
 import pytest
 from sqlalchemy import select
 
-from suro import intake, materials
 from suro.database import Database
-from suro.materials import STEP_EXPIRY
+from suro.material import intake, materials
+from suro.material.materials import STEP_EXPIRY
 from suro.models import Learner, Material
 from suro.outside import OutsideServices
 from suro.outside.storage import LocalStorage

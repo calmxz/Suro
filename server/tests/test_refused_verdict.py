@@ -6,8 +6,8 @@ import httpx
 import pytest
 from sqlalchemy import select
 
-from suro import gap
 from suro.database import Database
+from suro.gap import gap
 from suro.models import QuizAnswer, TryQuestion
 from suro.outside import BROKEN_OFF, AiReply, OutsideServices
 from suro.outside.storage import LocalStorage

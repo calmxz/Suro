@@ -4,7 +4,7 @@ import httpx
 from sqlalchemy import update
 
 from suro.database import Database
-from suro.judging import STUCK_AFTER
+from suro.judge.judging import STUCK_AFTER
 from suro.models import Page
 from suro.outside import AiRequest, OutsideServices
 from suro.outside.storage import LocalStorage

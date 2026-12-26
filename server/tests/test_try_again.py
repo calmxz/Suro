@@ -5,8 +5,8 @@ from datetime import timedelta
 import httpx
 import pytest
 
-from suro import gap
 from suro.database import Database
+from suro.gap import gap
 from suro.outside import BROKEN_OFF, OutsideServices
 from suro.outside.storage import LocalStorage
 from tests.gap_support import take_break, tried

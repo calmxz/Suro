@@ -3,8 +3,8 @@ from datetime import UTC, datetime
 import httpx
 import pytest
 
-from suro import quiz_judging
 from suro.database import Database
+from suro.quiz import quiz_judging
 from tests.gap_support import answer_try, at_try_question, conversation
 from tests.quiz_support import (
     fail_record_verdict_once,

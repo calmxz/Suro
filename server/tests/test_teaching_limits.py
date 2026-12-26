@@ -5,11 +5,11 @@ import httpx
 import pytest
 from sqlalchemy import select
 
-from suro import teaching
 from suro.database import Database
 from suro.models import Learner
 from suro.outside import OutsideServices
 from suro.outside.storage import LocalStorage
+from suro.teaching import teaching
 from tests.support import (
     FixedClock,
     HeldAi,

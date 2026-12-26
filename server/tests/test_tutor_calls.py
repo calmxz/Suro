@@ -10,7 +10,7 @@ from suro.outside import (
     OutsideServices,
 )
 from suro.outside.storage import LocalStorage
-from suro.tutor import Rating, TutorForm
+from suro.tutor.tutor import Rating, TutorForm
 from tests.support import (
     FixedClock,
     ScriptedAi,

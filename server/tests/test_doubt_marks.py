@@ -5,9 +5,9 @@ import httpx
 import pytest
 from sqlalchemy import select
 
-from suro import tutor
 from suro.database import Database
 from suro.models import DoubtedStatement, Objective, TutorConversation
+from suro.tutor import tutor
 from tests.quiz_support import mastery_records
 from tests.support import ScriptedAi, ai_reply, check_reply
 from tests.teaching_support import (

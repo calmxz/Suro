@@ -5,10 +5,10 @@ import httpx
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from suro import quiz_judging
 from suro.database import Database
 from suro.models import QuizAnswer
 from suro.outside import AiReply
+from suro.quiz import quiz_judging
 from tests.quiz_support import (
     REFUSED,
     answer,

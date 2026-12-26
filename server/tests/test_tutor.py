@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from suro.tutor import MessageText, echoed
+from suro.tutor.tutor import MessageText, echoed
 
 REPLY = json.dumps(
     {"message": 'Cells "make" energy\n\u00e9 \U0001f600.', "rating": "none"}, ensure_ascii=True

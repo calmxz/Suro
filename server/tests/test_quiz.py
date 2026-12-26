@@ -5,11 +5,14 @@ import json
 import httpx
 from sqlalchemy import delete, func, select
 
-from suro import judge, quiz, teaching, teaching_reply, tutor
 from suro.database import Database
+from suro.judge import judge
 from suro.models import Learner, QuizQuestion, TutorConversation, TutorTurn
 from suro.outside import OutsideServices
 from suro.outside.storage import LocalStorage
+from suro.quiz import quiz
+from suro.teaching import teaching, teaching_reply
+from suro.tutor import tutor
 from tests.quiz_support import (
     QUESTIONS,
     QUIZ_START,

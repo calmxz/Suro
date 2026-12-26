@@ -3,8 +3,9 @@ import asyncio
 import httpx
 import pytest
 
-from suro import gap, judge
 from suro.database import Database
+from suro.gap import gap
+from suro.judge import judge
 from suro.models import QuizQuestion
 from suro.outside import BROKEN_OFF, AiReply
 from tests.gap_support import (

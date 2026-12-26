@@ -6,19 +6,19 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from suro.assessment import add_assessment_routes
+from suro.assessment.assessment import add_assessment_routes
 from suro.database import Database
-from suro.deleting import delete_files
-from suro.gap import add_gap_routes
+from suro.gap.gap import add_gap_routes
 from suro.guard import RequestGuard
-from suro.materials import add_material_routes
+from suro.material.materials import add_material_routes
 from suro.outside import OutsideServices
-from suro.quiz import add_quiz_routes
-from suro.review import add_review_routes
-from suro.sessions import add_session_routes
-from suro.teaching import add_teaching_routes
-from suro.tutor import TutorForm
-from suro.tutor_reply import TutorReplies
+from suro.quiz.quiz import add_quiz_routes
+from suro.review.review import add_review_routes
+from suro.sessions.deleting import delete_files
+from suro.sessions.sessions import add_session_routes
+from suro.teaching.teaching import add_teaching_routes
+from suro.tutor.tutor import TutorForm
+from suro.tutor.tutor_reply import TutorReplies
 
 
 def create_app(

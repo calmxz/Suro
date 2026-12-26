@@ -6,7 +6,7 @@ from typing import Any
 
 from suro import ledger
 from suro.outside import Attempt
-from suro.session_name import one_line
+from suro.sessions.session_name import one_line
 
 # The percentage of wrong verdicts that a kind of answer may have. None: no pass line.
 # The owner set the lines on 2026-12-24: see ADR 0027.

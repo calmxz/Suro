@@ -1,6 +1,6 @@
 import httpx
 
-from suro import teaching
+from suro.teaching import teaching
 from tests.support import ScriptedAi
 from tests.teaching_support import (
     MESSAGES,

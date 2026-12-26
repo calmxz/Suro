@@ -11,7 +11,7 @@ from pypdf.generic import DictionaryObject, StreamObject
 from sqlalchemy import select
 
 from suro.database import Database
-from suro.materials import STEP_EXPIRY
+from suro.material.materials import STEP_EXPIRY
 from suro.models import BuildsOn, Concept, Material, Objective, QuizQuestion
 from suro.outside import OutsideServices
 from suro.outside.storage import LocalStorage

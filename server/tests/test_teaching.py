@@ -6,8 +6,8 @@ import httpx
 import pytest
 from pypdf import PdfReader
 
-from suro import tutor
 from suro.database import Database
+from suro.tutor import tutor
 from tests.support import (
     ScriptedAi,
     Streamed,

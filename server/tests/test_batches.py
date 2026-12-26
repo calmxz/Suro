@@ -8,7 +8,7 @@ import httpx2
 import pytest
 from anthropic import APIConnectionError, APIStatusError, AsyncAnthropic
 
-from suro import judge
+from suro.judge import judge
 from suro.ledger import cost
 from suro.outside import NotSent
 from suro.outside.anthropic import AnthropicAi

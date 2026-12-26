@@ -10,9 +10,10 @@ import httpx
 import pytest
 from sqlalchemy import func, select
 
-from suro import assessment_writing, judging
-from suro.assessment_models import AssessmentAnswer, AssessmentQuestion
+from suro.assessment import assessment_writing
+from suro.assessment.assessment_models import AssessmentAnswer, AssessmentQuestion
 from suro.database import Database
+from suro.judge import judging
 from suro.models import QuizAnswer
 from suro.outside import BROKEN_OFF, OutsideServices
 from suro.outside.storage import LocalStorage
@@ -376,7 +377,7 @@ async def test_a_verdict_that_the_database_always_refuses_leaves_the_answer_to_r
             refuse()
         return real(answer, claim, result, now)
 
-    monkeypatch.setattr("suro.assessment_judging.save_result", save_result)
+    monkeypatch.setattr("suro.assessment.assessment_judging.save_result", save_result)
     await reply_to(client, material_id)
     shown = await once_read(client, material_id)
 

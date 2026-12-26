@@ -9,10 +9,10 @@ import httpx
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from suro import tutor
 from suro.database import Database
 from suro.models import Base, TutorTurn
 from suro.outside import AiRequest
+from suro.tutor import tutor
 from tests.support import (
     Scripted,
     ScriptedAi,

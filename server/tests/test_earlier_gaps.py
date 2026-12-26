@@ -5,9 +5,10 @@ from datetime import timedelta
 import httpx
 from sqlalchemy import select
 
-from suro import gap, teaching
 from suro.database import Database
+from suro.gap import gap
 from suro.models import Learner
+from suro.teaching import teaching
 from tests.gap_support import TRY_QUESTION, answer_try, explain, later, take_break, tried, work
 from tests.objective_support import know, quizzed_known, take_quiz
 from tests.quiz_support import READ_AGAIN, REFUSED, judged, settled, view

@@ -22,13 +22,13 @@ from sqlalchemy import make_url, select, text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 
-from suro import doubt_check
 from suro.app import create_app
 from suro.database import Database, refuse_inside_a_transaction
+from suro.doubt import doubt_check
 from suro.models import Learner, LedgerLine, Page
 from suro.outside import AiReply, AiRequest, Attempt, OutsideServices
 from suro.settings import database_url
-from suro.tutor import TutorForm
+from suro.tutor.tutor import TutorForm
 
 SERVER_FOLDER = Path(__file__).parent.parent
 
