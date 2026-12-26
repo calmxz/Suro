@@ -11,7 +11,9 @@ from suro.outside import BROKEN_OFF
 from tests.assessment_support import (
     O1_ASKS,
     O2_ASKS,
+    ask_check,
     assessed,
+    can_check,
     new_try,
     quizzed_all,
     take_part,
@@ -37,7 +39,6 @@ from tests.support import (
     ai_reply,
 )
 from tests.teaching_support import note_of, said, tutor_requests
-from tests.test_new_check import ask_check, can_check
 
 BROKEN = ai_reply("", stop_reason=BROKEN_OFF)
 

@@ -11,6 +11,7 @@ from suro.outside import AiReply, AiRequest
 from tests.gap_support import answer_try, explain, tried
 from tests.objective_support import know, take_quiz
 from tests.quiz_support import judged, settled, view
+from tests.refusal_support import concept_of, concepts_with
 from tests.review_support import in_review
 from tests.support import FixedClock, ScriptedAi, ai_reply, concept, objective, split_json
 from tests.teaching_support import events, said
@@ -18,6 +19,7 @@ from tests.teaching_support import events, said
 START_ASSESSMENT = "/api/materials/{}/assessment/start"
 ASSESSMENT_ANSWERS = "/api/materials/{}/assessment/answers"
 ASSESSMENT_READ_AGAIN = "/api/materials/{}/assessment/read-again"
+CHECK = "/api/materials/{}/assessment/check"
 
 # O1 has a fact and a procedure. O2 has an idea, and an idea with no quiz question.
 SPLIT = split_json(
@@ -170,6 +172,17 @@ async def assessed(
     _, shown = await take_part(client, ai, material_id, *o2)
     clock.time += timedelta(minutes=1)
     return shown
+
+
+async def ask_check(
+    client: httpx.AsyncClient, material_id: int, name: str, **kw: Any
+) -> httpx.Response:
+    concept_id = concept_of(await view(client, material_id), name)["id"]
+    return await client.post(CHECK.format(material_id), json={"concept_id": concept_id}, **kw)
+
+
+def can_check(shown: dict[str, Any]) -> list[str]:
+    return concepts_with(shown, "can_check")
 
 
 async def new_try(

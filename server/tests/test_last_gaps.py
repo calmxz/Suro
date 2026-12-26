@@ -25,7 +25,7 @@ from tests.quiz_support import (
     until,
     view,
 )
-from tests.refusal_support import concept_of
+from tests.refusal_support import again, concept_of
 from tests.support import FixedClock, HeldAi, ScriptedAi, open_client
 from tests.teaching_support import note_of, said, tutor_requests
 
@@ -144,10 +144,7 @@ async def test_a_new_try_whose_verdict_was_refused_brings_a_new_question_for_the
     assert (c1["unchecked_answers"], c1["can_try_again"], c1["tries"]) == (1, True, 1)
 
     ai.scripts["tutor"] = [tried(question="Another question?")]
-    shown = (
-        await client.post(f"/api/materials/{material_id}/gap/again", json={"concept_id": c1["id"]})
-    ).status_code
-    assert shown == 200
+    await again(client, material_id, "C1")
     ai.scripts["judge"] = [judged()]
     assert (await answer_try(client, material_id, "My answer.")).status_code == 200
     shown = await settled(client, material_id)

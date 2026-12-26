@@ -129,10 +129,10 @@ class AssessedConcept:
         """The slots of a check that did not start: see AssessedConcept.slots."""
         return [Slot(self.concept, asks, [], []) for asks in asks_of(self.concept)]
 
-    def not_shown(self) -> list[tuple[str, AssessmentAnswer | QuizAnswer]]:
-        """The latest answers that did not show their part of the concept, each with its question."""
-        latest = [slot.latest for slot in self.decided]
-        return [found for found in latest if found is not None and found[1].verdict != "move_on"]
+    def not_shown(self) -> list[AssessmentAnswer | QuizAnswer]:
+        """The latest answers that did not show their part of the concept."""
+        latest = [slot.latest[1] for slot in self.decided if slot.latest is not None]
+        return [answer for answer in latest if answer.verdict != "move_on"]
 
     def state(self) -> State:
         """The state after the new tries: each slot needs a move on."""

@@ -70,15 +70,6 @@ class LatestQuestionVerdict:
 
 
 @dataclass(frozen=True)
-class NotShown:
-    """An answer that did not show the idea yet, as the tutor reads it."""
-
-    asked: str
-    verdict: str
-    reason: str
-
-
-@dataclass(frozen=True)
 class FailedAnswer:
     """An answer that the judge refused, or that its reply was too long for."""
 
@@ -114,8 +105,6 @@ class GapConcept:
     # The refusal that made it unavailable was in the final assessment.
     refused_in_assessment: bool
     for_later: bool
-    # The latest answers that did not show the idea yet.
-    not_shown: list[NotShown]
     # The final assessment decided the concept, so the quiz does not count any more.
     by_assessment: bool
     # A question on the concept has an answer, so the learner knows the concept.
@@ -123,9 +112,14 @@ class GapConcept:
     # The first question whose newest answer needs a new question.
     failed: FailedAnswer | None
 
+    @property
+    def not_shown(self) -> list[LatestQuestionVerdict]:
+        """The questions whose latest answer did not show the idea yet."""
+        return [q for q in self.questions if q.verdict in NOT_MOVE_ON]
+
     def counted(self) -> LatestQuestionVerdict | None:
         """The question that the next try counts for: the first one with no move on."""
-        return next((q for q in self.questions if q.verdict in NOT_MOVE_ON), None)
+        return next(iter(self.not_shown), None)
 
     def can_try(self) -> bool:
         """A new try can start on the concept, or its open question can show again.
@@ -156,7 +150,7 @@ class GapConcept:
     def question_waits(self) -> bool:
         """The concept has a question of the tutor that the learner left with no answer.
 
-        A move on in the final assessment closes the concept, and then nothing waits any more.
+        Nothing waits on a concept at mastery.
         """
         return (
             self.pending is not None
@@ -173,8 +167,7 @@ class GapConcept:
         """What a new call can do after a refusal: teach the concept, or write a new question.
 
         Suro teaches a concept that it never explained. "assess" is for a refusal in the final
-        assessment. None: no call failed, a question waits, or the final assessment closed the
-        concept.
+        assessment. None: no call failed, a question waits, or the concept is at mastery.
         """
         if self.unavailable and self.refused_in_assessment:
             return "assess"
@@ -369,7 +362,15 @@ async def gap_concepts(
             # The question writer can leave out one question of a procedure.
             of_concept = [_latest_of(slot) for slot in decided if slot.asked]
             new = sorted((t for slot in decided for t in slot.tries), key=lambda t: t.question.id)
-            answered = [(t.answer, t.question.question) for t in new if t.answer is not None]
+            answered = [
+                (
+                    CountsFor(assessment_question_id=t.question.assessment_question_id),
+                    t.answer,
+                    t.question.question,
+                )
+                for t in new
+                if t.answer is not None
+            ]
         else:
             of_concept = results.get(concept_id, [])
             of_tries = [t for t in try_questions if t.concept_id == concept_id]
@@ -378,6 +379,7 @@ async def gap_concepts(
             # The answers are in order, so the last one of each quiz question is its newest.
             answered = [
                 (
+                    CountsFor(quiz_question_id=a.quiz_question_id),
                     a,
                     text_of_try.get(
                         a.try_question_id or 0, asked_in_quiz[a.quiz_question_id].question
@@ -405,19 +407,14 @@ async def gap_concepts(
                     and t.answer.verdict in NOT_MOVE_ON
                     for t in new
                 ),
-                waiting=any(a.verdict is None and a.failure is None for a, _ in answered),
+                waiting=any(a.verdict is None and a.failure is None for _, a, _ in answered),
                 can_ask=can_ask,
                 unavailable=unavailable,
                 refused_in_assessment=refused_in_assessment,
                 for_later=for_later,
-                not_shown=[
-                    NotShown(q.asked, q.verdict, q.reason or "")
-                    for q in of_concept
-                    if q.verdict in NOT_MOVE_ON
-                ],
                 by_assessment=bool(decided),
                 answered=bool(decided or answered),
-                failed=_failed(of_concept, answered, new),
+                failed=_failed(of_concept, answered),
             )
         )
     return gaps
@@ -433,15 +430,13 @@ def _latest_of(slot: Slot) -> LatestQuestionVerdict:
 
 def _failed(
     questions: list[LatestQuestionVerdict],
-    answered: list[tuple[QuizAnswer, str]],
-    new: list[NewTry],
+    answered: list[tuple[CountsFor, QuizAnswer, str]],
 ) -> FailedAnswer | None:
-    """The answered ones are the answers on the concept in order, each with its question."""
-    counted = {t.question.id: t.question.assessment_question_id for t in new}
-    newest = {
-        CountsFor(a.quiz_question_id, counted.get(a.try_question_id or 0)): (a, asked)
-        for a, asked in answered
-    }
+    """The answered ones are the answers on the concept in order.
+
+    Each has what it counts for, and the question that it answered.
+    """
+    newest = {counts_for: (a, asked) for counts_for, a, asked in answered}
     for q in questions:
         a, asked = newest.get(q.counts_for, (None, ""))
         if a is not None and a.verdict is None and a.failure in NEW_QUESTION_AFTER:

@@ -45,7 +45,7 @@ def _verdicts(concept: GapConcept) -> str:
     """The questions whose latest answer did not show the idea, each with the judge's full reason."""
     return "\n".join(
         f"- Question: {json.dumps(a.asked, ensure_ascii=False)}. Latest verdict: "
-        f"{a.verdict}. The judge's reason: {json.dumps(a.reason, ensure_ascii=False)}"
+        f"{a.verdict}. The judge's reason: {json.dumps(a.reason or '', ensure_ascii=False)}"
         for a in concept.not_shown
     )
 

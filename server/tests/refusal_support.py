@@ -36,13 +36,18 @@ async def again(client: httpx.AsyncClient, material_id: int, name: str) -> list[
     return events(response)
 
 
-def can_try_again(shown: dict[str, Any]) -> list[str]:
+def concepts_with(shown: dict[str, Any], key: str) -> list[str]:
+    """The concepts for which the panel says yes to the key, such as can_check."""
     return [
         c["name"].removeprefix("Concept ")
         for o in shown["objectives"]
         for c in o["concepts"]
-        if c["can_try_again"]
+        if c[key]
     ]
+
+
+def can_try_again(shown: dict[str, Any]) -> list[str]:
+    return concepts_with(shown, "can_try_again")
 
 
 async def quiz_questions(client: httpx.AsyncClient, material_id: int) -> list[str]:

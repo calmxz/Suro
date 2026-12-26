@@ -139,6 +139,10 @@ export function named(name: string): string {
   return `Suro names this ${name}. Cells make energy from food.`;
 }
 
+export function region(page: Page, name: string) {
+  return page.getByRole('region', { name, exact: true });
+}
+
 export function sessions(page: Page) {
   return page.getByRole('region', { name: 'Your sessions' });
 }

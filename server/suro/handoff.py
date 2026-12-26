@@ -163,7 +163,7 @@ async def _records(db: AsyncSession, material_id: int) -> str:
         for assessed in assessment.concepts:
             if assessed.decided:
                 reasons[assessed.concept.id] = [
-                    answer.reason or "" for _, answer in assessed.not_shown()
+                    answer.reason or "" for answer in assessed.not_shown()
                 ]
     lines = []
     for concept_id, name, title, record in concepts:

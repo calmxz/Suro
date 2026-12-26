@@ -302,8 +302,7 @@ async def teaching_view(
             workable = {
                 gap.id
                 for gap in [*gaps, *earlier]
-                if (gap.for_later and not gap.by_assessment and gap.state != "mastery")
-                or (between and gap.workable())
+                if (gap.for_later and not gap.by_assessment) or (between and gap.workable())
             }
 
     state: TeachingState = "not_started"
@@ -324,16 +323,18 @@ async def teaching_view(
     if quizzed is not None and not quizzed.over:
         tried = quizzed.conversation.again_concept_id
         hidden |= {i.question.concept_id for i in quizzed.items} if tried is None else {tried}
-    # A quiz question is unchecked while its newest answer has no verdict and Suro does not read it.
-    # After the final assessment decided, only the new tries for its questions count.
+    # After the final assessment decided a concept, only the new tries for its questions count. The
+    # route of "read again" follows the same rule: see lock_answers.
     decided = [c for a in assessments.values() for c in a.concepts if c.decided]
     decided_ids = {c.concept.id for c in decided}
-    newest = {
-        a.quiz_question_id: a
+    counting = [
+        a
         for q in quizzes
         for a in q.answers
-        if a.quiz_question_id is not None and concept_of[a.quiz_question_id] not in decided_ids
-    }
+        if concept_of.get(a.quiz_question_id) not in decided_ids
+    ]
+    # A quiz question is unchecked while its newest answer has no verdict and Suro does not read it.
+    newest = {a.quiz_question_id: a for a in counting if a.quiz_question_id is not None}
     unchecked = Counter(
         concept_of[a.quiz_question_id]
         for a in newest.values()
@@ -357,13 +358,7 @@ async def teaching_view(
         item = open_item(quizzed.items, quizzed.answers)
         if quizzed.conversation.state == "quiz":
             state = "quiz" if item is not None else "results"
-        every_answer = [
-            a
-            for q in quizzes
-            for a in q.answers
-            if concept_of.get(a.quiz_question_id) not in decided_ids
-        ]
-        read = [a for a in every_answer if being_read(a, now)]
+        read = [a for a in counting if being_read(a, now)]
         quiz = QuizView(
             question=None
             if item is None
@@ -376,7 +371,7 @@ async def teaching_view(
             reading=bool(read),
             # The latest one: see ADR 0019.
             read_again_at=max((lost_at(a) for a in read), default=None),
-            unread=sum(readable_again(a, now) for a in every_answer),
+            unread=sum(readable_again(a, now) for a in counting),
             results=[],
             suggestion=suggestion(gaps) if quizzed.over else None,
         )

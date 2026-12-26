@@ -152,12 +152,10 @@ class QuizJudges(Judges):
             await record_verdict(db, question, answer.id, result.verdict, answer.try_number)
         else:
             await db.flush()
-            found = [
-                c
-                for a in (await assessments_of(db, claim.material_id)).values()
-                for c in a.concepts
-            ]
-            assessed = next(c for c in found if c.concept.id == concept_id)
+            assessments = await assessments_of(db, claim.material_id)
+            assessed = next(
+                c for a in assessments.values() for c in a.concepts if c.concept.id == concept_id
+            )
             await record_new_try(db, concept_id, assessed.state(), answer.try_number)
         if conversation is not None:
             after_try(conversation, concept_id, result.verdict, answer.try_number)

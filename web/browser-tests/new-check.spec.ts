@@ -8,6 +8,7 @@ import {
   newName,
   panel,
   quizAll,
+  region,
   results,
   send,
   session,
@@ -22,10 +23,6 @@ import { test } from './worker.ts';
 const reteach = 'Suro judges this reteach: cells eat light.';
 const refuse = 'Suro refuses this judge. Cells make energy.';
 const fine = 'Cells make energy from food.';
-
-function region(page: Page, name: string) {
-  return page.getByRole('region', { name, exact: true });
-}
 
 /** Takes every quiz and the whole final assessment, with this first answer in the assessment. */
 async function assessAll(page: Page, first: string, material?: string) {

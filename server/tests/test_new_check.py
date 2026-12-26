@@ -9,7 +9,9 @@ import httpx
 from suro.outside import AiReply
 from tests.assessment_support import (
     answer_on,
+    ask_check,
     assessed,
+    can_check,
     concepts_asked,
     new_try,
     quizzed_all,
@@ -18,21 +20,13 @@ from tests.assessment_support import (
     writer_requests,
     written,
 )
-from tests.gap_support import work
+from tests.gap_support import later, work
 from tests.quiz_support import REFUSED, view
 from tests.refusal_support import again, concept_of
 from tests.support import FixedClock, ScriptedAi, ai_reply
 from tests.teaching_support import events
 
-CHECK = "/api/materials/{}/assessment/check"
 SESSIONS = "/api/materials"
-
-
-async def ask_check(
-    client: httpx.AsyncClient, material_id: int, name: str, **kw: Any
-) -> httpx.Response:
-    concept_id = concept_of(await view(client, material_id), name)["id"]
-    return await client.post(CHECK.format(material_id), json={"concept_id": concept_id}, **kw)
 
 
 async def check(
@@ -54,15 +48,6 @@ async def check(
     asked, shown = await answer_on(client, ai, material_id, event["teaching"], *verdicts)
     clock.time += timedelta(minutes=1)
     return asked, shown
-
-
-def can_check(shown: dict[str, Any]) -> list[str]:
-    return [
-        c["name"].removeprefix("Concept ")
-        for o in shown["objectives"]
-        for c in o["concepts"]
-        if c["can_check"]
-    ]
 
 
 async def is_complete(client: httpx.AsyncClient) -> bool:
@@ -162,7 +147,7 @@ async def test_when_the_tries_are_used_up_a_new_check_gives_a_way_on(
     await new_try(client, ai, material_id, "reteach")
     await new_try(client, ai, material_id, "reteach", "All of it.")
     clock.time += timedelta(minutes=1)
-    shown = (await client.post(f"/api/materials/{material_id}/gap/later")).json()
+    shown = (await later(client, material_id)).json()
     assert (can_check(shown), concept_of(shown, "C1")["can_work"]) == (["C1"], True)
 
     # A gap in the check gives two new tries again.
@@ -173,7 +158,7 @@ async def test_when_the_tries_are_used_up_a_new_check_gives_a_way_on(
     await new_try(client, ai, material_id, "reteach")
     await new_try(client, ai, material_id, "reteach", "All of it.")
     clock.time += timedelta(minutes=1)
-    await client.post(f"/api/materials/{material_id}/gap/later")
+    assert (await later(client, material_id)).status_code == 200
 
     # A move on in the check closes the concept.
     _, shown = await check(client, ai, clock, material_id, "C1", numbers=(5, 6))

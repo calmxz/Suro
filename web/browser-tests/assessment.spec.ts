@@ -1,5 +1,4 @@
 import { expect } from '@playwright/test';
-import type { Page } from '@playwright/test';
 import {
   answerAll,
   answerBox,
@@ -10,6 +9,7 @@ import {
   newName,
   panel,
   quizAll,
+  region,
   results,
   send,
   session,
@@ -27,10 +27,6 @@ const probe = 'Suro judges this probe: cells make energy.';
 const reteach = 'Suro judges this reteach: cells eat light.';
 const refuse = 'Suro refuses this judge. Cells make energy.';
 const fine = 'Cells make energy from food.';
-
-function region(page: Page, name: string) {
-  return page.getByRole('region', { name, exact: true });
-}
 
 test('the learner takes the final assessment one objective at a time, and the session is complete', async ({
   page,
