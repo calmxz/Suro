@@ -64,6 +64,14 @@ The database `suro_dev` holds the sessions of the paid runs, with the real repli
 
 If the server reports a missing column, `suro_dev` does not have the migration of the branch: run `uv run alembic upgrade head` in `server/`.
 
+`uv run migrate.py copy` makes `suro_dev` again from `suro`, so the sessions of earlier paid runs are then only in the dumps of the old copies, `docs/local/backups/suro_dev-*.dump`. Only the newest 10 dumps stay. To look at such a session, restore its dump to a database of its own, in Git Bash in the repo root, and use the name `suro_replies` in step 1:
+
+1. Run `docker compose exec -T database createdb -U suro suro_replies`.
+2. Run `docker compose exec -T database pg_restore -U suro -d suro_replies --exit-on-error < docs/local/backups/<file>`.
+3. When you are done, run `docker compose exec -T database dropdb -U suro suro_replies`.
+
+A dump from before the newest migration can miss a column that the code needs. Then choose a newer dump. `alembic` does not reach this database.
+
 Do not post these screenshots in an issue or a pull request without the owner's approval. `suro_dev` is a copy of the owner's own materials, and the repo is public.
 
 ## Reach a special state
