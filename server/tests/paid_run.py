@@ -26,6 +26,7 @@ Run it in server/: uv run python -m tests.paid_run <action> ...
   again <id> <concept id>                tries a concept again after a refusal
   assess <id>                            starts the final assessment on the next objective
   assess-answer <id>                     sends the answer on stdin to its open question
+  assess-answers <id> <json file>        answers the objective in work: {question id: answer}
   assess-again <id>                      has its broken answers read again
   cost <since id>                        shows the AI calls after this line of the ledger
 """
@@ -49,8 +50,9 @@ from suro.settings import COPY_DATABASE, LOCAL_DATABASE_URL
 
 PORT = 8000
 BASE = f"http://127.0.0.1:{PORT}/api/materials"
-# Seconds to wait for the judge after the last answer.
+# Seconds to wait for the judge after an answer.
 READING_LIMIT = 120
+POLL_SECONDS = 2
 # Outside the repo: the log holds each request and each reply.
 LOG = Path(tempfile.gettempdir()) / "suro-paid-run" / "requests.jsonl"
 
@@ -158,27 +160,39 @@ def cost(since: int) -> None:
     subprocess.run([*psql.split(), "-c", calls, "-c", total], check=True)
 
 
-def answer_all(client: httpx.Client, path: str, answers: dict[str, str]) -> None:
-    """Answers each open question of the quiz, and waits until the judge has read them all."""
-    view = client.get(f"{path}/teaching").json()
-    while question := (view.get("quiz") or {}).get("question"):
-        text = answers.get(str(question["id"]))
-        if text is None:
-            print("NO ANSWER in the file for this question:", json.dumps(question))
-            return
-        body = {"question_id": question["id"], "text": text}
-        answer = client.post(f"{path}/quiz/answers", json=body)
-        view = answer.json()
-        log("answers", body, answer.status_code, view)
-        if answer.status_code != 200:
-            print("REFUSED", answer.status_code, answer.text)
-            return
+def answer_all(
+    client: httpx.Client, action: str, path: str, part: str, answers: dict[str, str]
+) -> None:
+    """Answers each open question of this part, "quiz" or "assessment", until none is left.
+
+    It waits for the judge, because a verdict can bring one more question.
+    """
+    view = client.get(f"{path}/teaching").raise_for_status().json()
     # A lost call of the judge never ends the reading.
     end = time.monotonic() + READING_LIMIT
-    while (view.get("quiz") or {}).get("reading") and time.monotonic() < end:
-        time.sleep(2)
-        view = client.get(f"{path}/teaching").json()
-    log("answers", None, 200, view)
+    while True:
+        shown = view.get(part) or {}
+        if question := shown.get("question"):
+            text = answers.get(str(question["id"]))
+            if text is None:
+                print("NO ANSWER in the file for this question:", json.dumps(question))
+                # A model wrote the question. `repr` escapes its control characters.
+                print(repr(view["turns"][-1]["text"]))
+                return
+            body = {"question_id": question["id"], "text": text}
+            answer = client.post(f"{path}/{part}/answers", json=body)
+            view = answer.json()
+            log(action, body, answer.status_code, view)
+            if answer.status_code != 200:
+                print("REFUSED", answer.status_code, answer.text)
+                return
+            end = time.monotonic() + READING_LIMIT
+        elif shown.get("reading") and time.monotonic() < end:
+            time.sleep(POLL_SECONDS)
+            view = client.get(f"{path}/teaching").raise_for_status().json()
+        else:
+            break
+    log(action, None, 200, view)
     show(view)
 
 
@@ -214,7 +228,7 @@ def main() -> None:
             return
         if action == "wait":
             while (state := client.get(path).json()["state"]) == "reading":
-                time.sleep(2)
+                time.sleep(POLL_SECONDS)
             print(state)
             return
         if action == "view":
@@ -225,9 +239,10 @@ def main() -> None:
             else:
                 show(answer.json())
             return
-        if action == "answers":
-            file = Path(sys.argv[3])
-            answer_all(client, path, json.loads(file.read_text(encoding="utf-8")))
+        if action in ("answers", "assess-answers"):
+            part = "quiz" if action == "answers" else "assessment"
+            answers = json.loads(Path(sys.argv[3]).read_text(encoding="utf-8"))
+            answer_all(client, action, path, part, answers)
             return
         if action == "start":
             stream(client, action, f"{path}/teaching/start", None)
@@ -264,7 +279,7 @@ def main() -> None:
             answer = client.post(url, json=body)
             got = answer.json()
             while (got.get("change") or {}).get("state") == "running":
-                time.sleep(2)
+                time.sleep(POLL_SECONDS)
                 got = client.get(path).json()
             log(action, body, answer.status_code, got)
             print(answer.status_code, json.dumps(got, indent=1, ensure_ascii=False))

@@ -43,6 +43,6 @@ Run a query with `docker compose exec -T database psql -U suro -d suro_dev -c "<
 - A long material does not give a long objective. The split gave a text of 26 pages six objectives of 5 pages or fewer. Read the pages of each objective before you start the teaching.
 - Every route of the server is in `http://127.0.0.1:8000/openapi.json`.
 - Before the first request, run the action `cost 0`, add `| tail -5` to print only its end, and note the `last_id`. Then `cost <that id>` shows only this run.
-- To answer a whole quiz, write a JSON file that maps the ID of each question to an answer, and run the action `answers <id> <file>`.
+- To answer a whole quiz, write a JSON file that maps the ID of each question to an answer, and run the action `answers <id> <file>`. For the final assessment, the action `assess-answers <id> <file>` does the same for the objective in work. When the file has no answer for a question, the action prints the question with its ID, and stops. Add the answer, and run the action again.
 - One try does not show that a fault in a model's text is gone. Report the number of tries before and after the change, say "not seen again" and not "fixed", and say whether the cause is known.
 - A material with no readable page for the objective cannot be taught. Choose a material whose `readable_pages` is above 0.
