@@ -19,6 +19,8 @@ These locations override any global rule.
 - A flaky test is a bug. When a test fails, and then passes with no change that explains it, find the cause and fix it before you go on.
 - When you delete an existing test, or change what it expects, name the test and the reason in your report and in the pull request.
 - When a ticket changes a screen, look at it before the review: take a screenshot at a wide and at a narrow width, with the scripted server of the browser tests, as the skill `run-suro` describes. Fix what looks wrong, in two rounds at most, and tell the owner where the last screenshots are.
+- When a fix or a feature changes what a learner can do, also go through it in the browser as the learner, after the last fix: the steps that failed before, then one step further. Follow "Click through the app" in the skill `run-suro`. Report what you saw.
+- When a change has no test, such as a setting or a script, try it for real, and make it fail once on purpose. In the report, say what you did not verify.
 - Add a Python package with `uv add` in `server/`, and an npm package with `npm install` in `web/`. Never edit a dependency in `pyproject.toml`, `package.json`, or a lockfile by hand.
 - To make a migration, follow "Change the structure of the database" in `README.md`.
 - After a change to the judge, its prompt, its model, its effort level, or what it reads, propose a run of its test set to the owner. The run costs money. See `server/judge_set/README.md`.
