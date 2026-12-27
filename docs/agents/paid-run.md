@@ -43,7 +43,7 @@ A fresh subagent plays the learner in the browser, with the real AI. It knows no
 3. Start the learner app, as in "Use the browser".
 4. Note the `last_id` of the ledger. Then start one fresh subagent with the brief below, and no other information about the ticket.
 5. While it works, read the cost with `cost <last_id>` about once a minute. Stop the subagent at $0.40, because a call that already runs still costs money.
-6. When it has reported, do steps 10 to 16 of "Do a paid run". In the comment on the ticket, name each fault that the tests and the reviews did not find, or say that there was none. The owner decides from these comments whether the trial goes on.
+6. When it has reported, do steps 10 to 16 of "Do a paid run". In the comment on the ticket, name each fault that the tests and the reviews did not find, or say that there was none.
 
 The brief of the learner:
 

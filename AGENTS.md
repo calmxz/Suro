@@ -4,7 +4,7 @@
 
 These locations override any global rule.
 
-- **Decisions:** `docs/adr/`, one numbered file per decision.
+- **Decisions:** `docs/adr/`, one numbered file per decision. When the owner answers a question about a ticket, also post the answer as a comment on the ticket in the same turn, because the next session cannot see the chat.
 - **Pending work:** GitHub Issues.
 - **Technical reference:** the file that it is about, such as `docs/development.md`, `docs/deployment.md`, `AGENTS.md`, or a file in `docs/agents/`. `README.md` is for visitors.
 - **Handoff context:** `HANDOFF.md`, overwritten each session. Git ignores it. It names the ticket and the pull request. Before a session ends, put each open decision in an open issue that fits, and link to it. Before you overwrite `HANDOFF.md` for another ticket, list each fault of the app under "Left alone" for the owner, who accepts it or keeps it. Add a kept fault as a comment on the open issue that fits. Open a new issue only when none fits. For the state of the branch, the next session runs `git fetch` and `git status -sb`. Write the next steps so that they stay true after the merge: "If pull request 168 is merged, start #68." "Good to know" holds only what the next session needs and no file of the repo says.
@@ -43,6 +43,7 @@ Read `docs/agents/finish-ticket.md` when the code of a ticket is written, and be
 
 ## Pull requests
 
+- Before the first edit of a screen, and before you write or update a pull request, read `docs/agents/pull-request.md`. It says which screenshots and other proof the owner needs.
 - Merge a feature branch into `main` with **Squash and merge**. This is the default.
 - Use a **merge commit** only for a long-lived branch, or for a branch whose separate commits are deliberate and worth keeping for debugging.
 
