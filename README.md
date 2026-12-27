@@ -60,26 +60,55 @@ You need [uv](https://docs.astral.sh/uv/), [Node.js](https://nodejs.org/) 26, [D
 
 ### Set up
 
-1. Start Docker.
-2. Run `uv sync` in `server/`.
-3. Run `npm ci` in `web/`.
-4. Run `npx playwright install chromium` in `web/`. Only the tests need it.
+Start Docker, and then run these commands:
+
+```bash
+git clone https://github.com/calmxz/Suro.git
+cd Suro/server
+uv sync
+cd ../web
+npm ci
+cd ..
+```
 
 ### Start Suro
 
 A normal start calls the real AI. Each material that you give Suro costs money from the Anthropic account of the key. Suro starts no new reading after its calls reach $20 in a month: see [The AI budget](docs/development.md#the-ai-budget).
 
-1. Put your key in the file `.env` in the repo root, as `ANTHROPIC_API_KEY=...`. Git ignores this file.
-2. Run `docker compose up --detach --wait` in the repo root.
-3. Run `uv run migrate.py apply suro` in `server/`.
-4. Run `uv run --env-file ../.env uvicorn suro.main:app --reload` in `server/`.
-5. Open a second terminal.
-6. Run `npm run dev` in `web/`.
-7. Open `http://localhost:5173`.
+1. Make a file named `.env` in the repo root, with your key. Git ignores this file.
+
+   ```bash
+   ANTHROPIC_API_KEY=your-key
+   ```
+
+2. Start the database and the server from the repo root.
+
+   ```bash
+   docker compose up --detach --wait
+   cd server
+   uv run migrate.py apply suro
+   uv run --env-file ../.env uvicorn suro.main:app --reload
+   ```
+
+3. Open a second terminal in the repo root, and start the learner app.
+
+   ```bash
+   cd web
+   npm run dev
+   ```
+
+4. Open `http://localhost:5173`.
 
 ### Run the tests
 
-With Docker running, run `uv run check.py` in the repo root. It runs every check and test. The tests use a scripted AI, so they need no key and cost nothing.
+The tests use a scripted AI, so they need no key and cost nothing. With Docker running, install the test browser once, and then run every check and test from the repo root:
+
+```bash
+cd web
+npx playwright install chromium
+cd ..
+uv run check.py
+```
 
 ## What is not built yet
 
@@ -94,6 +123,10 @@ The plan is in the [open issues](https://github.com/calmxz/Suro/issues).
 - [Development](docs/development.md): the folders, the settings, the tests, and the database
 - [Deployment](docs/deployment.md): new versions, backups, and restores
 - [The test set of the judge](server/judge_set/README.md)
+
+## Contact
+
+Edward Andrew Alverde, [@calmxz](https://github.com/calmxz) on GitHub.
 
 ## License
 
