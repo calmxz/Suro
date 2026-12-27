@@ -17,7 +17,7 @@ from suro.material import intake, text_layer
 from suro.material.text_layer import PageText
 from suro.models import AfterRefusal, Page
 from suro.outside import AiRequest, OutsideServices
-from suro.replies import MaterialTooLong, Text, parsed
+from suro.replies import Text, parsed
 
 log = logging.getLogger(__name__)
 
@@ -149,9 +149,6 @@ async def check_reading(
             material_id=material_id,
             after_refusal=after_refusal,
         )
-        if reply.stop_reason == "max_tokens":
-            # The reading of every page did not fit, so a new try would fail the same way.
-            raise MaterialTooLong(f"the {job} stopped with max_tokens")
         result = parsed(reply, job, Reading)
         readings: dict[int, PageReading] = {}
         for page in result.pages:

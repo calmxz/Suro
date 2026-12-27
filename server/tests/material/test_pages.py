@@ -219,6 +219,6 @@ async def test_a_failed_save_of_the_text_layer_logs_no_part_of_the_text(
     material_id = await give_text(client, "Darwin\u0000 wrote of finches.")
 
     assert (await client.get(f"/api/materials/{material_id}")).json()["state"] == "failed"
-    assert "Suro could not read the material" in caplog.text
+    assert "The step of the material" in caplog.text
     assert "finches" not in caplog.text
     assert "Darwin" not in caplog.text

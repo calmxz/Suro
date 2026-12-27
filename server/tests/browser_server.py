@@ -210,8 +210,9 @@ def written_questions(request: AiRequest) -> Scripted:
 
 
 class BrowserAi(ScriptedAi):
-    """Breaks the split of a material that holds the words "Suro fails this split".
+    """Breaks the reading check of a material that holds the words "Suro fails this reading".
 
+    "Suro fails this split once" breaks only the first try of the split.
     "Suro refuses this split" refuses it, and "Suro refuses this split once" refuses only the first
     try. The words "Suro finds this too long" make the material too long for the model.
     "Suro reads this slowly" waits two seconds in the reading check, and four in the split.
@@ -222,8 +223,8 @@ class BrowserAi(ScriptedAi):
         # The messages of the judge calls that broke, since the split of the last material. Each
         # browser test gives its own material, and the same words make the same message.
         self.broken_judges: set[str] = set()
-        # The materials whose split was refused once.
-        self.refused_splits: set[bytes] = set()
+        # The materials whose split was refused or broken once.
+        self.stopped_splits: set[bytes] = set()
         # The pages whose first questions of the final assessment were refused.
         self.refused_writers: set[bytes] = set()
 
@@ -278,11 +279,15 @@ class BrowserAi(ScriptedAi):
         data, _ = self.document(request)
         if request.job in ("reading_check", "split") and b"Suro reads this slowly" in data:
             await asyncio.sleep(4 if request.job == "split" else 2)
-        if request.job == "split" and b"Suro fails this split" in data:
+        if request.job == "reading_check" and b"Suro fails this reading" in data:
+            return ai_reply("", stop_reason=BROKEN_OFF)
+        fails = request.job == "split" and b"Suro fails this split once" in data
+        if fails and data not in self.stopped_splits:
+            self.stopped_splits.add(data)
             return ai_reply("", stop_reason=BROKEN_OFF)
         refuses = request.job == "split" and b"Suro refuses this split" in data
-        if refuses and (b"split once" not in data or data not in self.refused_splits):
-            self.refused_splits.add(data)
+        if refuses and (b"split once" not in data or data not in self.stopped_splits):
+            self.stopped_splits.add(data)
             return ai_reply("", stop_reason="refusal", refusal_category="cyber")
         if b"Suro finds this too long" in data:
             return ai_reply(stop_reason=TOO_LONG, attempts=[])

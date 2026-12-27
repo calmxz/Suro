@@ -37,7 +37,7 @@ async def test_an_unusable_reply_saves_nothing_and_still_writes_a_ledger_line(
     material_id = await give_pdf(client)
 
     shown = (await client.get(f"/api/materials/{material_id}")).json()
-    state = "refused" if reply.stop_reason == "refusal" else "failed"
+    state = "too_long" if reply.stop_reason == "max_tokens" else "refused"
     assert (shown["state"], shown["session_name"], shown["objectives"]) == (state, "a", [])
     async with empty_database.transaction() as db:
         assert await db.scalar(select(func.count()).select_from(Objective)) == 0
@@ -202,7 +202,9 @@ async def test_an_objective_with_no_concepts_is_shown_in_its_order(
     ]
 
 
-@pytest.mark.parametrize("stop_reason", ["suro:too_long", "model_context_window_exceeded"])
+@pytest.mark.parametrize(
+    "stop_reason", ["suro:too_long", "model_context_window_exceeded", "max_tokens"]
+)
 async def test_a_material_too_long_for_the_model_shows_as_too_long(
     client: httpx.AsyncClient, ai: ScriptedAi, stop_reason: str
 ) -> None:

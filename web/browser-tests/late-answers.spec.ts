@@ -146,7 +146,7 @@ test('a new material whose late answer is lost can be in the list', async ({ pag
   const name = newName();
   await giveMaterial(page, named(name));
   const heldRequest = await hold(page, '**/api/materials/text');
-  await give(page, unique('Suro fails this split.'));
+  await give(page, unique('Suro fails this reading.'));
   const held = await heldRequest();
   await page.getByRole('button', { name: 'Start learning' }).click();
   await expect(messageBox(page)).toBeVisible();

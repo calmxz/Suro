@@ -13,7 +13,7 @@ from uuid import UUID
 from fastapi import BackgroundTasks, FastAPI, File, HTTPException, Request, UploadFile
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
-from sqlalchemy import select, update
+from sqlalchemy import case, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from suro import replies
@@ -162,7 +162,8 @@ def add_material_routes(app: FastAPI, database: Database, outside: OutsideServic
             given_before = material is not None
             if material is not None:
                 material.archived_at = None
-                # Only a failed reading starts again. After a refused split, the learner chooses.
+                # Only a failed reading starts again. After a split that did not end, the learner
+                # chooses.
                 if state_of(material, now) != "failed":
                     return MaterialGiven(id=material.id, given_before=True)
                 await claim_step(db, learner, now)
@@ -196,33 +197,46 @@ def add_material_routes(app: FastAPI, database: Database, outside: OutsideServic
         material_id: int,
         started_at: datetime,
         work: Callable[[Material], Awaitable[State]],
-        if_broken: State = "failed",
     ) -> None:
-        """Runs the work of a step in the background, then saves the state and ends the step."""
-        status = if_broken
+        """Runs the work of a step in the background, then saves the state and ends the step.
+
+        When the work breaks, the saved status tells what is left to do. Once the pages are read,
+        the learner can try only the split again.
+        """
+        status: State | None = None
+        material: Material | None = None
         try:
             async with database.transaction() as db:
                 material = await db.get_one(Material, material_id)
             status = await work(material)
-        except replies.MaterialTooLong:
-            log.warning("The material %d is too long for the model.", material_id)
+        except replies.MaterialTooLong as error:
+            log.warning("The material %d is too long: %s.", material_id, error)
             status = "too_long"
         except split.SplitRefused:
             log.warning("The model refused the split of the material %d.", material_id)
             status = "refused"
         except Exception:
-            log.exception("Suro could not read the material %d.", material_id)
+            log.exception("The step of the material %d broke.", material_id)
         finally:
 
             async def write() -> None:
                 async with database.transaction() as db:
                     # The learner comes first in the order of the locks, as in a rename.
                     await end_step(db, learner_id, started_at)
+                    # The record that the pages are read can be lost, but this step still knows it.
+                    is_read = material is not None and material.status == "splitting"
+                    # A repeated write finds the state of the first one, and a split that is saved
+                    # is "ready". Both stay.
+                    if_broken = case(
+                        (Material.status == "reading", "refused" if is_read else "failed"),
+                        (Material.status == "splitting", "refused"),
+                        else_=Material.status,
+                    )
                     # A repeated write can come after the learner gave a failed material again.
                     await db.execute(
                         update(Material)
                         .where(Material.id == material_id, Material.step_started_at == started_at)
-                        .values(status=status)
+                        .values(status=status or if_broken)
                     )
 
             await save(
@@ -296,13 +310,15 @@ def add_material_routes(app: FastAPI, database: Database, outside: OutsideServic
             pages=pages,
             pasted_text=pasted_text,
         )
+        # Only in memory, for the end of this step. The database gets it from mark_splitting.
+        material.status = "splitting"
         # When the write fails, the paid reading still goes on to the split.
         await save(
             partial(mark_splitting, database, material.id, material.step_started_at),
             log,
             retry="Suro could not record the split of the material %d. It tries again in %d s.",
             lost="The split of the material %d is not recorded. The screen still says that Suro "
-            "checks the pages. If the server stops now, the material fails.",
+            "checks the pages. If the end of the step is not recorded either, the material fails.",
             retry_args=(material.id,),
             lost_args=(material.id,),
         )
@@ -339,7 +355,6 @@ def add_material_routes(app: FastAPI, database: Database, outside: OutsideServic
         waits: State,
         refusal: str,
         status: Literal["reading", "splitting"] = "reading",
-        if_broken: State = "failed",
     ) -> MaterialStarted:
         """Starts the next step of a material that waits for the learner in this state."""
         now = outside.clock.now()
@@ -357,7 +372,7 @@ def add_material_routes(app: FastAPI, database: Database, outside: OutsideServic
             await claim_step(db, learner, now)
             material.status = status
             material.step_started_at = now
-        tasks.add_task(run_step, learner.id, material_id, now, work, if_broken)
+        tasks.add_task(run_step, learner.id, material_id, now, work)
         return MaterialStarted(id=material_id)
 
     @app.post(
@@ -392,7 +407,6 @@ def add_material_routes(app: FastAPI, database: Database, outside: OutsideServic
             refusal="Suro cannot try this material again now.",
             # The reading is paid, so the learner can still try only the split.
             status="splitting",
-            if_broken="refused",
         )
 
     @app.post(

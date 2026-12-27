@@ -189,7 +189,10 @@ async def split(
     file_id: str,
     pasted_text: bool,
 ) -> Split:
-    """Runs the split on an uploaded material. It raises SplitRefused, or UnusableReply."""
+    """Runs the split on an uploaded material. It raises SplitRefused, or UnusableReply.
+
+    A split that does not fit in the reply raises MaterialTooLong, which is an UnusableReply.
+    """
     request = AiRequest(
         job="split",
         model=MODEL,

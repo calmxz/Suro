@@ -14,7 +14,17 @@ from suro.material.material_view import STEP_EXPIRY
 from suro.models import Learner, Material
 from suro.outside import OutsideServices
 from suro.outside.storage import LocalStorage
-from tests.support import FixedClock, HeldAi, ScriptedAi, ai_reply, give_text, open_client, refuse
+from tests.support import (
+    FixedClock,
+    HeldAi,
+    ScriptedAi,
+    ai_reply,
+    give_text,
+    open_client,
+    reading_json,
+    reading_page,
+    refuse,
+)
 
 
 async def test_two_requests_at_once_read_one_material(
@@ -41,7 +51,10 @@ async def test_two_requests_at_once_read_one_material(
 
 
 async def test_a_failed_step_frees_the_owner(client: httpx.AsyncClient, ai: ScriptedAi) -> None:
-    ai.replies = [RuntimeError("Something broke."), ai_reply()]
+    ai.scripts["reading_check"] = [
+        RuntimeError("Something broke."),
+        ai_reply(reading_json(reading_page(1))),
+    ]
 
     failed = await client.post("/api/materials/text", json={"text": "Cells."})
     again = await client.post("/api/materials/text", json={"text": "Food."})

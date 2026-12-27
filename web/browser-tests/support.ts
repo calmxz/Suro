@@ -164,7 +164,7 @@ export async function give(page: Page, text: string) {
 /** Gives a material whose reading fails, and returns the name of its session. */
 export async function giveFailing(page: Page): Promise<string> {
   // The whole text is short enough to be the name.
-  const text = unique('Suro fails this split.');
+  const text = unique('Suro fails this reading.');
   await page.goto('/');
   await give(page, text);
   await expect(page.getByRole('alert')).toContainText('Suro could not finish reading');

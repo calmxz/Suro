@@ -126,15 +126,15 @@ test('a file whose name does not end in .pdf is refused before any request', asy
   expect(requests).toBe(0);
 });
 
-test('a failed split says so in plain words, and the form stays usable', async ({ page }) => {
+test('a failed reading says so in plain words, and the form stays usable', async ({ page }) => {
   await page.goto('/');
-  await page.getByLabel('Or paste the text').fill('Suro fails this split.');
+  await page.getByLabel('Or paste the text').fill('Suro fails this reading.');
   await page.getByRole('button', { name: 'Give Suro this material' }).click();
 
   await expect(page.getByRole('alert')).toContainText(
     "Suro could not finish reading this material. The problem is on Suro's side.",
   );
-  await expect(page.getByLabel('Or paste the text')).toHaveValue('Suro fails this split.');
+  await expect(page.getByLabel('Or paste the text')).toHaveValue('Suro fails this reading.');
   await page.getByLabel('Or paste the text').fill(unique('Cells make energy from food.'));
   await page.getByRole('button', { name: 'Give Suro this material' }).click();
   await expectTheObjectives(page);

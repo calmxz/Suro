@@ -25,6 +25,8 @@ from tests.support import (
     give_text,
     make_pdf,
     open_client,
+    reading_json,
+    reading_page,
     saved_pages,
     spend,
     split_json,
@@ -61,7 +63,11 @@ async def test_the_list_shows_each_session_the_newest_first(
     client: httpx.AsyncClient, ai: ScriptedAi, clock: FixedClock
 ) -> None:
     assert await listed(client) == []
-    ai.replies = [ai_reply(split_json(session_name="How cells work")), RuntimeError("It broke.")]
+    ai.replies = [ai_reply(split_json(session_name="How cells work"))]
+    ai.scripts["reading_check"] = [
+        ai_reply(reading_json(reading_page(1))),
+        RuntimeError("It broke."),
+    ]
 
     first = await give_text(client, "Cells make energy.")
     clock.time += timedelta(days=1)
@@ -339,7 +345,10 @@ async def test_two_gives_of_one_material_at_once_make_one_session_and_one_readin
 async def test_a_material_whose_reading_failed_is_read_again_in_its_session(
     client: httpx.AsyncClient, ai: ScriptedAi, empty_database: Database, storage: LocalStorage
 ) -> None:
-    ai.replies = [RuntimeError("The split failed."), ai_reply()]
+    ai.scripts["reading_check"] = [
+        RuntimeError("The reading failed."),
+        ai_reply(reading_json(reading_page(1))),
+    ]
     first = await give_text(client, "Cells make energy.")
     await rename(client, first, "My cells")
     await archive(client, first)
@@ -350,7 +359,7 @@ async def test_a_material_whose_reading_failed_is_read_again_in_its_session(
     [session] = await listed(client)
     assert (session["state"], session["session_name"]) == ("ready", "My cells")
     assert session["archived"] is False
-    assert ai.jobs() == ["reading_check", "split"] * 2
+    assert ai.jobs() == ["reading_check", "reading_check", "split"]
     assert [page.number for page in await saved_pages(empty_database)] == [1]
     # The files of the first reading are gone, and the ones of the second stay.
     assert ai.deleted == ["file_scripted_1"]
@@ -380,7 +389,7 @@ async def test_a_material_whose_reading_was_cut_off_is_read_again_after_the_step
 async def test_a_second_reading_checks_the_budget(
     client: httpx.AsyncClient, ai: ScriptedAi, empty_database: Database, clock: FixedClock
 ) -> None:
-    ai.replies = [RuntimeError("The split failed."), ai_reply()]
+    ai.scripts["reading_check"] = [RuntimeError("The reading failed.")]
     await give_text(client)
     await spend(empty_database, "20", clock.now())
 
@@ -388,7 +397,7 @@ async def test_a_second_reading_checks_the_budget(
 
     assert again.status_code == 429
     assert (await listed(client))[0]["state"] == "failed"
-    assert (ai.jobs(), ai.deleted) == (["reading_check", "split"], [])
+    assert (ai.jobs(), ai.deleted) == (["reading_check"], [])
 
 
 async def test_a_material_that_suro_cannot_read_is_not_read_again(
