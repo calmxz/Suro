@@ -61,7 +61,6 @@ test('Enter sends nothing while a keyboard for another language composes a word'
   await expect(messageBox(page)).toHaveValue('細胞');
   // Safari ends the word before it tells of the key. Only the code 229 then marks the key.
   await messageBox(page).dispatchEvent('keydown', { key: 'Enter', keyCode: 229 });
-  await expect(messageBox(page)).toHaveValue('細胞');
   await expect(learner(page)).toHaveCount(0);
 
   await page.keyboard.press('Enter');

@@ -44,12 +44,10 @@ const touch = '(pointer: coarse)';
 // One empty list, so that the panel keeps the same props while the teaching loads.
 const noObjectives: TeachingView['objectives'] = [];
 
-/**
- * On a computer, Enter sends what is in the box, as a click on "Send" does, and Shift+Enter makes a
- * new line. Enter can also end a word that a keyboard for another language composes. Safari ends
- * the word before it tells of that key, so only the key code 229 marks it.
- */
+/** On a computer, Enter sends, as a click on "Send" does, and Shift+Enter makes a new line. */
 function sendOnEnter(event: KeyboardEvent<HTMLTextAreaElement>) {
+  // Enter can also end a word that a keyboard for another language composes. Safari ends the word
+  // before it reports the key, and then only the key code 229 shows this.
   const isComposing = event.nativeEvent.isComposing || event.keyCode === 229;
   if (event.key !== 'Enter' || event.shiftKey || isComposing || window.matchMedia(touch).matches) {
     return;
