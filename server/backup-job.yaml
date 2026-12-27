@@ -1,5 +1,5 @@
 # The nightly backup of the database online, as a job of Cloud Run: see ADR 0030.
-# README.md has the command that puts a change of this file online. It fills in PROJECT.
+# docs/deployment.md has the command that puts a change of this file online. It fills in PROJECT.
 apiVersion: run.googleapis.com/v1
 kind: Job
 metadata:

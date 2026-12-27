@@ -3,11 +3,23 @@ Copyright (c) 2026 Edward Andrew Alverde. All rights reserved.
 This repository is public so that it can be viewed and evaluated,
 for example by recruiters and interviewers.
 
-No permission is granted to copy, modify, distribute, sublicense,
-or use this code or its documentation, in whole or in part,
-without prior written permission from the author.
+You may download this code and run an unmodified copy on your own
+computer to evaluate it, also when you evaluate it for an employer.
 
-Viewing and forking on GitHub are allowed only as far as
-GitHub's Terms of Service require.
+No other permission is granted. You may not copy, modify, distribute,
+sublicense, or use this code or its documentation, in whole or in part,
+in any other way without prior written permission from the author.
+The rights that GitHub's Terms of Service give to GitHub users, such as
+viewing and forking on GitHub, are not affected.
 
-Contact: alverdeedwardandrew@gmail.com
+Text from other works is not covered by the terms above. It stays under
+its own license, and nothing here restricts the rights which that license
+gives you. This applies to the pages in server/judge_set/pages/ and to
+quotes from them elsewhere in this repository. server/judge_set/README.md
+names each work and its license.
+
+The code and its documentation are provided "as is", without warranty of
+any kind. As far as the law allows, the author is not liable for any claim
+or damage that comes from them or from their use.
+
+Contact: https://github.com/calmxz

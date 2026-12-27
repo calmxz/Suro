@@ -62,8 +62,8 @@ REPAIRS = {
 TOKEN_LIMIT = 5000
 # A larger file is near the limit, and the check lists it.
 NEAR_LIMIT = TOKEN_LIMIT * 9 // 10
-# Files that nobody writes by hand, and ADRs: one decision stays in one file.
-NO_LIMIT = ("docs/adr/", ".gen.", "uv.lock", "package-lock.json", "prototypes/")
+# Files that nobody writes by hand, images, and ADRs: one decision stays in one file.
+NO_LIMIT = ("docs/adr/", "docs/images/", ".gen.", "uv.lock", "package-lock.json", "prototypes/")
 
 
 def files_near_limit() -> list[tuple[int, str]]:
