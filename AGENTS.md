@@ -6,7 +6,7 @@ These locations override any global rule.
 
 - **Decisions:** `docs/adr/`, one numbered file per decision.
 - **Pending work:** GitHub Issues.
-- **Technical reference:** the file that it is about, such as `README.md`, `AGENTS.md`, or a file in `docs/agents/`.
+- **Technical reference:** the file that it is about, such as `docs/development.md`, `docs/deployment.md`, `AGENTS.md`, or a file in `docs/agents/`. `README.md` is for visitors.
 - **Handoff context:** `HANDOFF.md`, overwritten each session. Git ignores it. It names the ticket and the pull request. Before a session ends, put each open decision in an open issue that fits, and link to it. Before you overwrite `HANDOFF.md` for another ticket, list each fault of the app under "Left alone" for the owner, who accepts it or keeps it. Add a kept fault as a comment on the open issue that fits. Open a new issue only when none fits. For the state of the branch, the next session runs `git fetch` and `git status -sb`. Write the next steps so that they stay true after the merge: "If pull request 168 is merged, start #68." "Good to know" holds only what the next session needs and no file of the repo says.
 
 ## Checks and tests
@@ -22,7 +22,7 @@ These locations override any global rule.
 - When a fix or a feature changes what a learner can do, also go through it in the browser as the learner, after the last fix: the steps that failed before, then one step further. Follow "Click through the app" in the skill `run-suro`. Report what you saw.
 - When a change has no test, such as a setting or a script, try it for real, and make it fail once on purpose. In the report, say what you did not verify.
 - Add a Python package with `uv add` in `server/`, and an npm package with `npm install` in `web/`. Never edit a dependency in `pyproject.toml`, `package.json`, or a lockfile by hand.
-- To make a migration, follow "Change the structure of the database" in `README.md`.
+- To make a migration, follow "Change the structure of the database" in `docs/development.md`.
 - After a change to the judge, its prompt, its model, its effort level, or what it reads, propose a run of its test set to the owner. The run costs money. See `server/judge_set/README.md`.
 - Before you add a call of an outside service or of the clock, read ADR 0010 and ADR 0011.
 - Before you create or change an online service, such as a bucket, a database, or a scheduled job, tell the owner three things: what it deletes for good, what it can cost at most and which limit stops it, and which data has no backup.

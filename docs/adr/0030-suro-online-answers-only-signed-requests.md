@@ -20,7 +20,7 @@ The owner decided points 1, 3, 4, 7, and 9 on 2026-12-27, the first four at the 
 8. **The libraries for the AI, for PDFs, and for the bucket do not load at the start.** They are most of the files that a start would read, and Cloud Run reads them slowly. A thread loads the AI library when the server already answers, and the other two load at their first use. On 2026-12-27, this took the wake-up from 28.7 to 7.2 seconds.
 9. **A job copies the database to a second private bucket every night,** at 3:00 in Singapore. Google deletes each copy after 30 days. The free plan of Supabase makes no backup, and a bucket at Google survives a fault at Supabase. The job is in `server/backup-job.yaml`, and runs the public image of Postgres. Its account can add and read copies, and cannot change or delete one.
 
-A start on Cloud Run fails when a setting that Suro needs online is not set: see `README.md`. So a forgotten setting cannot open Suro to everybody, and a wrong deployment does not take the place of the one that works.
+A start on Cloud Run fails when a setting that Suro needs online is not set: see `docs/development.md`. So a forgotten setting cannot open Suro to everybody, and a wrong deployment does not take the place of the one that works.
 
 ## Considered options
 
