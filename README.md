@@ -57,6 +57,8 @@ Four more settings are for Suro online. On Cloud Run, the server does not start 
 - `SURO_ACCESS_TEAM` is the team domain of Cloudflare Access, such as `example.cloudflareaccess.com`, and `SURO_ACCESS_AUD` is the AUD tag of its application. With them, the server refuses each request that has no valid token of Cloudflare Access.
 - `SURO_JOB_ACCOUNT` is the email address of the service account of the scheduled job. The job sends a request to `/jobs/awake`, so that Supabase does not pause the database.
 
+Online, the server has no Anthropic key. Its service account at Google signs in with Workload Identity Federation. `ANTHROPIC_FEDERATION_RULE_ID`, `ANTHROPIC_ORGANIZATION_ID`, and `ANTHROPIC_SERVICE_ACCOUNT_ID` name what the Claude Console made for it. When the rule is set, the server ignores `ANTHROPIC_API_KEY`.
+
 Online, the learner app and the server have one address for the browser. The code in `web/functions/` runs at Cloudflare, and passes each request under `/api` on to the server at `SURO_SERVER_URL`. Build the learner app with an empty `VITE_API_URL` for this.
 
 One more setting chooses how a new tutor conversation runs, for the trial of ADR 0014. It is off by default. To give the tutor the advisor tool, set `SURO_TUTOR_ADVISOR` to `on`. The server reads the setting when it starts, and a conversation keeps the setting that it started with.

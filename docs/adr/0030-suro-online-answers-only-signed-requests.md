@@ -6,7 +6,7 @@ status: accepted
 
 Suro's server on Cloud Run refuses each request that does not carry a valid signed token. Until learners can sign in, the token comes from Cloudflare Access, which lets in only the owner. The service uses the instance-based billing of Cloud Run. We chose this because the address of the server is public, no request had a sign-in yet, and Suro works on after it answered a request.
 
-The owner decided points 1, 3, and 4 on 2026-12-27, at the start of the work on [Deploy Suro and make the hosting checks](https://github.com/calmxz/Suro/issues/55). That ticket has the sources and the measurements. Points 2, 5, and 6 are the agent's part.
+The owner decided points 1, 3, 4, and 7 on 2026-12-27, at the start of the work on [Deploy Suro and make the hosting checks](https://github.com/calmxz/Suro/issues/55). That ticket has the sources and the measurements. Points 2, 5, and 6 are the agent's part.
 
 ## The decision
 
@@ -16,6 +16,7 @@ The owner decided points 1, 3, and 4 on 2026-12-27, at the start of the work on 
 4. **A scheduled job reads the database several times a day,** so that Supabase does not pause the project.
 5. **The job has a token of its own.** Google signs it, and the server accepts only the service account of the job, on one path. A valid signature of Google is not enough, because Google signs a token for every customer.
 6. **One command changes the database online:** `uv run migrate.py apply online`. It writes a dump of Suro's tables to this computer first, as ADR 0023 wants for `suro`.
+7. **The server online has no Anthropic key.** Google signs who the server is, and Anthropic gives it a pass that lasts minutes. The owner's computer keeps its key.
 
 A start on Cloud Run fails when the bucket, the team, the AUD tag, or the account of the job is not set. So a forgotten setting cannot open Suro to everybody.
 
@@ -24,6 +25,7 @@ A start on Cloud Run fails when the bucket, the team, the AUD tag, or the accoun
 - **A temporary password that the server checks.** It is less to build. We rejected it because a shared password can leak, and the admin page needs the check of Cloudflare Access anyway: see ADR 0009.
 - **Cloudflare Access with no check on the server.** We rejected it because a request can go straight to the address on Cloud Run.
 - **An open path for the scheduled job.** We rejected it because each exception from the check weakens it, and the later daily deletion of old accounts needs a safe path too.
+- **An Anthropic key in the secret store of Google.** We rejected it because a key can leak, and somebody must replace it by hand.
 
 ## Consequences
 

@@ -9,13 +9,20 @@ from dataclasses import replace
 from itertools import takewhile
 from typing import Any
 
-from anthropic import APIStatusError, AsyncAnthropic, NotFoundError
+from anthropic import (
+    APIStatusError,
+    AsyncAnthropic,
+    NotFoundError,
+    WorkloadIdentityCredentials,
+)
 from anthropic.lib.streaming import BetaAsyncMessageStream
 from anthropic.types.beta import (
     BetaFallbackBlock,
     BetaMessage,
     BetaOutputConfigParam,
 )
+from google.auth.transport.requests import Request
+from google.oauth2 import id_token
 
 from suro.database import refuse_inside_a_transaction
 from suro.outside import (
@@ -37,6 +44,31 @@ CHARACTERS_PER_TOKEN = 3
 DELETE_TIMEOUT = 30
 
 
+def google_identity() -> str:
+    """A token in which Google says which service account this server has."""
+    return id_token.fetch_id_token(Request(), "https://api.anthropic.com")
+
+
+def new_client() -> AsyncAnthropic:
+    """Online, the service account of the server signs in, so no key exists there: see ADR 0030."""
+    rule = os.environ.get("ANTHROPIC_FEDERATION_RULE_ID")
+    if rule:
+        return AsyncAnthropic(
+            credentials=WorkloadIdentityCredentials(
+                identity_token_provider=google_identity,
+                federation_rule_id=rule,
+                organization_id=os.environ["ANTHROPIC_ORGANIZATION_ID"],
+                service_account_id=os.environ.get("ANTHROPIC_SERVICE_ACCOUNT_ID"),
+                workspace_id=os.environ.get("ANTHROPIC_WORKSPACE_ID"),
+            )
+        )
+    key = os.environ.get("ANTHROPIC_API_KEY")
+    if not key:
+        log.error("ANTHROPIC_API_KEY is not set, so Suro cannot call the AI.")
+        raise RuntimeError("ANTHROPIC_API_KEY is not set.")
+    return AsyncAnthropic(api_key=key)
+
+
 class AnthropicAi:
     """The real AI. Each call costs money."""
 
@@ -46,11 +78,7 @@ class AnthropicAi:
     def client(self) -> AsyncAnthropic:
         # Made at the first use, so that a start with no key still works.
         if self._client is None:
-            key = os.environ.get("ANTHROPIC_API_KEY")
-            if not key:
-                log.error("ANTHROPIC_API_KEY is not set, so Suro cannot call the AI.")
-                raise RuntimeError("ANTHROPIC_API_KEY is not set.")
-            self._client = AsyncAnthropic(api_key=key)
+            self._client = new_client()
         return self._client
 
     async def upload(self, name: str, data: bytes, media_type: str) -> str:
