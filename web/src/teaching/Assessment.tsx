@@ -1,3 +1,4 @@
+import { TRIES } from '../api.ts';
 import type { PanelConcept, Teaching } from '../api.ts';
 import { WaitsInPanel } from './ConceptPanel.tsx';
 import { listFormat, Suggested, WorkOn } from './Next.tsx';
@@ -23,6 +24,12 @@ function Before({
   const suggestion = teaching.quiz?.suggestion ?? null;
   const target = teaching.quiz?.results.find((concept) => concept.id === suggestion?.concept_id);
   const { open_ideas: open } = assessment;
+  // Also an idea with an answer that Suro could not read yet: it still has a try.
+  const toTry = teaching.objectives
+    .flatMap((objective) => objective.concepts)
+    .filter((concept) => concept.state === 'not_yet' && concept.tries < TRIES)
+    .map((concept) => concept.name);
+  const onlySome = toTry.length > 0 && toTry.length < open.length;
   return (
     <section className="next offer" aria-labelledby="assessment-title">
       <h2 id="assessment-title">The final assessment is next</h2>
@@ -32,10 +39,13 @@ function Before({
       </p>
       {open.length > 0 && (
         <p>
-          Still open: {listFormat.format(open)}. It is better to work on{' '}
-          {open.length === 1 ? 'this' : 'these'} first, but you can start now.
+          Still open: {listFormat.format(open)}.
+          {toTry.length > 0 &&
+            ` It is better to work on ${
+              onlySome ? listFormat.format(toTry) : open.length === 1 ? 'this' : 'these'
+            } first, but you can start now.`}
           {open.some((name) => name !== target?.name) &&
-            ` You find ${open.length === 1 ? 'it' : 'them'} under “Come back to these” in the concept panel.`}
+            ` You find ${open.length === 1 ? 'it' : onlySome ? 'the open ideas' : 'them'} under “Come back to these” in the concept panel.`}
         </p>
       )}
       {suggestion !== null && target !== undefined && (

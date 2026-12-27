@@ -328,6 +328,7 @@ export function Teaching({
           open={panelOpen}
           objectives={teaching?.objectives ?? noObjectives}
           inWork={gap?.concept_id ?? null}
+          assessing={assessment?.running === true ? assessment.objective : null}
           busy={busy}
           onWork={workOn}
           onCheck={checkOn}

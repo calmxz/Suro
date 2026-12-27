@@ -886,6 +886,8 @@ export interface components {
             unchecked_answers: number;
             /** Tries */
             tries: number;
+            /** Decided */
+            decided: boolean;
             /** Can Work */
             can_work: boolean;
             /** Can Try Again */
