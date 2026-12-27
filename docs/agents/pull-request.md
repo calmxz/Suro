@@ -9,13 +9,14 @@ The owner reviews from the pull request, and wants to see what changed without r
 - **A change with no screen:** the lines of the test that failed before the change, and the same test passing after it. For a script or a setting, the command and its output.
 - **The ticket:** a table with one row for each acceptance criterion, and its proof: the name of the test, the picture, or the output. Write "not verified", with the reason, for a criterion that has no proof.
 - **Try it yourself:** one to three steps that show the change in the app, when the owner can see it there.
+- **Not verified:** end with one line that names what nobody tried, with the reason, or says that nothing is left.
 
 Give each picture, video, and chart a caption that says what to look at. Choose the few that show the point of the ticket, and not every state.
 
 ## Take and attach the pictures
 
 1. Take the before screenshot before the first edit of the screen. If you missed it, take it from a worktree of `main`.
-2. Use the scripted server, as the skill `run-suro` describes. The repo is public, so a screenshot with real replies or a material of the owner needs the approval of the owner first.
+2. Use the scripted server, as the skill `run-suro` describes. When a saved session with real replies shows the change, put its pictures first, because they are easier to follow than "Concept C1". A session that an agent went through, as in a learner run, needs no approval. The comment about the run on its ticket names the session. The repo is public, so a picture of any other saved session needs the approval of the owner: ask for it in your first report.
 3. For a video, add `test.use({ viewport: { width: 1280, height: 844 }, video: { mode: 'on', size: { width: 1280, height: 844 } } })` to the temporary test `look.spec.ts`. Add `await page.waitForTimeout(1500)` after each step, because the scripted server answers at once. End the test with `await page.close()` and then `await page.video()?.saveAs(<path>.webm)`.
 4. Look at each picture before you attach it. It must show no name, email, or local path.
 5. Write `![what it shows](./before.png)` in the body, and give each file to `gh pr create` or `gh pr edit` with `--attach`. `gh` uploads the file and corrects the link.
