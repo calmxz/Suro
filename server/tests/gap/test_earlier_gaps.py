@@ -1,5 +1,6 @@
 """Between two objectives, the learner can work on a gap of an earlier one."""
 
+import asyncio
 from datetime import timedelta
 
 import httpx
@@ -8,17 +9,42 @@ from sqlalchemy import select
 from suro.database import Database
 from suro.gap import gap
 from suro.models import Learner
+from suro.outside import OutsideServices
+from suro.outside.storage import LocalStorage
 from suro.teaching import teaching
+from tests.assessment_support import new_try, quizzed_all
 from tests.gap_support import TRY_QUESTION, answer_try, explain, later, take_break, tried, work
 from tests.objective_support import know, quizzed_known, take_quiz
-from tests.quiz_support import READ_AGAIN, REFUSED, judged, settled, view
+from tests.quiz_support import (
+    QUIZ_START,
+    READ_AGAIN,
+    REFUSED,
+    answer,
+    judge_tasks,
+    judged,
+    settled,
+    view,
+)
+from tests.refusal_support import again, concept_of, quizzed_but_c1
 from tests.review_support import in_review
-from tests.support import FixedClock, ScriptedAi, concept, objective, split_json
+from tests.support import (
+    FixedClock,
+    HeldAi,
+    ScriptedAi,
+    concept,
+    objective,
+    open_client,
+    split_json,
+)
 from tests.teaching_support import note_of, rated, said, send, start_ended, tutor_requests
 
 
 def workable(shown: dict) -> list[str]:
     return [c["name"] for o in shown["objectives"] for c in o["concepts"] if c["can_work"]]
+
+
+def results(shown: dict) -> list[str]:
+    return [c["name"] for c in shown["quiz"]["results"]]
 
 
 async def after_two_quizzes(client: httpx.AsyncClient, ai: ScriptedAi) -> int:
@@ -53,7 +79,7 @@ async def test_after_a_later_quiz_the_learner_works_on_a_gap_of_an_earlier_objec
         {"role": "learner", "text": "Why?"},
         {"role": "tutor", "text": f"Think of food as fuel.\n\n{TRY_QUESTION}"},
     ]
-    assert [c["name"] for c in done["quiz"]["results"]] == ["Concept C3", "Concept C4"]
+    assert results(done) == ["Concept C1", "Concept C2"]
     assert (done["state"], done["next"]["title"]) == ("results", "Objective O3")
     assert done["objectives"][0]["explained"] == 2
 
@@ -87,9 +113,8 @@ async def test_during_a_later_objective_no_gap_can_start(
     assert "Concept C3" in note_of(tutor_requests(ai)[-1])
 
 
-async def test_after_an_objective_with_no_quiz_question_an_earlier_gap_can_be_worked_on(
-    client: httpx.AsyncClient, ai: ScriptedAi
-) -> None:
+async def after_an_objective_with_no_question(client: httpx.AsyncClient, ai: ScriptedAi) -> int:
+    """C1 of the first objective is a gap. The second one is taught, and it has no quiz question."""
     bare = [concept("C3") | {"questions": []}, concept("C4") | {"questions": []}]
     split = split_json([objective("O1", [concept("C1"), concept("C2")]), objective("O2", bare)])
     material_id = await in_review(client, ai, split)
@@ -100,6 +125,13 @@ async def test_after_an_objective_with_no_quiz_question_an_earlier_gap_can_be_wo
     await start_ended(client, material_id)
     for _ in range(2):
         await send(client, material_id, "Strong.")
+    return material_id
+
+
+async def test_after_an_objective_with_no_quiz_question_an_earlier_gap_can_be_worked_on(
+    client: httpx.AsyncClient, ai: ScriptedAi
+) -> None:
+    material_id = await after_an_objective_with_no_question(client, ai)
     ended = await view(client, material_id)
 
     worked = await work(client, material_id, "Concept C1")
@@ -107,6 +139,170 @@ async def test_after_an_objective_with_no_quiz_question_an_earlier_gap_can_be_wo
     assert (ended["state"], ended["every_objective_done"]) == ("ended", True)
     assert workable(ended) == ["Concept C1"]
     assert (worked.status_code, worked.json()["state"]) == (200, "gap_unclear")
+
+
+async def test_after_an_objective_with_no_quiz_question_a_new_try_shows_the_results_of_its_objective(
+    client: httpx.AsyncClient, ai: ScriptedAi
+) -> None:
+    material_id = await after_an_objective_with_no_question(client, ai)
+    await work(client, material_id, "Concept C1")
+    ai.scripts |= {"tutor": [tried()], "judge": [judged()]}
+    await explain(client, material_id, None)
+    await answer_try(client, material_id, "It makes less.")
+    await asyncio.gather(*judge_tasks())
+
+    shown = await view(client, material_id)
+
+    assert (shown["state"], shown["every_objective_done"]) == ("ended", True)
+    assert shown["quiz"] is not None
+    assert results(shown) == ["Concept C1", "Concept C2"]
+
+
+async def test_on_a_break_a_new_try_shows_the_results_of_its_objective(
+    client: httpx.AsyncClient, ai: ScriptedAi
+) -> None:
+    material_id = await after_two_quizzes(client, ai)
+    await take_break(client, material_id)
+    await work(client, material_id, "Concept C1")
+
+    shown = await new_try(client, ai, material_id, "move_on")
+
+    assert shown["state"] == "on_break"
+    assert results(shown) == ["Concept C1", "Concept C2"]
+
+
+async def test_after_the_last_quiz_a_right_try_with_another_open_question_shows_its_words_and_hint(
+    client: httpx.AsyncClient, ai: ScriptedAi
+) -> None:
+    # C2 of the first objective has two questions, and the learner missed both.
+    missed = judged("probe", "The reason.", hint="The hint.")
+    material_id = await quizzed_all(client, ai, "move_on", missed, missed)
+    await work(client, material_id, "Concept C2")
+
+    shown = await new_try(client, ai, material_id, "move_on")
+
+    assert (shown["state"], shown["every_objective_done"]) == ("results", True)
+    assert results(shown) == ["Concept C1", "Concept C2"]
+    c2 = shown["quiz"]["results"][1]
+    assert (c2["state"], c2["latest_try_right"]) == ("not_yet", True)
+    assert c2["reason"] == "The hint."
+    assert shown["quiz"]["suggestion"] == {"concept_id": c2["id"], "because": "close"}
+
+
+async def test_with_no_open_idea_in_the_results_the_suggestion_names_one_of_the_newest_objective(
+    client: httpx.AsyncClient, ai: ScriptedAi
+) -> None:
+    material_id = await quizzed_known(client, ai, "probe")
+    ai.scripts["judge"] = [judged("reteach"), judged()]
+    await know(client, material_id, "O2")
+    await take_quiz(client, material_id)
+    await work(client, material_id, "Concept C1")
+
+    shown = await new_try(client, ai, material_id, "move_on")
+    worked = await work(client, material_id, "Concept C3")
+
+    assert results(shown) == ["Concept C1", "Concept C2"]
+    c3 = concept_of(shown, "C3")
+    assert shown["quiz"]["suggestion"] == {"concept_id": c3["id"], "because": "first"}
+    assert (worked.status_code, worked.json()["state"]) == (200, "gap_unclear")
+
+
+async def test_leaving_a_concept_with_no_new_answer_keeps_the_results(
+    client: httpx.AsyncClient, ai: ScriptedAi
+) -> None:
+    material_id = await quizzed_known(client, ai, "probe", "probe")
+    await know(client, material_id, "O2")
+    after_quiz = await take_quiz(client, material_id)
+
+    await work(client, material_id, "Concept C1")
+    left = (await later(client, material_id)).json()
+    await work(client, material_id, "Concept C1")
+    after_try = await new_try(client, ai, material_id, "move_on")
+    await work(client, material_id, "Concept C2")
+    left_again = (await later(client, material_id)).json()
+
+    assert results(after_quiz) == results(left) == ["Concept C3", "Concept C4"]
+    assert left["quiz"] == after_quiz["quiz"]
+    assert results(after_try) == results(left_again) == ["Concept C1", "Concept C2"]
+    assert left_again["quiz"] == after_try["quiz"]
+
+
+async def test_leaving_a_concept_after_a_try_with_no_move_on_shows_its_objective_with_the_hint(
+    client: httpx.AsyncClient, ai: ScriptedAi
+) -> None:
+    material_id = await after_two_quizzes(client, ai)
+    await work(client, material_id, "Concept C1")
+    await new_try(client, ai, material_id, "probe")
+
+    shown = (await later(client, material_id)).json()
+
+    assert results(shown) == ["Concept C1", "Concept C2"]
+    assert shown["quiz"]["results"][0]["reason"] == "Try hint: probe."
+
+
+async def test_the_quiz_of_the_next_objective_brings_its_own_results_after_a_new_try(
+    client: httpx.AsyncClient, ai: ScriptedAi
+) -> None:
+    material_id = await after_two_quizzes(client, ai)
+    await work(client, material_id, "Concept C1")
+    await new_try(client, ai, material_id, "move_on")
+    await know(client, material_id, "O3")
+
+    shown = await take_quiz(client, material_id)
+
+    assert results(shown) == ["Concept C5", "Concept C6"]
+
+
+async def test_while_suro_reads_the_quiz_after_try_again_the_results_do_not_tell_its_concept(
+    empty_database: Database, clock: FixedClock, storage: LocalStorage
+) -> None:
+    held = HeldAi("judge")
+    held.release.set()
+    async with open_client(empty_database, OutsideServices(held, clock, storage)) as client:
+        material_id = await quizzed_but_c1(client, held)
+        await know(client, material_id, "O2")
+        await take_quiz(client, material_id)
+        held.scripts["tutor"] = [said("Here is C1.")]
+        await again(client, material_id, "C1")
+        await send(client, material_id, "Strong.")
+        await client.post(QUIZ_START.format(material_id))
+        held.release.clear()
+        await answer(client, material_id, "My answer.")
+        reading = await view(client, material_id)
+        held.release.set()
+        done = await settled(client, material_id)
+
+    assert reading["quiz"]["reading"] is True
+    assert results(reading) == results(done) == ["Concept C1", "Concept C2"]
+    assert [c["state"] for c in reading["quiz"]["results"]] == ["not_asked", "explained"]
+    assert [c["state"] for c in done["quiz"]["results"]] == ["explained", "explained"]
+
+
+async def test_while_suro_reads_a_quiz_answer_again_the_suggestion_names_no_concept_of_that_quiz(
+    empty_database: Database, clock: FixedClock, storage: LocalStorage
+) -> None:
+    held = HeldAi("judge")
+    held.release.set()
+    async with open_client(empty_database, OutsideServices(held, clock, storage)) as client:
+        material_id = await in_review(client, held)
+        # The call on C1 breaks, and C2 is a gap.
+        broken = ConnectionError("The network is down.")
+        held.scripts |= {"judge": [broken, judged("probe"), judged()], "tutor": [said()]}
+        await know(client, material_id, "O1")
+        await take_quiz(client, material_id)
+        await know(client, material_id, "O2")
+        await take_quiz(client, material_id)
+        await work(client, material_id, "Concept C2")
+        await new_try(client, held, material_id, "probe")
+        before = (await later(client, material_id)).json()
+        held.release.clear()
+        reading = (await client.post(READ_AGAIN.format(material_id))).json()
+        held.release.set()
+        await settled(client, material_id)
+
+    assert before["quiz"]["suggestion"]["concept_id"] == concept_of(before, "C2")["id"]
+    assert results(reading) == ["Concept C1", "Concept C2"]
+    assert (workable(reading), reading["quiz"]["suggestion"]) == ([], None)
 
 
 async def test_no_gap_can_start_while_the_next_objective_opens(

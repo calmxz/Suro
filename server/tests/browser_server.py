@@ -40,6 +40,8 @@ from tests.teaching_support import learner_words, note_of, tutor_json
 FOUR_CONCEPTS = b"Suro splits this in four"
 # The second objective of a material with these words builds on the first one.
 BUILDS_ON = b"Suro builds the second on the first"
+# A material with these words has three objectives, so that one still waits after two quizzes.
+THREE_OBJECTIVES = b"Suro splits this in three"
 # The first objective of a material with these words has no quiz question.
 NO_QUIZ = b"Suro asks no quiz on the first"
 # The session of a material with these words gets the name that follows them, up to the period.
@@ -298,6 +300,10 @@ class BrowserAi(ScriptedAi):
             first = objective("O1", [concept("C1", "fact_or_definition"), concept("C2")])
             second = objective("O2", [concept("C3"), concept("C4")], builds_on=("C1",))
             return ai_reply(split_json([first, second]))
+        if request.job == "split" and THREE_OBJECTIVES in data:
+            first = objective("O1", [concept("C1", "fact_or_definition"), concept("C2")])
+            second = objective("O2", [concept("C3"), concept("C4")])
+            return ai_reply(split_json([first, second, objective("O3", [concept("C5")])]))
         if request.job == "split" and NO_QUIZ in data:
             bare = [concept(name) | {"questions": []} for name in ("C1", "C2")]
             second = objective("O2", [concept("C3"), concept("C4")])
