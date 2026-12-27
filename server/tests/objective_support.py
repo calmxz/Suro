@@ -24,7 +24,7 @@ async def take_quiz(
     """Answers each question that is still open in the quiz, and returns the view after it."""
     shown = await view(client, material_id)
     while shown["quiz"]["question"] is not None:
-        assert (await answer(client, material_id, text)).status_code == 200
+        assert (await answer(client, material_id, text, shown)).status_code == 200
         shown = await settled(client, material_id)
     return shown
 

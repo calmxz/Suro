@@ -23,6 +23,17 @@ TEST_DATABASE = "suro_behavior_test"
 MOST_WORKERS_WITH_A_SLOT = 6
 
 
+def pytest_addoption(parser: pytest.Parser) -> None:
+    parser.addoption("--shard", help="Run one part of the tests, such as 2/6. CI runs all parts.")
+
+
+def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
+    """Keeps every sixth test for a part of 6, so that a slow file spreads over the parts."""
+    if shard := config.option.shard:
+        number, count = map(int, shard.split("/"))
+        items[:] = items[number - 1 :: count]
+
+
 @pytest.hookimpl(wrapper=True)
 def pytest_cmdline_main(config: pytest.Config) -> Generator[None, object, object]:
     """Limits the workers of a run with a slot, before xdist reads the limit."""
@@ -83,8 +94,9 @@ async def database(anyio_backend: str) -> AsyncIterator[Database]:
 @pytest.fixture
 async def empty_database(database: Database) -> Database:
     async with database.transaction() as db:
-        for table in reversed(Base.metadata.sorted_tables):
-            await db.execute(table.delete())
+        # One statement, because each one waits for the database, and each test runs this.
+        deletes = "; ".join(f"DELETE FROM {t.name}" for t in reversed(Base.metadata.sorted_tables))
+        await db.execute(text(f"DO $$ BEGIN {deletes}; END $$"))
         # The migration adds the owner's learner, so each test starts with it too.
         db.add(Learner(spends_owner_budget=True))
     return database

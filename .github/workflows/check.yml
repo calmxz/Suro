@@ -8,30 +8,60 @@ on:
 permissions:
   contents: read
 
+# A new push to a pull request stops the run of the push before it.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+env:
+  COMPOSE_FILE: compose.yaml:compose.ci.yaml
+
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 10
     strategy:
       # A failure in one part does not hide the results of the others.
       fail-fast: false
       matrix:
-        part: [browser-1, browser-2, rest]
+        # check.py fails when a part of the tests is missing here.
+        part:
+          - rest
+          - server-1-of-6
+          - server-2-of-6
+          - server-3-of-6
+          - server-4-of-6
+          - server-5-of-6
+          - server-6-of-6
+          - browser-1-of-8
+          - browser-2-of-8
+          - browser-3-of-8
+          - browser-4-of-8
+          - browser-5-of-8
+          - browser-6-of-8
+          - browser-7-of-8
+          - browser-8-of-8
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # Beside the next steps. check.py starts the database.
+      - if: matrix.part != 'rest'
+        run: nohup docker pull --quiet postgres:17 > /dev/null 2>&1 &
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - if: ${{ !startsWith(matrix.part, 'server') }}
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 26
           cache: npm
           cache-dependency-path: web/package-lock.json
       - run: uv sync --locked
         working-directory: server
-      - run: npm ci
+      - if: ${{ !startsWith(matrix.part, 'server') }}
+        run: npm ci
         working-directory: web
-      - if: matrix.part != 'rest'
-        run: npx playwright install --with-deps chromium
+      # The runner has the system libraries, and the tests need only the browser with no window.
+      - if: startsWith(matrix.part, 'browser')
+        run: npx playwright install --only-shell chromium
         working-directory: web
       - run: uv run check.py --part ${{ matrix.part }}
