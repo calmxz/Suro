@@ -31,9 +31,13 @@ class MaterialTooLong(UnusableReply):
 
 
 def parsed[Schema: BaseModel](reply: AiReply, job: str, schema: type[Schema]) -> Schema:
-    """A reply that ended normally, read into its schema. It raises UnusableReply."""
+    """A reply that ended normally, read into its schema. It raises UnusableReply.
+
+    A reply that reached the output limit raises MaterialTooLong, because a new try would probably
+    fail the same way. `read` tells a reply that is too long from a material that is.
+    """
     # Only a reply that ended normally is usable, even if a cut-off text is valid JSON.
-    if reply.stop_reason in TOO_LONG_STOP_REASONS:
+    if reply.stop_reason == "max_tokens" or reply.stop_reason in TOO_LONG_STOP_REASONS:
         raise MaterialTooLong(f"the {job} stopped with {reply.stop_reason}")
     if reply.stop_reason != "end_turn":
         raise UnusableReply(f"the {job} stopped with {reply.stop_reason}")

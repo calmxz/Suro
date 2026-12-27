@@ -15,7 +15,7 @@ from suro.database import Database
 from suro.ledger import ask
 from suro.material.intake import TEXT_PAGES
 from suro.outside import AiRequest, OutsideServices
-from suro.replies import MaterialTooLong, Text, UnusableReply, parsed
+from suro.replies import Text, UnusableReply, parsed
 
 log = logging.getLogger(__name__)
 
@@ -223,9 +223,6 @@ async def split(
     )
     if reply.stop_reason == "refusal":
         raise SplitRefused
-    if reply.stop_reason == "max_tokens":
-        # A new try would probably fail the same way.
-        raise MaterialTooLong("the split stopped with max_tokens")
     result = parsed(reply, "split", Split)
     if not any(o.concepts for o in result.objectives):
         raise UnusableReply("the split has no concepts")
