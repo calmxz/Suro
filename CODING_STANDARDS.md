@@ -22,6 +22,10 @@ While a request runs, each click takes effect or shows why it did not. A late an
 
 Check two quick clicks, a click right after a refusal, a late poll, and a refused request from another part of the page.
 
+## Fixed text on a screen
+
+Text on a screen is true in every state that shows it. List those states, also the moments between an answer and its result. When an agreed criterion makes the text untrue in one of them, report that as a finding, and give the owner the options.
+
 ## Paid calls
 
 After a paid call, every way it can fail keeps the usable part of the reply, and records the cost exactly once. Check a cancelled call, a broken-off stream, a value that the database refuses, and a failed or repeated write.

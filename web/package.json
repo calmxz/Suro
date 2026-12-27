@@ -14,7 +14,8 @@
     "format": "oxfmt",
     "format:check": "oxfmt --check",
     "typecheck": "tsc -b",
-    "test:browser": "playwright test"
+    "test:browser": "playwright test",
+    "look:real": "node browser-tests/look-real.ts"
   },
   "dependencies": {
     "react": "^19.3.1",
