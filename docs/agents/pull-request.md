@@ -7,6 +7,8 @@ The owner reviews from the pull request, and wants to see what changed without r
 - **A rule, a flow, or a state that changed:** a Mermaid diagram of before and after.
 - **Numbers that changed, such as a cost, a time, or a score:** a Mermaid chart or a table, with how you measured them and the number of runs.
 - **A change with no screen:** the lines of the test that failed before the change, and the same test passing after it. For a script or a setting, the command and its output.
+- **A change only to tests:** break the code that the test guards, and show the lines of the test that fail. Then restore the code, and show the test passing.
+- **A cleanup that keeps the behavior:** the existing tests that cover the code, passing with no edit. If a test had to change, name it and give the reason.
 - **The ticket:** a table with one row for each acceptance criterion, and its proof: the name of the test, the picture, or the output. Write "not verified", with the reason, for a criterion that has no proof.
 - **Try it yourself:** one to three steps that show the change in the app, when the owner can see it there.
 - **Not verified:** end with one line that names what nobody tried, with the reason, or says that nothing is left.
