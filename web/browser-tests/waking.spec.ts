@@ -169,7 +169,10 @@ async function endSignIn(page: Page, url: string) {
 test('when the sign-in at Cloudflare has ended, the page asks for a reload at once', async ({
   page,
 }) => {
+  // Its request can come after the load of the page, and it does not count.
+  const first = page.waitForResponse('**/api/materials');
   await page.goto('/');
+  await first;
   const requests = await endSignIn(page, '**/api/materials');
   await page.reload();
 

@@ -3,13 +3,15 @@
 # ///
 """Runs every check and every test: uv run check.py
 
-CI runs three parts on three computers: --part browser-1 and --part browser-2 each run half of the
-browser tests, and --part rest runs everything else. --part quick runs only the format, lint, and
-type checks, in a few seconds. The local commit hook runs it.
+CI runs six parts at the same time, each on its own computer: --part server-1-of-2 runs one half of
+the behavior tests, --part browser-1-of-3 one third of the browser tests, and --part rest everything
+else. --part quick runs only the format, lint, and type checks, in a few seconds. The
+local commit hook runs it.
 """
 
 import argparse
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -22,7 +24,12 @@ SERVER = ROOT / "server"
 WEB = ROOT / "web"
 
 DATABASE = ("Test database", ROOT, "docker compose up --detach --wait")
-BROWSER = ("Browser tests", WEB, "npm run test:browser")
+BEHAVIOR = ("Behavior tests", SERVER, "uv run pytest")
+# With no trace, because Playwright records one of each test, also of a test that passes. To get
+# the trace of a test that failed, run its file alone.
+BROWSER = ("Browser tests", WEB, "npm run test:browser -- --trace=off")
+WORKFLOW = ROOT / ".github" / "workflows" / "check.yml"
+SHARD = re.compile(r"(server|browser)-(\d+)-of-(\d+)")
 # Git ignores .claude, so CI and a new copy of the repo do not have this test.
 HOOK_TEST = ".claude/hooks/command-guard.test.mjs"
 
@@ -45,11 +52,8 @@ STEPS = [
 # The test steps use their own databases and ports, so they run at the same time. A passed
 # test step prints only its last line. Its full output is long, and it has the tracebacks
 # that the browser tests expect.
-TESTS = [
-    # pytest.ini sets the workers.
-    ("Behavior tests", SERVER, "uv run pytest"),
-    BROWSER,
-]
+# pytest.ini sets the workers of the behavior tests.
+TESTS = [BEHAVIOR, BROWSER]
 
 # The command that repairs a failed step.
 REPAIRS = {
@@ -87,6 +91,23 @@ def files_near_limit() -> list[tuple[int, str]]:
     return sorted(near, reverse=True)
 
 
+def missing_parts() -> list[str]:
+    """The parts that CI must run and does not. Without this check, their tests run nowhere."""
+    parts = set(re.findall(r"[\w-]+-of-\d+", WORKFLOW.read_text(encoding="utf-8")))
+    counts = {(m[1], int(m[3])) for part in parts if (m := SHARD.fullmatch(part))}
+    kinds = [kind for kind, _ in counts]
+    missing = [f"{kind}-1-of-1" for kind in ("server", "browser") if kinds.count(kind) != 1]
+    needed = {f"{kind}-{n}-of-{count}" for kind, count in counts for n in range(1, count + 1)}
+    return [*missing, *sorted(needed - parts)]
+
+
+def part_name(text: str) -> str:
+    match = SHARD.fullmatch(text)
+    if text in ("quick", "rest") or (match and 1 <= int(match[2]) <= int(match[3])):
+        return text
+    raise argparse.ArgumentTypeError("use quick, rest, server-1-of-2, or browser-1-of-3")
+
+
 def run_step(folder: Path, command: str, *, quiet: bool) -> tuple[bool, bytes, float]:
     """Returns whether the step passed, its output if it is quiet, and its time in seconds."""
     start = time.monotonic()
@@ -120,18 +141,17 @@ def write(output: bytes) -> None:
 
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--part", choices=["quick", "browser-1", "browser-2", "rest"])
+    parser.add_argument("--part", type=part_name)
     part = parser.parse_args().part
     steps, tests = STEPS, TESTS
     if part == "quick":
         steps, tests = QUICK, []
     elif part == "rest":
-        tests = [test for test in TESTS if test is not BROWSER]
-    elif part is not None:
-        half = part.removeprefix("browser-")
+        steps, tests = [step for step in STEPS if step is not DATABASE], []
+    elif part is not None and (match := SHARD.fullmatch(part)):
         steps = [DATABASE]
-        name, folder, command = BROWSER
-        tests = [(name, folder, f"{command} -- --shard={half}/2")]
+        name, folder, command = BEHAVIOR if match[1] == "server" else BROWSER
+        tests = [(name, folder, f"{command} --shard={match[2]}/{match[3]}")]
 
     start = time.monotonic()
     print("\n== File sizes", flush=True)
@@ -142,6 +162,9 @@ def main() -> int:
     if any(tokens > TOKEN_LIMIT for tokens, _ in near):
         print("Split each file over the limit by its jobs. Do not trim it to fit.")
         print("\n[ERROR] Failed: File sizes. The later steps did not run.")
+        return 1
+    if part in (None, "rest") and (missing := missing_parts()):
+        print(f"\n[ERROR] Failed: {WORKFLOW.name} does not run {', '.join(missing)}.")
         return 1
     # The quick steps come first, so a failure costs seconds and not the time of the tests.
     times = []

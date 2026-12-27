@@ -115,27 +115,40 @@ async def view(client: httpx.AsyncClient, material_id: int) -> dict[str, Any]:
     return (await client.get(TEACHING.format(material_id))).json()
 
 
-async def answer(client: httpx.AsyncClient, material_id: int, text: str) -> httpx.Response:
-    """Answers the open question of the quiz."""
-    question = (await view(client, material_id))["quiz"]["question"]
+async def answer(
+    client: httpx.AsyncClient, material_id: int, text: str, shown: dict[str, Any] | None = None
+) -> httpx.Response:
+    """Answers the open question of the quiz. A caller that has the newest view saves a request."""
+    question = (shown or await view(client, material_id))["quiz"]["question"]
     return await client.post(
         QUIZ_ANSWERS.format(material_id), json={"question_id": question["id"], "text": text}
     )
 
 
-async def settled(client: httpx.AsyncClient, material_id: int) -> dict[str, Any]:
-    """The view once Suro reads no answer any more."""
-    # The judge runs in a task of the server, which the test sees only through the API.
+def judge_tasks() -> list[asyncio.Task]:
+    return [t for t in asyncio.all_tasks() if "_judge" in getattr(t.get_coro(), "__qualname__", "")]
+
+
+async def view_once(
+    client: httpx.AsyncClient, material_id: int, ready: Callable[[dict[str, Any]], bool]
+) -> dict[str, Any]:
+    """The first view that is ready. Only the API decides that.
+
+    A view is slow, so it first gives the judge a moment to end, and does not ask in between.
+    """
     async with asyncio.timeout(5):
         while True:
+            if tasks := judge_tasks():
+                await asyncio.wait(tasks, timeout=0.05)
             shown = await view(client, material_id)
-            if not shown["quiz"]["reading"]:
+            if ready(shown):
                 return shown
             await asyncio.sleep(0.01)
 
 
-def judge_tasks() -> list[asyncio.Task]:
-    return [t for t in asyncio.all_tasks() if "_judge" in getattr(t.get_coro(), "__qualname__", "")]
+async def settled(client: httpx.AsyncClient, material_id: int) -> dict[str, Any]:
+    """The view once Suro reads no answer any more."""
+    return await view_once(client, material_id, lambda shown: not shown["quiz"]["reading"])
 
 
 async def until(condition: Callable[[], bool]) -> None:

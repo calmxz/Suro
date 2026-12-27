@@ -1,6 +1,5 @@
 """What the tests of the final assessment share."""
 
-import asyncio
 import json
 from datetime import timedelta
 from typing import Any
@@ -10,7 +9,7 @@ import httpx
 from suro.outside import AiReply, AiRequest
 from tests.gap_support import answer_try, explain, tried
 from tests.objective_support import know, take_quiz
-from tests.quiz_support import judged, settled, view
+from tests.quiz_support import judged, settled, view, view_once
 from tests.refusal_support import concept_of, concepts_with
 from tests.review_support import in_review
 from tests.support import FixedClock, ScriptedAi, ai_reply, concept, objective, split_json
@@ -103,22 +102,21 @@ async def start(client: httpx.AsyncClient, material_id: int) -> dict[str, Any]:
 
 
 async def reply_to(
-    client: httpx.AsyncClient, material_id: int, text: str = "My answer.", **kw: Any
+    client: httpx.AsyncClient,
+    material_id: int,
+    text: str = "My answer.",
+    shown: dict[str, Any] | None = None,
+    **kw: Any,
 ) -> httpx.Response:
     """Answers the open question of the final assessment, or no question when there is none."""
-    asked = (await view(client, material_id))["assessment"]["question"] or {"id": 0}
+    asked = (shown or await view(client, material_id))["assessment"]["question"] or {"id": 0}
     body = {"question_id": asked["id"], "text": text}
     return await client.post(ASSESSMENT_ANSWERS.format(material_id), json=body, **kw)
 
 
 async def once_read(client: httpx.AsyncClient, material_id: int) -> dict[str, Any]:
     """The view once Suro reads no answer of the final assessment."""
-    async with asyncio.timeout(5):
-        while True:
-            shown = await view(client, material_id)
-            if not shown["assessment"]["reading"]:
-                return shown
-            await asyncio.sleep(0.01)
+    return await view_once(client, material_id, lambda shown: not shown["assessment"]["reading"])
 
 
 async def take_part(
@@ -151,7 +149,7 @@ async def answer_on(
         )
         ai.scripts["judge"] = [reply]
         asked.append(shown["turns"][-1]["text"])
-        assert (await reply_to(client, material_id)).status_code == 200
+        assert (await reply_to(client, material_id, shown=shown)).status_code == 200
         shown = await once_read(client, material_id)
     assert left == []
     return asked, shown
@@ -194,11 +192,13 @@ async def new_try(
 ) -> dict[str, Any]:
     """The learner gets the question of a new try on the concept in work, and answers it."""
     ai.scripts["tutor"] = [tried()]
-    assert (await explain(client, material_id, text))[-1]["type"] == "replied"
+    replied = (await explain(client, material_id, text))[-1]
+    assert replied["type"] == "replied"
     ai.scripts["judge"] = [
         judged(verdict, f"The try reason of a {verdict}.", hint=f"Try hint: {verdict}.")
         if isinstance(verdict, str)
         else verdict
     ]
-    assert (await answer_try(client, material_id, "My answer.")).status_code == 200
+    answered = await answer_try(client, material_id, "My answer.", replied["teaching"])
+    assert answered.status_code == 200
     return await settled(client, material_id)

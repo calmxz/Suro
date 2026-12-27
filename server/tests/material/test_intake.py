@@ -1,16 +1,14 @@
-import io
 import json
 
 import httpx
 import pytest
-from pypdf import PdfWriter
 from sqlalchemy import func, select
 
 from suro.database import Database
 from suro.material.intake import SIZE_LIMIT
 from suro.models import Material
 from suro.outside.storage import LocalStorage
-from tests.support import ScriptedAi, make_pdf
+from tests.support import ScriptedAi, make_pdf, pdf_from, pdf_stream
 
 
 async def assert_nothing_happened(
@@ -24,17 +22,16 @@ async def assert_nothing_happened(
 
 
 def pdf_of_exactly(size: int) -> bytes:
-    """A readable PDF with padding in its metadata, so that it has exactly this size."""
+    """A readable PDF with padding that no page uses, so that it has exactly this size."""
+    pages = [
+        b"<< /Type /Catalog /Pages 2 0 R >>",
+        b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] >>",
+    ]
     padding = 0
-    while True:
-        writer = PdfWriter()
-        writer.add_blank_page(width=200, height=200)
-        writer.add_metadata({"/Padding": "x" * padding})
-        output = io.BytesIO()
-        writer.write(output)
-        if len(output.getvalue()) == size:
-            return output.getvalue()
-        padding += size - len(output.getvalue())
+    while len(pdf := pdf_from([*pages, pdf_stream(b"x" * padding)])) != size:
+        padding += size - len(pdf)
+    return pdf
 
 
 @pytest.mark.parametrize(

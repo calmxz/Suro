@@ -54,9 +54,10 @@ async def quizzed(
     """A material whose quiz is over, with these verdicts."""
     ai.scripts["judge"] = list(WITH_GAPS if verdicts is None else verdicts)
     material_id = await in_quiz(client, ai)
+    shown = None
     for n in range(len(ai.scripts["judge"])):
-        await answer(client, material_id, f"My answer {n}.")
-        await settled(client, material_id)
+        await answer(client, material_id, f"My answer {n}.", shown)
+        shown = await settled(client, material_id)
     return material_id
 
 
@@ -98,9 +99,11 @@ async def explain(client: httpx.AsyncClient, material_id: int, text: str | None)
     return events(await ask_explanation(client, material_id, text))
 
 
-async def answer_try(client: httpx.AsyncClient, material_id: int, text: str) -> httpx.Response:
+async def answer_try(
+    client: httpx.AsyncClient, material_id: int, text: str, shown: dict[str, Any] | None = None
+) -> httpx.Response:
     """Answers the open question of the try, or no question when there is none."""
-    question_id = ((await view(client, material_id))["gap"] or {}).get("question_id") or 0
+    question_id = ((shown or await view(client, material_id))["gap"] or {}).get("question_id") or 0
     body = {"question_id": question_id, "text": text}
     return await client.post(GAP_ANSWERS.format(material_id), json=body)
 
