@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { FormEvent } from 'react';
+import type { FormEvent, KeyboardEvent } from 'react';
 import {
   answerAssessment,
   answerGap,
@@ -37,9 +37,29 @@ const tooLongMessage = 'This message is longer than 5,000 characters. Write a sh
 // Below it, the panel starts closed, and it slides over the conversation. 48rem is 768 px.
 // The panel opens or closes when the width crosses this line.
 const wide = '(min-width: 48rem)';
+// A finger is the main pointer, as on a phone. Its keyboard has no Shift+Enter for a new line. A
+// laptop with a touch screen has a mouse or a touchpad as the main pointer.
+const touch = '(pointer: coarse)';
 
 // One empty list, so that the panel keeps the same props while the teaching loads.
 const noObjectives: TeachingView['objectives'] = [];
+
+/**
+ * On a computer, Enter sends what is in the box, as a click on "Send" does, and Shift+Enter makes a
+ * new line. Enter can also end a word that a keyboard for another language composes. Safari ends
+ * the word before it tells of that key, so only the key code 229 marks it.
+ */
+function sendOnEnter(event: KeyboardEvent<HTMLTextAreaElement>) {
+  const isComposing = event.nativeEvent.isComposing || event.keyCode === 229;
+  if (event.key !== 'Enter' || event.shiftKey || isComposing || window.matchMedia(touch).matches) {
+    return;
+  }
+  event.preventDefault();
+  // A key that stays down repeats. It must not send a refused message again.
+  if (!event.repeat) {
+    event.currentTarget.form?.requestSubmit();
+  }
+}
 
 /** The conversation with the tutor on each objective in turn, with the concept panel. */
 export function Teaching({
@@ -294,6 +314,7 @@ export function Teaching({
                 value={text}
                 readOnly={busy}
                 onChange={(event) => setText(event.target.value)}
+                onKeyDown={sendOnEnter}
               />
               <button type="submit" disabled={busy}>
                 Send
