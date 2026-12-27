@@ -7,6 +7,8 @@ import {
   comeBack,
   learner,
   messageBox,
+  panel,
+  region,
   results,
   send,
   startQuiz,
@@ -97,7 +99,7 @@ test('a second try with no move on asks what is unclear with no skip, and a thir
 }) => {
   await quizWith(page, wrong);
   await expect(choices(page)).toContainText(
-    'Suro suggests: work on Concept C1 now, because it is the first open idea of this objective.',
+    'Suro suggests: work on Concept C1 now, because it is the first open idea that you can still try.',
   );
   await choices(page).getByRole('button', { name: 'Work on Concept C1 now' }).click();
   const learnerTurns = await learner(page).count();
@@ -131,6 +133,25 @@ test('a second try with no move on asks what is unclear with no skip, and a thir
   await expect(choices(page).getByRole('button', { name: /^Work on/ })).toHaveCount(0);
   await expect(comeBack(page).locator('li')).toHaveText(
     `Concept C1${laterHint}It had its three tries.Explain this again`,
+  );
+});
+
+test('when an earlier open idea has no try left, Suro suggests the next one as the first that the learner can still try', async ({
+  page,
+}) => {
+  await startQuiz(page);
+  await answerAll(page, [wrong, wrong, wrong]);
+  await choices(page).getByRole('button', { name: 'Work on Concept C1 now' }).click();
+  await idea(page).getByRole('button', { name: 'Skip this' }).click();
+  await send(page, close, answerBox(page));
+  await send(page, 'I do not see the link.', unclearBox(page));
+  await send(page, close, answerBox(page));
+
+  await idea(page).getByRole('button', { name: 'Come back to this later' }).click();
+
+  await expect(results(page).locator('li').first()).toHaveText(`Concept C1 Not yet${laterHint}`);
+  await expect(choices(page)).toContainText(
+    'Suro suggests: work on Concept C2 now, because it is the first open idea that you can still try.',
   );
 });
 
@@ -273,4 +294,65 @@ test('what is unclear about one idea does not go to another idea that a second t
   await expect(page.getByRole('region', { name: 'Concept C2', exact: true })).toBeVisible();
   await expect(page.getByRole('alert')).toHaveText('Suro did not answer. Try again.');
   await expect(unclearBox(page)).toHaveValue('');
+});
+
+const right = 'Your latest answer was right. One question on this concept is still open.';
+const aboutEarlier = ' This hint is about your earlier answer to it:';
+
+test('after a right answer to a new try, Suro says that it was right, and that the hint is about the earlier answer to the open question', async ({
+  page,
+}) => {
+  await startQuiz(page);
+  // The hint on the first answer differs, so the hint on the open question shows which one it is.
+  const closed = 'Your answer said what cells make. It did not say from what.';
+  await answerAll(page, [fine, 'Suro judges this probe: cells make energy.', close]);
+  await expect(results(page).locator('li').last()).toHaveText(`Concept C2 Not yet${closed}`);
+  await expect(choices(page)).toContainText('because your answer was already close.');
+  await choices(page).getByRole('button', { name: 'Work on Concept C2 now' }).click();
+  const c2 = region(page, 'Concept C2');
+  await expect(c2).toContainText(`What was missing: ${closed}`);
+  await c2.getByRole('button', { name: 'Skip this' }).click();
+
+  await send(page, fine, answerBox(page));
+
+  await expect(results(page).locator('li').last()).toHaveText(
+    `Concept C2 Not yet${right}${aboutEarlier}${firstHint}`,
+  );
+  await expect(choices(page)).toContainText(
+    'Suro suggests: work on Concept C2 now, because your earlier answer was already close.',
+  );
+  // The panel stays as it was.
+  await expect(panel(page).locator('.objectives li li').nth(1)).toHaveText(
+    `Concept C2 Not yet · 1 of 2 answers${firstHint}`,
+  );
+  await expect(comeBack(page).locator('li')).toHaveText(`Concept C2${firstHint}Work on this now`);
+  await expect(page.locator('body')).not.toContainText(/\bgaps?\b|master/i);
+  await choices(page).getByRole('button', { name: 'Work on Concept C2 now' }).click();
+  await expect(c2).toContainText(`What was missing in your earlier answer: ${firstHint}`);
+  await c2.getByRole('button', { name: 'Skip this' }).click();
+
+  // The latest answer is then not right.
+  await send(page, close, answerBox(page));
+
+  await expect(c2).toContainText(`What was missing: ${laterHint}`);
+  await c2.getByRole('button', { name: 'Come back to this later' }).click();
+  await expect(results(page).locator('li').last()).toHaveText(`Concept C2 Not yet${laterHint}`);
+});
+
+test('after a right answer to a new try, Suro names no hint when the open question has none', async ({
+  page,
+}) => {
+  const refused = 'Suro refuses this judge. Cells make energy.';
+  await startQuiz(page);
+  await answerAll(page, [fine, refused, refused]);
+  await choices(page).getByRole('button', { name: 'Get a new question on Concept C2' }).click();
+
+  await send(page, fine, answerBox(page));
+
+  await expect(results(page).locator('li').last()).toHaveText(
+    `Concept C2 Not yet${right}Suro could not check one of your answers on this concept.`,
+  );
+  await expect(choices(page)).toContainText(
+    'Suro suggests: work on Concept C2 now, because Suro could not check your earlier answer on it.',
+  );
 });

@@ -51,7 +51,11 @@ export function GapWork({
       Come back to this later
     </button>
   );
-  const missing = gap.missing !== null && <p>What was missing: {gap.missing}</p>;
+  const missing = gap.missing !== null && (
+    <p>
+      What was missing{gap.latest_try_right && ' in your earlier answer'}: {gap.missing}
+    </p>
+  );
   if (state === 'gap_unclear') {
     return (
       <section className="next offer" aria-labelledby="gap-title">

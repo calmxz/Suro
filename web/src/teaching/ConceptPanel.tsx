@@ -40,24 +40,38 @@ function uncheckedWords(concept: PanelConcept): string {
 
 /**
  * One concept with its state, the reason of a concept that is not explained, and a line when Suro
- * could not check an answer on it. `stateOnly` leaves out the date and the count of answers.
+ * could not check an answer on it. `inResults` leaves out the date and the count of answers, and says
+ * when the latest answer was right although the concept is not explained.
  */
 export function ConceptLine({
   concept,
-  stateOnly = false,
+  inResults = false,
   nameId,
 }: {
   concept: PanelConcept;
-  stateOnly?: boolean;
+  inResults?: boolean;
   /** The ID of the name, for a button that is about the concept. */
   nameId?: string;
 }) {
+  // With no hint and no answer in the count, the open question is one of the final assessment whose
+  // answer Suro never checked. No new try counts for it: see point 9 of ADR 0029.
+  const neverChecked = concept.reason === null && concept.unchecked_answers === 0;
   return (
     <>
       <span id={nameId}>{concept.name}</span>{' '}
       <span className={`state ${concept.state}`}>
-        {stateOnly ? stateWords[concept.state] : panelState(concept)}
+        {inResults ? stateWords[concept.state] : panelState(concept)}
       </span>
+      {inResults && concept.latest_try_right && (
+        <p className="reason">
+          Your latest answer was right. One question on this concept is still open.
+          {concept.reason !== null && ' This hint is about your earlier answer to it:'}
+          {neverChecked && ' Suro could not check your answer to it.'}
+          {neverChecked &&
+            concept.can_check &&
+            ' You can ask for a new check in the concept panel.'}
+        </p>
+      )}
       {concept.state === 'not_yet' && concept.reason !== null && (
         <p className="reason">{concept.reason}</p>
       )}

@@ -91,6 +91,7 @@ async def test_work_on_a_gap_shows_what_was_missing_and_makes_no_ai_call(
         "concept": "Concept C1",
         "try_number": 2,
         "missing": C1_HINT,
+        "latest_try_right": False,
         "can_skip": True,
         "question_id": None,
         "answered": False,

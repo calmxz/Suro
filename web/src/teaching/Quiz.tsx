@@ -124,7 +124,7 @@ export function Results({
       <ul className="concepts">
         {results.map((concept) => (
           <li key={concept.id}>
-            <ConceptLine concept={concept} stateOnly />
+            <ConceptLine concept={concept} inResults />
           </li>
         ))}
       </ul>

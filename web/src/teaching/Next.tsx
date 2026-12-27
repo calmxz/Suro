@@ -8,10 +8,16 @@ type Suggestion = NonNullable<NonNullable<Teaching['quiz']>['suggestion']>;
 // open idea.
 const because: Record<Suggestion['because'], string> = {
   close: 'because your answer was already close',
-  first: 'because it is the first open idea of this objective',
+  first: 'because it is the first open idea that you can still try',
   no_tries_left: 'because each open idea had its three tries',
   not_checked: 'because Suro could not check your answer on it',
   cannot_ask: 'because Suro cannot ask a new question on an open idea now',
+};
+
+// After a right answer to a new try, these reasons are about an earlier answer.
+const becauseEarlier: Partial<typeof because> = {
+  close: 'because your earlier answer was already close',
+  not_checked: 'because Suro could not check your earlier answer on it',
 };
 
 export const listFormat = new Intl.ListFormat('en');
@@ -24,9 +30,10 @@ export function Suggested({
   concept: PanelConcept;
   suggestion: Suggestion;
 }) {
+  const words = concept.latest_try_right ? { ...because, ...becauseEarlier } : because;
   return (
     <p>
-      Suro suggests: work on {concept.name} now, {because[suggestion.because]}.
+      Suro suggests: work on {concept.name} now, {words[suggestion.because]}.
     </p>
   );
 }
