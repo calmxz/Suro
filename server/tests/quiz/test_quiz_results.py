@@ -8,6 +8,7 @@ from suro.database import Database
 from suro.models import QuestionVerdict, QuizQuestion
 from suro.outside import OutsideServices
 from suro.outside.storage import LocalStorage
+from suro.teaching.panel import PanelConcept
 from tests.quiz_support import (
     QUESTIONS,
     REFUSED,
@@ -36,22 +37,23 @@ VERDICTS = [
 
 
 def not_asked(concept: dict, name: str, count: int) -> dict:
-    return {
-        "id": concept["id"],
-        "name": name,
-        "state": "not_asked",
-        "move_ons": 0,
-        "question_count": count,
-        "reason": None,
-        "latest_try_right": False,
-        "verdict_date": None,
-        "unchecked_answers": 0,
-        "tries": 0,
-        "decided": False,
-        "can_work": False,
-        "can_try_again": False,
-        "can_check": False,
-    }
+    expected = PanelConcept(
+        id=concept["id"],
+        name=name,
+        state="not_asked",
+        move_ons=0,
+        question_count=count,
+        reason=None,
+        latest_try_right=False,
+        verdict_date=None,
+        unchecked_answers=0,
+        tries=0,
+        decided=False,
+        can_work=False,
+        can_try_again=False,
+        can_check=False,
+    )
+    return expected.model_dump(mode="json")
 
 
 async def test_the_verdicts_show_only_when_the_quiz_is_over(
