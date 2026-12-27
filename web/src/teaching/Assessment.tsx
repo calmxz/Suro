@@ -29,6 +29,7 @@ function Before({
     .flatMap((objective) => objective.concepts)
     .filter((concept) => concept.state === 'not_yet' && concept.tries < TRIES)
     .map((concept) => concept.name);
+  const onlySome = toTry.length > 0 && toTry.length < open.length;
   return (
     <section className="next offer" aria-labelledby="assessment-title">
       <h2 id="assessment-title">The final assessment is next</h2>
@@ -41,14 +42,10 @@ function Before({
           Still open: {listFormat.format(open)}.
           {toTry.length > 0 &&
             ` It is better to work on ${
-              toTry.length < open.length
-                ? listFormat.format(toTry)
-                : open.length === 1
-                  ? 'this'
-                  : 'these'
+              onlySome ? listFormat.format(toTry) : open.length === 1 ? 'this' : 'these'
             } first, but you can start now.`}
           {open.some((name) => name !== target?.name) &&
-            ` You find ${open.length === 1 ? 'it' : 'them'} under “Come back to these” in the concept panel.`}
+            ` You find ${open.length === 1 ? 'it' : onlySome ? 'the open ideas' : 'them'} under “Come back to these” in the concept panel.`}
         </p>
       )}
       {suggestion !== null && target !== undefined && (

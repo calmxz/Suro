@@ -58,7 +58,7 @@ test('when only some open ideas have a try left, Suro names each open idea, and 
   await secondQuiz(page);
 
   await expect(region(page, 'The final assessment is next')).toContainText(
-    'Still open: Concept C1 and Concept C2. It is better to work on Concept C2 first, but you can start now.',
+    'Still open: Concept C1 and Concept C2. It is better to work on Concept C2 first, but you can start now. You find the open ideas under “Come back to these” in the concept panel.',
   );
   await expect(waiting(page, 'C1')).toContainText(askedAgain);
   await expect(waiting(page, 'C2')).not.toContainText(askedAgain);
