@@ -77,6 +77,22 @@ test('an open idea with a try left is still better to work on first when Suro co
   );
 });
 
+test('while the final assessment of an objective runs, the panel does not say that it asks about an idea of that objective again', async ({
+  page,
+}) => {
+  await noTryLeftOnC1(page, [reteach, fine, fine]);
+  await secondQuiz(page, reteach);
+  await spendTries(page, 'C3', reteach);
+  await expect(waiting(page, 'C1')).toContainText(askedAgain);
+  await startAssessment(page);
+  await send(page, fine, answerBox(page));
+  await expect(region(page, 'Final assessment on Concept C2')).toBeVisible();
+
+  await expect(waiting(page, 'C1')).toContainText('You have used all three tries on this idea.');
+  await expect(waiting(page, 'C1')).not.toContainText('The final assessment asks about it again.');
+  await expect(waiting(page, 'C3')).toContainText(askedAgain);
+});
+
 test('the panel says that the final assessment asks about an idea again only until the final assessment decided that idea', async ({
   page,
 }) => {

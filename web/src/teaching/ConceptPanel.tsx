@@ -125,12 +125,15 @@ function CheckAgain({
 function ComeBack({
   id,
   concepts,
+  inAssessment,
   busy,
   onWork,
   onCheck,
 }: {
   id: string;
   concepts: Array<PanelConcept>;
+  /** The concepts of the objective whose final assessment runs: some may have their answer. */
+  inAssessment: Array<PanelConcept>;
   busy: boolean;
   onWork: (concept: PanelConcept) => void;
   onCheck: (concept: PanelConcept) => void;
@@ -149,7 +152,7 @@ function ComeBack({
             {concept.tries >= TRIES && (
               <p className="reason">
                 {concept.state === 'not_yet' && !concept.decided
-                  ? 'You have used all three tries on this idea. The final assessment asks about it again.'
+                  ? `You have used all three tries on this idea.${inAssessment.includes(concept) ? '' : ' The final assessment asks about it again.'}`
                   : 'It had its three tries.'}
               </p>
             )}
@@ -179,13 +182,15 @@ function ComeBack({
 /**
  * Each objective with its count, and each concept with its state. Then the open ideas to come back
  * to. `inWork` is the concept that the learner works on now, if any: it is not in that list, and
- * no other concept can start then.
+ * no other concept can start then. `assessing` is the title of the objective whose questions of the
+ * final assessment run now, if any.
  */
 export const ConceptPanel = memo(function ConceptPanel({
   id,
   open,
   objectives,
   inWork,
+  assessing,
   busy,
   onWork,
   onCheck,
@@ -194,6 +199,7 @@ export const ConceptPanel = memo(function ConceptPanel({
   open: boolean;
   objectives: Teaching['objectives'];
   inWork: number | null;
+  assessing: string | null;
   busy: boolean;
   onWork: (concept: PanelConcept) => void;
   onCheck: (concept: PanelConcept) => void;
@@ -237,7 +243,14 @@ export const ConceptPanel = memo(function ConceptPanel({
           </li>
         ))}
       </ol>
-      <ComeBack id={`${id}-later`} concepts={toComeBack} {...{ busy, onWork, onCheck }} />
+      <ComeBack
+        id={`${id}-later`}
+        concepts={toComeBack}
+        inAssessment={objectives
+          .filter((objective) => objective.title === assessing)
+          .flatMap((objective) => objective.concepts)}
+        {...{ busy, onWork, onCheck }}
+      />
     </aside>
   );
 });
