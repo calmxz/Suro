@@ -12,6 +12,7 @@ import {
   results,
   send,
   session,
+  spendTries,
   startAssessment,
   toSessions,
   tutor,
@@ -119,16 +120,7 @@ test('after the last try, the panel offers the full explanation and a new check'
   page,
 }) => {
   await assessAll(page, reteach);
-  await comeBack(page).getByRole('button', { name: 'Work on this now' }).click();
-  await button(page, 'Skip this').click();
-  await expect(tutor(page).last()).toContainText('Try 2');
-  await send(page, reteach, answerBox(page));
-  const unclear = page.getByLabel('What is unclear to you');
-  await expect(unclear).toBeEnabled();
-  await send(page, 'All of it.', unclear);
-  await expect(tutor(page).last()).toContainText('Try 3');
-  await send(page, reteach, answerBox(page));
-  await button(page, 'Come back to this later').click();
+  await spendTries(page, 'C1', reteach);
 
   await expect(comeBack(page).getByRole('button')).toHaveText([
     'Explain this again',

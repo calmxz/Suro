@@ -6,10 +6,10 @@ import {
   button,
   comeBack,
   region,
+  secondQuiz,
   send,
   startAssessment,
   startQuiz,
-  tutor,
   spendTries,
 } from './support.ts';
 import { test } from './worker.ts';
@@ -36,21 +36,11 @@ async function noTryLeftOnC1(page: Page, answers: [string, string, string]) {
   await spendTries(page, 'C1', reteach);
 }
 
-/** Takes the quiz of the second objective, with this answer on C3. */
-async function secondQuiz(page: Page, onC3: string) {
-  await button(page, 'I know this. Go to its quiz').click();
-  await expect(tutor(page).last()).toHaveText('Question 1 on C3?');
-  for (const text of [onC3, fine, fine, fine]) {
-    await send(page, text, answerBox(page));
-  }
-  await expect(region(page, 'The final assessment is next')).toBeVisible();
-}
-
 test('when no open idea has a try left, Suro does not say that it is better to work on them before the final assessment', async ({
   page,
 }) => {
   await noTryLeftOnC1(page, [reteach, fine, fine]);
-  await secondQuiz(page, fine);
+  await secondQuiz(page);
 
   const next = region(page, 'The final assessment is next');
   await expect(next).toContainText(
@@ -65,13 +55,26 @@ test('when only some open ideas have a try left, Suro names each open idea, and 
   page,
 }) => {
   await noTryLeftOnC1(page, [reteach, reteach, fine]);
-  await secondQuiz(page, fine);
+  await secondQuiz(page);
 
   await expect(region(page, 'The final assessment is next')).toContainText(
     'Still open: Concept C1 and Concept C2. It is better to work on Concept C2 first, but you can start now.',
   );
   await expect(waiting(page, 'C1')).toContainText(askedAgain);
   await expect(waiting(page, 'C2')).not.toContainText(askedAgain);
+});
+
+test('an open idea with a try left is still better to work on first when Suro could not read an answer on it', async ({
+  page,
+}) => {
+  await startQuiz(page);
+  await answerAll(page, [fine, reteach, 'Suro breaks this judge. Cells make energy.']);
+  await expect(button(page, 'Read again')).toBeVisible();
+  await secondQuiz(page);
+
+  await expect(region(page, 'The final assessment is next')).toContainText(
+    'Still open: Concept C2. It is better to work on this first, but you can start now.',
+  );
 });
 
 test('the panel says that the final assessment asks about an idea again only until the final assessment decided that idea', async ({

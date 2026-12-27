@@ -1,7 +1,8 @@
+import { TRIES } from '../api.ts';
 import type { PanelConcept, Teaching } from '../api.ts';
 import { WaitsInPanel } from './ConceptPanel.tsx';
 import { listFormat, Suggested, WorkOn } from './Next.tsx';
-import { canStillTry, canTryAgain } from './progress.ts';
+import { canTryAgain } from './progress.ts';
 import { ReadAgainAt, Unread } from './ReadAgain.tsx';
 
 type AssessmentView = NonNullable<Teaching['assessment']>;
@@ -23,11 +24,11 @@ function Before({
   const suggestion = teaching.quiz?.suggestion ?? null;
   const target = teaching.quiz?.results.find((concept) => concept.id === suggestion?.concept_id);
   const { open_ideas: open } = assessment;
+  // Also an idea with an answer that Suro could not read yet: it still has a try.
   const toTry = teaching.objectives
     .flatMap((objective) => objective.concepts)
-    .filter((concept) => concept.state === 'not_yet' && canStillTry(concept))
+    .filter((concept) => concept.state === 'not_yet' && concept.tries < TRIES)
     .map((concept) => concept.name);
-  const these = open.length === 1 ? 'this' : 'these';
   return (
     <section className="next offer" aria-labelledby="assessment-title">
       <h2 id="assessment-title">The final assessment is next</h2>
@@ -40,7 +41,11 @@ function Before({
           Still open: {listFormat.format(open)}.
           {toTry.length > 0 &&
             ` It is better to work on ${
-              toTry.length === open.length ? these : listFormat.format(toTry)
+              toTry.length < open.length
+                ? listFormat.format(toTry)
+                : open.length === 1
+                  ? 'this'
+                  : 'these'
             } first, but you can start now.`}
           {open.some((name) => name !== target?.name) &&
             ` You find ${open.length === 1 ? 'it' : 'them'} under “Come back to these” in the concept panel.`}

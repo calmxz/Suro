@@ -53,7 +53,7 @@ class PanelConcept(BaseModel):
     # The tries that a verdict counted: 0 for a concept with no verdict. The final assessment counts
     # as the first one again.
     tries: int
-    # The final assessment decided the concept, so the tries are the ones after it.
+    # The final assessment decided the concept. The tries then count from it.
     decided: bool
     # The learner can start to work on the concept now.
     can_work: bool
