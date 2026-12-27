@@ -13,9 +13,6 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: true
 
-env:
-  COMPOSE_FILE: compose.yaml:compose.ci.yaml
-
 jobs:
   check:
     runs-on: ubuntu-latest
@@ -27,27 +24,33 @@ jobs:
         # check.py fails when a part of the tests is missing here.
         part:
           - rest
-          - server-1-of-6
-          - server-2-of-6
-          - server-3-of-6
-          - server-4-of-6
-          - server-5-of-6
-          - server-6-of-6
-          - browser-1-of-8
-          - browser-2-of-8
-          - browser-3-of-8
-          - browser-4-of-8
-          - browser-5-of-8
-          - browser-6-of-8
-          - browser-7-of-8
-          - browser-8-of-8
+          - server-1-of-8
+          - server-2-of-8
+          - server-3-of-8
+          - server-4-of-8
+          - server-5-of-8
+          - server-6-of-8
+          - server-7-of-8
+          - server-8-of-8
+          - browser-1-of-10
+          - browser-2-of-10
+          - browser-3-of-10
+          - browser-4-of-10
+          - browser-5-of-10
+          - browser-6-of-10
+          - browser-7-of-10
+          - browser-8-of-10
+          - browser-9-of-10
+          - browser-10-of-10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # Beside the next steps. check.py starts the database.
+      # check.py starts the database. Its image comes beside the next steps.
       - if: matrix.part != 'rest'
-        run: nohup docker pull --quiet postgres:17 > /dev/null 2>&1 &
+        run: |
+          echo "COMPOSE_FILE=$PWD/compose.yaml:$PWD/compose.ci.yaml" >> "$GITHUB_ENV"
+          nohup docker pull --quiet postgres:17 > /dev/null 2>&1 &
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - if: ${{ !startsWith(matrix.part, 'server') }}
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0

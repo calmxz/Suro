@@ -24,11 +24,11 @@ MOST_WORKERS_WITH_A_SLOT = 6
 
 
 def pytest_addoption(parser: pytest.Parser) -> None:
-    parser.addoption("--shard", help="Run one part of the tests, such as 2/6. CI runs all parts.")
+    parser.addoption("--shard", help="Run one part of the tests, such as 2/8. CI runs all parts.")
 
 
 def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
-    """Keeps every sixth test for a part of 6, so that a slow file spreads over the parts."""
+    """Keeps every eighth test for a part of 8, so that a slow file spreads over the parts."""
     if shard := config.option.shard:
         number, count = map(int, shard.split("/"))
         items[:] = items[number - 1 :: count]
