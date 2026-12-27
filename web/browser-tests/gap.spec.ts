@@ -99,7 +99,7 @@ test('a second try with no move on asks what is unclear with no skip, and a thir
 }) => {
   await quizWith(page, wrong);
   await expect(choices(page)).toContainText(
-    'Suro suggests: work on Concept C1 now, because it is the first open idea of this objective.',
+    'Suro suggests: work on Concept C1 now, because it is the first open idea that you can still try.',
   );
   await choices(page).getByRole('button', { name: 'Work on Concept C1 now' }).click();
   const learnerTurns = await learner(page).count();
@@ -133,6 +133,25 @@ test('a second try with no move on asks what is unclear with no skip, and a thir
   await expect(choices(page).getByRole('button', { name: /^Work on/ })).toHaveCount(0);
   await expect(comeBack(page).locator('li')).toHaveText(
     `Concept C1${laterHint}It had its three tries.Explain this again`,
+  );
+});
+
+test('when an earlier open idea has no try left, Suro suggests the next one as the first that the learner can still try', async ({
+  page,
+}) => {
+  await startQuiz(page);
+  await answerAll(page, [wrong, wrong, wrong]);
+  await choices(page).getByRole('button', { name: 'Work on Concept C1 now' }).click();
+  await idea(page).getByRole('button', { name: 'Skip this' }).click();
+  await send(page, close, answerBox(page));
+  await send(page, 'I do not see the link.', unclearBox(page));
+  await send(page, close, answerBox(page));
+
+  await idea(page).getByRole('button', { name: 'Come back to this later' }).click();
+
+  await expect(results(page).locator('li').first()).toHaveText(`Concept C1 Not yet${laterHint}`);
+  await expect(choices(page)).toContainText(
+    'Suro suggests: work on Concept C2 now, because it is the first open idea that you can still try.',
   );
 });
 

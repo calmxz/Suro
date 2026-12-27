@@ -8,7 +8,7 @@ type Suggestion = NonNullable<NonNullable<Teaching['quiz']>['suggestion']>;
 // open idea.
 const because: Record<Suggestion['because'], string> = {
   close: 'because your answer was already close',
-  first: 'because it is the first open idea of this objective',
+  first: 'because it is the first open idea that you can still try',
   no_tries_left: 'because each open idea had its three tries',
   not_checked: 'because Suro could not check your answer on it',
   cannot_ask: 'because Suro cannot ask a new question on an open idea now',
