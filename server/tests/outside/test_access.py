@@ -154,6 +154,39 @@ async def test_the_path_of_the_job_refuses_everybody_else(
     assert response.status_code == 403
 
 
+CLOCK_CLAIMS = pytest.mark.parametrize(
+    ("claim", "direction"),
+    [("iat", 1), ("nbf", 1), ("exp", -1)],
+    ids=["signed in the future", "valid in the future", "expired"],
+)
+
+
+async def statuses(guarded: httpx.AsyncClient, **changed: Any) -> tuple[int, int]:
+    """The answers to a learner and to the scheduled job, whose tokens have these claims."""
+    learner = await guarded.get("/api/materials", headers={HEADER: token(**changed)})
+    bearer = {"Authorization": f"Bearer {job_token(**changed)}"}
+    job = await guarded.post("/jobs/awake", headers=bearer)
+    return learner.status_code, job.status_code
+
+
+@CLOCK_CLAIMS
+async def test_a_token_passes_when_the_clocks_differ_by_less_than_30_seconds(
+    guarded: httpx.AsyncClient, claim: str, direction: int
+) -> None:
+    changed = {claim: int(time.time()) + direction * 20}
+
+    assert await statuses(guarded, **changed) == (200, 204)
+
+
+@CLOCK_CLAIMS
+async def test_a_token_is_refused_when_the_clocks_differ_by_more_than_30_seconds(
+    guarded: httpx.AsyncClient, claim: str, direction: int
+) -> None:
+    changed = {claim: int(time.time()) + direction * 40}
+
+    assert await statuses(guarded, **changed) == (403, 403)
+
+
 async def test_when_cloudflare_gives_no_keys_the_learner_app_can_ask_again(
     guarded: httpx.AsyncClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
