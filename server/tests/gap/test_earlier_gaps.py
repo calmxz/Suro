@@ -156,6 +156,7 @@ async def test_after_an_objective_with_no_quiz_question_a_new_try_shows_the_resu
     assert (shown["state"], shown["every_objective_done"]) == ("ended", True)
     assert shown["quiz"] is not None
     assert results(shown) == ["Concept C1", "Concept C2"]
+    assert shown["quiz"]["results"][0]["state"] == "explained"
 
 
 async def test_on_a_break_a_new_try_shows_the_results_of_its_objective(
@@ -253,7 +254,7 @@ async def test_the_quiz_of_the_next_objective_brings_its_own_results_after_a_new
     assert results(shown) == ["Concept C5", "Concept C6"]
 
 
-async def test_while_suro_reads_the_quiz_after_try_again_the_results_do_not_tell_its_concept(
+async def test_the_results_follow_the_quiz_after_try_again_only_once_suro_has_read_it(
     empty_database: Database, clock: FixedClock, storage: LocalStorage
 ) -> None:
     held = HeldAi("judge")
@@ -273,12 +274,12 @@ async def test_while_suro_reads_the_quiz_after_try_again_the_results_do_not_tell
         done = await settled(client, material_id)
 
     assert reading["quiz"]["reading"] is True
-    assert results(reading) == results(done) == ["Concept C1", "Concept C2"]
-    assert [c["state"] for c in reading["quiz"]["results"]] == ["not_asked", "explained"]
+    assert results(reading) == ["Concept C3", "Concept C4"]
+    assert results(done) == ["Concept C1", "Concept C2"]
     assert [c["state"] for c in done["quiz"]["results"]] == ["explained", "explained"]
 
 
-async def test_while_suro_reads_a_quiz_answer_again_the_suggestion_names_no_concept_of_that_quiz(
+async def test_while_suro_reads_a_quiz_answer_again_the_results_of_that_quiz_hide(
     empty_database: Database, clock: FixedClock, storage: LocalStorage
 ) -> None:
     held = HeldAi("judge")
@@ -298,10 +299,11 @@ async def test_while_suro_reads_a_quiz_answer_again_the_suggestion_names_no_conc
         held.release.clear()
         reading = (await client.post(READ_AGAIN.format(material_id))).json()
         held.release.set()
-        await settled(client, material_id)
+        done = await settled(client, material_id)
 
+    assert results(before) == results(done) == ["Concept C1", "Concept C2"]
     assert before["quiz"]["suggestion"]["concept_id"] == concept_of(before, "C2")["id"]
-    assert results(reading) == ["Concept C1", "Concept C2"]
+    assert (reading["quiz"]["reading"], results(reading)) == (True, [])
     assert (workable(reading), reading["quiz"]["suggestion"]) == ([], None)
 
 

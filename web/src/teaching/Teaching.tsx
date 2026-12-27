@@ -104,7 +104,7 @@ export function Teaching({
   const gap = teaching?.gap ?? null;
   const assessment = teaching?.assessment ?? null;
   const assessed = assessment?.question ?? null;
-  // The results of the final assessment take the place of those of the last quiz.
+  // The results of the final assessment take the place of those of the quizzes.
   const afterQuiz = isAfterQuiz(teaching);
   const isAssessed = assessment?.started === true;
 
