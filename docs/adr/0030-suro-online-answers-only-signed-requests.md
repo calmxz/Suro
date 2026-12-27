@@ -39,7 +39,7 @@ A start on Cloud Run fails when a setting that Suro needs online is not set: see
 - One always-warm copy costs more than $50 a month with this billing, which is above the Cloud Run cap. If the wake-up is too slow, the next step is another host, first Railway Hobby and then Render Starter, and not an always-warm copy. This replaces that part of ADR 0002.
 - An idle copy of the server also costs money, until Cloud Run stops it at most 15 minutes after the last request.
 - Each request makes one more stop, at Cloudflare. Its free plan has 100,000 requests a day.
-- When the sign-in at Cloudflare ends, Cloudflare answers a request with a redirect to its sign-in. The learner app then asks for a reload, which shows the sign-in.
+- When the sign-in at Cloudflare ends, Cloudflare answers a request with a redirect to its sign-in. The learner app then asks for a reload, which shows the sign-in. A reload deletes typed text, so the message also says how to keep it: sign in again in a new tab first.
 - When the keys of Cloudflare or Google do not arrive, the server answers with 503, and the learner app asks again. It never lets the request pass.
 - An old and a new copy of the server can run at the same time during a deployment, also with one instance at most. The log of 2026-12-27 shows two copies side by side for almost 4 minutes. So the reason of ADR 0019 against a mark of lost answers at the start of the server holds.
 - [Open the admin page with learners and places](https://github.com/calmxz/Suro/issues/87) can use the same check for the admin path.

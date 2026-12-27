@@ -12,8 +12,10 @@ export const noAnswer = 'Suro did not answer. Try again.';
 // Not "Try again": the work can still run on the server, and a second request with no ID would pay
 // twice.
 export const unreachable = 'Suro did not answer. Reload the page later.';
-// Cloudflare Access answers with a redirect to its sign-in, which only a new page can follow.
-const signInEnded = 'Your sign-in has ended. Reload the page to sign in again.';
+// Cloudflare Access answers with a redirect to its sign-in, which only a new page can follow. A
+// reload deletes typed text, and a sign-in in another tab counts for this one too.
+const signInEnded =
+  'Your sign-in has ended. Reload the page to sign in again. To keep what you typed, sign in again in a new tab first, and then send it here.';
 // The tries of a concept that is not explained yet. `TRIES` in `server/suro/judge/judge.py` is the source.
 export const TRIES = 3;
 

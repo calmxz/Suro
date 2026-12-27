@@ -1,14 +1,17 @@
 import { expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import {
+  changeBox,
   give,
   giveMaterial,
   hold,
+  learner,
   messageBox,
   named,
   newName,
   openSession,
   session,
+  startTeaching,
   toSessions,
 } from './support.ts';
 import { test } from './worker.ts';
@@ -147,23 +150,82 @@ test('when a list that is on the screen cannot load again, the learner reads it 
   expect(failures).toBe(1);
 });
 
-test('when the sign-in at Cloudflare has ended, the page asks for a reload at once', async ({
-  page,
-}) => {
-  await page.goto('/');
+const signInEnded =
+  'Your sign-in has ended. Reload the page to sign in again. To keep what you typed, sign in again in a new tab first, and then send it here.';
+
+/** Cloudflare Access answers each request to this address with a redirect to its sign-in. */
+async function endSignIn(page: Page, url: string) {
   let requests = 0;
-  // Cloudflare Access answers each request with a redirect to its sign-in.
-  await page.route('**/api/materials', (route) => {
+  await page.route(url, (route) => {
     requests += 1;
     return route.fulfill({
       status: 302,
       headers: { Location: 'https://team.cloudflareaccess.test/login' },
     });
   });
+  return () => requests;
+}
+
+test('when the sign-in at Cloudflare has ended, the page asks for a reload at once', async ({
+  page,
+}) => {
+  await page.goto('/');
+  const requests = await endSignIn(page, '**/api/materials');
   await page.reload();
 
-  await expect(page.getByRole('alert')).toHaveText(
-    'Your sign-in has ended. Reload the page to sign in again.',
-  );
-  expect(requests).toBe(1);
+  await expect(page.getByRole('alert')).toHaveText(signInEnded);
+  expect(requests()).toBe(1);
+});
+
+test('a message that the learner wrote when the sign-in ended can be sent after a new sign-in', async ({
+  page,
+}) => {
+  await startTeaching(page);
+  await expect(messageBox(page)).toBeVisible();
+  await endSignIn(page, '**/teaching{,/*}');
+  await messageBox(page).fill('Cells make energy.');
+  await page.getByRole('button', { name: 'Send' }).click();
+
+  await expect(page.getByRole('alert')).toHaveText(signInEnded);
+  await expect(messageBox(page)).toHaveValue('Cells make energy.');
+  // The learner signed in again in a new tab.
+  await page.unroute('**/teaching{,/*}');
+  await page.getByRole('button', { name: 'Send' }).click();
+
+  await expect(learner(page)).toHaveText(['Cells make energy.']);
+  await expect(page.getByRole('alert')).toHaveCount(0);
+});
+
+test('when the sign-in ends while the learner waits for a reply, the page says so at once', async ({
+  page,
+}) => {
+  await startTeaching(page);
+  await expect(messageBox(page)).toBeVisible();
+  await page.route('**/teaching/messages', (route) => route.abort());
+  const requests = await endSignIn(page, '**/teaching');
+  await messageBox(page).fill('Cells make energy.');
+  await page.getByRole('button', { name: 'Send' }).click();
+
+  await expect(page.getByRole('alert')).toHaveText(signInEnded);
+  expect(requests()).toBe(1);
+});
+
+test('when the sign-in ends while Suro changes the objectives, the page says so at once', async ({
+  page,
+}) => {
+  await giveMaterial(page);
+  await page.route('**/objectives/change', async (route) => {
+    const response = await route.fetch();
+    const view = await response.json();
+    await route.fulfill({
+      response,
+      json: { ...view, change: { ...view.change, state: 'running' } },
+    });
+  });
+  const requests = await endSignIn(page, '**/api/materials/*');
+  await changeBox(page).fill('Make it shorter.');
+  await page.getByRole('button', { name: 'Ask for this change' }).click();
+
+  await expect(page.getByRole('alert')).toHaveText(signInEnded);
+  expect(requests()).toBe(1);
 });

@@ -243,7 +243,7 @@ export function useTeaching(materialId: number, start: boolean, drafts: Drafts) 
     }
     if (now?.ok !== true) {
       if (!left.isRefused && !isWaiting) {
-        setAlert(unreachable);
+        setAlert(now?.message ?? unreachable);
       }
       return;
     }
@@ -400,7 +400,8 @@ export function useTeaching(materialId: number, start: boolean, drafts: Drafts) 
   /**
    * Shows what Suro saved until it is done, as the server tells. It gives the last view, or tells
    * that the server could not be reached, or that the wait timed out. It tells nothing when the
-   * screen closed, or when the wait is not needed any more.
+   * screen closed, when the wait is not needed any more, or when the alert shows a refusal, such as
+   * after the end of the sign-in.
    */
   async function waitFor(
     done: (now: TeachingView) => boolean,
@@ -419,8 +420,12 @@ export function useTeaching(materialId: number, start: boolean, drafts: Drafts) 
       if (before !== acts.current) {
         continue;
       }
+      if (answer?.ok === false) {
+        setAlert(answer.message);
+        return undefined;
+      }
       // A failed request says nothing about the work.
-      if (answer?.ok !== true) {
+      if (answer === null) {
         failures += 1;
         if (failures >= askFailures) {
           return 'unreachable';
