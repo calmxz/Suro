@@ -1,6 +1,7 @@
 """What the screen says that Suro does while Suro reads a material."""
 
 import asyncio
+from pathlib import Path
 from typing import Any
 
 import httpx
@@ -133,6 +134,38 @@ async def test_a_material_of_which_suro_reads_at_most_ten_pages_is_not_long(
 
     assert (during["state"], len(during["unreadable_pages"])) == ("reading", 11)
     assert during["is_long"] is False
+
+
+class HeldStorage(LocalStorage):
+    """Holds each save until the test lets it go on."""
+
+    def __init__(self, folder: Path) -> None:
+        super().__init__(folder)
+        self.asked, self.release = asyncio.Event(), asyncio.Event()
+
+    async def save(self, name: str, data: bytes) -> str:
+        self.asked.set()
+        await self.release.wait()
+        return await super().save(name, data)
+
+
+async def test_a_material_is_not_long_before_suro_knows_which_pages_it_can_read(
+    empty_database: Database, ai: ScriptedAi, clock: FixedClock, tmp_path: Path
+) -> None:
+    held = HeldStorage(tmp_path)
+    outside = OutsideServices(ai=ai, clock=clock, storage=held)
+    async with open_client(empty_database, outside) as client, asyncio.timeout(10):
+        given = asyncio.create_task(
+            give_pdf(client, ["Cells make energy from food.", *[PICTURE] * 11])
+        )
+        await held.asked.wait()
+        [session] = (await client.get("/api/materials")).json()
+        during = await material(client, session["id"])
+        held.release.set()
+        after = await material(client, await given)
+
+    assert (during["state"], after["state"]) == ("reading", "unreadable_pages")
+    assert (during["is_long"], after["is_long"]) == (False, False)
 
 
 @pytest.mark.usefixtures("fast_retries")

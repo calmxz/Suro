@@ -5,7 +5,7 @@ from typing import Literal, cast
 
 from fastapi import HTTPException
 from pydantic import BaseModel
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from suro.database import Database
@@ -45,7 +45,8 @@ class MaterialView(BaseModel):
     state: State
     # None when Suro does not read the material now.
     activity: Activity | None
-    # The reading can take a few minutes, because Suro reads many pages.
+    # The reading can take a few minutes, because Suro reads many pages. False until the pages are
+    # saved, because Suro does not know before that which ones it can read.
     is_long: bool
     session_name: str
     objectives: list[ObjectiveView]
@@ -100,11 +101,16 @@ async def material_view_in(db: AsyncSession, now: datetime, material_id: int) ->
             .order_by(Page.number)
         )
     ).all()
+    pages_to_read = await db.scalar(
+        select(func.count()).where(
+            Page.material_id == material_id, Page.unreadable_reason.is_(None)
+        )
+    )
     return MaterialView(
         id=material.id,
         state=state_of(material, now),
         activity=activity_of(material, now),
-        is_long=material.page_count - len(unreadable) > MOST_PAGES_OF_A_SHORT_READING,
+        is_long=(pages_to_read or 0) > MOST_PAGES_OF_A_SHORT_READING,
         session_name=material.session_name,
         objectives=objectives,
         unreadable_pages=[

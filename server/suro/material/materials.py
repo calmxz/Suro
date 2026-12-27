@@ -301,7 +301,8 @@ def add_material_routes(app: FastAPI, database: Database, outside: OutsideServic
             partial(mark_splitting, database, material.id, material.step_started_at),
             log,
             retry="Suro could not record the split of the material %d. It tries again in %d s.",
-            lost="The split of the material %d is not recorded. The screen says that Suro reads.",
+            lost="The split of the material %d is not recorded. The screen still says that Suro "
+            "checks the pages. If the server stops now, the material fails.",
             retry_args=(material.id,),
             lost_args=(material.id,),
         )
