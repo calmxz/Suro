@@ -1,12 +1,12 @@
-"""Refuses a forged request and a body that is too large, before the app reads the body."""
+"""Refuses a request with no valid token, a forged one, and a body that is too large."""
 
 from fastapi import HTTPException
 from starlette.datastructures import Headers
-from starlette.responses import JSONResponse
+from starlette.responses import JSONResponse, Response
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from suro.material import intake
-from suro.outside import Access
+from suro.outside import Access, NoKeysNow
 from suro.sessions import sessions
 from suro.teaching import teaching
 
@@ -87,7 +87,7 @@ class RequestGuard:
 class AccessGuard:
     """Refuses every request that did not come through Cloudflare Access.
 
-    The address of the server is public, so a request can go around Cloudflare: see ADR 0009.
+    The address of the server is public, so a request can go around Cloudflare: see ADR 0030.
     Only the path of the scheduled job wants the token of the job instead.
     """
 
@@ -103,7 +103,13 @@ class AccessGuard:
                 access, token = self.job, headers.get("authorization", "").removeprefix("Bearer ")
             else:
                 access, token = self.access, headers.get("cf-access-jwt-assertion", "")
-            if access is None or not token or not await access.allows(token):
+            try:
+                allowed = access is not None and token != "" and await access.allows(token)
+            except NoKeysNow:
+                # With no message, because the learner app asks again after such an answer.
+                await Response(status_code=503)(scope, receive, send)
+                return
+            if not allowed:
                 message = "Suro does not know who you are. Reload the page to sign in again."
                 await JSONResponse({"detail": message}, 403)(scope, receive, send)
                 return

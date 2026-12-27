@@ -51,13 +51,12 @@ The server reads the key from its environment only. Without a key, the server st
 
 Four settings change the server. `SURO_DATABASE_URL` is the address of the database that the server uses (`alembic` and `migrate.py` ignore it), and `SURO_WEB_ORIGIN` is the address of the learner app. The server refuses a request from any other site. `SURO_ALLOWED_HOSTS` lists the names by which the server can be reached, separated by commas. Its default is `localhost,127.0.0.1`, and a deployment adds its own name. `SURO_MATERIAL_FOLDER` is the folder for Suro's own copy of each material. Its default is `server/materials/`, which git ignores. For the learner app, `VITE_API_URL` is the address of the server. `VITE_ASK_EVERY_MS` is the time in milliseconds between two requests while the learner app waits for Suro. Its default is 2000, and only the browser tests set it. Each one has a default that works on your own computer.
 
-Four more settings are for Suro online. On Cloud Run, the server does not start when one of them is missing. On your own computer, leave them out.
+These settings are for Suro online. On your own computer, leave them out. On Cloud Run, the server does not start when one of them is missing, or when `SURO_DATABASE_URL`, `SURO_WEB_ORIGIN`, or `SURO_ALLOWED_HOSTS` is.
 
 - `SURO_MATERIAL_BUCKET` is the Google Cloud bucket for Suro's own copy of each material. It replaces `SURO_MATERIAL_FOLDER`.
 - `SURO_ACCESS_TEAM` is the team domain of Cloudflare Access, such as `example.cloudflareaccess.com`, and `SURO_ACCESS_AUD` is the AUD tag of its application. With them, the server refuses each request that has no valid token of Cloudflare Access.
 - `SURO_JOB_ACCOUNT` is the email address of the service account of the scheduled job. The job sends a request to `/jobs/awake`, so that Supabase does not pause the database.
-
-Online, the server has no Anthropic key. Its service account at Google signs in with Workload Identity Federation. `ANTHROPIC_FEDERATION_RULE_ID`, `ANTHROPIC_ORGANIZATION_ID`, and `ANTHROPIC_SERVICE_ACCOUNT_ID` name what the Claude Console made for it. When the rule is set, the server ignores `ANTHROPIC_API_KEY`.
+- `ANTHROPIC_FEDERATION_RULE_ID` and `ANTHROPIC_ORGANIZATION_ID` name the rule and the organization in the Claude Console. Online, the server has no Anthropic key: its service account at Google signs in with Workload Identity Federation. When the rule is set, the server ignores `ANTHROPIC_API_KEY`. `ANTHROPIC_SERVICE_ACCOUNT_ID` is optional.
 
 Online, the learner app and the server have one address for the browser. The code in `web/functions/` runs at Cloudflare, and passes each request under `/api` on to the server at `SURO_SERVER_URL`. Build the learner app with an empty `VITE_API_URL` for this.
 
@@ -80,9 +79,11 @@ The tests delete and make their own databases, whose names end with `_test`. The
 
 The server runs on Google Cloud Run, the learner app on Cloudflare Pages, and the database at Supabase: see ADR 0030. The service, its settings, the bucket, the scheduled job, and the Pages project exist already, and a new version keeps them. You need Docker, `gcloud`, and a sign-in with `gcloud auth login` and `npx wrangler login`. `.env` holds the address of the database online, as `SURO_ONLINE_DATABASE_URL=postgresql+asyncpg://...:5432/postgres?ssl=require`. It is the session pooler of Supabase.
 
+Do not deploy while Suro reads a material or writes a reply. The old server stops, and the work is lost.
+
 Set `IMAGE` to `asia-southeast1-docker.pkg.dev/<project>/suro/server:<short commit>`.
 
-1. If the version has a new migration, run `uv run --env-file ../.env migrate.py apply online` in `server/`. This command writes a dump to `docs/local/backups/` first.
+1. If the version has a new migration, run `docker compose up --detach --wait` in the repo root, and then `uv run --env-file ../.env migrate.py apply online` in `server/`. This command writes a dump to `docs/local/backups/` first.
 2. Run `gcloud auth print-access-token | docker login -u oauth2accesstoken --password-stdin https://asia-southeast1-docker.pkg.dev`.
 3. Run `docker build --platform linux/amd64 --provenance=false -t $IMAGE server` in the repo root.
 4. Run `docker push $IMAGE`.
@@ -90,8 +91,6 @@ Set `IMAGE` to `asia-southeast1-docker.pkg.dev/<project>/suro/server:<short comm
 6. Run `npm run build` in `web/`, with `VITE_API_URL` set to an empty text.
 7. Run `npx wrangler pages deploy dist --project-name suro-learn --branch main` in `web/`.
 8. Open the learner app, sign in, and open a session.
-
-Do not deploy while Suro reads a material or writes a reply. The old server stops, and the work is lost.
 
 ## Change the structure of the database
 

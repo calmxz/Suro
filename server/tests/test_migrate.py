@@ -65,7 +65,14 @@ async def test_apply_dumps_the_database_before_it_changes_it(tmp_path: Path) -> 
     assert os.listdir(tmp_path) == [file.name]
 
 
-async def test_apply_online_dumps_the_tables_of_suro_before_it_changes_them(tmp_path: Path) -> None:
+def in_container(url: URL) -> URL:
+    """The dump runs in the container, where the database of the tests has another port."""
+    return url.set(port=5432)
+
+
+async def test_the_dump_of_the_database_online_holds_only_the_tables_of_suro(
+    tmp_path: Path,
+) -> None:
     url = make_url(await one_migration_behind("suro_online_test"))
     engine = sqlalchemy_asyncio.create_async_engine(url)
     async with engine.begin() as connection:
@@ -73,11 +80,8 @@ async def test_apply_online_dumps_the_tables_of_suro_before_it_changes_them(tmp_
         await connection.execute(text("CREATE SCHEMA auth"))
         await connection.execute(text("CREATE TABLE auth.of_supabase ()"))
     await engine.dispose()
-    before = await migrate.revision_of(url.render_as_string(hide_password=False))
-    # The dump runs in the container, where the database has another port.
-    from_container = url.set(port=5432)
 
-    file = await asyncio.to_thread(migrate.dump_online, from_container, tmp_path)
+    file = await asyncio.to_thread(migrate.dump_online, in_container(url), tmp_path)
 
     listing = await asyncio.to_thread(
         subprocess.run,
@@ -88,10 +92,49 @@ async def test_apply_online_dumps_the_tables_of_suro_before_it_changes_them(tmp_
         capture_output=True,
     )
     sql = str(listing.stdout)
-    assert before is not None
-    assert before in sql
+    assert "CREATE TABLE public.learners" in sql
     assert "of_supabase" not in sql
     assert file.name.startswith("online-")
+
+
+async def test_apply_online_dumps_the_database_before_it_changes_it(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    url = await one_migration_behind("suro_online_test")
+    before = await migrate.revision_of(url)
+    dump_online = migrate.dump_online
+    at_dump: list[str | None] = []
+
+    def dump(address: URL, folder: Path) -> Path:
+        at_dump.append(asyncio.run(migrate.revision_of(url)))
+        return dump_online(in_container(address), folder)
+
+    monkeypatch.setattr(migrate, "dump_online", dump)
+    file = await asyncio.to_thread(migrate.apply_online, make_url(url), tmp_path)
+
+    assert file is not None
+    assert file.stat().st_size > 0
+    assert at_dump == [before]
+    assert await migrate.revision_of(url) != before
+
+
+def test_the_dump_online_keeps_ssl_and_shows_no_password_to_a_list_of_processes(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    ran: list[tuple[list[str], dict[str, str]]] = []
+
+    def record(command: list[str], *, env: dict[str, str], **_: object) -> None:
+        ran.append((command, env))
+
+    monkeypatch.setattr(subprocess, "run", record)
+    url = make_url("postgresql+asyncpg://me:secret%40@db.example:5432/postgres?ssl=require")
+    migrate.dump_online(url, tmp_path)
+
+    [(command, environment)] = ran
+    assert "secret" not in " ".join(command)
+    assert environment["PGPASSWORD"] == "secret@"
+    assert "secret" not in environment["ONLINE"]
+    assert environment["ONLINE"].endswith("?sslmode=require")
 
 
 async def test_apply_online_changes_nothing_when_its_dump_fails(

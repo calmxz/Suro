@@ -11,6 +11,7 @@ import {
   startTeaching,
   tryAgain,
   unreachable,
+  whenAwake,
 } from '../api.ts';
 import type { Answer, ReplyEnd, Teaching as TeachingView } from '../api.ts';
 import { boxFor, requestFor, sentOf, withRequest } from '../box.ts';
@@ -118,7 +119,11 @@ export function useTeaching(materialId: number, start: boolean, drafts: Drafts) 
   useEffect(() => {
     let current = true;
     const before = acts.current;
-    getTeaching(materialId).then(
+    // The server can sleep when the learner opens the session or starts after a long review.
+    whenAwake(
+      () => getTeaching(materialId),
+      () => current,
+    ).then(
       (answer) => {
         if (!current) {
           return;
@@ -167,7 +172,7 @@ export function useTeaching(materialId: number, start: boolean, drafts: Drafts) 
           void reply(null);
         }
       },
-      () => current && setAlert(noAnswer),
+      () => current && setAlert(unreachable),
     );
     return () => {
       current = false;

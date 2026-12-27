@@ -2,9 +2,12 @@
 
 import asyncio
 import logging
+from abc import ABC, abstractmethod
 from typing import Any
 
 import jwt
+
+from suro.outside import NoKeysNow
 
 log = logging.getLogger(__name__)
 
@@ -12,7 +15,7 @@ log = logging.getLogger(__name__)
 JOB_AUDIENCE = "suro-jobs"
 
 
-class SignedTokens:
+class SignedTokens(ABC):
     """Checks a token with the public keys of the service that signed it."""
 
     def __init__(self, issuer: str, keys: str, audience: str) -> None:
@@ -34,15 +37,18 @@ class SignedTokens:
                 issuer=self._issuer,
                 options={"require": ["exp", "iss", "aud"]},
             )
+        except jwt.PyJWKClientConnectionError as error:
+            log.warning("The keys for the tokens did not arrive.")
+            raise NoKeysNow from error
         except jwt.PyJWTError as error:
             # The kind only: the message can hold a part of the token, which anybody can send.
             log.warning("A token was refused: %s", type(error).__name__)
             return False
         return self.is_ours(claims)
 
+    @abstractmethod
     def is_ours(self, claims: dict[str, Any]) -> bool:
         """Whether the claims of a token with a valid signature name somebody that Suro knows."""
-        return True
 
 
 class CloudflareAccess(SignedTokens):
@@ -52,6 +58,10 @@ class CloudflareAccess(SignedTokens):
         """The team is a domain, such as suro.cloudflareaccess.com. The audience is the AUD tag."""
         issuer = f"https://{team}"
         super().__init__(issuer, f"{issuer}/cdn-cgi/access/certs", audience)
+
+    def is_ours(self, claims: dict[str, Any]) -> bool:
+        # The team signs only for the people of its policy, and the audience names the application.
+        return True
 
 
 class ScheduledJob(SignedTokens):

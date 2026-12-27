@@ -11,6 +11,7 @@ from suro.settings import (
     allowed_hosts,
     database_url,
     job_account,
+    keyless,
     material_bucket,
     material_folder,
     tutor_advisor,
@@ -19,18 +20,23 @@ from suro.settings import (
 from suro.tutor.tutor import TutorForm
 
 bucket = material_bucket()
-team = access()
+access_settings = access()
 account = job_account()
+outside = OutsideServices(
+    ai=AnthropicAi(keyless=keyless()),
+    clock=SystemClock(),
+    storage=CloudStorage(bucket) if bucket else LocalStorage(material_folder()),
+    access=(
+        CloudflareAccess(access_settings.team, access_settings.audience)
+        if access_settings
+        else None
+    ),
+    job=ScheduledJob(account) if account else None,
+    after_start=load_libraries,
+)
 app = create_app(
     Database(database_url()),
-    OutsideServices(
-        ai=AnthropicAi(),
-        clock=SystemClock(),
-        storage=CloudStorage(bucket) if bucket else LocalStorage(material_folder()),
-        access=CloudflareAccess(*team) if team else None,
-        job=ScheduledJob(account) if account else None,
-        after_start=load_libraries,
-    ),
+    outside,
     web_origin=web_origin(),
     allowed_hosts=allowed_hosts(),
     tutor_form=TutorForm(advisor=tutor_advisor()),

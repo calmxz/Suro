@@ -72,6 +72,8 @@ export function Sessions({
   toDelete: { id: number } | null;
 }) {
   const [sessions, setSessions] = useState<Array<Session> | null>(null);
+  // The first list has not come yet, and Suro still asks for it.
+  const [loading, setLoading] = useState(true);
   // The ID is that of the session that the learner acted on, or null for the whole list.
   const [alert, setAlert] = useState<{ id: number | null; message: string } | null>(null);
   const [open, setOpen] = useState<Open | null>(null);
@@ -93,9 +95,12 @@ export function Sessions({
     const before = acts.current;
     let current = true;
     const isNeeded = () => current && before === acts.current;
-    whenAwake(listSessions, isNeeded).then(
+    // Only the first list waits for a server that sleeps. Later, the learner must read a failure.
+    const request = loading ? whenAwake(listSessions, isNeeded) : listSessions();
+    request.then(
       (answer) => {
         if (isNeeded()) {
+          setLoading(false);
           if (answer.ok) {
             setSessions(answer.value);
           } else {
@@ -103,11 +108,17 @@ export function Sessions({
           }
         }
       },
-      () => isNeeded() && setAlert({ id: null, message: noList }),
+      () => {
+        if (isNeeded()) {
+          setLoading(false);
+          setAlert({ id: null, message: noList });
+        }
+      },
     );
     return () => {
       current = false;
     };
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- Only a new age loads the list again.
   }, [age]);
 
   useEffect(() => {
@@ -265,7 +276,12 @@ export function Sessions({
           {alert.message}
         </p>
       )}
-      {sessions === null && alert === null && <Skeleton />}
+      {loading && (
+        <>
+          <p className="visually-hidden">Suro is loading your sessions.</p>
+          <Skeleton />
+        </>
+      )}
       {sessions !== null && current.length === 0 && (
         <p>
           {archived.length === 0

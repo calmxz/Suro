@@ -313,7 +313,9 @@ export function App() {
         drafts={drafts}
         notice={notice}
         onSessions={showSessions}
-        onReview={() => setView({ name: 'reading', id: view.id, wait: 0, failures: 0 })}
+        onReview={() =>
+          setView({ name: 'reading', id: view.id, wait: 0, failures: 0, opening: true })
+        }
       />
     );
   }

@@ -137,9 +137,13 @@ class Storage(Protocol):
         ...
 
 
+class NoKeysNow(Exception):
+    """The service that signs the tokens does not answer, so nobody knows whether one is valid."""
+
+
 class Access(Protocol):
     async def allows(self, token: str) -> bool:
-        """Whether the token proves that Suro may answer the request."""
+        """Whether the token proves that Suro may answer the request. It can raise NoKeysNow."""
         ...
 
 

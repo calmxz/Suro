@@ -31,7 +31,7 @@ class AnthropicBatches:
             for key, request in requests.items()
         ]
         try:
-            client = self._ai.client()
+            client = await self._ai.client()
         except RuntimeError as error:
             raise NotSent(str(error)) from error
         try:
@@ -45,7 +45,7 @@ class AnthropicBatches:
 
     async def replies(self, batch_id: str) -> dict[str, AiReply | str] | None:
         refuse_inside_a_transaction()
-        batches = self._ai.client().beta.messages.batches
+        batches = (await self._ai.client()).beta.messages.batches
         if (await batches.retrieve(batch_id)).processing_status != "ended":
             return None
         replies: dict[str, AiReply | str] = {}

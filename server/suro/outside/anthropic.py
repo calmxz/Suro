@@ -36,6 +36,7 @@ from suro.outside import (
     Attempt,
     CancelledWithReply,
 )
+from suro.settings import KeylessSettings
 
 log = logging.getLogger(__name__)
 
@@ -55,46 +56,52 @@ def google_identity() -> str:
     return id_token.fetch_id_token(Request(), "https://api.anthropic.com")
 
 
-def new_client() -> AsyncAnthropic:
-    """Online, the service account of the server signs in, so no key exists there: see ADR 0030."""
-    rule = os.environ.get("ANTHROPIC_FEDERATION_RULE_ID")
-    if rule:
-        return AsyncAnthropic(
-            credentials=WorkloadIdentityCredentials(
-                identity_token_provider=google_identity,
-                federation_rule_id=rule,
-                organization_id=os.environ["ANTHROPIC_ORGANIZATION_ID"],
-                service_account_id=os.environ.get("ANTHROPIC_SERVICE_ACCOUNT_ID"),
-                workspace_id=os.environ.get("ANTHROPIC_WORKSPACE_ID"),
-            )
-        )
-    key = os.environ.get("ANTHROPIC_API_KEY")
-    if not key:
-        log.error("ANTHROPIC_API_KEY is not set, so Suro cannot call the AI.")
-        raise RuntimeError("ANTHROPIC_API_KEY is not set.")
-    return AsyncAnthropic(api_key=key)
-
-
 class AnthropicAi:
     """The real AI. Each call costs money."""
 
-    def __init__(self, client: AsyncAnthropic | None = None) -> None:
+    def __init__(
+        self, client: AsyncAnthropic | None = None, *, keyless: KeylessSettings | None = None
+    ) -> None:
         self._client = client
+        self._keyless = keyless
 
-    def client(self) -> AsyncAnthropic:
-        # Made at the first use, so that a start with no key still works.
+    async def client(self) -> AsyncAnthropic:
+        """The client, made at the first use, so that a start with no key still works."""
         if self._client is None:
-            self._client = new_client()
+            # In a thread, because a name of the library would stop the whole server until the
+            # library has loaded.
+            await asyncio.to_thread(load_libraries)
+        # Another call can have made it during the wait.
+        if self._client is None:
+            self._client = self._new_client()
         return self._client
+
+    def _new_client(self) -> AsyncAnthropic:
+        # Online, the service account of the server signs in, so no key exists there: see ADR 0030.
+        if self._keyless is not None:
+            return AsyncAnthropic(
+                credentials=WorkloadIdentityCredentials(
+                    identity_token_provider=google_identity,
+                    federation_rule_id=self._keyless.rule,
+                    organization_id=self._keyless.organization,
+                    service_account_id=self._keyless.account,
+                )
+            )
+        key = os.environ.get("ANTHROPIC_API_KEY")
+        if not key:
+            log.error("ANTHROPIC_API_KEY is not set, so Suro cannot call the AI.")
+            raise RuntimeError("ANTHROPIC_API_KEY is not set.")
+        return AsyncAnthropic(api_key=key)
 
     async def upload(self, name: str, data: bytes, media_type: str) -> str:
         refuse_inside_a_transaction()
-        return (await self.client().files.upload(file=(name, data, media_type))).id
+        return (await (await self.client()).files.upload(file=(name, data, media_type))).id
 
     async def delete_file(self, file_id: str) -> None:
         refuse_inside_a_transaction()
+        client = await self.client()
         try:
-            await self.client().files.delete(file_id, timeout=DELETE_TIMEOUT)
+            await client.files.delete(file_id, timeout=DELETE_TIMEOUT)
         except NotFoundError:
             log.warning("A file that Suro deletes is already gone at Anthropic.")
 
@@ -106,12 +113,13 @@ class AnthropicAi:
         if any(tool.get("type") == ADVISOR_TOOL_TYPE for tool in request.tools):
             betas.append("advisor-tool-2026-03-01")
         time_limit = CALL_TIME_LIMIT if request.time_limit is None else request.time_limit
+        client = await self.client()
         replying_stream = None
         finished = False
         try:
             async with (
                 asyncio.timeout(time_limit.total_seconds()),
-                self.client().beta.messages.stream(
+                client.beta.messages.stream(
                     **message_params(request),
                     fallbacks="default",
                     betas=betas,

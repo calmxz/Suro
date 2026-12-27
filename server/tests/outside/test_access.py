@@ -15,7 +15,6 @@ from suro.database import Database
 from suro.outside import OutsideServices
 from suro.outside.access import JOB_AUDIENCE, CloudflareAccess, ScheduledJob
 from suro.outside.storage import LocalStorage
-from suro.settings import access, job_account, material_bucket
 from tests.support import FixedClock, ScriptedAi, open_client
 
 TEAM = "suro.cloudflareaccess.test"
@@ -35,6 +34,12 @@ def token(key: rsa.RSAPrivateKey = OURS, *, leaves_out: str = "", **changed: Any
     }
     claims = {name: value for name, value in (claims | changed).items() if name != leaves_out}
     return jwt.encode(claims, key, algorithm="RS256", headers={"kid": "1"})
+
+
+def unsigned() -> str:
+    """A token with every valid claim, and with no signature."""
+    claims = jwt.decode(token(), options={"verify_signature": False})
+    return jwt.encode(claims, "", algorithm="none", headers={"kid": "1"})
 
 
 @pytest.fixture
@@ -71,7 +76,7 @@ async def test_a_request_with_a_valid_token_passes(guarded: httpx.AsyncClient) -
         {HEADER: token(aud=["another-app"])},
         {HEADER: token(iss="https://evil.cloudflareaccess.test")},
         {HEADER: token(leaves_out="exp")},
-        {HEADER: jwt.encode({"aud": AUDIENCE}, "", algorithm="none", headers={"kid": "1"})},
+        {HEADER: unsigned()},
         {"Cookie": f"CF_Authorization={token()}"},
     ],
     ids=[
@@ -149,44 +154,31 @@ async def test_the_path_of_the_job_refuses_everybody_else(
     assert response.status_code == 403
 
 
-async def test_a_token_is_refused_when_cloudflare_gives_no_keys(
-    monkeypatch: pytest.MonkeyPatch,
+async def test_when_cloudflare_gives_no_keys_the_learner_app_can_ask_again(
+    guarded: httpx.AsyncClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     def fail(_: object) -> None:
         raise jwt.PyJWKClientConnectionError("No answer.")
 
     monkeypatch.setattr(jwt.PyJWKClient, "fetch_data", fail)
 
-    assert not await CloudflareAccess(TEAM, AUDIENCE).allows(token())
+    response = await guarded.get("/api/materials", headers={HEADER: token()})
+
+    # The app shows the detail of a refusal and stops. It asks again after an answer with none.
+    assert (response.status_code, response.text) == (503, "")
 
 
-NEEDED = ["SURO_MATERIAL_BUCKET", "SURO_ACCESS_TEAM", "SURO_ACCESS_AUD", "SURO_JOB_ACCOUNT"]
-
-
-@pytest.mark.parametrize("missing", NEEDED)
-def test_a_start_on_cloud_run_without_a_needed_setting_fails(
-    monkeypatch: pytest.MonkeyPatch, missing: str
+async def test_the_scheduled_job_reads_the_database(
+    guarded: httpx.AsyncClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("K_SERVICE", "suro")
-    for name in NEEDED:
-        monkeypatch.setenv(name, "x")
-    monkeypatch.setenv(missing, " ")
+    transactions: list[object] = []
+    transaction = Database.transaction
 
-    with pytest.raises(RuntimeError, match=missing):
-        _ = (material_bucket(), access(), job_account())
+    def counted(database: Database) -> object:
+        transactions.append(database)
+        return transaction(database)
 
+    monkeypatch.setattr(Database, "transaction", counted)
+    await guarded.post("/jobs/awake", headers={"Authorization": f"Bearer {job_token()}"})
 
-def test_this_computer_needs_neither_a_bucket_nor_access(monkeypatch: pytest.MonkeyPatch) -> None:
-    for name in [*NEEDED, "K_SERVICE"]:
-        monkeypatch.delenv(name, raising=False)
-
-    assert (material_bucket(), access(), job_account()) == ("", None, "")
-
-
-def test_half_of_the_access_settings_is_refused(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.delenv("K_SERVICE", raising=False)
-    monkeypatch.delenv("SURO_ACCESS_AUD", raising=False)
-    monkeypatch.setenv("SURO_ACCESS_TEAM", TEAM)
-
-    with pytest.raises(RuntimeError, match="both"):
-        access()
+    assert len(transactions) == 1

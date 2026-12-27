@@ -90,10 +90,13 @@ def dump_online(url: URL, folder: Path) -> Path:
     query = {name: value for name, value in url.query.items() if name != "ssl"}
     if "ssl" in url.query:
         query["sslmode"] = url.query["ssl"]
-    address = url.set(drivername="postgresql", query=query)
-    # The address holds the password. In the environment, no list of the processes shows it.
-    environment = os.environ | {"ONLINE": address.render_as_string(hide_password=False)}
-    in_container = [*IN_CONTAINER[:-1], "-e", "ONLINE", IN_CONTAINER[-1]]
+    # Without the password: a list of the processes shows the address, and not the environment.
+    address = URL.create("postgresql", url.username, None, url.host, url.port, url.database, query)
+    environment = os.environ | {
+        "ONLINE": address.render_as_string(),
+        "PGPASSWORD": str(url.password or ""),
+    }
+    in_container = [*IN_CONTAINER[:-1], "-e", "ONLINE", "-e", "PGPASSWORD", IN_CONTAINER[-1]]
     dumping = [*in_container, "sh", "-c", 'pg_dump --schema=public -Fc "$ONLINE"']
     return write_dump(ONLINE, folder, dumping, environment)
 
@@ -127,15 +130,15 @@ async def revision_of(url: str) -> str | None:
 def apply(name: str, folder: Path = BACKUPS) -> Path | None:
     """Brings the database to the newest migration. It gives the dump from before the change."""
     url = make_url(LOCAL_DATABASE_URL).set(database=name)
-    return change(url, lambda: dump(name, folder))
+    return dump_and_upgrade(url, lambda: dump(name, folder))
 
 
 def apply_online(url: URL, folder: Path = BACKUPS) -> Path | None:
     """Brings the database online to the newest migration, as `apply` does."""
-    return change(url, lambda: dump_online(url, folder))
+    return dump_and_upgrade(url, lambda: dump_online(url, folder))
 
 
-def change(address: URL, make_dump: Callable[[], Path]) -> Path | None:
+def dump_and_upgrade(address: URL, make_dump: Callable[[], Path]) -> Path | None:
     url = address.render_as_string(hide_password=False)
     config = Config(SERVER / "alembic.ini")
     config.attributes["database_url"] = url

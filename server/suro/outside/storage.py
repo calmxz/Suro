@@ -6,7 +6,7 @@ import os
 import secrets
 from pathlib import Path
 
-lazy from google.api_core.exceptions import NotFound
+lazy from google.api_core.exceptions import NotFound, PreconditionFailed
 lazy from google.cloud import storage
 
 from suro.database import refuse_inside_a_transaction
@@ -54,10 +54,12 @@ class CloudStorage:
         return path
 
     def _upload(self, path: str, data: bytes) -> None:
-        # Generation 0 never overwrites a file. It also lets the client try again safely.
-        self._bucket().blob(path).upload_from_string(
-            data, content_type="application/octet-stream", if_generation_match=0
-        )
+        # Generation 0 never overwrites a file, so the client can try again after a lost reply. The
+        # name is new, so a file with it is the one of the first try.
+        with contextlib.suppress(PreconditionFailed):
+            self._bucket().blob(path).upload_from_string(
+                data, content_type="application/octet-stream", if_generation_match=0
+            )
 
     async def load(self, path: str) -> bytes:
         refuse_inside_a_transaction()

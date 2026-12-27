@@ -21,7 +21,7 @@ The owner decided this on 2026-12-07 in [Which sign-in and which database does S
 
 ## Consequences
 
-- Supabase pauses a free project after about 7 days of low database activity. A pause stops Suro until the owner clicks "Resume project". One scheduled request each day makes Suro run a small database query. Supabase's warning email is the backup.
+- Supabase pauses a free project after about 7 days of low database activity. A pause stops Suro until the owner clicks "Resume project". One scheduled request each day makes Suro run a small database query. Supabase's warning email is the backup. Since 2026-12-27, the request comes every 6 hours, because Supabase says that a few requests each day are typically enough: see ADR 0030.
 - The Pro plan, from $25 a month, never pauses. The owner has not decided whether Suro takes it, or when.
 - "Last use" means the last day on which the signed-in learner made any request to Suro's server. It was a working meaning, and the owner confirmed it on 2026-12-08.
 - The free plan cannot set an end to a sign-in. So a rule that counts from the last sign-in does not work. Suro's database records the date of each learner's last use.

@@ -7,6 +7,7 @@ import pytest
 
 from suro.outside import anthropic as outside
 from suro.outside.anthropic import AnthropicAi
+from suro.settings import KeylessSettings
 
 
 async def test_a_server_with_a_federation_rule_signs_in_with_its_google_account(
@@ -31,10 +32,7 @@ async def test_a_server_with_a_federation_rule_signs_in_with_its_google_account(
     monkeypatch.setattr(httpx2.HTTPTransport, "handle_request", lambda _, r: handle(r))
     monkeypatch.setattr(httpx2.AsyncHTTPTransport, "handle_async_request", handle_later)
     monkeypatch.setattr(outside, "google_identity", lambda: "signed by Google")
-    monkeypatch.setenv("ANTHROPIC_FEDERATION_RULE_ID", "fdrl_1")
-    monkeypatch.setenv("ANTHROPIC_ORGANIZATION_ID", "org-1")
-    monkeypatch.setenv("ANTHROPIC_SERVICE_ACCOUNT_ID", "svac_1")
-    ai = AnthropicAi()
+    ai = AnthropicAi(keyless=KeylessSettings("fdrl_1", "org-1", "svac_1"))
 
     await ai.delete_file("file_1")
     await ai.delete_file("file_1")

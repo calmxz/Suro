@@ -22,6 +22,8 @@ class FakeGoogle:
     def __init__(self) -> None:
         self.files: dict[str, bytes] = {}
         self.preconditions: list[str] = []
+        # The replies to this many uploads get lost after Google has saved the file.
+        self.loses = 0
 
     def request(self, method: str, url: str, data: Any = None, **_: object) -> requests.Response:
         response = self.answer(method, url, data)
@@ -35,7 +37,12 @@ class FakeGoogle:
             _, about, content = data.split(b"\r\n\r\n", 2)
             name = json.loads(about.split(b"\r\n")[0])["name"]
             self.preconditions += parse_qs(address.query).get("ifGenerationMatch", [])
+            if name in self.files:
+                return answer(412, b"{}")
             self.files[name] = content.rsplit(b"\r\n--", 1)[0]
+            if self.loses > 0:
+                self.loses -= 1
+                return answer(503, b"{}")
             return answer(200, json.dumps({"name": name}).encode())
         if name not in self.files:
             return answer(404, b"{}")
@@ -91,3 +98,15 @@ async def test_a_deleted_material_is_gone_and_a_second_deletion_passes(
     await bucket.delete(path)
 
     assert google.files == {}
+
+
+async def test_a_save_whose_reply_was_lost_gives_the_file_that_google_has(
+    bucket: CloudStorage, google: FakeGoogle, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    google.loses = 1
+    # The library waits about a second before it tries again.
+    monkeypatch.setattr("time.sleep", lambda _: None)
+
+    path = await bucket.save("material-1.txt", b"one")
+
+    assert google.files == {path: b"one"}
