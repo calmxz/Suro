@@ -1,0 +1,34 @@
+---
+status: accepted
+---
+
+# Suro online answers only signed requests, and runs with instance-based billing
+
+Suro's server on Cloud Run refuses each request that does not carry a valid signed token. Until learners can sign in, the token comes from Cloudflare Access, which lets in only the owner. The service uses the instance-based billing of Cloud Run. We chose this because the address of the server is public, no request had a sign-in yet, and Suro works on after it answered a request.
+
+The owner decided points 1, 3, and 4 on 2026-12-27, at the start of the work on [Deploy Suro and make the hosting checks](https://github.com/calmxz/Suro/issues/55). That ticket has the sources and the measurements. Points 2, 5, and 6 are the agent's part.
+
+## The decision
+
+1. **Cloudflare Access is in front of the learner app** until [Sign in with a code by email](https://github.com/calmxz/Suro/issues/81). The owner signs in with a one-time PIN.
+2. **A forwarder carries the token.** The code in `web/functions/` runs at Cloudflare, under the address of the learner app. It passes each request under `/api` on to the server, with the token in the header `Cf-Access-Jwt-Assertion`. The forwarder decides nothing. The server verifies the signature, the team, the application, and the end of the token.
+3. **Instance-based billing.** With the default billing, Cloud Run gives the processor only during a request, and the split of a material runs after one: see ADR 0012.
+4. **A scheduled job reads the database several times a day,** so that Supabase does not pause the project.
+5. **The job has a token of its own.** Google signs it, and the server accepts only the service account of the job, on one path. A valid signature of Google is not enough, because Google signs a token for every customer.
+6. **One command changes the database online:** `uv run migrate.py apply online`. It writes a dump of Suro's tables to this computer first, as ADR 0023 wants for `suro`.
+
+A start on Cloud Run fails when the bucket, the team, the AUD tag, or the account of the job is not set. So a forgotten setting cannot open Suro to everybody.
+
+## Considered options
+
+- **A temporary password that the server checks.** It is less to build. We rejected it because a shared password can leak, and the admin page needs the check of Cloudflare Access anyway: see ADR 0009.
+- **Cloudflare Access with no check on the server.** We rejected it because a request can go straight to the address on Cloud Run.
+- **An open path for the scheduled job.** We rejected it because each exception from the check weakens it, and the later daily deletion of old accounts needs a safe path too.
+
+## Consequences
+
+- One always-warm copy costs more than $50 a month with this billing, which is above the Cloud Run cap. If the wake-up is too slow, the next step is another host, and not an always-warm copy. This replaces that part of ADR 0002.
+- An idle copy of the server also costs money, until Cloud Run stops it at most 15 minutes after the last request.
+- Each request makes one more stop, at Cloudflare. Its free plan has 100,000 requests a day.
+- When the sign-in at Cloudflare ends, a request fails, and the learner app asks for a reload. The reload shows the sign-in.
+- [Open the admin page with learners and places](https://github.com/calmxz/Suro/issues/87) can use the same check for the admin path.

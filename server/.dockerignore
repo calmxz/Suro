@@ -1,0 +1,6 @@
+# Only what the Dockerfile copies. The materials and the secrets of this computer stay here.
+*
+!pyproject.toml
+!uv.lock
+!suro
+**/__pycache__

@@ -1,7 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import { archiveSession, deleteSession, listSessions, noAnswer, renameSession } from '../api.ts';
+import {
+  archiveSession,
+  deleteSession,
+  listSessions,
+  noAnswer,
+  renameSession,
+  whenAwake,
+} from '../api.ts';
 import type { Answer, Session } from '../api.ts';
+import { Skeleton } from '../Skeleton.tsx';
 import '../base.css';
 import './sessions.css';
 
@@ -85,7 +93,7 @@ export function Sessions({
     const before = acts.current;
     let current = true;
     const isNeeded = () => current && before === acts.current;
-    listSessions().then(
+    whenAwake(listSessions, isNeeded).then(
       (answer) => {
         if (isNeeded()) {
           if (answer.ok) {
@@ -257,6 +265,7 @@ export function Sessions({
           {alert.message}
         </p>
       )}
+      {sessions === null && alert === null && <Skeleton />}
       {sessions !== null && current.length === 0 && (
         <p>
           {archived.length === 0

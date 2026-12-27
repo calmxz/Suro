@@ -6,8 +6,12 @@ from starlette.responses import JSONResponse
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from suro.material import intake
+from suro.outside import Access
 from suro.sessions import sessions
 from suro.teaching import teaching
+
+# Outside /api, so Cloudflare does not pass it on.
+AWAKE_PATH = "/jobs/awake"
 
 SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
 
@@ -78,3 +82,29 @@ class RequestGuard:
             return event
 
         await self.app(scope, counted, send)
+
+
+class AccessGuard:
+    """Refuses every request that did not come through Cloudflare Access.
+
+    The address of the server is public, so a request can go around Cloudflare: see ADR 0009.
+    Only the path of the scheduled job wants the token of the job instead.
+    """
+
+    def __init__(self, app: ASGIApp, *, access: Access, job: Access | None) -> None:
+        self.app = app
+        self.access = access
+        self.job = job
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "lifespan":
+            headers = Headers(scope=scope)
+            if scope["path"] == AWAKE_PATH:
+                access, token = self.job, headers.get("authorization", "").removeprefix("Bearer ")
+            else:
+                access, token = self.access, headers.get("cf-access-jwt-assertion", "")
+            if access is None or not token or not await access.allows(token):
+                message = "Suro does not know who you are. Reload the page to sign in again."
+                await JSONResponse({"detail": message}, 403)(scope, receive, send)
+                return
+        await self.app(scope, receive, send)

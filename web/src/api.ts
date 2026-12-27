@@ -6,6 +6,8 @@ const serverUrl = import.meta.env.VITE_API_URL ?? 'http://localhost:8000';
 export const askEvery = Number(import.meta.env.VITE_ASK_EVERY_MS) || 2000;
 // Asking stops after this many failed requests in a row.
 export const askFailures = 3;
+// The same for the first request of a page, because the server can sleep and wakes in seconds.
+export const wakeFailures = 30;
 export const noAnswer = 'Suro did not answer. Try again.';
 // Not "Try again": the work can still run on the server, and a second request with no ID would pay
 // twice.
@@ -145,6 +147,25 @@ function postOf(value: object, messageId?: string): RequestInit {
 
 async function post<T>(path: Path, value: object, messageId?: string): Promise<Answer<T>> {
   return send(path, postOf(value, messageId));
+}
+
+/** Sends a request again until the server wakes. It throws when the server does not wake. */
+export async function whenAwake<T>(
+  request: () => Promise<T>,
+  isNeeded: () => boolean,
+  failures = 1,
+): Promise<T> {
+  try {
+    return await request();
+  } catch (error) {
+    await new Promise((resolve) => {
+      setTimeout(resolve, askEvery);
+    });
+    if (failures >= wakeFailures || !isNeeded()) {
+      throw error;
+    }
+  }
+  return whenAwake(request, isNeeded, failures + 1);
 }
 
 /** The learner's sessions, the newest first. */

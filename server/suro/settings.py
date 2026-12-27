@@ -27,6 +27,36 @@ def material_folder() -> Path:
     return Path(os.environ.get("SURO_MATERIAL_FOLDER", default))
 
 
+def _needed_online(name: str) -> str:
+    """The setting, or an empty text on this computer. On Cloud Run, a start without it fails."""
+    value = os.environ.get(name, "").strip()
+    # Cloud Run sets K_SERVICE.
+    if not value and "K_SERVICE" in os.environ:
+        raise RuntimeError(f"{name} is not set, and Suro does not run online without it.")
+    return value
+
+
+def material_bucket() -> str:
+    """The bucket for Suro's own copies. Empty means the folder. A server online loses a folder."""
+    return _needed_online("SURO_MATERIAL_BUCKET")
+
+
+def access() -> tuple[str, str] | None:
+    """The team domain and the AUD tag of Cloudflare Access, or None on this computer.
+
+    Without the check, anybody with the address reads the sessions and spends the owner's budget.
+    """
+    team, audience = _needed_online("SURO_ACCESS_TEAM"), _needed_online("SURO_ACCESS_AUD")
+    if bool(team) != bool(audience):
+        raise RuntimeError("Set both SURO_ACCESS_TEAM and SURO_ACCESS_AUD, or neither.")
+    return (team, audience) if team else None
+
+
+def job_account() -> str:
+    """The service account of the scheduled job. Empty on this computer, which has no such job."""
+    return _needed_online("SURO_JOB_ACCOUNT")
+
+
 def _switch(name: str) -> bool:
     return os.environ.get(name, "").strip().lower() in {"1", "true", "yes", "on"}
 

@@ -12,7 +12,7 @@ from suro.database import Database
 from suro.gap.gap_rules import QUIZ_STATES
 from suro.models import ConversationState
 from suro.outside.anthropic import AnthropicAi
-from suro.outside.storage import LocalStorage
+from suro.outside.storage import CloudStorage, LocalStorage
 from suro.teaching.teaching import MESSAGE_STATES, NO_MESSAGE_NOW
 from tests.support import ScriptedAi, alembic_config, prepare_test_database, split_request
 
@@ -28,6 +28,9 @@ BOUNDARY_CALLS: dict[str, Callable[[Path], Awaitable[object]]] = {
     "storage save": lambda folder: LocalStorage(folder).save("a.txt", b"a"),
     "storage load": lambda folder: LocalStorage(folder).load(str(folder / "a.txt")),
     "storage delete": lambda folder: LocalStorage(folder).delete(str(folder / "a.txt")),
+    "cloud storage save": lambda _: CloudStorage("bucket").save("a.txt", b"a"),
+    "cloud storage load": lambda _: CloudStorage("bucket").load("a.txt"),
+    "cloud storage delete": lambda _: CloudStorage("bucket").delete("a.txt"),
 }
 
 

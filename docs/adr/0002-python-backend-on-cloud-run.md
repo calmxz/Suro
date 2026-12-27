@@ -28,6 +28,7 @@ On 2026-12-04, the owner chose Cloud Run without that test, in [Do the shortlist
 - The database is not on Google Cloud: see ADR 0007.
 - The server sleeps when idle. The frontend must show a waiting message and retry by itself, so that a learner never needs a refresh.
 - One always-warm copy of the server goes on only if the measured wait is too long. The resolution of the backend ticket holds the rule, and the first build issue measures the wait.
+- Since 2026-12-27, the service uses instance-based billing, so one always-warm copy costs more than the cap. If the wait is too long, the next step is another host: see ADR 0030.
 - Slides and Word files are left out of v1 for now. If the owner wants them, a Gotenberg test on Cloud Run comes first. Gotenberg then runs as a second, private Cloud Run service in the same project, and the same cap covers both services.
 - No test ran before the choice of 2026-12-04. Four points are not verified: a stream of several minutes, a 25 MB upload, the wake-up time, and the effect of the cap on an always-warm copy.
 - The owner learns Python and TypeScript at the same time.

@@ -137,6 +137,12 @@ class Storage(Protocol):
         ...
 
 
+class Access(Protocol):
+    async def allows(self, token: str) -> bool:
+        """Whether the token proves that Suro may answer the request."""
+        ...
+
+
 class Clock(Protocol):
     def now(self) -> datetime: ...
 
@@ -146,6 +152,10 @@ class OutsideServices:
     ai: Ai
     clock: Clock
     storage: Storage
+    # None on the owner's computer, where nothing stands in front of Suro.
+    access: Access | None = None
+    # The scheduled job, which does not go through Cloudflare.
+    job: Access | None = None
 
 
 class SystemClock:

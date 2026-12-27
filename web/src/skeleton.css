@@ -1,0 +1,24 @@
+/* Gray blocks in the shape of the rows that come. */
+.skeleton {
+  max-width: 44rem;
+}
+
+.skeleton div {
+  height: 7rem;
+  margin-bottom: 0.75rem;
+  border-radius: 10px;
+  background: #e6e9ef;
+  animation: skeleton 1.5s ease-in-out infinite alternate;
+}
+
+@keyframes skeleton {
+  to {
+    opacity: 0.5;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton div {
+    animation: none;
+  }
+}

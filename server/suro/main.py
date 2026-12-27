@@ -3,20 +3,33 @@
 from suro.app import create_app
 from suro.database import Database
 from suro.outside import OutsideServices, SystemClock
+from suro.outside.access import CloudflareAccess, ScheduledJob
 from suro.outside.anthropic import AnthropicAi
-from suro.outside.storage import LocalStorage
+from suro.outside.storage import CloudStorage, LocalStorage
 from suro.settings import (
+    access,
     allowed_hosts,
     database_url,
+    job_account,
+    material_bucket,
     material_folder,
     tutor_advisor,
     web_origin,
 )
 from suro.tutor.tutor import TutorForm
 
+bucket = material_bucket()
+team = access()
+account = job_account()
 app = create_app(
     Database(database_url()),
-    OutsideServices(ai=AnthropicAi(), clock=SystemClock(), storage=LocalStorage(material_folder())),
+    OutsideServices(
+        ai=AnthropicAi(),
+        clock=SystemClock(),
+        storage=CloudStorage(bucket) if bucket else LocalStorage(material_folder()),
+        access=CloudflareAccess(*team) if team else None,
+        job=ScheduledJob(account) if account else None,
+    ),
     web_origin=web_origin(),
     allowed_hosts=allowed_hosts(),
     tutor_form=TutorForm(advisor=tutor_advisor()),

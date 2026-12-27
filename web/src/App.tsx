@@ -10,10 +10,12 @@ import {
   giveText,
   noAnswer,
   splitAgain,
+  wakeFailures,
 } from './api.ts';
 import type { Answer, Material, UnreadablePage } from './api.ts';
 import type { Drafts } from './box.ts';
 import { Review } from './review/Review.tsx';
+import { Skeleton } from './Skeleton.tsx';
 import { Sessions } from './sessions/Sessions.tsx';
 import { Teaching } from './teaching/Teaching.tsx';
 
@@ -80,7 +82,7 @@ function addressed(): number {
 
 function firstView(): View {
   const id = addressed();
-  return id > 0 ? { name: 'reading', id, wait: 0, failures: 0 } : { name: 'start' };
+  return id > 0 ? { name: 'reading', id, wait: 0, failures: 0, opening: true } : { name: 'start' };
 }
 
 function viewOf(answer: Answer<Material>): View {
@@ -173,7 +175,7 @@ export function App() {
           () =>
             !left &&
             setView(
-              view.failures + 1 < askFailures
+              view.failures + 1 < (view.opening === true ? wakeFailures : askFailures)
                 ? { ...view, wait: askEvery, failures: view.failures + 1 }
                 : { name: 'unreachable' },
             ),
@@ -377,6 +379,7 @@ export function App() {
         )}
         {view.name === 'ready' && !giving && <p>Suro has read your material.</p>}
       </div>
+      {view.name === 'reading' && view.opening === true && <Skeleton />}
       {view.name === 'failed' && (
         <p role="alert">
           Suro could not finish reading this material. The problem is on Suro&apos;s side. You can

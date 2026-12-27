@@ -65,6 +65,49 @@ async def test_apply_dumps_the_database_before_it_changes_it(tmp_path: Path) -> 
     assert os.listdir(tmp_path) == [file.name]
 
 
+async def test_apply_online_dumps_the_tables_of_suro_before_it_changes_them(tmp_path: Path) -> None:
+    url = make_url(await one_migration_behind("suro_online_test"))
+    engine = sqlalchemy_asyncio.create_async_engine(url)
+    async with engine.begin() as connection:
+        await connection.execute(text("DROP SCHEMA IF EXISTS auth CASCADE"))
+        await connection.execute(text("CREATE SCHEMA auth"))
+        await connection.execute(text("CREATE TABLE auth.of_supabase ()"))
+    await engine.dispose()
+    before = await migrate.revision_of(url.render_as_string(hide_password=False))
+    # The dump runs in the container, where the database has another port.
+    from_container = url.set(port=5432)
+
+    file = await asyncio.to_thread(migrate.dump_online, from_container, tmp_path)
+
+    listing = await asyncio.to_thread(
+        subprocess.run,
+        [*migrate.IN_CONTAINER, "pg_restore", "--file=-"],
+        check=True,
+        cwd=SERVER_FOLDER,
+        input=file.read_bytes(),
+        capture_output=True,
+    )
+    sql = str(listing.stdout)
+    assert before is not None
+    assert before in sql
+    assert "of_supabase" not in sql
+    assert file.name.startswith("online-")
+
+
+async def test_apply_online_changes_nothing_when_its_dump_fails(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    url = await one_migration_behind("suro_online_test")
+    before = await migrate.revision_of(url)
+    monkeypatch.setattr(migrate, "IN_CONTAINER", ["docker", "compose", "exec", "-T", "nothing"])
+
+    with pytest.raises(subprocess.CalledProcessError):
+        await asyncio.to_thread(migrate.apply_online, make_url(url), tmp_path)
+
+    assert await migrate.revision_of(url) == before
+    assert os.listdir(tmp_path) == []
+
+
 async def test_a_dump_that_fails_leaves_the_database_and_no_file(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
