@@ -23,6 +23,7 @@
    - **Learner run,** only when the scripted AI of the tests cannot show whether the change works. Then follow "Do a learner run". The owner allows up to $0.50 for each such ticket, so do not ask.
      - Run it when the ticket changes what the AI writes or reads in a session, such as an instruction to the tutor or the judge, when it changes how the teaching, the quiz, or a new try moves on after a reply of the AI, or when it adds words that must fit a text of the AI beside them.
      - Do not run it for a change of style, layout, keys, or fixed words that stand alone, for a change on the server that a learner does not see, or for work outside a session.
+     - A ticket without a run is still covered by the learner run before each deployment: see `docs/deployment.md`.
      - In the report, say in one sentence why you ran it or not. When you are not sure, do not run it, and ask the owner in the report.
    - **Paid run,** when the ticket adds or changes a paid call that the learner run does not reach: ask the owner for one.
    - Check each fault that the learner reports against the saved reply and the code. Handle a fault of the code as a finding of step 1. List a fault in the text of a model for the owner, with the number of tries. After a fix, run the learner again only on the step that failed, and only with what is left of the $0.50.

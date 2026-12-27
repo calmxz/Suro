@@ -36,7 +36,7 @@ The log `requests.jsonl` does not hold what the browser sends. Read the cost wit
 
 ## Do a learner run
 
-A fresh subagent plays the learner in the browser, with the real AI. It knows nothing about the change, so it does not steer around a weak spot.
+A fresh subagent plays the learner in the browser, with the real AI. It knows nothing about the change, so it does not steer around a weak spot. `docs/agents/finish-ticket.md` says which tickets need a run, and `docs/deployment.md` asks for one before each new version.
 
 1. Do steps 1 to 8 of "Do a paid run". If the estimate, with a new material, is above $0.50, stop and ask the owner.
 2. Bring the session to the state just before the changed step, with `paid_run.py`. These calls count toward the $0.50.
