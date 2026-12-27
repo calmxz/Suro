@@ -250,6 +250,7 @@ async def test_the_panel_shows_each_objective_with_its_count_and_each_concept_no
         "verdict_date": None,
         "unchecked_answers": 0,
         "tries": 0,
+        "decided": False,
         "can_work": False,
         "can_try_again": False,
         "can_check": False,
