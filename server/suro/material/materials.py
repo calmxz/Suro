@@ -209,14 +209,14 @@ def add_material_routes(app: FastAPI, database: Database, outside: OutsideServic
             async with database.transaction() as db:
                 material = await db.get_one(Material, material_id)
             status = await work(material)
-        except replies.MaterialTooLong:
-            log.warning("The material %d is too long for the model.", material_id)
+        except replies.MaterialTooLong as error:
+            log.warning("The material %d is too long: %s.", material_id, error)
             status = "too_long"
         except split.SplitRefused:
             log.warning("The model refused the split of the material %d.", material_id)
             status = "refused"
         except Exception:
-            log.exception("Suro could not read the material %d.", material_id)
+            log.exception("The step of the material %d broke.", material_id)
         finally:
 
             async def write() -> None:
@@ -318,7 +318,7 @@ def add_material_routes(app: FastAPI, database: Database, outside: OutsideServic
             log,
             retry="Suro could not record the split of the material %d. It tries again in %d s.",
             lost="The split of the material %d is not recorded. The screen still says that Suro "
-            "checks the pages. If the server crashes now, the material fails.",
+            "checks the pages. If the end of the step is not recorded either, the material fails.",
             retry_args=(material.id,),
             lost_args=(material.id,),
         )

@@ -328,3 +328,13 @@ def test_a_refusal_of_every_model_names_each_one_in_order() -> None:
 
     assert reply.refused_by == ("claude-sonnet-5-5", "claude-sonnet-5")
     assert reply.refused_in_part is False
+
+
+async def test_the_log_of_a_split_that_reaches_the_output_limit_names_the_limit(
+    client: httpx.AsyncClient, ai: ScriptedAi, caplog: pytest.LogCaptureFixture
+) -> None:
+    ai.replies = [ai_reply(stop_reason="max_tokens")]
+
+    await give_text(client)
+
+    assert "the split stopped with max_tokens" in caplog.text

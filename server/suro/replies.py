@@ -27,7 +27,7 @@ class UnusableReply(Exception):
 
 
 class MaterialTooLong(UnusableReply):
-    """The material is too long for the model."""
+    """The material is too long for the model, or its reply reached the output limit."""
 
 
 def parsed[Schema: BaseModel](reply: AiReply, job: str, schema: type[Schema]) -> Schema:
