@@ -237,3 +237,25 @@ test('after the final assessment, a right answer to a new try says that it was r
     `Concept C4 Not yetYour latest answer was right. One question on this concept is still open. This hint is about your earlier answer to it:${hint}`,
   );
 });
+
+test('after the final assessment, a right answer to a new try says when Suro could not check the answer to the open question', async ({
+  page,
+}) => {
+  await quizAll(page);
+  await startAssessment(page);
+  for (let n = 0; n < 2; n += 1) {
+    await send(page, fine, answerBox(page));
+  }
+  await button(page, 'Go on').click();
+  await expect(tutor(page).last()).toHaveText('New use question 1 on Concept C3?');
+  await answerAll(page, [fine, reteach, refuse]);
+  await comeBack(page).getByRole('button', { name: 'Work on this now' }).click();
+  await button(page, 'Skip this').click();
+
+  await send(page, fine, answerBox(page));
+
+  await expect(results(page).locator('li').last()).toHaveText(
+    'Concept C4 Not yetYour latest answer was right. One question on this concept is still open. Suro could not check your answer to it. You can ask for a new check in the concept panel.',
+  );
+  await expect(comeBack(page).getByRole('button', { name: 'Check this again' })).toBeVisible();
+});

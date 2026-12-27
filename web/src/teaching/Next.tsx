@@ -14,6 +14,12 @@ const because: Record<Suggestion['because'], string> = {
   cannot_ask: 'because Suro cannot ask a new question on an open idea now',
 };
 
+// After a right answer to a new try, these reasons are about an earlier answer.
+const becauseEarlier: Partial<typeof because> = {
+  close: 'because your earlier answer was already close',
+  not_checked: 'because Suro could not check your earlier answer on it',
+};
+
 export const listFormat = new Intl.ListFormat('en');
 
 /** The concept that Suro suggests to work on now, with its reason. */
@@ -24,13 +30,10 @@ export function Suggested({
   concept: PanelConcept;
   suggestion: Suggestion;
 }) {
-  const reason =
-    suggestion.because === 'close' && concept.latest_try_right
-      ? 'because your earlier answer was already close'
-      : because[suggestion.because];
+  const words = concept.latest_try_right ? { ...because, ...becauseEarlier } : because;
   return (
     <p>
-      Suro suggests: work on {concept.name} now, {reason}.
+      Suro suggests: work on {concept.name} now, {words[suggestion.because]}.
     </p>
   );
 }

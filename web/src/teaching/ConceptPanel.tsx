@@ -53,6 +53,9 @@ export function ConceptLine({
   /** The ID of the name, for a button that is about the concept. */
   nameId?: string;
 }) {
+  // With no hint and no answer in the count, the open question is one of the final assessment whose
+  // answer Suro never checked. No new try counts for it: see point 9 of ADR 0029.
+  const neverChecked = concept.reason === null && concept.unchecked_answers === 0;
   return (
     <>
       <span id={nameId}>{concept.name}</span>{' '}
@@ -63,6 +66,10 @@ export function ConceptLine({
         <p className="reason">
           Your latest answer was right. One question on this concept is still open.
           {concept.reason !== null && ' This hint is about your earlier answer to it:'}
+          {neverChecked && ' Suro could not check your answer to it.'}
+          {neverChecked &&
+            concept.can_check &&
+            ' You can ask for a new check in the concept panel.'}
         </p>
       )}
       {concept.state === 'not_yet' && concept.reason !== null && (

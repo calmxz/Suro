@@ -333,4 +333,7 @@ test('after a right answer to a new try, Suro names no hint when the open questi
   await expect(results(page).locator('li').last()).toHaveText(
     `Concept C2 Not yet${right}Suro could not check one of your answers on this concept.`,
   );
+  await expect(choices(page)).toContainText(
+    'Suro suggests: work on Concept C2 now, because Suro could not check your earlier answer on it.',
+  );
 });
