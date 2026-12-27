@@ -23,6 +23,8 @@ WEB = ROOT / "web"
 
 DATABASE = ("Test database", ROOT, "docker compose up --detach --wait")
 BROWSER = ("Browser tests", WEB, "npm run test:browser")
+# Git ignores .claude, so CI and a new copy of the repo do not have this test.
+HOOK_TEST = ".claude/hooks/command-guard.test.mjs"
 
 QUICK = [
     ("Python format", SERVER, "uv run ruff format --check . ../check.py --config ruff.toml"),
@@ -31,8 +33,9 @@ QUICK = [
     ("TypeScript format", WEB, "npm run format:check"),
     ("TypeScript lint", WEB, "npm run lint"),
     ("TypeScript types", WEB, "npm run typecheck"),
-    ("Claude Code hook", ROOT, "node --test .claude/hooks/command-guard.test.mjs"),
 ]
+if (ROOT / HOOK_TEST).is_file():
+    QUICK.append(("Claude Code hook", ROOT, f"node --test {HOOK_TEST}"))
 STEPS = [
     *QUICK,
     ("Generated types are up to date", WEB, "npm run types:check"),
