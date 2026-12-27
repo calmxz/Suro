@@ -45,4 +45,4 @@ A start on Cloud Run fails when a setting that Suro needs online is not set: see
 - [Open the admin page with learners and places](https://github.com/calmxz/Suro/issues/87) can use the same check for the admin path.
 - A loss of the database can cost the work of one day. The nightly copy holds no file of a material: those are in the bucket for materials.
 - A deleted session stays in the copies for up to 30 days. The owner decides before the first testers whether that is too long: see [Open Suro to the first testers and review real sessions](https://github.com/calmxz/Suro/issues/107).
-- Nobody gets a message when a nightly copy fails. The list of the copies shows it.
+- Google sends the owner an email when the nightly copy fails, or when its schedule cannot start it. When the schedule is paused or deleted, nobody gets a message.

@@ -94,7 +94,7 @@ Set `IMAGE` to `asia-southeast1-docker.pkg.dev/<project>/suro/server:<short comm
 
 ### Backups of the database online
 
-Every night at 3:00 in Singapore, the job `suro-backup` copies Suro's tables to the private bucket `<project>-backups`. Google deletes each copy after 30 days. To see the copies, run `gcloud storage ls -l gs://<project>-backups`. To make a copy now, run `gcloud run jobs execute suro-backup --region asia-southeast1 --wait`.
+Every night at 3:00 in Singapore, the job `suro-backup` copies Suro's tables to the private bucket `<project>-backups`. Google deletes each copy after 30 days. To see the copies, run `gcloud storage ls -l gs://<project>-backups`. To make a copy now, run `gcloud run jobs execute suro-backup --region asia-southeast1 --wait`. When a copy fails, the alert "Suro: the nightly backup failed" in Cloud Monitoring sends the owner an email.
 
 After a change of `server/backup-job.yaml`, run this command in Git Bash, in the repo root:
 
