@@ -751,6 +751,8 @@ export interface components {
             try_number: number;
             /** Missing */
             missing: string | null;
+            /** Latest Try Right */
+            latest_try_right: boolean;
             /** Can Skip */
             can_skip: boolean;
             /** Question Id */
@@ -876,6 +878,8 @@ export interface components {
             question_count: number;
             /** Reason */
             reason: string | null;
+            /** Latest Try Right */
+            latest_try_right: boolean;
             /** Verdict Date */
             verdict_date: string | null;
             /** Unchecked Answers */

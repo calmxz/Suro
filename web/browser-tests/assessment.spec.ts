@@ -213,3 +213,27 @@ test('an answer that arrived although its reply was lost shows once, and the nex
   await expect(page.getByRole('article').filter({ hasText: 'My lost answer.' })).toHaveCount(1);
   await expect(page.getByRole('alert')).toHaveCount(0);
 });
+
+test('after the final assessment, a right answer to a new try says that it was right while the other question is open', async ({
+  page,
+}) => {
+  await quizAll(page);
+  await startAssessment(page);
+  for (let n = 0; n < 2; n += 1) {
+    await send(page, fine, answerBox(page));
+  }
+  await button(page, 'Go on').click();
+  await expect(tutor(page).last()).toHaveText('New use question 1 on Concept C3?');
+  // The questions on C3, and then the two on the procedure C4.
+  await answerAll(page, [fine, reteach, reteach]);
+  const hint = 'Your answer said X. That is not correct, because Y.';
+  await expect(results(page).locator('li').last()).toHaveText(`Concept C4 Not yet${hint}`);
+  await comeBack(page).getByRole('button', { name: 'Work on this now' }).click();
+  await button(page, 'Skip this').click();
+
+  await send(page, fine, answerBox(page));
+
+  await expect(results(page).locator('li').last()).toHaveText(
+    `Concept C4 Not yetYour latest answer was right. One question on this concept is still open. This hint is about your earlier answer to it:${hint}`,
+  );
+});

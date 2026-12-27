@@ -24,9 +24,13 @@ export function Suggested({
   concept: PanelConcept;
   suggestion: Suggestion;
 }) {
+  const reason =
+    suggestion.because === 'close' && concept.latest_try_right
+      ? 'because your earlier answer was already close'
+      : because[suggestion.because];
   return (
     <p>
-      Suro suggests: work on {concept.name} now, {because[suggestion.because]}.
+      Suro suggests: work on {concept.name} now, {reason}.
     </p>
   );
 }

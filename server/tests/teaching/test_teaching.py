@@ -246,6 +246,7 @@ async def test_the_panel_shows_each_objective_with_its_count_and_each_concept_no
         "move_ons": 0,
         "question_count": 2,
         "reason": None,
+        "latest_try_right": False,
         "verdict_date": None,
         "unchecked_answers": 0,
         "tries": 0,

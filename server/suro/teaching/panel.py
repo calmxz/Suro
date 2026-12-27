@@ -41,6 +41,9 @@ class PanelConcept(BaseModel):
     # For not_yet: what the learner reads of the verdict on its first quiz question with a
     # verdict other than move on. The judge's hint, or its reason for an answer with no hint.
     reason: str | None
+    # For not_yet: the newest answer on the concept is a right one to a new try. The reason is then
+    # about an earlier answer, to another question.
+    latest_try_right: bool
     # For explained: the date of its latest verdict.
     verdict_date: datetime | None
     # The answers on these questions with no verdict that Suro does not read now: the judge call
@@ -171,13 +174,15 @@ def panel_of(
     workable: Collection[int],
     again: Collection[int],
     checkable: Collection[int],
+    right_tries: Collection[int],
 ) -> dict[int, PanelObjective]:
     """The panel, by the ID of the objective.
 
     The others hold IDs of concepts. A quiz that runs asks about the hidden ones, so nothing that a
     verdict changed shows. Unchecked counts the answers of each one that Suro could not check. The
     learner can start to work on the workable ones, and can try the next ones again, and
-    can ask for a new check of the last ones.
+    can ask for a new check of the next ones. The newest answer on each of the last ones is a right
+    one to a new try.
     """
     panel: dict[int, PanelObjective] = {}
     for objective, concept_id, name, unavailable, record, tries in rows.concepts:
@@ -206,6 +211,7 @@ def panel_of(
             reason=learner_text(missing.hint, missing.reason, rows.own.get(concept_id, set()))
             if missing and checked and not mastery
             else None,
+            latest_try_right=False,
             verdict_date=max((v.judged_at for v in verdicts if v.judged_at), default=None)
             if mastery
             else None,
@@ -219,6 +225,7 @@ def panel_of(
             concept.state = "skipped"
         elif unavailable:
             concept.state, concept.reason = "unavailable", None
+        concept.latest_try_right = concept.state == "not_yet" and concept_id in right_tries
         shown.concepts.append(concept)
         shown.explained += concept.state == "explained"
         shown.concept_count += concept.state != "unavailable"

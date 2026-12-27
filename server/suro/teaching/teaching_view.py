@@ -93,6 +93,8 @@ class GapView(BaseModel):
     try_number: int
     # What the learner reads of what was missing, as the panel shows it.
     missing: str | None
+    # As in PanelConcept: what was missing is then about an earlier answer.
+    latest_try_right: bool
     # The learner can skip the question of what is unclear.
     can_skip: bool
     # The open question of the try, in "gap_question" only.
@@ -175,12 +177,13 @@ def suggestion(gaps: list[GapConcept]) -> Suggestion | None:
 def gap_view(
     conversation: TutorConversation,
     gaps: list[GapConcept],
-    missing: dict[int, str | None],
+    panel: PanelObjective,
     now: datetime,
 ) -> GapView | None:
     if conversation.state not in GAP_STATES:
         return None
     concept = next(gap for gap in gaps if gap.id == conversation.gap_concept_id)
+    shown = next(c for c in panel.concepts if c.id == concept.id)
     try_number = concept.tries + 1
     if conversation.state == "gap_last":
         try_number = TRIES
@@ -193,7 +196,8 @@ def gap_view(
         concept_id=concept.id,
         concept=concept.name,
         try_number=try_number,
-        missing=missing.get(concept.id),
+        missing=shown.reason,
+        latest_try_right=shown.latest_try_right,
         can_skip=conversation.state == "gap_unclear" and not concept.no_move_on_at_second_try,
         question_id=None if question is None else question.id,
         answered=answer is not None,
@@ -342,6 +346,20 @@ async def teaching_view(
     )
     for c in decided:
         unchecked[c.concept.id] = sum(slot.unchecked(now) for slot in c.decided)
+    # The newest answer on each concept, by the order of the answers. The judge can read two of them
+    # at once, so the times of the verdicts do not tell.
+    newest_on = {
+        concept_of[a.quiz_question_id]: a for a in counting if a.quiz_question_id is not None
+    }
+    for c in decided:
+        tried = [t.answer for slot in c.decided for t in slot.tries if t.answer is not None]
+        if tried:
+            newest_on[c.concept.id] = max(tried, key=lambda a: a.id)
+    right_tries = {
+        concept_id
+        for concept_id, a in newest_on.items()
+        if a.try_question_id is not None and a.verdict == "move_on"
+    }
     panel = panel_of(
         rows,
         hidden=hidden,
@@ -349,6 +367,7 @@ async def teaching_view(
         workable=workable,
         again=again,
         checkable=checkable,
+        right_tries=right_tries,
     )
     if conversation is not None:
         state = conversation.state
@@ -387,10 +406,10 @@ async def teaching_view(
         )
     gap = None
     if quiz is not None and quizzed is not None:
-        results = panel[quizzed.conversation.objective_id].concepts
+        objective = panel[quizzed.conversation.objective_id]
         if quizzed.over:
-            quiz.results = results
-        gap = gap_view(quizzed.conversation, gaps, {c.id: c.reason for c in results}, now)
+            quiz.results = objective.concepts
+        gap = gap_view(quizzed.conversation, gaps, objective, now)
     assessment = None
     if conversation is not None and complete is not None:
         # An answer on a hidden concept does not count yet: its quiz still runs.
