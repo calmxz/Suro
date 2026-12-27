@@ -8,6 +8,7 @@ import {
   learner,
   messageBox,
   panel,
+  region,
   results,
   send,
   startQuiz,
@@ -289,7 +290,7 @@ test('after a right answer to a new try, Suro says that it was right, and that t
   await expect(results(page).locator('li').last()).toHaveText(`Concept C2 Not yet${closed}`);
   await expect(choices(page)).toContainText('because your answer was already close.');
   await choices(page).getByRole('button', { name: 'Work on Concept C2 now' }).click();
-  const c2 = page.getByRole('region', { name: 'Concept C2', exact: true });
+  const c2 = region(page, 'Concept C2');
   await expect(c2).toContainText(`What was missing: ${closed}`);
   await c2.getByRole('button', { name: 'Skip this' }).click();
 
