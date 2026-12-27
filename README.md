@@ -44,15 +44,7 @@ flowchart LR
     end
 ```
 
-Some decisions that shape the code:
-
-- **Models write and judge, and plain code decides.** A model returns text or a verdict. Only code changes the record of what you understand, and it follows fixed rules. [ADR 0004](docs/adr/0004-plain-code-decides-and-records-models-write-and-judge.md)
-- **The judge has its own test set.** It has 351 answers with known verdicts. In the [run of 2026-12-24](server/judge_set/runs/2026-12-24-5/report.gen.md), the judge's current model and effort level wrongly passed or held back 2 of them. [ADR 0027](docs/adr/0027-one-set-of-answers-tests-the-judge-in-a-batch.md)
-- **The tutor reads only what it needs.** It gets the pages of the current objective and an index, because the whole material on every call costs too much. [ADR 0008](docs/adr/0008-the-tutor-reads-the-pages-of-the-objective-and-an-index.md)
-- **A lost connection does not cost twice.** Each message has an ID, so Suro does not pay for a repeated request. [ADR 0025](docs/adr/0025-the-screen-gives-each-request-an-id-and-a-repeat-is-not-paid-twice.md)
-- **There is no Anthropic key online.** The server signs in with a short-lived pass, and answers only signed requests. [ADR 0030](docs/adr/0030-suro-online-answers-only-signed-requests.md)
-
-All decisions, with the options that were rejected, are in [`docs/adr/`](docs/adr/). [`GLOSSARY.md`](GLOSSARY.md) defines the terms.
+The design decisions, with the options that were rejected, are in [`docs/adr/`](docs/adr/). [`GLOSSARY.md`](GLOSSARY.md) defines the terms.
 
 | Part | Built with |
 |---|---|
