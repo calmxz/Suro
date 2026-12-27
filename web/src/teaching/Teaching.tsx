@@ -38,7 +38,8 @@ const tooLongMessage = 'This message is longer than 5,000 characters. Write a sh
 // The panel opens or closes when the width crosses this line.
 const wide = '(min-width: 48rem)';
 // A finger is the main pointer, as on a phone. Its keyboard has no Shift+Enter for a new line. A
-// laptop with a touch screen has a mouse or a touchpad as the main pointer.
+// laptop with a touch screen has a mouse or a touchpad as the main pointer. A tablet counts as a
+// phone, also with a keyboard attached, because the browser does not tell of the keyboard.
 const touch = '(pointer: coarse)';
 
 // One empty list, so that the panel keeps the same props while the teaching loads.
@@ -49,7 +50,9 @@ function sendOnEnter(event: KeyboardEvent<HTMLTextAreaElement>) {
   // Enter can also end a word that a keyboard for another language composes. Safari ends the word
   // before it reports the key, and then only the key code 229 shows this.
   const isComposing = event.nativeEvent.isComposing || event.keyCode === 229;
-  if (event.key !== 'Enter' || event.shiftKey || isComposing || window.matchMedia(touch).matches) {
+  // On a Mac, Option+Enter makes a new line too.
+  const isNewLine = event.shiftKey || event.altKey || window.matchMedia(touch).matches;
+  if (event.key !== 'Enter' || isComposing || isNewLine) {
     return;
   }
   event.preventDefault();

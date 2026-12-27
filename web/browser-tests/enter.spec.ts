@@ -27,6 +27,18 @@ test('on a computer, Shift+Enter makes a new line and Enter sends the message', 
   await expect(messageBox(page)).toHaveValue('');
 });
 
+test('on a computer, Alt+Enter does not send, because it makes a new line on a Mac', async ({
+  page,
+}) => {
+  await startTeaching(page);
+
+  await messageBox(page).fill('Cells');
+  await messageBox(page).press('Alt+Enter');
+
+  await expect(learner(page)).toHaveCount(0);
+  await expect(messageBox(page)).toHaveValue(/^Cells/);
+});
+
 test('on a computer, Enter sends the answer to a quiz question', async ({ page }) => {
   await startQuiz(page);
 
