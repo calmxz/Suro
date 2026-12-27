@@ -1,18 +1,15 @@
 """A split that the model refused or that broke, and the log of a refusal."""
 
 import asyncio
-from collections.abc import AsyncGenerator
-from contextlib import asynccontextmanager
 from typing import Any
 
 import httpx
 import pytest
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from suro.database import Database
 from suro.material import materials
 from suro.material.material_view import STEP_EXPIRY
-from suro.models import Page
+from suro.models import Material, Objective, Page
 from suro.outside import BROKEN_OFF, OutsideServices
 from suro.outside.anthropic import reply_from_message
 from suro.outside.storage import LocalStorage
@@ -32,7 +29,7 @@ from tests.support import (
     spend,
     split_json,
 )
-from tests.teaching_support import rows
+from tests.teaching_support import failing_after_commit, rows, rows_in
 from tests.test_spending import fallback_message
 
 SPLIT_AGAIN = "/api/materials/{}/split-again"
@@ -152,48 +149,40 @@ async def test_a_split_that_is_not_recorded_and_breaks_does_not_pay_for_the_read
     assert ai.jobs() == ["reading_check", "split", "split"]
 
 
+@pytest.mark.usefixtures("fast_retries")
 async def test_a_repeated_end_of_a_broken_first_split_still_offers_only_the_split(
-    client: httpx.AsyncClient, ai: ScriptedAi, monkeypatch: pytest.MonkeyPatch
+    client: httpx.AsyncClient,
+    empty_database: Database,
+    ai: ScriptedAi,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     ai.replies = [ai_reply("", stop_reason=BROKEN_OFF)]
-    real = materials.save
 
-    async def repeats(write: Any, *args: Any, **kwargs: Any) -> None:
-        # The commit succeeds and reports a failure, so the write runs again.
-        await write()
-        await real(write, *args, **kwargs)
+    async def ended(real: Any) -> bool:
+        return [m.status for m in await rows_in(real, Material)] == ["refused"]
 
-    monkeypatch.setattr(materials, "save", repeats)
+    transaction, reported = failing_after_commit(empty_database, ended)
+    monkeypatch.setattr(empty_database, "transaction", transaction)
 
     material_id = await give_text(client)
 
+    assert reported == [True]
     assert (await material(client, material_id))["state"] == "refused"
 
 
 async def test_a_split_that_is_saved_stays_when_its_commit_reports_a_failure(
     client: httpx.AsyncClient, empty_database: Database, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    save_split, transaction = materials.save_split, empty_database.transaction
-    saved: list[Any] = []
+    async def saved(real: Any) -> bool:
+        return bool(await rows_in(real, Objective))
 
-    async def noted(*args: Any) -> None:
-        await save_split(*args)
-        saved.append(args)
-
-    @asynccontextmanager
-    async def reports_a_failure() -> AsyncGenerator[AsyncSession]:
-        async with transaction() as db:
-            yield db
-        if saved:
-            saved.clear()
-            refuse()
-
-    monkeypatch.setattr(materials, "save_split", noted)
-    monkeypatch.setattr(empty_database, "transaction", reports_a_failure)
+    transaction, reported = failing_after_commit(empty_database, saved)
+    monkeypatch.setattr(empty_database, "transaction", transaction)
 
     material_id = await give_text(client)
     after = await material(client, material_id)
 
+    assert reported == [True]
     assert (after["state"], len(after["objectives"])) == ("ready", 2)
 
 
