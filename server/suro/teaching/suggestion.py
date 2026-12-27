@@ -45,9 +45,12 @@ def _of_objective(gaps: list[GapConcept]) -> Suggestion | None:
 
 
 def suggestion(in_results: list[GapConcept], newest: list[GapConcept]) -> Suggestion | None:
-    """The suggestion from the objective of the results.
+    """The suggestion from the objective of the results, or else from the newest objective.
 
-    When that objective gives no concept, it comes from the newest objective.
+    When neither one gives a concept, the reason is true for both: "no_tries_left" only when no
+    concept of the two has a try left. None when neither one has a gap.
     """
-    first = _of_objective(in_results)
-    return first if first is not None and first.concept_id is not None else _of_objective(newest)
+    found = [s for s in (_of_objective(in_results), _of_objective(newest)) if s is not None]
+    named = next((s for s in found if s.concept_id is not None), None)
+    cannot_ask = next((s for s in found if s.because == "cannot_ask"), None)
+    return named or cannot_ask or next(iter(found), None)

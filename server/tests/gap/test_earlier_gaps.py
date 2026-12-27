@@ -201,6 +201,48 @@ async def test_with_no_open_idea_in_the_results_the_suggestion_names_one_of_the_
     assert (worked.status_code, worked.json()["state"]) == (200, "gap_unclear")
 
 
+async def spend_tries(
+    client: httpx.AsyncClient, ai: ScriptedAi, material_id: int, name: str
+) -> dict:
+    """The learner uses up the two new tries on the concept, and leaves it."""
+    await work(client, material_id, name)
+    await new_try(client, ai, material_id, "reteach")
+    await new_try(client, ai, material_id, "reteach", "All of it.")
+    return (await later(client, material_id)).json()
+
+
+async def test_with_no_try_left_in_the_results_and_no_gap_in_the_newest_objective_suro_says_so(
+    client: httpx.AsyncClient, ai: ScriptedAi
+) -> None:
+    material_id = await after_two_quizzes(client, ai)
+
+    shown = await spend_tries(client, ai, material_id, "Concept C1")
+
+    assert results(shown) == ["Concept C1", "Concept C2"]
+    assert shown["quiz"]["suggestion"] == {"concept_id": None, "because": "no_tries_left"}
+
+
+async def test_suro_does_not_say_that_no_try_is_left_while_an_open_idea_in_the_results_has_one(
+    client: httpx.AsyncClient, ai: ScriptedAi
+) -> None:
+    material_id = await quizzed_known(client, ai, "probe")
+    ai.scripts["judge"] = [judged("reteach"), judged()]
+    await know(client, material_id, "O2")
+    await take_quiz(client, material_id)
+    await spend_tries(client, ai, material_id, "Concept C3")
+    # The answer on C1 gets no verdict, so C1 keeps its try, and no new one can start.
+    await work(client, material_id, "Concept C1")
+    ai.scripts |= {"tutor": [tried()], "judge": [ConnectionError("The network is down.")]}
+    await explain(client, material_id, None)
+    await answer_try(client, material_id, "It makes less.")
+    await settled(client, material_id)
+
+    shown = (await later(client, material_id)).json()
+
+    assert results(shown) == ["Concept C1", "Concept C2"]
+    assert shown["quiz"]["suggestion"] == {"concept_id": None, "because": "cannot_ask"}
+
+
 async def test_leaving_a_concept_with_no_new_answer_keeps_the_results(
     client: httpx.AsyncClient, ai: ScriptedAi
 ) -> None:
