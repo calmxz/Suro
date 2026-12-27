@@ -35,7 +35,7 @@ export interface paths {
         put?: never;
         /**
          * Try Split Again
-         * @description Tries the split again after the model refused it.
+         * @description Tries only the split again.
          */
         post: operations["splitAgain"];
         delete?: never;
@@ -802,8 +802,8 @@ export interface components {
              * @enum {string}
              */
             state: "reading" | "failed" | "refused" | "too_long" | "unreadable" | "unreadable_pages" | "ready";
-            /** Step */
-            step: ("checking_pages" | "writing_objectives") | null;
+            /** Activity */
+            activity: ("checking_pages" | "writing_objectives") | null;
             /** Is Long */
             is_long: boolean;
             /** Session Name */

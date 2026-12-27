@@ -1,6 +1,7 @@
-"""The step that the screen names while Suro reads a material."""
+"""What the screen says that Suro does while Suro reads a material."""
 
 import asyncio
+from typing import Any
 
 import httpx
 import pytest
@@ -8,15 +9,19 @@ import pytest
 from suro.database import Database
 from suro.material import materials
 from suro.material.material_view import STEP_EXPIRY
-from suro.outside import OutsideServices
+from suro.outside import BROKEN_OFF, AiRequest, OutsideServices
 from suro.outside.storage import LocalStorage
+from suro.saving import save
 from tests.quiz_support import REFUSED
 from tests.review_support import material
 from tests.support import (
+    PICTURE,
     FixedClock,
     HeldAi,
+    Scripted,
     ScriptedAi,
     ai_reply,
+    give_pdf,
     give_text,
     open_client,
     reading_json,
@@ -26,15 +31,15 @@ from tests.support import (
 
 
 @pytest.mark.parametrize(
-    ("job", "step"),
+    ("job", "activity"),
     [
         ("reading_check", "checking_pages"),
         ("reading_check_again", "checking_pages"),
         ("split", "writing_objectives"),
     ],
 )
-async def test_a_material_names_the_step_of_its_reading_until_it_is_ready(
-    empty_database: Database, clock: FixedClock, storage: LocalStorage, job: str, step: str
+async def test_a_material_says_what_suro_does_until_it_is_ready(
+    empty_database: Database, clock: FixedClock, storage: LocalStorage, job: str, activity: str
 ) -> None:
     held = HeldAi(job)
     # Code does not find this name in the text, so Suro reads the page again.
@@ -48,11 +53,11 @@ async def test_a_material_names_the_step_of_its_reading_until_it_is_ready(
         held.release.set()
         after = await material(client, await given)
 
-    assert (during["state"], during["step"]) == ("reading", step)
-    assert (after["state"], after["step"]) == ("ready", None)
+    assert (during["state"], during["activity"]) == ("reading", activity)
+    assert (after["state"], after["activity"]) == ("ready", None)
 
 
-async def test_a_second_try_of_a_refused_split_only_writes_the_objectives(
+async def test_a_second_try_of_a_refused_split_says_that_suro_writes_the_objectives(
     empty_database: Database, clock: FixedClock, storage: LocalStorage
 ) -> None:
     held = HeldAi("split")
@@ -70,29 +75,12 @@ async def test_a_second_try_of_a_refused_split_only_writes_the_objectives(
         held.release.set()
         await again
 
-    assert (refused["state"], refused["step"]) == ("refused", None)
-    assert (during["state"], during["step"]) == ("reading", "writing_objectives")
+    assert (refused["state"], refused["activity"]) == ("refused", None)
+    assert (during["state"], during["activity"]) == ("reading", "writing_objectives")
 
 
-async def test_a_first_split_that_a_server_stop_cut_off_waits_for_a_second_try_of_only_the_split(
-    empty_database: Database, clock: FixedClock, storage: LocalStorage
-) -> None:
-    held = HeldAi("split")
-    outside = OutsideServices(ai=held, clock=clock, storage=storage)
-    async with open_client(empty_database, outside) as client, asyncio.timeout(10):
-        given = asyncio.create_task(give_text(client))
-        await held.asked.wait()
-        [session] = (await client.get("/api/materials")).json()
-        # The held split has not ended when its time is over, as after a server stop.
-        clock.time += STEP_EXPIRY
-        cut_off = await material(client, session["id"])
-        held.release.set()
-        await given
-
-    assert (cut_off["state"], cut_off["step"]) == ("refused", None)
-
-
-async def test_a_step_that_the_database_does_not_record_keeps_the_paid_reading(
+@pytest.mark.usefixtures("fast_retries")
+async def test_a_split_that_the_database_does_not_record_still_runs(
     client: httpx.AsyncClient, ai: ScriptedAi, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(materials, "mark_splitting", refuse)
@@ -110,3 +98,111 @@ async def test_only_a_material_of_more_than_ten_pages_is_long(
     material_id = await give_text(client, "cells " * words)
 
     assert (await material(client, material_id))["is_long"] == is_long
+
+
+async def save_until_the_server_stops(write: Any, *args: Any, **kwargs: Any) -> None:
+    """A server that stops during the split saves no end of the step, and all before it."""
+    if "end the step" not in kwargs["retry"]:
+        await save(write, *args, **kwargs)
+
+
+async def test_a_material_of_which_suro_reads_at_most_ten_pages_is_not_long(
+    empty_database: Database, clock: FixedClock, storage: LocalStorage
+) -> None:
+    held = HeldAi("reading_check")
+    outside = OutsideServices(ai=held, clock=clock, storage=storage)
+    async with open_client(empty_database, outside) as client, asyncio.timeout(10):
+        material_id = await give_pdf(client, ["Cells make energy from food.", *[PICTURE] * 11])
+        continued = asyncio.create_task(client.post(f"/api/materials/{material_id}/continue"))
+        await held.asked.wait()
+        during = await material(client, material_id)
+        held.release.set()
+        await continued
+
+    assert (during["state"], len(during["unreadable_pages"])) == ("reading", 11)
+    assert during["is_long"] is False
+
+
+@pytest.mark.usefixtures("fast_retries")
+async def test_a_refused_record_of_the_split_and_a_server_stop_do_not_pay_for_the_reading_again(
+    client: httpx.AsyncClient, ai: ScriptedAi, clock: FixedClock, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    real = materials.mark_splitting
+    failures = [refuse]
+    monkeypatch.setattr(
+        materials, "mark_splitting", lambda *args: (failures.pop() if failures else real)(*args)
+    )
+
+    ai.replies = [ai_reply("", stop_reason=BROKEN_OFF), ai_reply()]
+    with monkeypatch.context() as patch:
+        patch.setattr(materials, "save", save_until_the_server_stops)
+        material_id = await give_text(client)
+    clock.time += STEP_EXPIRY
+    expired = await material(client, material_id)
+    await give_text(client)
+
+    assert failures == []
+    assert (expired["state"], ai.jobs().count("reading_check")) == ("refused", 1)
+
+
+class TwoReadingsAi(ScriptedAi):
+    """Holds each reading check until the test lets that one go on, and holds every split."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.asked = [asyncio.Event(), asyncio.Event()]
+        self.release = [asyncio.Event(), asyncio.Event()]
+        self.split_asked, self.split_release = asyncio.Event(), asyncio.Event()
+
+    async def next_reply(self, request: AiRequest) -> Scripted:
+        reply = await super().next_reply(request)
+        if request.job == "split":
+            self.split_asked.set()
+            await self.split_release.wait()
+        else:
+            number = self.jobs().count("reading_check") - 1
+            self.asked[number].set()
+            await self.release[number].wait()
+        return reply
+
+
+async def test_an_expired_reading_that_goes_on_does_not_change_the_step_of_the_new_reading(
+    empty_database: Database, clock: FixedClock, storage: LocalStorage
+) -> None:
+    held = TwoReadingsAi()
+    outside = OutsideServices(ai=held, clock=clock, storage=storage)
+    async with open_client(empty_database, outside) as client, asyncio.timeout(10):
+        old = asyncio.create_task(give_text(client))
+        await held.asked[0].wait()
+        clock.time += STEP_EXPIRY
+        new = asyncio.create_task(give_text(client))
+        await held.asked[1].wait()
+        [session] = (await client.get("/api/materials")).json()
+        before = await material(client, session["id"])
+        held.release[0].set()
+        await held.split_asked.wait()
+        # The new reading is still in its reading check.
+        during = await material(client, session["id"])
+        clock.time += STEP_EXPIRY
+        cut_off = await material(client, session["id"])
+        held.release[1].set()
+        held.split_release.set()
+        await asyncio.gather(old, new)
+
+    assert (before["state"], before["activity"]) == ("reading", "checking_pages")
+    assert (during["activity"], cut_off["state"]) == ("checking_pages", "failed")
+
+
+async def test_a_second_try_of_a_first_split_that_a_server_stop_cut_off_only_splits(
+    client: httpx.AsyncClient, ai: ScriptedAi, clock: FixedClock, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    ai.replies = [ai_reply("", stop_reason=BROKEN_OFF), ai_reply()]
+    with monkeypatch.context() as patch:
+        patch.setattr(materials, "save", save_until_the_server_stops)
+        material_id = await give_text(client)
+    clock.time += STEP_EXPIRY
+    again = await client.post(f"/api/materials/{material_id}/split-again")
+
+    assert again.status_code == 202
+    assert (await material(client, material_id))["state"] == "ready"
+    assert ai.jobs() == ["reading_check", "split", "split"]

@@ -140,7 +140,7 @@ export async function continueMaterial(id: number): Promise<Answer<Started>> {
   return send(`/api/materials/${id}/continue`, { method: 'POST' });
 }
 
-/** Tries the split of the material again after a refusal. */
+/** Tries only the split of the material again. */
 export async function splitAgain(id: number): Promise<Answer<Started>> {
   return send(`/api/materials/${id}/split-again`, { method: 'POST' });
 }

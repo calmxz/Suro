@@ -21,7 +21,7 @@ import { Sessions } from './sessions/Sessions.tsx';
 import { Teaching } from './teaching/Teaching.tsx';
 
 /** What Suro does with a material that it reads, and whether that can take minutes. */
-type Progress = Pick<Material, 'step' | 'is_long'>;
+type Progress = Pick<Material, 'activity' | 'is_long'>;
 
 type View =
   | { name: 'start' }
@@ -37,7 +37,7 @@ type View =
   | { name: 'unreadable' }
   // The message is the server's refusal of a continue.
   | { name: 'unreadable_pages'; material: Material; message?: string }
-  // The model refused the split.
+  // The pages are read, but the split did not end.
   | { name: 'split_refused'; material: Material; message?: string }
   | { name: 'refused'; message: string }
   | { name: 'unreachable' }
@@ -59,7 +59,7 @@ const reasons: Record<UnreadablePage['reason'], string> = {
   broken_text: 'text that Suro cannot read',
 };
 
-const steps: Record<NonNullable<Progress['step']>, string> = {
+const activities: Record<NonNullable<Progress['activity']>, string> = {
   checking_pages: 'Suro is checking the pages.',
   writing_objectives: 'Suro is writing the objectives.',
 };
@@ -235,7 +235,7 @@ export function App() {
   ) {
     const { material } = waiting;
     const progress: Progress = {
-      step: waiting.name === 'split_refused' ? 'writing_objectives' : 'checking_pages',
+      activity: waiting.name === 'split_refused' ? 'writing_objectives' : 'checking_pages',
       is_long: material.is_long,
     };
     setView({ name: 'sending', progress });
@@ -386,8 +386,8 @@ export function App() {
           <p>
             {view.name === 'reading' && view.opening === true
               ? 'Suro is opening your session.'
-              : progress?.step
-                ? steps[progress.step]
+              : progress?.activity
+                ? activities[progress.activity]
                 : 'Suro is receiving your material.'}
           </p>
         )}

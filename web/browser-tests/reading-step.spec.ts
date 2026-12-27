@@ -55,7 +55,7 @@ test('a reload shows the step that Suro is in', async ({ page }) => {
   await expect(page.getByRole('status')).toHaveText(writing);
 });
 
-test('only a long material can take a few minutes, and a screen reader hears that once', async ({
+test('a long material can take a few minutes, and a screen reader hears that once', async ({
   page,
 }) => {
   await page.goto('/');

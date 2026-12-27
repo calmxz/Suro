@@ -1,4 +1,4 @@
-"""What the learner app gets about a material: its state, the step of its reading, and its parts."""
+"""What the learner app gets about a material: its state, what Suro does with it, and its parts."""
 
 from datetime import datetime, timedelta
 from typing import Literal, cast
@@ -21,17 +21,18 @@ STEP_EXPIRY = timedelta(hours=2)
 assert STEP_EXPIRY > 3 * CALL_TIME_LIMIT
 
 
-# "refused": the model refused the split, and the learner can try only the split again.
+# "refused": the pages are read, but the split did not end, because the model refused it or the
+# server stopped. The learner can try only the split again.
 State = Literal[
     "reading", "failed", "refused", "too_long", "unreadable", "unreadable_pages", "ready"
 ]
 
-# What Suro does now with a material that it reads.
-Step = Literal["checking_pages", "writing_objectives"]
+# What Suro does now with a material that it reads. The whole reading is one step.
+Activity = Literal["checking_pages", "writing_objectives"]
 
-# The reading of a longer material can take a few minutes. In the ledger of 2026-12-27, a material
+# The reading of more pages can take a few minutes. In the ledger of 2026-12-27, a material
 # of up to 6 pages took 25 to 96 seconds, and one of 26 pages took 233 seconds.
-SHORT_MATERIAL_PAGES = 10
+MOST_PAGES_OF_A_SHORT_READING = 10
 
 
 class UnreadablePage(BaseModel):
@@ -43,8 +44,8 @@ class MaterialView(BaseModel):
     id: int
     state: State
     # None when Suro does not read the material now.
-    step: Step | None
-    # The reading can take a few minutes, because the material is long.
+    activity: Activity | None
+    # The reading can take a few minutes, because Suro reads many pages.
     is_long: bool
     session_name: str
     objectives: list[ObjectiveView]
@@ -66,7 +67,7 @@ def step_expired(material: Material, now: datetime) -> bool:
 def state_of(material: Material, now: datetime) -> State:
     """The state for the learner. A reading that a server stop cut off has failed.
 
-    A split that was cut off goes back to "refused", because the reading is paid and saved. The
+    A split that was cut off is "refused", because the reading is paid and saved. The
     learner can then try only the split again.
     """
     if material.status == "splitting":
@@ -76,7 +77,7 @@ def state_of(material: Material, now: datetime) -> State:
     return cast("State", material.status)
 
 
-def step_of(material: Material, now: datetime) -> Step | None:
+def activity_of(material: Material, now: datetime) -> Activity | None:
     if state_of(material, now) != "reading":
         return None
     return "writing_objectives" if material.status == "splitting" else "checking_pages"
@@ -102,8 +103,8 @@ async def material_view_in(db: AsyncSession, now: datetime, material_id: int) ->
     return MaterialView(
         id=material.id,
         state=state_of(material, now),
-        step=step_of(material, now),
-        is_long=material.page_count > SHORT_MATERIAL_PAGES,
+        activity=activity_of(material, now),
+        is_long=material.page_count - len(unreadable) > MOST_PAGES_OF_A_SHORT_READING,
         session_name=material.session_name,
         objectives=objectives,
         unreadable_pages=[

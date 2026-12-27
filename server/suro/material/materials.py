@@ -125,9 +125,13 @@ async def end_step(db: AsyncSession, learner_id: int, started_at: datetime) -> N
     )
 
 
-async def mark_splitting(db: AsyncSession, material_id: int) -> None:
-    """Records that the pages are read, and that the split starts."""
-    await db.execute(update(Material).where(Material.id == material_id).values(status="splitting"))
+async def mark_splitting(db: AsyncSession, material_id: int, started_at: datetime) -> None:
+    """Records that the pages are read, if the step is still the one that started at this time."""
+    await db.execute(
+        update(Material)
+        .where(Material.id == material_id, Material.step_started_at == started_at)
+        .values(status="splitting")
+    )
 
 
 def fingerprint_of(kind: str, data: bytes) -> str:
@@ -291,12 +295,20 @@ def add_material_routes(app: FastAPI, database: Database, outside: OutsideServic
             pages=pages,
             pasted_text=pasted_text,
         )
-        try:
+
+        async def write() -> None:
             async with database.transaction() as db:
-                await mark_splitting(db, material.id)
-        except Exception:
-            # Only the screen needs the step, so the paid reading goes on to the split.
-            log.exception("Suro could not record the split of the material %d.", material.id)
+                await mark_splitting(db, material.id, material.step_started_at)
+
+        # When the write fails, the paid reading still goes on to the split.
+        await save(
+            write,
+            log,
+            retry="Suro could not record the split of the material %d. It tries again in %d s.",
+            lost="The split of the material %d is not recorded. The screen says that Suro reads.",
+            retry_args=(material.id,),
+            lost_args=(material.id,),
+        )
         return await split_up(material, file_id, unreadable)
 
     async def split_again(material: Material) -> State:
@@ -374,7 +386,7 @@ def add_material_routes(app: FastAPI, database: Database, outside: OutsideServic
         responses={status: {"model": Problem} for status in (404, 409, 429)},
     )
     async def try_split_again(material_id: int, tasks: BackgroundTasks) -> MaterialStarted:
-        """Tries the split again after the model refused it."""
+        """Tries only the split again."""
         return await go_on(
             material_id,
             tasks,
