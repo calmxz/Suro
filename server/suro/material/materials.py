@@ -125,13 +125,14 @@ async def end_step(db: AsyncSession, learner_id: int, started_at: datetime) -> N
     )
 
 
-async def mark_splitting(db: AsyncSession, material_id: int, started_at: datetime) -> None:
+async def mark_splitting(database: Database, material_id: int, started_at: datetime) -> None:
     """Records that the pages are read, if the step is still the one that started at this time."""
-    await db.execute(
-        update(Material)
-        .where(Material.id == material_id, Material.step_started_at == started_at)
-        .values(status="splitting")
-    )
+    async with database.transaction() as db:
+        await db.execute(
+            update(Material)
+            .where(Material.id == material_id, Material.step_started_at == started_at)
+            .values(status="splitting")
+        )
 
 
 def fingerprint_of(kind: str, data: bytes) -> str:
@@ -295,14 +296,9 @@ def add_material_routes(app: FastAPI, database: Database, outside: OutsideServic
             pages=pages,
             pasted_text=pasted_text,
         )
-
-        async def write() -> None:
-            async with database.transaction() as db:
-                await mark_splitting(db, material.id, material.step_started_at)
-
         # When the write fails, the paid reading still goes on to the split.
         await save(
-            write,
+            partial(mark_splitting, database, material.id, material.step_started_at),
             log,
             retry="Suro could not record the split of the material %d. It tries again in %d s.",
             lost="The split of the material %d is not recorded. The screen says that Suro reads.",

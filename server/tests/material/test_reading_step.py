@@ -106,6 +106,18 @@ async def save_until_the_server_stops(write: Any, *args: Any, **kwargs: Any) -> 
         await save(write, *args, **kwargs)
 
 
+async def cut_off_in_the_split(
+    client: httpx.AsyncClient, ai: ScriptedAi, clock: FixedClock, monkeypatch: pytest.MonkeyPatch
+) -> int:
+    """A material whose first split a server stop cut off, after its step expired."""
+    ai.replies = [ai_reply("", stop_reason=BROKEN_OFF), ai_reply()]
+    with monkeypatch.context() as patch:
+        patch.setattr(materials, "save", save_until_the_server_stops)
+        material_id = await give_text(client)
+    clock.time += STEP_EXPIRY
+    return material_id
+
+
 async def test_a_material_of_which_suro_reads_at_most_ten_pages_is_not_long(
     empty_database: Database, clock: FixedClock, storage: LocalStorage
 ) -> None:
@@ -133,11 +145,7 @@ async def test_a_refused_record_of_the_split_and_a_server_stop_do_not_pay_for_th
         materials, "mark_splitting", lambda *args: (failures.pop() if failures else real)(*args)
     )
 
-    ai.replies = [ai_reply("", stop_reason=BROKEN_OFF), ai_reply()]
-    with monkeypatch.context() as patch:
-        patch.setattr(materials, "save", save_until_the_server_stops)
-        material_id = await give_text(client)
-    clock.time += STEP_EXPIRY
+    material_id = await cut_off_in_the_split(client, ai, clock, monkeypatch)
     expired = await material(client, material_id)
     await give_text(client)
 
@@ -196,11 +204,7 @@ async def test_an_expired_reading_that_goes_on_does_not_change_the_step_of_the_n
 async def test_a_second_try_of_a_first_split_that_a_server_stop_cut_off_only_splits(
     client: httpx.AsyncClient, ai: ScriptedAi, clock: FixedClock, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    ai.replies = [ai_reply("", stop_reason=BROKEN_OFF), ai_reply()]
-    with monkeypatch.context() as patch:
-        patch.setattr(materials, "save", save_until_the_server_stops)
-        material_id = await give_text(client)
-    clock.time += STEP_EXPIRY
+    material_id = await cut_off_in_the_split(client, ai, clock, monkeypatch)
     again = await client.post(f"/api/materials/{material_id}/split-again")
 
     assert again.status_code == 202
