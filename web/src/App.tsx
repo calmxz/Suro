@@ -20,12 +20,16 @@ import { Skeleton } from './Skeleton.tsx';
 import { Sessions } from './sessions/Sessions.tsx';
 import { Teaching } from './teaching/Teaching.tsx';
 
+/** What Suro does with a material that it reads, and whether that can take minutes. */
+type Progress = Pick<Material, 'step' | 'is_long'>;
+
 type View =
   | { name: 'start' }
-  // Continuing is true when the learner continues without some pages of an open material.
-  | { name: 'sending'; continuing?: boolean }
-  // Opening is true until Suro says where a session is that the learner had before.
-  | { name: 'reading'; id: number; wait: number; opening?: boolean }
+  // With progress, Suro goes on with an open material. Without it, the learner gives a new one.
+  | { name: 'sending'; progress?: Progress }
+  // Opening is true until Suro says where a session is that the learner had before. A new
+  // material has no progress until Suro says it.
+  | { name: 'reading'; id: number; wait: number; opening?: boolean; progress?: Progress }
   // Giving is true while the learner gives another material. The message is why Suro refused it.
   | { name: 'ready'; material: Material; giving?: boolean; message?: string }
   | { name: 'failed' }
@@ -53,6 +57,11 @@ const givenBefore = 'You gave Suro this material before. This is your session on
 const reasons: Record<UnreadablePage['reason'], string> = {
   picture: 'a picture with no text that Suro can read, such as a scan, a photo, or a drawing',
   broken_text: 'text that Suro cannot read',
+};
+
+const steps: Record<NonNullable<Progress['step']>, string> = {
+  checking_pages: 'Suro is checking the pages.',
+  writing_objectives: 'Suro is writing the objectives.',
 };
 
 function countWords(text: string): number {
@@ -92,7 +101,7 @@ function viewOf(answer: Answer<Material>): View {
   }
   const material = answer.value;
   if (material.state === 'reading') {
-    return { name: 'reading', id: material.id, wait: askEvery };
+    return { name: 'reading', id: material.id, wait: askEvery, progress: material };
   }
   if (material.state === 'too_long' || material.state === 'unreadable') {
     return { name: material.state };
@@ -140,12 +149,13 @@ export function App() {
   const words = countWords(text);
   const giving = view.name === 'ready' && view.giving === true;
   const busy = view.name === 'sending' || view.name === 'reading' || giving;
+  const progress = view.name === 'sending' || view.name === 'reading' ? view.progress : undefined;
   // A session is open. Otherwise the page shows the list of sessions.
   const isOpen =
     view.name === 'reading' ||
     view.name === 'ready' ||
     view.name === 'unreadable_pages' ||
-    (view.name === 'sending' && view.continuing === true);
+    (view.name === 'sending' && view.progress !== undefined);
 
   useEffect(() => {
     latest.current = view;
@@ -224,11 +234,15 @@ export function App() {
     request: (id: number) => Promise<Answer<unknown>>,
   ) {
     const { material } = waiting;
-    setView({ name: 'sending', continuing: true });
+    const progress: Progress = {
+      step: waiting.name === 'split_refused' ? 'writing_objectives' : 'checking_pages',
+      is_long: material.is_long,
+    };
+    setView({ name: 'sending', progress });
     try {
       const answer = await request(material.id);
       if (answer.ok) {
-        setView({ name: 'reading', id: material.id, wait: 0 });
+        setView({ name: 'reading', id: material.id, wait: 0, progress });
         return;
       }
       // Suro can have taken an earlier request whose answer was lost: ask where the material is.
@@ -365,15 +379,19 @@ export function App() {
           Give Suro this material
         </button>
       </form>
-      <div role="status">
+      {/* Not atomic, so that a screen reader reads only the text that changed. */}
+      <div role="status" aria-atomic="false">
         {notice !== null && <p>{notice}</p>}
         {busy && (
           <p>
             {view.name === 'reading' && view.opening === true
               ? 'Suro is opening your session.'
-              : 'Suro is reading your material. This can take a few minutes.'}
+              : progress?.step
+                ? steps[progress.step]
+                : 'Suro is receiving your material.'}
           </p>
         )}
+        {progress?.is_long === true && <p>This can take a few minutes.</p>}
         {view.name === 'ready' && !giving && <p>Suro has read your material.</p>}
       </div>
       {view.name === 'reading' && view.opening === true && <Skeleton />}

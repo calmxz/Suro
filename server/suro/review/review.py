@@ -13,13 +13,11 @@ from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from suro.database import Database
+from suro.material.material_view import MaterialView, material_view, material_view_in
 from suro.material.materials import (
     Claim,
-    MaterialView,
     Problem,
     claim_step,
-    material_view,
-    material_view_in,
     step_held,
 )
 from suro.models import Learner, Material

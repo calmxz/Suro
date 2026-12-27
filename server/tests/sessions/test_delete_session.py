@@ -11,7 +11,7 @@ from sqlalchemy import func, select, update
 from suro.app import create_app
 from suro.assessment.assessment_models import AssessmentAnswer, AssessmentQuestion
 from suro.database import Database
-from suro.material.materials import STEP_EXPIRY
+from suro.material.material_view import STEP_EXPIRY
 from suro.models import (
     Base,
     BuildsOn,

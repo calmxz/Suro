@@ -10,8 +10,8 @@ import pytest
 from sqlalchemy.exc import DBAPIError
 
 from suro.database import Database
-from suro.material import materials
-from suro.material.materials import STEP_EXPIRY
+from suro.material import material_view
+from suro.material.material_view import STEP_EXPIRY
 from suro.models import Concept, Material
 from suro.outside import BROKEN_OFF, AiReply, Attempt, CancelledWithReply
 from suro.review import changing
@@ -153,7 +153,7 @@ async def test_a_request_whose_reply_the_server_cannot_build_holds_no_step(
 ) -> None:
     material_id = await in_review(client, ai)
     with monkeypatch.context() as broken:
-        broken.setattr(materials, "review_objectives", refuse)
+        broken.setattr(material_view, "review_objectives", refuse)
         with pytest.raises(DBAPIError):
             await client.post(CHANGE.format(material_id), json={"text": "Change."})
 

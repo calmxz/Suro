@@ -802,6 +802,10 @@ export interface components {
              * @enum {string}
              */
             state: "reading" | "failed" | "refused" | "too_long" | "unreadable" | "unreadable_pages" | "ready";
+            /** Step */
+            step: ("checking_pages" | "writing_objectives") | null;
+            /** Is Long */
+            is_long: boolean;
             /** Session Name */
             session_name: string;
             /** Objectives */

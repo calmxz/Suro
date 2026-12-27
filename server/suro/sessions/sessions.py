@@ -11,7 +11,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from suro.assessment.assessment_rules import complete_sessions
 from suro.database import Database
-from suro.material.materials import Problem, State, lock_learner, state_of, step_held
+from suro.material.material_view import State, state_of
+from suro.material.materials import Problem, lock_learner, step_held
 from suro.models import Learner, Material
 from suro.outside import OutsideServices
 from suro.sessions.deleting import delete_files, delete_session

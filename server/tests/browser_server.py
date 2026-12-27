@@ -214,6 +214,7 @@ class BrowserAi(ScriptedAi):
 
     "Suro refuses this split" refuses it, and "Suro refuses this split once" refuses only the first
     try. The words "Suro finds this too long" make the material too long for the model.
+    "Suro reads this slowly" waits two seconds in the reading check, and four in the split.
     """
 
     def __init__(self) -> None:
@@ -275,6 +276,8 @@ class BrowserAi(ScriptedAi):
         if request.job == "split":
             self.broken_judges.clear()
         data, _ = self.document(request)
+        if request.job in ("reading_check", "split") and b"Suro reads this slowly" in data:
+            await asyncio.sleep(4 if request.job == "split" else 2)
         if request.job == "split" and b"Suro fails this split" in data:
             return ai_reply("", stop_reason=BROKEN_OFF)
         refuses = request.job == "split" and b"Suro refuses this split" in data

@@ -102,8 +102,8 @@ class Material(Base):
     # Of the bytes that the learner gave. None for a material from before the fingerprints.
     fingerprint: Mapped[str | None]
     page_count: Mapped[int]
-    # "reading", "splitting" for a second try of only the split, "failed", "refused", "too_long",
-    # "unreadable", "unreadable_pages", or "ready"
+    # "reading", "splitting" from the end of the reading check and for a second try of the split,
+    # "failed", "refused", "too_long", "unreadable", "unreadable_pages", or "ready"
     status: Mapped[str]
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     # The start of the material's current step. A continue starts a new one, and so does a
