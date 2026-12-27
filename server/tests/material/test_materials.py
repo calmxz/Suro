@@ -138,6 +138,8 @@ async def test_a_full_split_is_saved_and_returned_in_suros_order(
     assert response.json() == {
         "id": material_id,
         "state": "ready",
+        "activity": None,
+        "is_long": False,
         "session_name": "How cells make energy",
         "objectives": [
             {

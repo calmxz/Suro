@@ -7,7 +7,7 @@ import pytest
 
 from suro.database import Database
 from suro.material import materials
-from suro.material.materials import STEP_EXPIRY
+from suro.material.material_view import STEP_EXPIRY
 from suro.models import Page
 from suro.outside import BROKEN_OFF
 from suro.outside.anthropic import reply_from_message

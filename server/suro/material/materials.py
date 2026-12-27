@@ -5,9 +5,9 @@ import hashlib
 import logging
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import datetime
 from functools import partial
-from typing import Annotated, Any, Literal, cast
+from typing import Annotated, Any, Literal
 from uuid import UUID
 
 from fastapi import BackgroundTasks, FastAPI, File, HTTPException, Request, UploadFile
@@ -20,22 +20,23 @@ from suro import replies
 from suro.database import Database
 from suro.ledger import OWNER_BUDGET, next_reset, owner_spending
 from suro.material import intake, reading, split, text_layer
+from suro.material.material_view import (
+    NO_MATERIAL,
+    STEP_EXPIRY,
+    MaterialView,
+    State,
+    material_view,
+    state_of,
+)
 from suro.material.objective_saving import save_split
 from suro.models import Learner, Material, Page
-from suro.outside import CALL_TIME_LIMIT, Clock, OutsideServices
-from suro.review.review_view import ChangeView, ObjectiveView, change_view, review_objectives
+from suro.outside import OutsideServices
 from suro.saving import save
 from suro.sessions import session_name
 from suro.sessions.deleting import clear_session, delete_files
-from suro.tutor.tutor import PracticeType
 from suro.tutor.tutor_queries import unreadable_pages
 
 log = logging.getLogger(__name__)
-
-# A step that a server stop cut off ends by itself after this time.
-STEP_EXPIRY = timedelta(hours=2)
-# A step makes up to three AI calls: the reading check, the second reading, and the split.
-assert STEP_EXPIRY > 3 * CALL_TIME_LIMIT
 
 
 class Problem(BaseModel):
@@ -54,32 +55,6 @@ class MaterialGiven(MaterialStarted):
     # The learner gave this material before, so its session goes on.
     given_before: bool
 
-
-# "refused": the model refused the split, and the learner can try only the split again.
-State = Literal[
-    "reading", "failed", "refused", "too_long", "unreadable", "unreadable_pages", "ready"
-]
-
-
-class UnreadablePage(BaseModel):
-    number: int
-    reason: text_layer.Reason
-
-
-class MaterialView(BaseModel):
-    id: int
-    state: State
-    session_name: str
-    objectives: list[ObjectiveView]
-    # The pages that Suro could not read. It does not teach or check them.
-    unreadable_pages: list[UnreadablePage]
-    # The types of practice question that the learner prefers. Empty: Suro chooses.
-    question_types: list[PracticeType]
-    # The learner's last request to change the objectives. None before the first one.
-    change: ChangeView | None
-
-
-NO_MATERIAL = "Suro has no material with this number."
 
 # The suffix and the media type of a file of each kind of material.
 FILE_TYPES = {"pdf": ("pdf", "application/pdf"), "text": ("txt", "text/plain")}
@@ -150,65 +125,20 @@ async def end_step(db: AsyncSession, learner_id: int, started_at: datetime) -> N
     )
 
 
-def step_expired(material: Material, now: datetime) -> bool:
-    return now - material.step_started_at >= STEP_EXPIRY
-
-
-def state_of(material: Material, now: datetime) -> State:
-    """The state for the learner. A reading that a server stop cut off has failed.
-
-    A second try of only the split goes back to "refused", because the reading is paid and saved.
-    """
-    if material.status == "splitting":
-        return "refused" if step_expired(material, now) else "reading"
-    if material.status == "reading" and step_expired(material, now):
-        return "failed"
-    return cast("State", material.status)
+async def mark_splitting(database: Database, material_id: int, started_at: datetime) -> None:
+    """Records that the pages are read, if the step is still the one that started at this time."""
+    async with database.transaction() as db:
+        await db.execute(
+            update(Material)
+            .where(Material.id == material_id, Material.step_started_at == started_at)
+            .values(status="splitting")
+        )
 
 
 def fingerprint_of(kind: str, data: bytes) -> str:
     """The mark by which Suro recognizes a material. The kind counts: a text can have the bytes
     of a PDF."""
     return f"{kind}:{hashlib.sha256(data).hexdigest()}"
-
-
-async def material_view_in(db: AsyncSession, now: datetime, material_id: int) -> MaterialView:
-    """The material with its objectives, as the screens before the teaching show it."""
-    material = await db.scalar(
-        select(Material)
-        .join(Learner, Learner.id == Material.learner_id)
-        .where(Material.id == material_id, Learner.spends_owner_budget)
-    )
-    if material is None:
-        raise HTTPException(404, NO_MATERIAL)
-    objectives = await review_objectives(db, material_id)
-    unreadable = (
-        await db.execute(
-            select(Page.number, Page.unreadable_reason)
-            .where(Page.material_id == material_id, Page.unreadable_reason.is_not(None))
-            .order_by(Page.number)
-        )
-    ).all()
-    return MaterialView(
-        id=material.id,
-        state=state_of(material, now),
-        session_name=material.session_name,
-        objectives=objectives,
-        unreadable_pages=[
-            UnreadablePage(number=number, reason=reason)
-            for number, reason in unreadable
-            if reason is not None
-        ],
-        question_types=cast("list[PracticeType]", material.question_types),
-        change=change_view(material, expired=step_expired(material, now)),
-    )
-
-
-async def material_view(database: Database, clock: Clock, material_id: int) -> MaterialView:
-    """The view of the material, in its own transaction."""
-    now = clock.now()
-    async with database.transaction() as db:
-        return await material_view_in(db, now, material_id)
 
 
 def add_material_routes(app: FastAPI, database: Database, outside: OutsideServices) -> None:
@@ -366,6 +296,16 @@ def add_material_routes(app: FastAPI, database: Database, outside: OutsideServic
             pages=pages,
             pasted_text=pasted_text,
         )
+        # When the write fails, the paid reading still goes on to the split.
+        await save(
+            partial(mark_splitting, database, material.id, material.step_started_at),
+            log,
+            retry="Suro could not record the split of the material %d. It tries again in %d s.",
+            lost="The split of the material %d is not recorded. The screen still says that Suro "
+            "checks the pages. If the server stops now, the material fails.",
+            retry_args=(material.id,),
+            lost_args=(material.id,),
+        )
         return await split_up(material, file_id, unreadable)
 
     async def split_again(material: Material) -> State:
@@ -443,7 +383,7 @@ def add_material_routes(app: FastAPI, database: Database, outside: OutsideServic
         responses={status: {"model": Problem} for status in (404, 409, 429)},
     )
     async def try_split_again(material_id: int, tasks: BackgroundTasks) -> MaterialStarted:
-        """Tries the split again after the model refused it."""
+        """Tries only the split again."""
         return await go_on(
             material_id,
             tasks,

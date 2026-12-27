@@ -30,7 +30,7 @@ from suro.gap.gap_rules import (
 )
 from suro.judge.judge import TRIES
 from suro.judge.judging import being_read, lost_at, readable_again
-from suro.material.materials import NO_MATERIAL
+from suro.material.material_view import NO_MATERIAL
 from suro.material.split import QuestionType
 from suro.models import Learner, Material, TutorConversation, TutorTurn
 from suro.outside import Clock
