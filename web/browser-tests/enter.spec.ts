@@ -90,7 +90,7 @@ test('Enter sends no empty message, and no second one while the first is on its 
   const held = await hold(page, '**/teaching/messages');
 
   await messageBox(page).press('Enter');
-  await expect(messageBox(page)).toHaveValue('');
+  await expect(page.getByRole('alert')).toHaveText('The message is empty. Write a message first.');
   expect(requests).toBe(0);
   await messageBox(page).fill('Cells make energy.');
   await page.keyboard.down('Enter');
