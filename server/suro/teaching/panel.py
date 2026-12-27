@@ -41,8 +41,9 @@ class PanelConcept(BaseModel):
     # For not_yet: what the learner reads of the verdict on its first quiz question with a
     # verdict other than move on. The judge's hint, or its reason for an answer with no hint.
     reason: str | None
-    # For not_yet: the newest answer on the concept is a right one to a new try. The reason is then
-    # about an earlier answer, to another question.
+    # For not_yet: the newest answer on the concept is a right one to a new try. The reason, if there
+    # is one, is then about an earlier answer to another question. While a new check runs, this is
+    # about the answers before it.
     latest_try_right: bool
     # For explained: the date of its latest verdict.
     verdict_date: datetime | None
@@ -180,9 +181,9 @@ def panel_of(
 
     The others hold IDs of concepts. A quiz that runs asks about the hidden ones, so nothing that a
     verdict changed shows. Unchecked counts the answers of each one that Suro could not check. The
-    learner can start to work on the workable ones, and can try the next ones again, and
-    can ask for a new check of the next ones. The newest answer on each of the last ones is a right
-    one to a new try.
+    learner can start to work on the workable ones, can try the again ones again, and can ask for a
+    new check of the checkable ones. The newest answer on each of the right_tries is a right one to
+    a new try.
     """
     panel: dict[int, PanelObjective] = {}
     for objective, concept_id, name, unavailable, record, tries in rows.concepts:

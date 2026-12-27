@@ -65,7 +65,7 @@ async def test_a_new_try_with_no_move_on_is_not_right(
     assert shown["gap"]["latest_try_right"] is False
 
 
-async def test_a_wrong_answer_after_a_right_one_is_the_latest(
+async def test_after_a_right_new_try_a_later_one_with_no_move_on_is_the_latest(
     client: httpx.AsyncClient, ai: ScriptedAi
 ) -> None:
     material_id = await quizzed(client, ai, C2_MISSED)
@@ -169,7 +169,7 @@ async def test_an_older_answer_that_suro_reads_later_does_not_become_the_latest(
     assert (c2["reason"], c2["latest_try_right"]) == ("The late hint.", True)
 
 
-async def test_a_right_new_try_after_the_final_assessment_counts_too(
+async def test_after_the_final_assessment_the_view_says_when_the_latest_new_try_was_right(
     client: httpx.AsyncClient, ai: ScriptedAi, clock: FixedClock
 ) -> None:
     material_id = await quizzed_all(client, ai)
@@ -187,6 +187,10 @@ async def test_a_right_new_try_after_the_final_assessment_counts_too(
     )
     worked = (await work(client, material_id, "Concept C2")).json()
     assert worked["gap"]["latest_try_right"] is True
+
+    # The third try counts for the other question.
+    shown = await new_try(client, ai, material_id, "probe")
+    assert concept_of(shown, "C2")["latest_try_right"] is False
 
 
 async def test_a_right_try_of_the_quiz_does_not_count_after_the_final_assessment(

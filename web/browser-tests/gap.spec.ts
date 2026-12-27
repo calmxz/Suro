@@ -7,6 +7,7 @@ import {
   comeBack,
   learner,
   messageBox,
+  panel,
   results,
   send,
   startQuiz,
@@ -282,12 +283,14 @@ test('after a right answer to a new try, Suro says that it was right, and that t
   page,
 }) => {
   await startQuiz(page);
-  await answerAll(page, [fine, close, close]);
-  await expect(results(page).locator('li').last()).toHaveText(`Concept C2 Not yet${firstHint}`);
+  // The hint on the first answer differs, so the hint on the open question shows which one it is.
+  const closed = 'Your answer said what cells make. It did not say from what.';
+  await answerAll(page, [fine, 'Suro judges this probe: cells make energy.', close]);
+  await expect(results(page).locator('li').last()).toHaveText(`Concept C2 Not yet${closed}`);
   await expect(choices(page)).toContainText('because your answer was already close.');
   await choices(page).getByRole('button', { name: 'Work on Concept C2 now' }).click();
   const c2 = page.getByRole('region', { name: 'Concept C2', exact: true });
-  await expect(c2).toContainText(`What was missing: ${firstHint}`);
+  await expect(c2).toContainText(`What was missing: ${closed}`);
   await c2.getByRole('button', { name: 'Skip this' }).click();
 
   await send(page, fine, answerBox(page));
@@ -298,7 +301,10 @@ test('after a right answer to a new try, Suro says that it was right, and that t
   await expect(choices(page)).toContainText(
     'Suro suggests: work on Concept C2 now, because your earlier answer was already close.',
   );
-  // The panel says it with the count of answers.
+  // The panel stays as it was.
+  await expect(panel(page).locator('.objectives li li').nth(1)).toHaveText(
+    `Concept C2 Not yet · 1 of 2 answers${firstHint}`,
+  );
   await expect(comeBack(page).locator('li')).toHaveText(`Concept C2${firstHint}Work on this now`);
   await expect(page.locator('body')).not.toContainText(/\bgaps?\b|master/i);
   await choices(page).getByRole('button', { name: 'Work on Concept C2 now' }).click();

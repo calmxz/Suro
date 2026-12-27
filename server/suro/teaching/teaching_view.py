@@ -347,14 +347,15 @@ async def teaching_view(
     for c in decided:
         unchecked[c.concept.id] = sum(slot.unchecked(now) for slot in c.decided)
     # The newest answer on each concept, by the order of the answers. The judge can read two of them
-    # at once, so the times of the verdicts do not tell.
+    # at once, so the times of the verdicts do not tell. After the final assessment decided a concept,
+    # only the answers of its new tries are here.
     newest_on = {
         concept_of[a.quiz_question_id]: a for a in counting if a.quiz_question_id is not None
     }
     for c in decided:
-        tried = [t.answer for slot in c.decided for t in slot.tries if t.answer is not None]
-        if tried:
-            newest_on[c.concept.id] = max(tried, key=lambda a: a.id)
+        of_tries = [t.answer for slot in c.decided for t in slot.tries if t.answer is not None]
+        if of_tries:
+            newest_on[c.concept.id] = max(of_tries, key=lambda a: a.id)
     right_tries = {
         concept_id
         for concept_id, a in newest_on.items()
