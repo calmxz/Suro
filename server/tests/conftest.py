@@ -1,7 +1,6 @@
 import asyncio
 import os
 from collections.abc import AsyncIterator, Generator
-from functools import cache
 from pathlib import Path
 
 import httpx
@@ -25,30 +24,14 @@ MOST_WORKERS_WITH_A_SLOT = 6
 
 
 def pytest_addoption(parser: pytest.Parser) -> None:
-    parser.addoption("--shard", help="Run one part of the tests, such as 2/8. CI runs all parts.")
+    parser.addoption("--shard", help="Run one part of the tests, such as 1/2. CI runs all parts.")
 
 
-@cache
-def files_of_shard(shard: str) -> set[Path]:
-    """The test files of one part. Each file goes to the part with the least code so far.
-
-    A part has whole files, so that it does not load the others: that takes longer than most files.
-    """
-    number, count = map(int, shard.split("/"))
-    files = sorted(Path(__file__).parent.rglob("test_*.py"))
-    parts: list[tuple[int, int, list[Path]]] = [(0, n, []) for n in range(count)]
-    for file in sorted(files, key=lambda f: f.stat().st_size, reverse=True):
-        size, n, chosen = min(parts)
-        parts[n] = (size + file.stat().st_size, n, [*chosen, file])
-        parts.sort(key=lambda part: part[1])
-    return set(parts[number - 1][2])
-
-
-def pytest_ignore_collect(collection_path: Path, config: pytest.Config) -> bool | None:
-    shard = config.option.shard
-    if shard and collection_path.name.startswith("test_") and collection_path.suffix == ".py":
-        return collection_path not in files_of_shard(shard) or None
-    return None
+def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
+    """Keeps every second test for a part of 2, so that a slow file spreads over the parts."""
+    if shard := config.option.shard:
+        number, count = map(int, shard.split("/"))
+        items[:] = items[number - 1 :: count]
 
 
 @pytest.hookimpl(wrapper=True)

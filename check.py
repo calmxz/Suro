@@ -3,9 +3,9 @@
 # ///
 """Runs every check and every test: uv run check.py
 
-CI runs many parts at the same time, each on its own computer: --part server-1-of-8 runs one eighth
-of the behavior tests, --part browser-1-of-10 one tenth of the browser tests, and --part rest
-everything else. --part quick runs only the format, lint, and type checks, in a few seconds. The
+CI runs six parts at the same time, each on its own computer: --part server-1-of-2 runs one half of
+the behavior tests, --part browser-1-of-3 one third of the browser tests, and --part rest everything
+else. --part quick runs only the format, lint, and type checks, in a few seconds. The
 local commit hook runs it.
 """
 
@@ -105,7 +105,7 @@ def part_name(text: str) -> str:
     match = SHARD.fullmatch(text)
     if text in ("quick", "rest") or (match and 1 <= int(match[2]) <= int(match[3])):
         return text
-    raise argparse.ArgumentTypeError("use quick, rest, server-1-of-8, or browser-1-of-10")
+    raise argparse.ArgumentTypeError("use quick, rest, server-1-of-2, or browser-1-of-3")
 
 
 def run_step(folder: Path, command: str, *, quiet: bool) -> tuple[bool, bytes, float]:

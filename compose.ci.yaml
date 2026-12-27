@@ -1,7 +1,0 @@
-# For CI only: a database in memory, with no disk safety, so it starts and commits faster. Never use
-# it on the computer of the owner, whose database must survive a crash: see ADR 0018.
-services:
-  database:
-    command: ["-c", "fsync=off", "-c", "synchronous_commit=off", "-c", "full_page_writes=off"]
-    tmpfs: /var/lib/postgresql/data
-    volumes: !reset []
