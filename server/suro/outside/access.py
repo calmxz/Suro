@@ -3,6 +3,7 @@
 import asyncio
 import logging
 from abc import ABC, abstractmethod
+from datetime import timedelta
 from typing import Any
 
 import jwt
@@ -13,6 +14,9 @@ log = logging.getLogger(__name__)
 
 # What the scheduled job names as the receiver of its token.
 JOB_AUDIENCE = "suro-jobs"
+# How far the clock of the signer can be from the clock of the server. An expired token also works
+# this much longer.
+CLOCK_DIFFERENCE = timedelta(seconds=30)
 
 
 class SignedTokens(ABC):
@@ -35,6 +39,7 @@ class SignedTokens(ABC):
                 algorithms=["RS256"],
                 audience=self._audience,
                 issuer=self._issuer,
+                leeway=CLOCK_DIFFERENCE,
                 options={"require": ["exp", "iss", "aud"]},
             )
         except jwt.PyJWKClientConnectionError as error:
