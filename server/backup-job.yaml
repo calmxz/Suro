@@ -1,0 +1,49 @@
+# The nightly backup of the database online, as a job of Cloud Run: see ADR 0030.
+# README.md has the command that puts a change of this file online. It fills in PROJECT.
+apiVersion: run.googleapis.com/v1
+kind: Job
+metadata:
+  name: suro-backup
+spec:
+  template:
+    spec:
+      taskCount: 1
+      template:
+        spec:
+          serviceAccountName: suro-backup@PROJECT.iam.gserviceaccount.com
+          maxRetries: 1
+          timeoutSeconds: 600
+          containers:
+            - image: postgres:17
+              command: [bash, -euc]
+              args:
+                - |
+                  # The server's address of the database, in the form that pg_dump knows.
+                  address=${SURO_DATABASE_URL/+asyncpg/}
+                  address=${address/\?ssl=/\?sslmode=}
+                  name=online-$(date -u +%Y%m%d-%H%M%S).dump
+                  # Supabase keeps its own tables in other schemas.
+                  pg_dump --schema=public -Fc --file="/tmp/$name" "$address"
+                  # Only a whole dump with the tables of Suro reaches the bucket.
+                  pg_restore --list "/tmp/$name" | grep -q "TABLE DATA public learners"
+                  cp "/tmp/$name" "/backups/$name"
+                  echo "[OK] $name has $(stat -c %s "/tmp/$name") bytes."
+              env:
+                - name: SURO_DATABASE_URL
+                  valueFrom:
+                    secretKeyRef:
+                      name: suro-database-url
+                      key: latest
+              resources:
+                limits:
+                  cpu: "1"
+                  memory: 512Mi
+              volumeMounts:
+                - name: backups
+                  mountPath: /backups
+          volumes:
+            - name: backups
+              csi:
+                driver: gcsfuse.run.googleapis.com
+                volumeAttributes:
+                  bucketName: PROJECT-backups

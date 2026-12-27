@@ -6,7 +6,7 @@ status: accepted
 
 Suro's server on Cloud Run refuses each request that does not carry a valid signed token. Until learners can sign in, the token comes from Cloudflare Access, which lets in only the owner. The service uses the instance-based billing of Cloud Run. We chose this because the address of the server is public, no request had a sign-in yet, and Suro works on after it answered a request.
 
-The owner decided points 1, 3, 4, and 7 on 2026-12-27, at the start of the work on [Deploy Suro and make the hosting checks](https://github.com/calmxz/Suro/issues/55). That ticket has the sources and the measurements. Points 2, 5, 6, and 8 are the agent's part.
+The owner decided points 1, 3, 4, 7, and 9 on 2026-12-27, the first four at the start of the work on [Deploy Suro and make the hosting checks](https://github.com/calmxz/Suro/issues/55). That ticket has the sources and the measurements. Points 2, 5, 6, and 8 are the agent's part.
 
 ## The decision
 
@@ -18,6 +18,7 @@ The owner decided points 1, 3, 4, and 7 on 2026-12-27, at the start of the work 
 6. **One command changes the database online:** `uv run migrate.py apply online`. It writes a dump of Suro's tables to this computer first, as ADR 0023 wants for `suro`.
 7. **The server online has no Anthropic key.** Google signs who the server is, and Anthropic gives it a pass that lasts minutes. The owner's computer keeps its key.
 8. **The libraries for the AI, for PDFs, and for the bucket do not load at the start.** They are most of the files that a start would read, and Cloud Run reads them slowly. A thread loads the AI library when the server already answers, and the other two load at their first use. On 2026-12-27, this took the wake-up from 28.7 to 7.2 seconds.
+9. **A job copies the database to a second private bucket every night,** at 3:00 in Singapore. Google deletes each copy after 30 days. The free plan of Supabase makes no backup, and a bucket at Google survives a fault at Supabase. The job is in `server/backup-job.yaml`, and runs the public image of Postgres. Its account can add and read copies, and cannot change or delete one.
 
 A start on Cloud Run fails when a setting that Suro needs online is not set: see `README.md`. So a forgotten setting cannot open Suro to everybody, and a wrong deployment does not take the place of the one that works.
 
@@ -27,6 +28,8 @@ A start on Cloud Run fails when a setting that Suro needs online is not set: see
 - **Cloudflare Access with no check on the server.** We rejected it because a request can go straight to the address on Cloud Run.
 - **An open path for the scheduled job.** We rejected it because each exception from the check weakens it, and the later daily deletion of old accounts needs a safe path too.
 - **An Anthropic key in the secret store of Google.** We rejected it because a key can leak, and somebody must replace it by hand.
+- **Backups on the owner's computer.** We rejected them because the owner does not want them there, and the computer must be on.
+- **Supabase Pro, with daily backups.** We rejected it because it costs $25 a month, and the copies stay at the company of the database.
 
 ## Consequences
 
@@ -40,3 +43,6 @@ A start on Cloud Run fails when a setting that Suro needs online is not set: see
 - When the keys of Cloudflare or Google do not arrive, the server answers with 503, and the learner app asks again. It never lets the request pass.
 - An old and a new copy of the server can run at the same time during a deployment, also with one instance at most. The log of 2026-12-27 shows two copies side by side for almost 4 minutes. So the reason of ADR 0019 against a mark of lost answers at the start of the server holds.
 - [Open the admin page with learners and places](https://github.com/calmxz/Suro/issues/87) can use the same check for the admin path.
+- A loss of the database can cost the work of one day. The nightly copy holds no file of a material: those are in the bucket for materials.
+- A deleted session stays in the copies for up to 30 days. The owner decides before the first testers whether that is too long: see [Open Suro to the first testers and review real sessions](https://github.com/calmxz/Suro/issues/107).
+- Nobody gets a message when a nightly copy fails. The list of the copies shows it.

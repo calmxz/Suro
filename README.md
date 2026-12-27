@@ -92,6 +92,28 @@ Set `IMAGE` to `asia-southeast1-docker.pkg.dev/<project>/suro/server:<short comm
 7. Run `npx wrangler pages deploy dist --project-name suro-learn --branch main` in `web/`.
 8. Open the learner app, sign in, and open a session.
 
+### Backups of the database online
+
+Every night at 3:00 in Singapore, the job `suro-backup` copies Suro's tables to the private bucket `<project>-backups`. Google deletes each copy after 30 days. To see the copies, run `gcloud storage ls -l gs://<project>-backups`. To make a copy now, run `gcloud run jobs execute suro-backup --region asia-southeast1 --wait`.
+
+After a change of `server/backup-job.yaml`, run this command in Git Bash, in the repo root:
+
+`sed "s/PROJECT/<project>/" server/backup-job.yaml | gcloud run jobs replace - --region asia-southeast1`
+
+### Go back to a backup of the database online
+
+Use Git Bash, in the repo root, with Docker running. Do not continue after a step that fails. Step 5 replaces everything that the database online holds.
+
+`<address>` is the value of `SURO_ONLINE_DATABASE_URL`, with `postgresql://` in place of `postgresql+asyncpg://`, and `sslmode=` in place of `ssl=`. A restore into a local database was tried on 2026-12-27. Step 5 was not tried at Supabase.
+
+1. Run `gcloud storage cp gs://<project>-backups/<file> docs/local/backups/`.
+2. Run `docker compose exec -T database psql -U suro -d postgres -c 'CREATE DATABASE suro_online_restore'`.
+3. Run `docker compose exec -T database pg_restore -U suro -d suro_online_restore --schema=public --clean --if-exists --no-owner --no-acl --single-transaction --exit-on-error < docs/local/backups/<file>`. This tries the copy on your computer first.
+4. Make a copy of the database online as it is now, with the command above.
+5. Run `docker compose exec -T database pg_restore -d '<address>' --schema=public --clean --if-exists --no-owner --no-acl --single-transaction --exit-on-error < docs/local/backups/<file>`.
+6. Run `uv run --env-file ../.env migrate.py apply online` in `server/`, if the code has a newer migration than the copy.
+7. Run `docker compose exec -T database psql -U suro -d postgres -c 'DROP DATABASE suro_online_restore'`, and delete the file of step 1.
+
 ## Change the structure of the database
 
 The database `suro` holds your materials and the ledger. Make and try each migration on `suro_dev`, which is a copy. Plain `alembic` commands reach only the copy: see ADR 0023.

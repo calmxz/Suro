@@ -28,7 +28,7 @@ The owner decided this on 2026-12-07 in [Which sign-in and which database does S
 - Suro deletes a learner's materials and records 6 months after the last use. A waitlist entry stays 3 months. The owner shortened both from 12 months on the same day, as a trial.
 - The place rules relied on three Clerk settings against duplicate emails. A Supabase hook that runs before an account is created replaces two of them. It refuses a disposable domain, and an address whose base form is already in use. Cloudflare Turnstile on the sign-in form replaces the bot checks.
 - Supabase's own email sender reaches only the project's team. Resend's free plan sends the code, on the owner's domain. The domain is no longer for Clerk.
-- The free plan makes no backup. v1 has no scheduled backup, and the owner exports the database by hand before each change to its structure.
+- The free plan makes no backup. Since 2026-12-27, a job at Google makes one every night: see ADR 0030. Before each change to the structure, `migrate.py apply online` also writes a dump.
 - The materials stay in a private bucket on Google Cloud, in Singapore: see ADR 0001. The bucket bills outside the Cloud Run spending cap: see ADR 0002.
 - Suro's server verifies the token of each request. A learner with no place gets nothing, whatever the token says.
 - A later move to another Postgres host is an export and an import. A later change of the sign-in service changes the token check, the sign-in screens, and the mapping of the account IDs.
