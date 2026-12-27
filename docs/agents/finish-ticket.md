@@ -20,6 +20,7 @@
    - Report each finding as proven, with the name of the test and the line that failed, as not proven, when a test did not show it, or as not tested, with the reason. When you fix only part of a finding, report the rest as its own finding.
    - When a fix of a `/code-review` finding changes the design, run `/code-review medium` once more, handle its findings, and then stop.
    - Fix a proven finding without asking when one approach is clearly the best, also when the fault is older than the branch. Give the fix its own commit and name it in the report, so that the owner can undo it.
+   - When a fix would remove or weaken something that the ticket asks for, leave the code alone and ask the owner.
    - Ask the owner first when a fix is hard to undo, such as a change of saved rows, or when more than one approach is good.
 2. Overwrite `HANDOFF.md`, and suggest the commands for a fresh session, with the reason: `/simplify` first, then the reviews. `/code-review` goes last, because `/security-review` ends with its report and cannot go on to the full check. Write each command on its own line, because the owner sends one command in one message.
    - By default: `/code-review medium --include-nits`. Add `/security-review` if the change is big, or touches user input, learner data, or access.
