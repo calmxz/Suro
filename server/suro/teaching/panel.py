@@ -53,6 +53,8 @@ class PanelConcept(BaseModel):
     # The tries that a verdict counted: 0 for a concept with no verdict. The final assessment counts
     # as the first one again.
     tries: int
+    # The final assessment decided the concept, so the tries are the ones after it.
+    decided: bool
     # The learner can start to work on the concept now.
     can_work: bool
     # After a refusal, Suro can explain the concept now, or ask a new question on it.
@@ -176,6 +178,7 @@ def panel_of(
     again: Collection[int],
     checkable: Collection[int],
     right_tries: Collection[int],
+    decided: Collection[int],
 ) -> dict[int, PanelObjective]:
     """The panel, by the ID of the objective.
 
@@ -183,7 +186,7 @@ def panel_of(
     verdict changed shows. Unchecked counts the answers of each one that Suro could not check. The
     learner can start to work on the workable ones, can try the again ones again, and can ask for a
     new check of the checkable ones. The newest answer on each of the right_tries is a right one to
-    a new try.
+    a new try. The final assessment decided the decided ones.
     """
     panel: dict[int, PanelObjective] = {}
     for objective, concept_id, name, unavailable, record, tries in rows.concepts:
@@ -218,6 +221,7 @@ def panel_of(
             else None,
             unchecked_answers=0 if unavailable or mastery else unchecked.get(concept_id, 0),
             tries=(tries or 0) if checked else 0,
+            decided=concept_id in decided,
             can_work=concept_id in workable,
             can_try_again=concept_id in again,
             can_check=concept_id in checkable,

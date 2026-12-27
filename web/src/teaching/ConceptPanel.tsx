@@ -146,7 +146,13 @@ function ComeBack({
           <li key={concept.id}>
             <span id={`${id}-${concept.id}`}>{concept.name}</span>
             {concept.reason !== null && <p className="reason">{concept.reason}</p>}
-            {concept.tries >= TRIES && <p className="reason">It had its three tries.</p>}
+            {concept.tries >= TRIES && (
+              <p className="reason">
+                {concept.state === 'not_yet' && !concept.decided
+                  ? 'You have used all three tries on this idea. The final assessment asks about it again.'
+                  : 'It had its three tries.'}
+              </p>
+            )}
             {concept.state === 'unavailable' && !concept.can_try_again && (
               <p className="reason">You can try it again after what you work on now.</p>
             )}

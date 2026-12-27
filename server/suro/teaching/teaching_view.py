@@ -369,6 +369,7 @@ async def teaching_view(
         again=again,
         checkable=checkable,
         right_tries=right_tries,
+        decided=decided_ids,
     )
     if conversation is not None:
         state = conversation.state

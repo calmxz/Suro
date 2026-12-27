@@ -1,4 +1,5 @@
-import type { Teaching } from '../api.ts';
+import { TRIES } from '../api.ts';
+import type { PanelConcept, Teaching } from '../api.ts';
 
 /** The learner is between two objectives: the quiz of one is over, and the next can open. */
 export function isBetween(teaching: Teaching | null): teaching is Teaching {
@@ -10,6 +11,11 @@ export function canTryAgain(teaching: Teaching, except?: number): boolean {
   return teaching.objectives.some((objective) =>
     objective.concepts.some((concept) => concept.can_try_again && concept.id !== except),
   );
+}
+
+/** The learner can still close this open idea before the final assessment, with a new question. */
+export function canStillTry(concept: PanelConcept): boolean {
+  return concept.can_try_again || (concept.can_work && concept.tries < TRIES);
 }
 
 /** The quiz is over, and the learner chooses what comes next or is on a break. */

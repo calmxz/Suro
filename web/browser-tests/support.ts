@@ -124,6 +124,26 @@ export async function quizAll(page: Page, first?: string, material?: string) {
   await expect(page.getByRole('region', { name: 'The final assessment is next' })).toBeVisible();
 }
 
+/**
+ * Uses up the two new tries on a concept under "Come back to these", such as C1, with this answer.
+ * Then the learner leaves the concept for later.
+ */
+export async function spendTries(page: Page, name: string, text: string) {
+  await comeBack(page)
+    .locator('li')
+    .filter({ hasText: `Concept ${name}` })
+    .getByRole('button', { name: 'Work on this now' })
+    .click();
+  await button(page, 'Skip this').click();
+  await expect(tutor(page).last()).toContainText('Try 2');
+  await send(page, text, answerBox(page));
+  await send(page, 'All of it.', page.getByLabel('What is unclear to you'));
+  await expect(tutor(page).last()).toContainText('Try 3');
+  await send(page, text, answerBox(page));
+  await button(page, 'Come back to this later').click();
+  await expect(comeBack(page)).toBeVisible();
+}
+
 export async function startAssessment(page: Page) {
   await button(page, 'Start the final assessment').click();
   await expect(tutor(page).last()).toHaveText('New use question 1 on Concept C1?');

@@ -132,7 +132,7 @@ test('a second try with no move on asks what is unclear with no skip, and a thir
   );
   await expect(choices(page).getByRole('button', { name: /^Work on/ })).toHaveCount(0);
   await expect(comeBack(page).locator('li')).toHaveText(
-    `Concept C1${laterHint}It had its three tries.Explain this again`,
+    `Concept C1${laterHint}You have used all three tries on this idea. The final assessment asks about it again.Explain this again`,
   );
 });
 
