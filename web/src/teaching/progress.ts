@@ -14,14 +14,10 @@ export function canTryAgain(teaching: Teaching, except?: number): boolean {
 
 /**
  * The quiz is over, and the learner chooses what comes next or is on a break. An objective with no
- * quiz question stays in the state "ended", and the view then has a quiz only for earlier answers.
+ * quiz question stays in the state "ended", also when it is over.
  */
 export function isAfterQuiz(view: Teaching | null): boolean {
-  return (
-    view?.state === 'results' ||
-    view?.state === 'on_break' ||
-    (view?.state === 'ended' && view.quiz !== null)
-  );
+  return view?.state === 'results' || view?.state === 'on_break' || isBetween(view);
 }
 
 /** The concept that Suro suggests to work on. It can be of another objective than the results. */

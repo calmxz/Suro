@@ -111,14 +111,19 @@ export function button(page: Page, name: string) {
   return page.getByRole('button', { name, exact: true });
 }
 
-/** Takes the quiz of the second objective. The first answer is the one on C3. */
-export async function secondQuiz(page: Page, first?: string) {
+/** Answers each question of the quiz of the second objective. The first answer is the one on C3. */
+export async function answerSecondQuiz(page: Page, first?: string) {
   const fine = 'Cells make energy from food.';
   await button(page, 'I know this. Go to its quiz').click();
   await expect(tutor(page).last()).toHaveText('Question 1 on C3?');
   for (const text of [first ?? fine, fine, fine, fine]) {
     await send(page, text, answerBox(page));
   }
+}
+
+/** Takes the quiz of the second objective, which is the last one. */
+export async function secondQuiz(page: Page, first?: string) {
+  await answerSecondQuiz(page, first);
   await expect(page.getByRole('region', { name: 'The final assessment is next' })).toBeVisible();
 }
 
@@ -130,11 +135,8 @@ export async function quizAll(page: Page, first?: string, material?: string) {
   await secondQuiz(page);
 }
 
-/**
- * Uses up the two new tries on a concept under "Come back to these", such as C1, with this answer.
- * Then the learner leaves the concept for later.
- */
-export async function spendTries(page: Page, name: string, text: string) {
+/** Gets a new question on a concept under "Come back to these", such as C1, and answers it. */
+export async function secondTry(page: Page, name: string, text: string) {
   await comeBack(page)
     .locator('li')
     .filter({ hasText: `Concept ${name}` })
@@ -143,6 +145,14 @@ export async function spendTries(page: Page, name: string, text: string) {
   await button(page, 'Skip this').click();
   await expect(tutor(page).last()).toContainText('Try 2');
   await send(page, text, answerBox(page));
+}
+
+/**
+ * Uses up the two new tries on a concept under "Come back to these", such as C1, with this answer.
+ * Then the learner leaves the concept for later.
+ */
+export async function spendTries(page: Page, name: string, text: string) {
+  await secondTry(page, name, text);
   await send(page, 'All of it.', page.getByLabel('What is unclear to you'));
   await expect(tutor(page).last()).toContainText('Try 3');
   await send(page, text, answerBox(page));

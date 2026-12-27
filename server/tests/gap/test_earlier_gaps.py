@@ -1,6 +1,5 @@
 """Between two objectives, the learner can work on a gap of an earlier one."""
 
-import asyncio
 from datetime import timedelta
 
 import httpx
@@ -20,7 +19,6 @@ from tests.quiz_support import (
     READ_AGAIN,
     REFUSED,
     answer,
-    judge_tasks,
     judged,
     settled,
     view,
@@ -146,15 +144,10 @@ async def test_after_an_objective_with_no_quiz_question_a_new_try_shows_the_resu
 ) -> None:
     material_id = await after_an_objective_with_no_question(client, ai)
     await work(client, material_id, "Concept C1")
-    ai.scripts |= {"tutor": [tried()], "judge": [judged()]}
-    await explain(client, material_id, None)
-    await answer_try(client, material_id, "It makes less.")
-    await asyncio.gather(*judge_tasks())
 
-    shown = await view(client, material_id)
+    shown = await new_try(client, ai, material_id, "move_on")
 
     assert (shown["state"], shown["every_objective_done"]) == ("ended", True)
-    assert shown["quiz"] is not None
     assert results(shown) == ["Concept C1", "Concept C2"]
     assert shown["quiz"]["results"][0]["state"] == "explained"
 

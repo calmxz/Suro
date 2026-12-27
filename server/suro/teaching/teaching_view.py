@@ -263,17 +263,16 @@ async def teaching_view(
         workable: set[int] = set()
         again: set[int] = set()
         checkable: set[int] = set()
-        earlier: list[GapConcept] = []
+        known = gaps
         if conversation is not None and can_open_again(conversation, over=between):
             earlier = await earlier_concepts(db, material_id, quizzes, quizzed, assessments)
-            again = {gap.id for gap in [*gaps, *earlier] if gap.again()}
+            known = [*gaps, *earlier]
+            again = {gap.id for gap in known if gap.again()}
             if between:
-                checkable = {
-                    gap.id for gap in [*gaps, *earlier] if gap.can_check(complete=bool(complete))
-                }
+                checkable = {gap.id for gap in known if gap.can_check(complete=bool(complete))}
             workable = {
                 gap.id
-                for gap in [*gaps, *earlier]
+                for gap in known
                 if (gap.for_later and not gap.by_assessment) or (between and gap.workable())
             }
 
@@ -343,7 +342,7 @@ async def teaching_view(
         state = conversation.state
     # The newest answer, with its quiz. An answer on a hidden concept does not count yet: its quiz
     # still runs. The results before the final assessment and after it follow the same answer.
-    newest_answer, results_quiz = max(
+    newest_answered = max(
         (
             (a, q)
             for q in quizzes
@@ -351,8 +350,9 @@ async def teaching_view(
             if concept_of.get(a.quiz_question_id) not in hidden
         ),
         key=lambda pair: pair[0].id,
-        default=(None, quizzed),
+        default=None,
     )
+    results_quiz = quizzed if newest_answered is None else newest_answered[1]
     # An objective with no quiz question has no quiz of its own.
     over = between if quizzed is None else quizzed.over
     if quizzed is not None or (over and any(q.answers for q in quizzes)):
@@ -361,7 +361,7 @@ async def teaching_view(
             results = panel[results_quiz.conversation.objective_id].concepts
         ids = {c.id for c in results}
         item = None if quizzed is None else open_item(quizzed.items, quizzed.answers)
-        if quizzed is not None and quizzed.conversation.state == "quiz":
+        if state == "quiz":
             state = "quiz" if item is not None else "results"
         read = [a for a in counting if being_read(a, now)]
         quiz = QuizView(
@@ -378,9 +378,7 @@ async def teaching_view(
             read_again_at=max((lost_at(a) for a in read), default=None),
             unread=sum(readable_again(a, now) for a in counting),
             results=results,
-            suggestion=suggestion([g for g in [*gaps, *earlier] if g.id in ids], gaps)
-            if over
-            else None,
+            suggestion=suggestion([g for g in known if g.id in ids], gaps) if over else None,
         )
 
     try_again_on = None
@@ -401,8 +399,9 @@ async def teaching_view(
     assessment = None
     if conversation is not None and complete is not None:
         last_quizzed = None
-        if newest_answer is not None and results_quiz is not None:
-            last_quizzed = (newest_answer.created_at, results_quiz.conversation.objective_id)
+        if newest_answered is not None:
+            answer, answered_quiz = newest_answered
+            last_quizzed = (answer.created_at, answered_quiz.conversation.objective_id)
         assessment = assessment_view(
             conversation, assessments, panel, now, last_quizzed=last_quizzed, complete=complete
         )

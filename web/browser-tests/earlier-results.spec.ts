@@ -1,20 +1,18 @@
 import { expect } from '@playwright/test';
-import type { Page } from '@playwright/test';
 import {
   answerAll,
-  answerBox,
+  answerSecondQuiz,
   button,
   choices,
-  comeBack,
   giveMaterial,
   messageBox,
   region,
   results,
   secondQuiz,
+  secondTry,
   send,
   startQuiz,
   strong,
-  tutor,
 } from './support.ts';
 import { test } from './worker.ts';
 
@@ -22,33 +20,18 @@ const fine = 'Cells make energy from food.';
 const close = 'Suro judges this probe, and Suro hints. Cells make energy.';
 const hint = 'Your answer leaves out where the energy comes from.';
 
-/** Gets a new question on an open idea from the concept panel, and answers it right. */
-async function rightTry(page: Page, concept: string) {
-  await comeBack(page)
-    .locator('li')
-    .filter({ hasText: concept })
-    .getByRole('button', { name: 'Work on this now' })
-    .click();
-  await button(page, 'Skip this').click();
-  await expect(tutor(page).last()).toContainText('Try 2');
-  await send(page, fine, answerBox(page));
-}
-
 test('between two objectives, a right new try on an earlier objective shows its results, and the button works on an open idea of the newest one', async ({
   page,
 }) => {
   await startQuiz(page, 'Suro splits this in three. Cells make energy from food.');
   await answerAll(page, [close, fine, fine]);
-  await button(page, 'I know this. Go to its quiz').click();
-  for (const text of [close, fine, fine, fine]) {
-    await send(page, text, answerBox(page));
-  }
+  await answerSecondQuiz(page, close);
   await expect(results(page).locator('li')).toHaveText([
     `Concept C3 Not yet${hint}`,
     'Concept C4 Explained',
   ]);
 
-  await rightTry(page, 'Concept C1');
+  await secondTry(page, 'C1', fine);
 
   await expect(results(page).locator('li')).toHaveText([
     'Concept C1 Explained',
@@ -67,7 +50,7 @@ test('after the last quiz, a right new try on an earlier objective shows its res
   await answerAll(page, [fine, close, close]);
   await secondQuiz(page, close);
 
-  await rightTry(page, 'Concept C2');
+  await secondTry(page, 'C2', fine);
 
   await expect(results(page).locator('li').first()).toHaveText('Concept C1 Explained');
   const c2 = results(page).locator('li').last();
@@ -86,7 +69,7 @@ test('after the last quiz, Suro suggests an open idea of the newest objective wh
   await answerAll(page, [close, fine, fine]);
   await secondQuiz(page, close);
 
-  await rightTry(page, 'Concept C1');
+  await secondTry(page, 'C1', fine);
 
   await expect(results(page).locator('li')).toHaveText([
     'Concept C1 Explained',
@@ -102,10 +85,7 @@ test('when the newest objective has no quiz question, a new try on an earlier on
 }) => {
   await giveMaterial(page, 'Suro asks no quiz on the first. Cells make energy from food.');
   // The learner takes the quiz of the second objective first, so the first one is the newest.
-  await button(page, 'I know this. Go to its quiz').click();
-  for (const text of [close, fine, fine, fine]) {
-    await send(page, text, answerBox(page));
-  }
+  await answerSecondQuiz(page, close);
   await button(page, 'Go on').click();
   await expect(messageBox(page)).toBeVisible();
   await expect(results(page)).toHaveCount(0);
@@ -113,7 +93,7 @@ test('when the newest objective has no quiz question, a new try on an earlier on
   await send(page, strong);
   await expect(region(page, 'The final assessment is next')).toBeVisible();
 
-  await rightTry(page, 'Concept C3');
+  await secondTry(page, 'C3', fine);
 
   await expect(results(page).locator('li')).toHaveText([
     'Concept C3 Explained',
