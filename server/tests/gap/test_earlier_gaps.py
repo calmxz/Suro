@@ -139,6 +139,19 @@ async def test_after_an_objective_with_no_quiz_question_an_earlier_gap_can_be_wo
     assert (worked.status_code, worked.json()["state"]) == (200, "gap_unclear")
 
 
+async def test_when_an_objective_with_no_quiz_question_ends_the_results_of_the_earlier_quiz_show(
+    client: httpx.AsyncClient, ai: ScriptedAi
+) -> None:
+    material_id = await after_an_objective_with_no_question(client, ai)
+
+    shown = await view(client, material_id)
+
+    assert shown["state"] == "ended"
+    assert results(shown) == ["Concept C1", "Concept C2"]
+    c1 = concept_of(shown, "C1")
+    assert shown["quiz"]["suggestion"] == {"concept_id": c1["id"], "because": "close"}
+
+
 async def test_after_an_objective_with_no_quiz_question_a_new_try_shows_the_results_of_its_objective(
     client: httpx.AsyncClient, ai: ScriptedAi
 ) -> None:
