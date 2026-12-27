@@ -25,6 +25,7 @@ These locations override any global rule.
 - To make a migration, follow "Change the structure of the database" in `README.md`.
 - After a change to the judge, its prompt, its model, its effort level, or what it reads, propose a run of its test set to the owner. The run costs money. See `server/judge_set/README.md`.
 - Before you add a call of an outside service or of the clock, read ADR 0010 and ADR 0011.
+- Before you create or change an online service, such as a bucket, a database, or a scheduled job, tell the owner three things: what it deletes for good, what it can cost at most and which limit stops it, and which data has no backup.
 
 ## Start a ticket
 
