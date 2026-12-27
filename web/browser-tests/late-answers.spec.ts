@@ -96,6 +96,8 @@ test('a late answer about a material keeps the text that the learner typed after
   await page.getByRole('button', { name: 'Start learning' }).click();
   await expect(messageBox(page)).toBeVisible();
   await toSessions(page);
+  await expect(sessions(page).getByRole('listitem').first()).toBeVisible();
+  const count = await sessions(page).getByRole('listitem').count();
   const box = page.getByLabel('Or paste the text');
   await box.fill('My next material.');
 
@@ -104,6 +106,8 @@ test('a late answer about a material keeps the text that the learner typed after
   await settled(page, answered);
 
   await expect(box).toHaveValue('My next material.');
+  // Until the list has the new session, its first one is the old session.
+  await expect(sessions(page).getByRole('listitem')).toHaveCount(count + 1);
   await sessions(page).getByRole('listitem').first().getByRole('button', { name: 'Open' }).click();
   await expect(page.getByRole('button', { name: 'Start learning' })).toBeVisible();
   await expect(box).toHaveValue('My next material.');
