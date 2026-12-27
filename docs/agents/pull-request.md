@@ -16,7 +16,7 @@ Give each picture, video, and chart a caption that says what to look at. Choose 
 ## Take and attach the pictures
 
 1. Take the before screenshot before the first edit of the screen. If you missed it, take it from a worktree of `main`.
-2. Use the scripted server, as the skill `run-suro` describes. When a saved session with real replies shows the change, put its pictures first, because they are easier to follow than "Concept C1". A session that an agent went through, as in a learner run, needs no approval. The comment about the run on its ticket names the session. The repo is public, so a picture of any other saved session needs the approval of the owner: ask for it in your first report.
+2. Use the scripted server, as the skill `run-suro` describes. When the saved session of material 19, "How the Greenhouse Effect Works", shows the change with real replies, put its pictures first, because they are easier to follow than "Concept C1". The owner approved this material for public pictures. The repo is public, so a picture of any other material in `suro_dev` needs the approval of the owner: ask for it in your first report.
 3. For a video, add `test.use({ viewport: { width: 1280, height: 844 }, video: { mode: 'on', size: { width: 1280, height: 844 } } })` to the temporary test `look.spec.ts`. Add `await page.waitForTimeout(1500)` after each step, because the scripted server answers at once. End the test with `await page.close()` and then `await page.video()?.saveAs(<path>.webm)`.
 4. Look at each picture before you attach it. It must show no name, email, or local path.
 5. Write `![what it shows](./before.png)` in the body, and give each file to `gh pr create` or `gh pr edit` with `--attach`. `gh` uploads the file and corrects the link.
