@@ -156,6 +156,8 @@ class OutsideServices:
     access: Access | None = None
     # The scheduled job, which does not go through Cloudflare.
     job: Access | None = None
+    # Runs in a thread after the start, for what the first page does not need.
+    after_start: Callable[[], None] | None = None
 
 
 class SystemClock:

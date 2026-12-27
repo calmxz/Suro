@@ -8,8 +8,8 @@ from collections import Counter
 from dataclasses import dataclass
 from typing import Any, Literal
 
-from pypdf import PageObject, PdfReader, PdfWriter
-from pypdf.generic import ArrayObject, ContentStream, DictionaryObject, NameObject
+lazy from pypdf import PageObject, PdfReader, PdfWriter
+lazy from pypdf.generic import ArrayObject, ContentStream, DictionaryObject, NameObject
 
 from suro.material import intake
 

@@ -9,20 +9,21 @@ from dataclasses import replace
 from itertools import takewhile
 from typing import Any
 
-from anthropic import (
+# Lazy, because these are most of the files that a start would read: see load_libraries.
+lazy from anthropic import (
     APIStatusError,
     AsyncAnthropic,
     NotFoundError,
     WorkloadIdentityCredentials,
 )
-from anthropic.lib.streaming import BetaAsyncMessageStream
-from anthropic.types.beta import (
+lazy from anthropic.lib.streaming import BetaAsyncMessageStream
+lazy from anthropic.types.beta import (
     BetaFallbackBlock,
     BetaMessage,
     BetaOutputConfigParam,
 )
-from google.auth.transport.requests import Request
-from google.oauth2 import id_token
+lazy from google.auth.transport.requests import Request
+lazy from google.oauth2 import id_token
 
 from suro.database import refuse_inside_a_transaction
 from suro.outside import (
@@ -42,6 +43,11 @@ log = logging.getLogger(__name__)
 CHARACTERS_PER_TOKEN = 3
 # Seconds for one try of a deletion. The SDK waits 10 minutes by default.
 DELETE_TIMEOUT = 30
+
+
+def load_libraries() -> None:
+    """Loads what the first AI call needs. It takes seconds on Cloud Run, so it runs in a thread."""
+    _ = (AsyncAnthropic, BetaAsyncMessageStream, BetaMessage, Request, id_token)
 
 
 def google_identity() -> str:

@@ -6,8 +6,8 @@ import os
 import secrets
 from pathlib import Path
 
-from google.api_core.exceptions import NotFound
-from google.cloud import storage
+lazy from google.api_core.exceptions import NotFound
+lazy from google.cloud import storage
 
 from suro.database import refuse_inside_a_transaction
 

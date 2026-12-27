@@ -34,10 +34,13 @@ def create_app(
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncGenerator[None]:
         # The files whose deletion failed before. A start does not wait for them.
-        files = asyncio.create_task(delete_files(database, outside))
+        tasks = [asyncio.create_task(delete_files(database, outside))]
+        if outside.after_start is not None:
+            tasks.append(asyncio.create_task(asyncio.to_thread(outside.after_start)))
         yield
-        files.cancel()
-        await asyncio.wait([files])
+        for task in tasks:
+            task.cancel()
+        await asyncio.wait(tasks)
         await database.close()
 
     app = FastAPI(title="Suro", lifespan=lifespan)

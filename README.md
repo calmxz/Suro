@@ -76,6 +76,23 @@ The learner app has no unit test runner. A browser test checks each function of 
 
 The tests delete and make their own databases, whose names end with `_test`. They do not touch the database of a normal start. The tests replace the AI with a scripted one, and they get no API key, so they make no paid call.
 
+## Put a new version online
+
+The server runs on Google Cloud Run, the learner app on Cloudflare Pages, and the database at Supabase: see ADR 0030. The service, its settings, the bucket, the scheduled job, and the Pages project exist already, and a new version keeps them. You need Docker, `gcloud`, and a sign-in with `gcloud auth login` and `npx wrangler login`. `.env` holds the address of the database online, as `SURO_ONLINE_DATABASE_URL=postgresql+asyncpg://...:5432/postgres?ssl=require`. It is the session pooler of Supabase.
+
+Set `IMAGE` to `asia-southeast1-docker.pkg.dev/<project>/suro/server:<short commit>`.
+
+1. If the version has a new migration, run `uv run --env-file ../.env migrate.py apply online` in `server/`. This command writes a dump to `docs/local/backups/` first.
+2. Run `gcloud auth print-access-token | docker login -u oauth2accesstoken --password-stdin https://asia-southeast1-docker.pkg.dev`.
+3. Run `docker build --platform linux/amd64 --provenance=false -t $IMAGE server` in the repo root.
+4. Run `docker push $IMAGE`.
+5. Run `gcloud run services update suro --region asia-southeast1 --image $IMAGE`.
+6. Run `npm run build` in `web/`, with `VITE_API_URL` set to an empty text.
+7. Run `npx wrangler pages deploy dist --project-name suro-learn --branch main` in `web/`.
+8. Open the learner app, sign in, and open a session.
+
+Do not deploy while Suro reads a material or writes a reply. The old server stops, and the work is lost.
+
 ## Change the structure of the database
 
 The database `suro` holds your materials and the ledger. Make and try each migration on `suro_dev`, which is a copy. Plain `alembic` commands reach only the copy: see ADR 0023.
