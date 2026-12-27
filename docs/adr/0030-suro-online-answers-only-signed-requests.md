@@ -6,7 +6,7 @@ status: accepted
 
 Suro's server on Cloud Run refuses each request that does not carry a valid signed token. Until learners can sign in, the token comes from Cloudflare Access, which lets in only the owner. The service uses the instance-based billing of Cloud Run. We chose this because the address of the server is public, no request had a sign-in yet, and Suro works on after it answered a request.
 
-The owner decided points 1, 3, 4, and 7 on 2026-12-27, at the start of the work on [Deploy Suro and make the hosting checks](https://github.com/calmxz/Suro/issues/55). That ticket has the sources and the measurements. Points 2, 5, and 6 are the agent's part.
+The owner decided points 1, 3, 4, and 7 on 2026-12-27, at the start of the work on [Deploy Suro and make the hosting checks](https://github.com/calmxz/Suro/issues/55). That ticket has the sources and the measurements. Points 2, 5, 6, and 8 are the agent's part.
 
 ## The decision
 
@@ -17,6 +17,7 @@ The owner decided points 1, 3, 4, and 7 on 2026-12-27, at the start of the work 
 5. **The job has a token of its own.** Google signs it, and the server accepts only the service account of the job, on one path. A valid signature of Google is not enough, because Google signs a token for every customer.
 6. **One command changes the database online:** `uv run migrate.py apply online`. It writes a dump of Suro's tables to this computer first, as ADR 0023 wants for `suro`.
 7. **The server online has no Anthropic key.** Google signs who the server is, and Anthropic gives it a pass that lasts minutes. The owner's computer keeps its key.
+8. **The libraries of the AI and of PDFs load after the start.** They are most of the files that a start reads, and Cloud Run reads them slowly. The imports are lazy, and a thread loads the AI library when the server already answers. On 2026-12-27, this took the wake-up from 28.7 to 7.2 seconds.
 
 A start on Cloud Run fails when the bucket, the team, the AUD tag, or the account of the job is not set. So a forgotten setting cannot open Suro to everybody.
 
@@ -29,6 +30,9 @@ A start on Cloud Run fails when the bucket, the team, the AUD tag, or the accoun
 
 ## Consequences
 
+- The first visit after about 15 idle minutes waits about 8 seconds for the sessions, which is over the limit of 3 seconds. The owner accepted this on 2026-12-27 while only the owner uses Suro, and decides again before the first testers.
+- An AI call in the first seconds after a wake-up can wait until the AI library has loaded.
+- Suro online checks the owner's AI budget against its own database only. It does not see the spending on the owner's computer, so the two together can pass the budget. Only a limit in the Claude Console covers both.
 - One always-warm copy costs more than $50 a month with this billing, which is above the Cloud Run cap. If the wake-up is too slow, the next step is another host, and not an always-warm copy. This replaces that part of ADR 0002.
 - An idle copy of the server also costs money, until Cloud Run stops it at most 15 minutes after the last request.
 - Each request makes one more stop, at Cloudflare. Its free plan has 100,000 requests a day.
