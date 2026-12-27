@@ -170,7 +170,7 @@ async def statuses(guarded: httpx.AsyncClient, **changed: Any) -> tuple[int, int
 
 
 @CLOCK_CLAIMS
-async def test_a_token_passes_when_the_clocks_differ_by_less_than_30_seconds(
+async def test_a_token_passes_when_the_clocks_differ_by_20_seconds(
     guarded: httpx.AsyncClient, claim: str, direction: int
 ) -> None:
     changed = {claim: int(time.time()) + direction * 20}
@@ -179,7 +179,7 @@ async def test_a_token_passes_when_the_clocks_differ_by_less_than_30_seconds(
 
 
 @CLOCK_CLAIMS
-async def test_a_token_is_refused_when_the_clocks_differ_by_more_than_30_seconds(
+async def test_a_token_is_refused_when_the_clocks_differ_by_40_seconds(
     guarded: httpx.AsyncClient, claim: str, direction: int
 ) -> None:
     changed = {claim: int(time.time()) + direction * 40}
