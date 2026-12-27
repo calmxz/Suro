@@ -38,7 +38,7 @@ The log `requests.jsonl` does not hold what the browser sends. Read the cost wit
 
 A fresh subagent plays the learner in the browser, with the real AI. It knows nothing about the change, so it does not steer around a weak spot. `docs/agents/finish-ticket.md` says which tickets need a run, and `docs/deployment.md` asks for one before each new version.
 
-1. Do steps 1 to 8 of "Do a paid run". If the estimate, with a new material, is above $0.50, stop and ask the owner.
+1. Do steps 1 to 8 of "Do a paid run". Aim at about $0.10 for the whole run. In step 8, choose a saved session when one fits, because a new material costs about $0.07 before the learner starts. If the estimate is above $0.50, stop and ask the owner.
 2. Bring the session to the state just before the changed step, with `paid_run.py`. These calls count toward the $0.50.
 3. Start the learner app, as in "Use the browser".
 4. Note the `last_id` of the ledger. Then start one fresh subagent with the brief below, and no other information about the ticket.
@@ -50,7 +50,7 @@ The brief of the learner:
 - **Who you are:** a student who studies this material for the first time. Give it the text of the material, the address of the session, and the goal in the words of a learner, such as "find out what you still get wrong, and fix it".
 - **What you use:** only the browser. Do not read the repo, the tickets, the database, or the logs.
 - **What you do, where the screen allows it:** give an answer that is half right, say that you do not understand, ask a side question, write one message in another language, and reload the page while a reply arrives.
-- **The limit:** send at most 20 messages and answers, also counting each click that makes Suro write. Click once, and wait for the reply.
+- **The limit:** send at most 10 messages and answers, also counting each click that makes Suro write. Click once, and wait for the reply.
 - **What you report:** each reply that was wrong, confusing, in the wrong language, or did not react to what you wrote, with its exact words. Also each moment when you did not know what to do, and each text that did not fit. Take a screenshot of each one, and of the main screens at a wide and at a narrow width. Say what worked too, and do not guess at causes.
 
 ## Queries
