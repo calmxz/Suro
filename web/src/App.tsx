@@ -141,8 +141,8 @@ export function App() {
   const latest = useRef(view);
   // It changes when the list of sessions is out of date.
   const [listAge, setListAge] = useState(0);
-  // The session that the learner asked to delete after a refused split. Each click on "Delete"
-  // makes a new object. It is not in the view, because an older view can come back.
+  // The session that the learner asked to delete after a split that did not end. Each click on
+  // "Delete" makes a new object. It is not in the view, because an older view can come back.
   const [toDelete, setToDelete] = useState<{ id: number } | null>(null);
   // What the learner typed in each session. A session loses its screen when they leave it.
   const [drafts] = useState<Drafts>(() => new Map());
@@ -266,8 +266,9 @@ export function App() {
     event.preventDefault();
     const entry = new FormData(event.currentTarget).get('pdf');
     const file = typeof entry !== 'string' && entry !== null && entry.size > 0 ? entry : null;
-    // What waits for the learner stays, with the problem beside it: a list of pages, a refused
-    // split, or the review. The review also stays on the screen while the request runs, with its typed text.
+    // What waits for the learner stays, with the problem beside it: a list of pages, a split
+    // that did not end, or the review. The review also stays on the screen while the request
+    // runs, with its typed text.
     const before = view;
     const refuse = (message: string, otherwise: View) => {
       if (before.name === 'ready') {

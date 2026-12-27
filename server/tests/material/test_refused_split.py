@@ -13,18 +13,21 @@ from suro.database import Database
 from suro.material import materials
 from suro.material.material_view import STEP_EXPIRY
 from suro.models import Page
-from suro.outside import BROKEN_OFF, CancelledWithReply
+from suro.outside import BROKEN_OFF, OutsideServices
 from suro.outside.anthropic import reply_from_message
+from suro.outside.storage import LocalStorage
 from tests.quiz_support import REFUSED
 from tests.review_support import material
 from tests.support import (
     FixedClock,
+    HeldAi,
     Scripted,
     ScriptedAi,
     ai_reply,
     give_pdf,
     give_text,
     ledger_lines,
+    open_client,
     refuse,
     spend,
     split_json,
@@ -92,18 +95,60 @@ async def test_after_a_first_split_that_breaks_the_learner_can_try_only_the_spli
 
 
 async def test_a_server_stop_that_cancels_the_first_split_does_not_pay_for_the_reading_again(
-    client: httpx.AsyncClient, ai: ScriptedAi
+    empty_database: Database, clock: FixedClock, storage: LocalStorage
 ) -> None:
-    ai.replies = [CancelledWithReply(ai_reply(stop_reason=BROKEN_OFF)), ai_reply()]
-
-    give = asyncio.create_task(give_text(client))
-    with pytest.raises(asyncio.CancelledError):
-        await give
-    [session] = (await client.get("/api/materials")).json()
-    again = await client.post(SPLIT_AGAIN.format(session["id"]))
+    held = HeldAi("split")
+    outside = OutsideServices(ai=held, clock=clock, storage=storage)
+    async with open_client(empty_database, outside) as client, asyncio.timeout(10):
+        give = asyncio.create_task(give_text(client))
+        await held.asked.wait()
+        give.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await give
+        [session] = (await client.get("/api/materials")).json()
+        held.release.set()
+        again = await client.post(SPLIT_AGAIN.format(session["id"]))
+        after = await material(client, session["id"])
 
     assert (session["state"], again.status_code) == ("refused", 202)
+    assert after["state"] == "ready"
+    assert held.jobs() == ["reading_check", "split", "split"]
+
+
+async def test_a_server_stop_during_the_record_of_the_split_does_not_pay_for_the_reading_again(
+    client: httpx.AsyncClient, ai: ScriptedAi, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    recording = asyncio.Event()
+
+    async def never_ends(*_: Any) -> None:
+        recording.set()
+        await asyncio.Event().wait()
+
+    monkeypatch.setattr(materials, "mark_splitting", never_ends)
+    async with asyncio.timeout(10):
+        give = asyncio.create_task(give_text(client))
+        await recording.wait()
+        give.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await give
+        [session] = (await client.get("/api/materials")).json()
+        await client.post(SPLIT_AGAIN.format(session["id"]))
+
     assert (await material(client, session["id"]))["state"] == "ready"
+    assert ai.jobs() == ["reading_check", "split"]
+
+
+@pytest.mark.usefixtures("fast_retries")
+async def test_a_split_that_is_not_recorded_and_breaks_does_not_pay_for_the_reading_again(
+    client: httpx.AsyncClient, ai: ScriptedAi, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    ai.replies = [ai_reply("", stop_reason=BROKEN_OFF), ai_reply()]
+    monkeypatch.setattr(materials, "mark_splitting", refuse)
+
+    material_id = await give_text(client)
+    await client.post(SPLIT_AGAIN.format(material_id))
+
+    assert (await material(client, material_id))["state"] == "ready"
     assert ai.jobs() == ["reading_check", "split", "split"]
 
 

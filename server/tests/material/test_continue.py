@@ -406,7 +406,8 @@ async def test_a_split_with_concepts_only_on_left_out_pages_can_be_tried_again(
     ai.replies = [
         ai_reply(
             split_json([objective("O1", [concept("C1", pages=[2]), concept("C2", pages=[2])])])
-        )
+        ),
+        ai_reply(split_json([objective("O1", [concept("C1"), concept("C2", pages=[1, 2])])])),
     ]
     material_id = await give_pdf(client, PAUSED)
 
@@ -415,3 +416,13 @@ async def test_a_split_with_concepts_only_on_left_out_pages_can_be_tried_again(
     assert (await client.get(f"/api/materials/{material_id}")).json()["state"] == "refused"
     async with empty_database.transaction() as db:
         assert (await db.scalars(select(Objective))).all() == []
+
+    await client.post(f"/api/materials/{material_id}/split-again")
+
+    assert (await client.get(f"/api/materials/{material_id}")).json()["state"] == "ready"
+    assert ai.jobs() == ["reading_check", "split", "split"]
+    async with empty_database.transaction() as db:
+        assert [c.pages for c in await db.scalars(select(Concept).order_by(Concept.id))] == [
+            [1],
+            [1],
+        ]

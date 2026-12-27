@@ -204,6 +204,7 @@ def add_material_routes(app: FastAPI, database: Database, outside: OutsideServic
         the learner can try only the split again.
         """
         status: State | None = None
+        material: Material | None = None
         try:
             async with database.transaction() as db:
                 material = await db.get_one(Material, material_id)
@@ -222,10 +223,12 @@ def add_material_routes(app: FastAPI, database: Database, outside: OutsideServic
                 async with database.transaction() as db:
                     # The learner comes first in the order of the locks, as in a rename.
                     await end_step(db, learner_id, started_at)
+                    # The record that the pages are read can be lost, but this step still knows it.
+                    is_read = material is not None and material.status == "splitting"
                     # A repeated write finds the state of the first one, and a split that is saved
                     # is "ready". Both stay.
                     if_broken = case(
-                        (Material.status == "reading", "failed"),
+                        (Material.status == "reading", "refused" if is_read else "failed"),
                         (Material.status == "splitting", "refused"),
                         else_=Material.status,
                     )
@@ -307,13 +310,15 @@ def add_material_routes(app: FastAPI, database: Database, outside: OutsideServic
             pages=pages,
             pasted_text=pasted_text,
         )
+        # Only in memory, for the end of this step. The database gets it from mark_splitting.
+        material.status = "splitting"
         # When the write fails, the paid reading still goes on to the split.
         await save(
             partial(mark_splitting, database, material.id, material.step_started_at),
             log,
             retry="Suro could not record the split of the material %d. It tries again in %d s.",
             lost="The split of the material %d is not recorded. The screen still says that Suro "
-            "checks the pages. If the split breaks or the server stops now, the material fails.",
+            "checks the pages. If the server crashes now, the material fails.",
             retry_args=(material.id,),
             lost_args=(material.id,),
         )
