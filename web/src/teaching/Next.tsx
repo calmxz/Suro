@@ -1,6 +1,6 @@
 import type { PanelConcept, Teaching } from '../api.ts';
 import { WaitsInPanel } from './ConceptPanel.tsx';
-import { canTryAgain } from './progress.ts';
+import { canTryAgain, suggestedConcept } from './progress.ts';
 
 type Suggestion = NonNullable<NonNullable<Teaching['quiz']>['suggestion']>;
 
@@ -59,7 +59,8 @@ export function WorkOn({
 
 /**
  * Between two objectives: Suro's one suggestion with its reason, the next objective with the open
- * ideas that it builds on, and the choices. The results above name each open idea of the quiz.
+ * ideas that it builds on, and the choices. The results above name each open idea of one
+ * objective.
  */
 export function WhatNext({
   teaching,
@@ -80,7 +81,7 @@ export function WhatNext({
 }) {
   const { quiz, state } = teaching;
   const suggestion = quiz?.suggestion ?? null;
-  const target = quiz?.results.find((concept) => concept.id === suggestion?.concept_id);
+  const target = suggestedConcept(teaching);
   const openIdeas = teaching.objectives.some((objective) =>
     objective.concepts.some((concept) => concept.state === 'not_yet' || concept.can_work),
   );

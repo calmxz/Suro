@@ -2,7 +2,7 @@ import { TRIES } from '../api.ts';
 import type { PanelConcept, Teaching } from '../api.ts';
 import { WaitsInPanel } from './ConceptPanel.tsx';
 import { listFormat, Suggested, WorkOn } from './Next.tsx';
-import { canTryAgain } from './progress.ts';
+import { canTryAgain, suggestedConcept } from './progress.ts';
 import { ReadAgainAt, Unread } from './ReadAgain.tsx';
 
 type AssessmentView = NonNullable<Teaching['assessment']>;
@@ -22,7 +22,7 @@ function Before({
   onWork: (concept: PanelConcept) => void;
 }) {
   const suggestion = teaching.quiz?.suggestion ?? null;
-  const target = teaching.quiz?.results.find((concept) => concept.id === suggestion?.concept_id);
+  const target = suggestedConcept(teaching);
   const { open_ideas: open } = assessment;
   // Also an idea with an answer that Suro could not read yet: it still has a try.
   const toTry = teaching.objectives

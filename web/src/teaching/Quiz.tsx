@@ -84,7 +84,8 @@ export function OpenQuestion({ question }: { question: QuizQuestion }) {
 /**
  * The end of the quiz: Suro still reads the answers, or each concept with what the answers
  * showed, and the reason for each concept that is not explained. No score. The server sends no
- * results while it reads a quiz answer. A read of the answer of a try keeps them.
+ * results while it reads an answer of the quiz that they are about. A read of any other answer keeps
+ * them.
  */
 export function QuizResults({
   quiz,
