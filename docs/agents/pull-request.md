@@ -3,17 +3,27 @@
 The owner reviews from the pull request, and wants to see what changed without running the app. Use the template of the skill `mattpocock-skills:pr`, and put this proof under "Evidence", before the list of checks.
 
 - **A changed screen:** a before and an after screenshot of the same state, side by side in a table. Add the narrow width when its layout changed too.
-- **A path of several steps:** one screenshot for each step, in order.
+- **A path of several steps:** one screenshot for each step, in order. When the point is movement or timing, such as a reply that arrives or a click that is refused, use a video of 30 seconds or less.
+- **A rule, a flow, or a state that changed:** a Mermaid diagram of before and after.
+- **Numbers that changed, such as a cost, a time, or a score:** a Mermaid chart or a table, with how you measured them and the number of runs.
 - **A change with no screen:** the lines of the test that failed before the change, and the same test passing after it. For a script or a setting, the command and its output.
+- **The ticket:** a table with one row for each acceptance criterion, and its proof: the name of the test, the picture, or the output. Write "not verified", with the reason, for a criterion that has no proof.
 - **Try it yourself:** one to three steps that show the change in the app, when the owner can see it there.
 
-Give each picture a caption that says what to look at. Choose the few pictures that show the point of the ticket, and not every state.
+Give each picture, video, and chart a caption that says what to look at. Choose the few that show the point of the ticket, and not every state.
 
-## Take and attach the screenshots
+## Take and attach the pictures
 
 1. Take the before screenshot before the first edit of the screen. If you missed it, take it from a worktree of `main`.
 2. Use the scripted server, as the skill `run-suro` describes. The repo is public, so a screenshot with real replies or a material of the owner needs the approval of the owner first.
-3. Look at each picture before you attach it. It must show no name, email, or local path.
-4. Write `![what it shows](./before.png)` in the body, and give each file to `gh pr create` or `gh pr edit` with `--attach`. `gh` uploads the file and corrects the link.
-5. Open the pull request, and make sure that each picture shows.
-6. When a later fix changes a screen in a picture, replace the picture.
+3. For a video, add `test.use({ viewport: { width: 1280, height: 844 }, video: { mode: 'on', size: { width: 1280, height: 844 } } })` to the temporary test `look.spec.ts`. Add `await page.waitForTimeout(1500)` after each step, because the scripted server answers at once. End the test with `await page.close()` and then `await page.video()?.saveAs(<path>.webm)`.
+4. Look at each picture before you attach it. It must show no name, email, or local path.
+5. Write `![what it shows](./before.png)` in the body, and give each file to `gh pr create` or `gh pr edit` with `--attach`. `gh` uploads the file and corrects the link.
+6. Open the pull request, and make sure that each picture, video, and diagram shows.
+7. When a later fix changes a screen in a picture, replace the picture.
+
+## Verify after the last push
+
+1. Run `gh pr checks <number> --watch` in the background, and wait for its result. Do not tell the owner that the pull request is ready before all checks pass.
+2. If a check fails, read its log. Fix a fault of the change. If only the owner can fix the cause, such as a billing limit, say so with the exact step.
+3. Compare the text of the pull request with the last commit: the commit that the full check passed on, the names of the tests, and the pictures.

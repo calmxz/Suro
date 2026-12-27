@@ -18,7 +18,7 @@ These locations override any global rule.
 - After a test passes, run it again only when the code changed. Do not benchmark or compare old and new code unless the ticket asks for it. For a bug that is hard to reproduce, or a risky change such as a migration, check as much as the risk needs.
 - A flaky test is a bug. When a test fails, and then passes with no change that explains it, find the cause and fix it before you go on.
 - When you delete an existing test, or change what it expects, name the test and the reason in your report and in the pull request.
-- When a ticket changes a screen, look at it before the review: take a screenshot at a wide and at a narrow width, with the scripted server of the browser tests, as the skill `run-suro` describes. Then look at the same screen with real replies, as "Look at real replies" in that skill describes, if a saved session shows it. Fix what looks wrong, in two rounds at most, and tell the owner where the last screenshots are.
+- When a ticket changes a screen, look at it before the review: take a screenshot at a wide and at a narrow width, with the scripted server of the browser tests, as the skill `run-suro` describes. Then look at the same screen with real replies, as "Look at real replies" in that skill describes, if a saved session shows it. In the report, say which session you looked at, or that none shows it. Fix what looks wrong, in two rounds at most, and tell the owner where the last screenshots are.
 - When a fix or a feature changes what a learner can do, also go through it in the browser as the learner, after the last fix: the steps that failed before, then one step further. Follow "Click through the app" in the skill `run-suro`. Report what you saw.
 - When a change has no test, such as a setting or a script, try it for real, and make it fail once on purpose. In the report, say what you did not verify.
 - Add a Python package with `uv add` in `server/`, and an npm package with `npm install` in `web/`. Never edit a dependency in `pyproject.toml`, `package.json`, or a lockfile by hand.
@@ -43,7 +43,7 @@ Read `docs/agents/finish-ticket.md` when the code of a ticket is written, and be
 
 ## Pull requests
 
-- Before the first edit of a screen, and before you write or update a pull request, read `docs/agents/pull-request.md`. It says which screenshots and other proof the owner needs.
+- Before the first edit of a screen, and before you write or update a pull request, read `docs/agents/pull-request.md`. It says which proof the owner needs, such as screenshots, a video, or a chart, and what to verify after the last push.
 - Merge a feature branch into `main` with **Squash and merge**. This is the default.
 - Use a **merge commit** only for a long-lived branch, or for a branch whose separate commits are deliberate and worth keeping for debugging.
 
