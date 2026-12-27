@@ -78,6 +78,19 @@ def refuses_to_start(monkeypatch: pytest.MonkeyPatch, setting: str, value: str) 
         runpy.run_module("suro.main")
 
 
+@pytest.mark.parametrize("only", ["ANTHROPIC_FEDERATION_RULE_ID", "ANTHROPIC_ORGANIZATION_ID"])
+def test_this_computer_does_not_start_with_one_of_the_two_keyless_settings(
+    only: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    for name in ONLINE:
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv(only, ONLINE[only])
+
+    both = "ANTHROPIC_FEDERATION_RULE_ID and ANTHROPIC_ORGANIZATION_ID"
+    with pytest.raises(RuntimeError, match=both):
+        runpy.run_module("suro.main")
+
+
 def test_this_computer_needs_no_setting() -> None:
     result = run("import suro.main; print(suro.main.outside.access, suro.main.outside.job)")
 

@@ -76,6 +76,10 @@ def keyless() -> KeylessSettings | None:
     """None on this computer, which has a key."""
     rule = _needed_online("ANTHROPIC_FEDERATION_RULE_ID")
     organization = _needed_online("ANTHROPIC_ORGANIZATION_ID")
+    if bool(rule) != bool(organization):
+        raise RuntimeError(
+            "Set both ANTHROPIC_FEDERATION_RULE_ID and ANTHROPIC_ORGANIZATION_ID, or neither."
+        )
     if not rule:
         return None
     account = os.environ.get("ANTHROPIC_SERVICE_ACCOUNT_ID") or None
