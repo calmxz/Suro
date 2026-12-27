@@ -50,3 +50,16 @@ jobs:
         run: npx playwright install --only-shell chromium
         working-directory: web
       - run: uv run check.py --part ${{ matrix.part }}
+
+  # The branch rule of main needs this one job, so a change of the parts does not change the rule.
+  all-checks:
+    name: all checks
+    needs: check
+    # Without this, GitHub skips the job after a failure, and a skipped job counts as passed.
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          RESULT: ${{ needs.check.result }}
+        run: test "$RESULT" = success
