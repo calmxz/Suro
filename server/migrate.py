@@ -92,12 +92,9 @@ def dump_online(url: URL, folder: Path) -> Path:
         query["sslmode"] = url.query["ssl"]
     # Without the password: a list of the processes shows the address, and not the environment.
     address = URL.create("postgresql", url.username, None, url.host, url.port, url.database, query)
-    environment = os.environ | {
-        "ONLINE": address.render_as_string(),
-        "PGPASSWORD": str(url.password or ""),
-    }
-    in_container = [*IN_CONTAINER[:-1], "-e", "ONLINE", "-e", "PGPASSWORD", IN_CONTAINER[-1]]
-    dumping = [*in_container, "sh", "-c", 'pg_dump --schema=public -Fc "$ONLINE"']
+    environment = os.environ | {"PGPASSWORD": str(url.password or "")}
+    in_container = [*IN_CONTAINER[:-1], "-e", "PGPASSWORD", IN_CONTAINER[-1]]
+    dumping = [*in_container, "pg_dump", "--schema=public", "-Fc", address.render_as_string()]
     return write_dump(ONLINE, folder, dumping, environment)
 
 

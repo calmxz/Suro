@@ -1,15 +1,25 @@
 import { expect } from '@playwright/test';
-import type { Page, Route } from '@playwright/test';
-import { giveMaterial, messageBox, named, newName, session, toSessions } from './support.ts';
+import type { Page } from '@playwright/test';
+import {
+  give,
+  giveMaterial,
+  hold,
+  messageBox,
+  named,
+  newName,
+  openSession,
+  session,
+  toSessions,
+} from './support.ts';
 import { test } from './worker.ts';
 
 const skeleton = (page: Page) => page.locator('.skeleton');
 
-/** The server sleeps: each request about the sessions fails until the result is called. */
-async function sleep(page: Page) {
+/** The server sleeps: each request to this address fails until the result is called. */
+async function sleep(page: Page, url = '**/api/materials{,/*}') {
   let asleep = true;
   let failures = 0;
-  await page.route('**/api/materials{,/*}', (route) => {
+  await page.route(url, (route) => {
     if (!asleep) {
       return route.continue();
     }
@@ -88,18 +98,13 @@ test('while the server wakes, the teaching shows a skeleton, and then starts wit
   page,
 }) => {
   await giveMaterial(page);
-  let asleep = true;
-  let failures = 0;
-  await page.route('**/teaching', (route) => {
-    failures += 1;
-    return asleep ? route.abort() : route.continue();
-  });
+  const server = await sleep(page, '**/teaching');
   await page.getByRole('button', { name: 'Start learning' }).click();
 
   await expect(skeleton(page)).toBeVisible();
-  await expect.poll(() => failures).toBeGreaterThan(4);
+  await expect.poll(server.failures).toBeGreaterThan(4);
   await expect(page.getByRole('alert')).toHaveCount(0);
-  asleep = false;
+  server.wake();
 
   await expect(messageBox(page)).toBeVisible();
   await expect(skeleton(page)).toHaveCount(0);
@@ -122,13 +127,9 @@ test('when a list that is on the screen cannot load again, the learner reads it 
   await toSessions(page);
   await expect(session(page, name)).toBeVisible();
   // The learner leaves the review during the request, so its answer loads the list again.
-  await session(page, name).getByRole('button', { name: 'Open' }).click();
-  let held: Route | undefined;
-  await page.route('**/api/materials/text', (route) => {
-    held = route;
-  });
-  await page.getByLabel('Or paste the text').fill('Cells make energy from food. Once more.');
-  await page.getByRole('button', { name: 'Give Suro this material' }).click();
+  await openSession(page, name);
+  const heldRequest = await hold(page, '**/api/materials/text');
+  await give(page, 'Cells make energy from food. Once more.');
   await page.getByRole('button', { name: 'Start learning' }).click();
   await expect(messageBox(page)).toBeVisible();
   await toSessions(page);
@@ -138,8 +139,7 @@ test('when a list that is on the screen cannot load again, the learner reads it 
     failures += 1;
     return route.abort();
   });
-  await expect.poll(() => held).toBeDefined();
-  await held?.abort();
+  await (await heldRequest()).abort();
 
   await expect(page.getByRole('alert')).toHaveText(
     'Suro could not show your sessions. Reload the page later.',

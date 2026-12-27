@@ -11,6 +11,7 @@ import {
   noAnswer,
   splitAgain,
   wakeFailures,
+  whenAwake,
 } from './api.ts';
 import type { Answer, Material, UnreadablePage } from './api.ts';
 import type { Drafts } from './box.ts';
@@ -24,7 +25,7 @@ type View =
   // Continuing is true when the learner continues without some pages of an open material.
   | { name: 'sending'; continuing?: boolean }
   // Opening is true until Suro says where a session is that the learner had before.
-  | { name: 'reading'; id: number; wait: number; failures: number; opening?: boolean }
+  | { name: 'reading'; id: number; wait: number; opening?: boolean }
   // Giving is true while the learner gives another material. The message is why Suro refused it.
   | { name: 'ready'; material: Material; giving?: boolean; message?: string }
   | { name: 'failed' }
@@ -82,7 +83,7 @@ function addressed(): number {
 
 function firstView(): View {
   const id = addressed();
-  return id > 0 ? { name: 'reading', id, wait: 0, failures: 0, opening: true } : { name: 'start' };
+  return id > 0 ? { name: 'reading', id, wait: 0, opening: true } : { name: 'start' };
 }
 
 function viewOf(answer: Answer<Material>): View {
@@ -91,7 +92,7 @@ function viewOf(answer: Answer<Material>): View {
   }
   const material = answer.value;
   if (material.state === 'reading') {
-    return { name: 'reading', id: material.id, wait: askEvery, failures: 0 };
+    return { name: 'reading', id: material.id, wait: askEvery };
   }
   if (material.state === 'too_long' || material.state === 'unreadable') {
     return { name: material.state };
@@ -157,29 +158,25 @@ export function App() {
     // The learner can go to the list of sessions during a request. Its answer then changes nothing.
     let left = false;
     const timer = setTimeout(() => {
-      getMaterial(view.id)
-        .then(afterReading)
-        .then(
-          (next) => {
-            if (left) {
-              return;
-            }
-            // The form keeps the material until Suro has read it, so a failure needs no new paste.
-            const isRead = next.name === 'ready' || next.name === 'teaching';
-            if (isRead && inForm.current.session === view.id) {
-              setText('');
-              clearFile();
-            }
-            setView(next);
-          },
-          () =>
-            !left &&
-            setView(
-              view.failures + 1 < (view.opening === true ? wakeFailures : askFailures)
-                ? { ...view, wait: askEvery, failures: view.failures + 1 }
-                : { name: 'unreachable' },
-            ),
-        );
+      whenAwake(
+        async () => afterReading(await getMaterial(view.id)),
+        () => !left,
+        view.opening === true ? wakeFailures : askFailures,
+      ).then(
+        (next) => {
+          if (left) {
+            return;
+          }
+          // The form keeps the material until Suro has read it, so a failure needs no new paste.
+          const isRead = next.name === 'ready' || next.name === 'teaching';
+          if (isRead && inForm.current.session === view.id) {
+            setText('');
+            clearFile();
+          }
+          setView(next);
+        },
+        () => !left && setView({ name: 'unreachable' }),
+      );
     }, view.wait);
     return () => {
       left = true;
@@ -200,7 +197,7 @@ export function App() {
   function openSession(id: number, opening = true) {
     window.history.replaceState(null, '', `?material=${id}`);
     setNotice(null);
-    setView({ name: 'reading', id, wait: 0, failures: 0, opening });
+    setView({ name: 'reading', id, wait: 0, opening });
   }
 
   function showSessions() {
@@ -231,7 +228,7 @@ export function App() {
     try {
       const answer = await request(material.id);
       if (answer.ok) {
-        setView({ name: 'reading', id: material.id, wait: 0, failures: 0 });
+        setView({ name: 'reading', id: material.id, wait: 0 });
         return;
       }
       // Suro can have taken an earlier request whose answer was lost: ask where the material is.
@@ -313,9 +310,7 @@ export function App() {
         drafts={drafts}
         notice={notice}
         onSessions={showSessions}
-        onReview={() =>
-          setView({ name: 'reading', id: view.id, wait: 0, failures: 0, opening: true })
-        }
+        onReview={() => setView({ name: 'reading', id: view.id, wait: 0, opening: true })}
       />
     );
   }

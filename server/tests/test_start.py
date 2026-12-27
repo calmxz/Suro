@@ -2,6 +2,7 @@
 
 import asyncio
 import os
+import runpy
 import subprocess
 import sys
 import threading
@@ -58,17 +59,23 @@ def test_the_server_on_cloud_run_refuses_a_request_with_no_token() -> None:
 
 
 @pytest.mark.parametrize("missing", [name for name in ONLINE if name != "K_SERVICE"])
-def test_the_server_does_not_start_on_cloud_run_without_a_setting(missing: str) -> None:
-    result = run("import suro.main", ONLINE | {missing: " "})
+def test_the_server_does_not_start_on_cloud_run_without_a_setting(
+    missing: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    refuses_to_start(monkeypatch, missing, " ")
 
-    assert result.returncode != 0
-    assert missing in result.stderr
+
+def test_a_team_with_the_start_of_an_address_is_refused(monkeypatch: pytest.MonkeyPatch) -> None:
+    refuses_to_start(monkeypatch, "SURO_ACCESS_TEAM", "https://suro.example")
 
 
-def test_a_team_with_the_start_of_an_address_is_refused() -> None:
-    result = run("import suro.main", ONLINE | {"SURO_ACCESS_TEAM": "https://suro.example"})
+def refuses_to_start(monkeypatch: pytest.MonkeyPatch, setting: str, value: str) -> None:
+    for name, right in ONLINE.items():
+        monkeypatch.setenv(name, right)
+    monkeypatch.setenv(setting, value)
 
-    assert "SURO_ACCESS_TEAM" in result.stderr
+    with pytest.raises(RuntimeError, match=setting):
+        runpy.run_module("suro.main")
 
 
 def test_this_computer_needs_no_setting() -> None:
@@ -95,9 +102,9 @@ async def test_the_app_runs_after_start_when_it_has_started(
 ) -> None:
     ran = threading.Event()
     outside = OutsideServices(ScriptedAi(), clock, storage, after_start=ran.set)
-    # The end of the app closes its database, so it gets one of its own.
-    own = Database(empty_database._engine.url.render_as_string(hide_password=False))
-    app = create_app(own, outside, web_origin="http://web.test", allowed_hosts=["suro.test"])
+    app = create_app(
+        empty_database, outside, web_origin="http://web.test", allowed_hosts=["suro.test"]
+    )
 
     async with app.router.lifespan_context(app):
         assert await asyncio.to_thread(ran.wait, 10)

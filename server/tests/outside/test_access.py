@@ -92,14 +92,14 @@ async def test_a_request_with_a_valid_token_passes(guarded: httpx.AsyncClient) -
         "a cookie only",
     ],
 )
-@pytest.mark.parametrize("path", ["/api/materials", "/openapi.json", "/docs", "/nothing"])
 async def test_a_request_with_no_valid_token_is_refused(
-    guarded: httpx.AsyncClient, headers: dict[str, str], path: str
+    guarded: httpx.AsyncClient, headers: dict[str, str]
 ) -> None:
-    response = await guarded.get(path, headers=headers)
+    for path in ("/api/materials", "/openapi.json", "/docs", "/nothing"):
+        response = await guarded.get(path, headers=headers)
 
-    assert response.status_code == 403
-    assert "sign in again" in response.json()["detail"]
+        assert response.status_code == 403, path
+        assert "sign in again" in response.json()["detail"]
 
 
 async def test_a_material_with_no_valid_token_makes_no_paid_call(

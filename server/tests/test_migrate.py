@@ -133,8 +133,7 @@ def test_the_dump_online_keeps_ssl_and_shows_no_password_to_a_list_of_processes(
     [(command, environment)] = ran
     assert "secret" not in " ".join(command)
     assert environment["PGPASSWORD"] == "secret@"
-    assert "secret" not in environment["ONLINE"]
-    assert environment["ONLINE"].endswith("?sslmode=require")
+    assert command[-1].endswith("?sslmode=require")
 
 
 async def test_apply_online_changes_nothing_when_its_dump_fails(

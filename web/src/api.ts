@@ -11,9 +11,9 @@ export const wakeFailures = 30;
 export const noAnswer = 'Suro did not answer. Try again.';
 // Not "Try again": the work can still run on the server, and a second request with no ID would pay
 // twice.
+export const unreachable = 'Suro did not answer. Reload the page later.';
 // Cloudflare Access answers with a redirect to its sign-in, which only a new page can follow.
 const signInEnded = 'Your sign-in has ended. Reload the page to sign in again.';
-export const unreachable = 'Suro did not answer. Reload the page later.';
 // The tries of a concept that is not explained yet. `TRIES` in `server/suro/judge/judge.py` is the source.
 export const TRIES = 3;
 
@@ -158,23 +158,26 @@ async function post<T>(path: Path, value: object, messageId?: string): Promise<A
   return send(path, postOf(value, messageId));
 }
 
-/** Sends a request again until the server wakes. It throws when the server does not wake. */
+/** Sends a request again until the server answers. It throws after this many failures in a row. */
 export async function whenAwake<T>(
   request: () => Promise<T>,
   isNeeded: () => boolean,
-  failures = 1,
+  limit = wakeFailures,
 ): Promise<T> {
   try {
     return await request();
   } catch (error) {
+    if (limit <= 1) {
+      throw error;
+    }
     await new Promise((resolve) => {
       setTimeout(resolve, askEvery);
     });
-    if (failures >= wakeFailures || !isNeeded()) {
+    if (!isNeeded()) {
       throw error;
     }
   }
-  return whenAwake(request, isNeeded, failures + 1);
+  return whenAwake(request, isNeeded, limit - 1);
 }
 
 /** The learner's sessions, the newest first. */
