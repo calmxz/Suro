@@ -36,4 +36,4 @@ On the same day, the owner decided that a paid run also uses the copy, and that 
 - A restore loses what `suro` got after the dump. It also brings back a session that the learner deleted after the dump, without its files: see ADR 0024.
 - A downgrade brings back the structure, and not the rows that a migration deleted. Only a dump does that.
 - The volume with the name starts empty. On a computer with data in the old volume, dump `suro` before the change of `compose.yaml`, and restore it after. On the owner's computer, this was done on 2026-12-23.
-- The command covers the databases of `compose.yaml` only. [Deploy Suro and make the hosting checks](https://github.com/calmxz/Suro/issues/55) decides how a migration reaches the production database at Supabase, with an export first: see ADR 0007.
+- The command covers the databases of `compose.yaml` only. [Deploy Suro and make the hosting checks](https://github.com/calmxz/Suro/issues/55) decides how a migration reaches the production database at Supabase, with an export first: see ADR 0007. Since 2026-12-27, `uv run migrate.py apply online` does this: see ADR 0030.

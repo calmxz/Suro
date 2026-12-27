@@ -137,6 +137,16 @@ class Storage(Protocol):
         ...
 
 
+class NoKeysNow(Exception):
+    """The service that signs the tokens does not answer, so nobody knows whether one is valid."""
+
+
+class Access(Protocol):
+    async def allows(self, token: str) -> bool:
+        """Whether the token proves that Suro may answer the request. It can raise NoKeysNow."""
+        ...
+
+
 class Clock(Protocol):
     def now(self) -> datetime: ...
 
@@ -146,6 +156,12 @@ class OutsideServices:
     ai: Ai
     clock: Clock
     storage: Storage
+    # None on the owner's computer, where nothing stands in front of Suro.
+    access: Access | None = None
+    # The scheduled job, which does not go through Cloudflare.
+    job: Access | None = None
+    # Runs in a thread after the start, for what the first page does not need.
+    after_start: Callable[[], None] | None = None
 
 
 class SystemClock:

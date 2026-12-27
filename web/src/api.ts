@@ -6,10 +6,16 @@ const serverUrl = import.meta.env.VITE_API_URL ?? 'http://localhost:8000';
 export const askEvery = Number(import.meta.env.VITE_ASK_EVERY_MS) || 2000;
 // Asking stops after this many failed requests in a row.
 export const askFailures = 3;
+// The same when a page or a session opens, because the server can sleep and wakes in seconds.
+export const wakeFailures = 30;
 export const noAnswer = 'Suro did not answer. Try again.';
 // Not "Try again": the work can still run on the server, and a second request with no ID would pay
 // twice.
 export const unreachable = 'Suro did not answer. Reload the page later.';
+// Cloudflare Access answers with a redirect to its sign-in, which only a new page can follow. A
+// reload deletes typed text, and a sign-in in another tab counts for this one too.
+const signInEnded =
+  'Your sign-in has ended. Reload the page to sign in again. To keep what you typed, sign in again in a new tab first, and then send it here.';
 // The tries of a concept that is not explained yet. `TRIES` in `server/suro/judge/judge.py` is the source.
 export const TRIES = 3;
 
@@ -42,8 +48,15 @@ type Path =
   | `/api/materials/${number}/assessment/${'start' | 'check' | 'answers' | 'read-again'}`
   | `/api/materials/${number}/gap/${'work' | 'explain' | 'again' | 'answers' | 'later'}`;
 
+async function ask(path: Path, init?: RequestInit): Promise<Response> {
+  return fetch(`${serverUrl}${path}`, { ...init, redirect: 'manual' });
+}
+
 /** The server's message about why it refused the request. It throws for any other failure. */
 async function refusal(response: Response): Promise<{ ok: false; message: string }> {
+  if (response.type === 'opaqueredirect') {
+    return { ok: false, message: signInEnded };
+  }
   const body: unknown = await response.json().catch(() => null);
   if (typeof body === 'object' && body !== null && 'detail' in body) {
     if (typeof body.detail === 'string') {
@@ -54,7 +67,7 @@ async function refusal(response: Response): Promise<{ ok: false; message: string
 }
 
 async function send<T>(path: Path, init?: RequestInit): Promise<Answer<T>> {
-  const response = await fetch(`${serverUrl}${path}`, init);
+  const response = await ask(path, init);
   if (!response.ok) {
     return refusal(response);
   }
@@ -74,7 +87,7 @@ async function stream(
   init: RequestInit,
   onText: OnText,
 ): Promise<Answer<ReplyEnd | null>> {
-  const response = await fetch(`${serverUrl}${path}`, init);
+  const response = await ask(path, init);
   if (!response.ok) {
     return refusal(response);
   }
@@ -145,6 +158,28 @@ function postOf(value: object, messageId?: string): RequestInit {
 
 async function post<T>(path: Path, value: object, messageId?: string): Promise<Answer<T>> {
   return send(path, postOf(value, messageId));
+}
+
+/** Sends a request again until the server answers. It throws after this many failures in a row. */
+export async function whenAwake<T>(
+  request: () => Promise<T>,
+  isNeeded: () => boolean,
+  limit = wakeFailures,
+): Promise<T> {
+  try {
+    return await request();
+  } catch (error) {
+    if (limit <= 1) {
+      throw error;
+    }
+    await new Promise((resolve) => {
+      setTimeout(resolve, askEvery);
+    });
+    if (!isNeeded()) {
+      throw error;
+    }
+  }
+  return whenAwake(request, isNeeded, limit - 1);
 }
 
 /** The learner's sessions, the newest first. */

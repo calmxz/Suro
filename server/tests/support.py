@@ -32,8 +32,8 @@ from suro.tutor.tutor import TutorForm
 
 SERVER_FOLDER = Path(__file__).parent.parent
 
-# No test makes a paid call, so no test gets a key.
-for name in [name for name in os.environ if name.endswith("_API_KEY")]:
+# No test makes a paid call, so no test gets a key, or another way to sign in at Anthropic.
+for name in [n for n in os.environ if n.endswith("_API_KEY") or n.startswith("ANTHROPIC_")]:
     del os.environ[name]
 
 

@@ -181,7 +181,7 @@ export function Review({
       if (now?.ok === true) {
         show(now.value);
       } else if (problem === null || problem === noAnswer) {
-        setAlert(unreachable);
+        setAlert(now?.message ?? unreachable);
         return;
       }
       setSent({ ...sent, told: true });
@@ -217,7 +217,12 @@ export function Review({
           if (!current) {
             return;
           }
-          if (answer?.ok !== true) {
+          if (answer?.ok === false) {
+            clearInterval(timer);
+            setAlert(answer.message);
+            return;
+          }
+          if (answer === null) {
             failures += 1;
             if (failures === askFailures) {
               clearInterval(timer);

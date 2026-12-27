@@ -15,6 +15,7 @@ import {
 } from '../api.ts';
 import type { PanelConcept, Teaching as TeachingView } from '../api.ts';
 import type { Drafts } from '../box.ts';
+import { Skeleton } from '../Skeleton.tsx';
 import { FinalAssessment } from './Assessment.tsx';
 import { ConceptPanel } from './ConceptPanel.tsx';
 import { GapWork, LeaveTryAgain } from './Gap.tsx';
@@ -170,6 +171,12 @@ export function Teaching({
       <div className="teaching-body">
         <main className="conversation" inert={!isWide && panelOpen}>
           <div className="log" role="log" aria-label="Conversation" ref={log}>
+            {teaching === null && alert === null && (
+              <>
+                <p className="visually-hidden">Suro is opening your session.</p>
+                <Skeleton />
+              </>
+            )}
             {turns.map((turn, index) => (
               <Message key={index} turn={turn} />
             ))}

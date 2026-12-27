@@ -9,6 +9,8 @@ extend-select = ["I", "UP", "B", "ASYNC", "DTZ", "SIM", "RUF", "TID251"]
 "httpx".msg = "Reach the network through the folder suro/outside."
 "requests".msg = "Reach the network through the folder suro/outside."
 "urllib.request".msg = "Reach the network through the folder suro/outside."
+"google".msg = "Reach Google Cloud through the folder suro/outside."
+"jwt".msg = "Check a token through the folder suro/outside."
 "datetime.datetime.now".msg = "Read the time from the clock in the folder suro/outside."
 "time.time".msg = "Read the time from the clock in the folder suro/outside."
 

@@ -5,7 +5,7 @@ import io
 import math
 import re
 
-from pypdf import PdfReader
+lazy from pypdf import PdfReader
 
 SIZE_LIMIT = 25 * 1024 * 1024
 WORDS_PER_PAGE = 500

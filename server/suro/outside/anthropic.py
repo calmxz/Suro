@@ -9,13 +9,21 @@ from dataclasses import replace
 from itertools import takewhile
 from typing import Any
 
-from anthropic import APIStatusError, AsyncAnthropic, NotFoundError
-from anthropic.lib.streaming import BetaAsyncMessageStream
-from anthropic.types.beta import (
+# Lazy, because these are most of the files that a start would read: see load_libraries.
+lazy from anthropic import (
+    APIStatusError,
+    AsyncAnthropic,
+    NotFoundError,
+    WorkloadIdentityCredentials,
+)
+lazy from anthropic.lib.streaming import BetaAsyncMessageStream
+lazy from anthropic.types.beta import (
     BetaFallbackBlock,
     BetaMessage,
     BetaOutputConfigParam,
 )
+lazy from google.auth.transport.requests import Request
+lazy from google.oauth2 import id_token
 
 from suro.database import refuse_inside_a_transaction
 from suro.outside import (
@@ -28,6 +36,7 @@ from suro.outside import (
     Attempt,
     CancelledWithReply,
 )
+from suro.settings import KeylessSettings
 
 log = logging.getLogger(__name__)
 
@@ -37,30 +46,62 @@ CHARACTERS_PER_TOKEN = 3
 DELETE_TIMEOUT = 30
 
 
+def load_libraries() -> None:
+    """Loads what the first AI call needs. It takes seconds on Cloud Run, so it runs in a thread."""
+    _ = (AsyncAnthropic, BetaAsyncMessageStream, BetaMessage, Request, id_token)
+
+
+def google_identity() -> str:
+    """A token in which Google says which service account this server has."""
+    return id_token.fetch_id_token(Request(), "https://api.anthropic.com")
+
+
 class AnthropicAi:
     """The real AI. Each call costs money."""
 
-    def __init__(self, client: AsyncAnthropic | None = None) -> None:
+    def __init__(
+        self, client: AsyncAnthropic | None = None, *, keyless: KeylessSettings | None = None
+    ) -> None:
         self._client = client
+        self._keyless = keyless
 
-    def client(self) -> AsyncAnthropic:
-        # Made at the first use, so that a start with no key still works.
+    async def client(self) -> AsyncAnthropic:
+        """The client, made at the first use, so that a start with no key still works."""
         if self._client is None:
-            key = os.environ.get("ANTHROPIC_API_KEY")
-            if not key:
-                log.error("ANTHROPIC_API_KEY is not set, so Suro cannot call the AI.")
-                raise RuntimeError("ANTHROPIC_API_KEY is not set.")
-            self._client = AsyncAnthropic(api_key=key)
+            # In a thread, because a name of the library would stop the whole server until the
+            # library has loaded.
+            await asyncio.to_thread(load_libraries)
+        # Another call can have made it during the wait.
+        if self._client is None:
+            self._client = self._new_client()
         return self._client
+
+    def _new_client(self) -> AsyncAnthropic:
+        # Online, the service account of the server signs in, so no key exists there: see ADR 0030.
+        if self._keyless is not None:
+            return AsyncAnthropic(
+                credentials=WorkloadIdentityCredentials(
+                    identity_token_provider=google_identity,
+                    federation_rule_id=self._keyless.rule,
+                    organization_id=self._keyless.organization,
+                    service_account_id=self._keyless.account,
+                )
+            )
+        key = os.environ.get("ANTHROPIC_API_KEY")
+        if not key:
+            log.error("ANTHROPIC_API_KEY is not set, so Suro cannot call the AI.")
+            raise RuntimeError("ANTHROPIC_API_KEY is not set.")
+        return AsyncAnthropic(api_key=key)
 
     async def upload(self, name: str, data: bytes, media_type: str) -> str:
         refuse_inside_a_transaction()
-        return (await self.client().files.upload(file=(name, data, media_type))).id
+        return (await (await self.client()).files.upload(file=(name, data, media_type))).id
 
     async def delete_file(self, file_id: str) -> None:
         refuse_inside_a_transaction()
+        client = await self.client()
         try:
-            await self.client().files.delete(file_id, timeout=DELETE_TIMEOUT)
+            await client.files.delete(file_id, timeout=DELETE_TIMEOUT)
         except NotFoundError:
             log.warning("A file that Suro deletes is already gone at Anthropic.")
 
@@ -72,12 +113,13 @@ class AnthropicAi:
         if any(tool.get("type") == ADVISOR_TOOL_TYPE for tool in request.tools):
             betas.append("advisor-tool-2026-03-01")
         time_limit = CALL_TIME_LIMIT if request.time_limit is None else request.time_limit
+        client = await self.client()
         replying_stream = None
         finished = False
         try:
             async with (
                 asyncio.timeout(time_limit.total_seconds()),
-                self.client().beta.messages.stream(
+                client.beta.messages.stream(
                     **message_params(request),
                     fallbacks="default",
                     betas=betas,

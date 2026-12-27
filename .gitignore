@@ -28,3 +28,6 @@ web/openapi.json
 
 # Suro's own copy of each material, on this computer
 server/materials/
+
+# Local state of the Cloudflare tool
+.wrangler/
