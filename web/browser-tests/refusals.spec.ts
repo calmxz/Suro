@@ -92,6 +92,22 @@ test('a refused split still waits after the learner sends an empty form', async 
   await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
 });
 
+test('the learner can try a broken split again, also after they give the material again', async ({
+  page,
+}) => {
+  const text = unique('Suro fails this split once. Cells make energy from food.');
+  await page.goto('/');
+  await give(page, text);
+  const waiting = page.getByRole('region', { name: 'Suro could not prepare this material' });
+  await expect(waiting).toBeVisible();
+
+  await give(page, text);
+  await expect(page.getByRole('status')).toContainText('You gave Suro this material before.');
+  await waiting.getByRole('button', { name: 'Try again' }).click();
+
+  await expect(page.getByRole('button', { name: 'Start learning' })).toBeVisible();
+});
+
 test('"Delete" after a refused split asks for the name of the session', async ({ page }) => {
   const text = unique('Suro refuses this split.');
   await page.goto('/');

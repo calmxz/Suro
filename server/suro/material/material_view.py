@@ -21,8 +21,8 @@ STEP_EXPIRY = timedelta(hours=2)
 assert STEP_EXPIRY > 3 * CALL_TIME_LIMIT
 
 
-# "refused": the pages are read, but the split did not end, because the model refused it or the
-# server stopped. The learner can try only the split again.
+# "refused": the pages are read, but the split did not end, because the model refused it, it broke,
+# or the server stopped. The learner can try only the split again.
 State = Literal[
     "reading", "failed", "refused", "too_long", "unreadable", "unreadable_pages", "ready"
 ]

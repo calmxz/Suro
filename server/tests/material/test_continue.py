@@ -400,7 +400,7 @@ async def test_a_left_out_page_is_never_saved_with_a_concept_and_the_broken_rule
     ]
 
 
-async def test_a_split_with_concepts_only_on_left_out_pages_fails_the_material(
+async def test_a_split_with_concepts_only_on_left_out_pages_can_be_tried_again(
     client: httpx.AsyncClient, empty_database: Database, ai: ScriptedAi
 ) -> None:
     ai.replies = [
@@ -412,6 +412,6 @@ async def test_a_split_with_concepts_only_on_left_out_pages_fails_the_material(
 
     await continue_material(client, material_id)
 
-    assert (await client.get(f"/api/materials/{material_id}")).json()["state"] == "failed"
+    assert (await client.get(f"/api/materials/{material_id}")).json()["state"] == "refused"
     async with empty_database.transaction() as db:
         assert (await db.scalars(select(Objective))).all() == []

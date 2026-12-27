@@ -13,7 +13,7 @@ from uuid import UUID
 from fastapi import BackgroundTasks, FastAPI, File, HTTPException, Request, UploadFile
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
-from sqlalchemy import select, update
+from sqlalchemy import case, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from suro import replies
@@ -162,7 +162,8 @@ def add_material_routes(app: FastAPI, database: Database, outside: OutsideServic
             given_before = material is not None
             if material is not None:
                 material.archived_at = None
-                # Only a failed reading starts again. After a refused split, the learner chooses.
+                # Only a failed reading starts again. After a split that did not end, the learner
+                # chooses.
                 if state_of(material, now) != "failed":
                     return MaterialGiven(id=material.id, given_before=True)
                 await claim_step(db, learner, now)
@@ -196,10 +197,13 @@ def add_material_routes(app: FastAPI, database: Database, outside: OutsideServic
         material_id: int,
         started_at: datetime,
         work: Callable[[Material], Awaitable[State]],
-        if_broken: State = "failed",
     ) -> None:
-        """Runs the work of a step in the background, then saves the state and ends the step."""
-        status = if_broken
+        """Runs the work of a step in the background, then saves the state and ends the step.
+
+        When the work breaks, the saved status tells what is left to do. Once the pages are read,
+        the learner can try only the split again.
+        """
+        status: State | None = None
         try:
             async with database.transaction() as db:
                 material = await db.get_one(Material, material_id)
@@ -218,11 +222,18 @@ def add_material_routes(app: FastAPI, database: Database, outside: OutsideServic
                 async with database.transaction() as db:
                     # The learner comes first in the order of the locks, as in a rename.
                     await end_step(db, learner_id, started_at)
+                    # A repeated write finds the state of the first one, and a split that is saved
+                    # is "ready". Both stay.
+                    if_broken = case(
+                        (Material.status == "reading", "failed"),
+                        (Material.status == "splitting", "refused"),
+                        else_=Material.status,
+                    )
                     # A repeated write can come after the learner gave a failed material again.
                     await db.execute(
                         update(Material)
                         .where(Material.id == material_id, Material.step_started_at == started_at)
-                        .values(status=status)
+                        .values(status=status or if_broken)
                     )
 
             await save(
@@ -302,7 +313,7 @@ def add_material_routes(app: FastAPI, database: Database, outside: OutsideServic
             log,
             retry="Suro could not record the split of the material %d. It tries again in %d s.",
             lost="The split of the material %d is not recorded. The screen still says that Suro "
-            "checks the pages. If the server stops now, the material fails.",
+            "checks the pages. If the split breaks or the server stops now, the material fails.",
             retry_args=(material.id,),
             lost_args=(material.id,),
         )
@@ -339,7 +350,6 @@ def add_material_routes(app: FastAPI, database: Database, outside: OutsideServic
         waits: State,
         refusal: str,
         status: Literal["reading", "splitting"] = "reading",
-        if_broken: State = "failed",
     ) -> MaterialStarted:
         """Starts the next step of a material that waits for the learner in this state."""
         now = outside.clock.now()
@@ -357,7 +367,7 @@ def add_material_routes(app: FastAPI, database: Database, outside: OutsideServic
             await claim_step(db, learner, now)
             material.status = status
             material.step_started_at = now
-        tasks.add_task(run_step, learner.id, material_id, now, work, if_broken)
+        tasks.add_task(run_step, learner.id, material_id, now, work)
         return MaterialStarted(id=material_id)
 
     @app.post(
@@ -392,7 +402,6 @@ def add_material_routes(app: FastAPI, database: Database, outside: OutsideServic
             refusal="Suro cannot try this material again now.",
             # The reading is paid, so the learner can still try only the split.
             status="splitting",
-            if_broken="refused",
         )
 
     @app.post(
