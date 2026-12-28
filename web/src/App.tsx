@@ -16,6 +16,7 @@ import {
 } from './api.ts';
 import type { Answer, Material } from './api.ts';
 import type { Drafts } from './box.ts';
+import { problemOfChoice } from './photos/chosen.ts';
 import { isPhotoName, photoTypes } from './photos/photo.ts';
 import { PhotoList } from './photos/PhotoList.tsx';
 import { usePhotos } from './photos/usePhotos.ts';
@@ -55,7 +56,6 @@ const tooLargeFile = 'This file is larger than 25 MB. Choose a file of 25 MB or 
 const tooLongText = 'This text is larger than 25 MB. Paste a shorter text.';
 const notAFileName =
   'Suro cannot open this type of file. Choose a PDF, or JPG, PNG, or WebP photos, or paste the text.';
-const oneFile = 'Choose one PDF, or photos of the pages, but not both.';
 const notTaken = 'Suro did not take the material that you gave.';
 const lostMaterial =
   'Suro did not answer about the material that you gave. Look for it in your sessions, or give it again.';
@@ -203,21 +203,26 @@ export function App() {
   }
 
   /** One PDF stays in the box. Photos go to their own list, and the box is free for more. */
-  function onFiles(files: Array<File>) {
-    const areFiles = files.filter((file) => !isPhotoName(file.name));
-    setText('');
-    onEdit();
-    setFileProblem(null);
+  async function onFiles(files: Array<File>) {
     if (files.length === 0) {
+      onEdit();
       return;
     }
-    if (areFiles.length === 0) {
+    const problem = problemOfChoice(files, photos.list.length > 0);
+    setFileProblem(problem);
+    if (problem !== null) {
       clearFile();
-      void photos.add(files);
-    } else if (files.length > 1) {
+      return;
+    }
+    onEdit();
+    if (files.some((file) => isPhotoName(file.name))) {
       clearFile();
-      setFileProblem(oneFile);
+      // A text stays until a photo takes its place.
+      if (await photos.add(files)) {
+        setText('');
+      }
     } else {
+      setText('');
       photos.clear();
     }
   }
@@ -301,6 +306,7 @@ export function App() {
       }
     };
     setNotice(null);
+    setFileProblem(null);
     const problem = problemOf(file, text);
     if (problem !== null) {
       refuse(problem, { name: 'refused', message: problem });
@@ -378,12 +384,21 @@ export function App() {
             name="pdf"
             multiple
             accept={['.pdf', ...photoTypes].join(',')}
-            onChange={(event) => onFiles([...(event.target.files ?? [])])}
+            onChange={(event) => void onFiles([...(event.target.files ?? [])])}
           />
         </label>
         {fileProblem !== null && <p role="alert">{fileProblem}</p>}
         {photos.problem !== null && <p role="alert">{photos.problem}</p>}
-        {photos.list.length > 0 && <PhotoList photos={photos} disabled={busy} onChange={onEdit} />}
+        {photos.list.length > 0 && (
+          <PhotoList
+            photos={photos}
+            disabled={busy}
+            onChange={() => {
+              onEdit();
+              setFileProblem(null);
+            }}
+          />
+        )}
         <label>
           Or paste the text{' '}
           <textarea
@@ -454,8 +469,8 @@ export function App() {
       )}
       {view.name === 'unreadable' && (
         <p role="alert">
-          Suro could not read any page of this material, so it cannot teach it. Give a clearer file,
-          or paste the text of the material.
+          Suro could not read any page of this material, so it cannot teach it. It can have broken
+          characters or empty pages. Give another file, clearer photos, or another text.
         </p>
       )}
       {view.name === 'unreadable_pages' && (

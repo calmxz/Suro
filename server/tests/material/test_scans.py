@@ -9,7 +9,7 @@ from PIL import Image
 from pypdf import PdfReader
 from sqlalchemy import select
 
-from suro.database import Database
+from suro.database import Database, refuse_inside_a_transaction
 from suro.material import page_ocr
 from suro.material.ocr_models import OcrLine
 from suro.outside import OcrPage, OutsideServices
@@ -41,6 +41,7 @@ class ScriptedOcr:
         self.images: list[bytes] = []
 
     async def read(self, image: bytes) -> OcrPage:
+        refuse_inside_a_transaction()
         self.images.append(image)
         reply = self.replies.pop(0) if self.replies else OcrPage("", 0.0)
         if isinstance(reply, Exception):
@@ -180,6 +181,19 @@ async def test_more_pages_than_the_limit_of_the_ocr_are_too_long_with_no_call(
     assert (ocr.images, ai.requests) == ([], [])
 
 
+async def test_scans_with_a_text_of_their_own_come_after_the_pages_that_need_the_ocr(
+    client: httpx.AsyncClient, empty_database: Database, ocr: ScriptedOcr
+) -> None:
+    ocr.replies = [OcrPage(SCAN, 0.99)] * page_ocr.PAGE_LIMIT
+
+    await give_pdf(client, [HIDDEN] * page_ocr.PAGE_LIMIT + [PICTURE])
+
+    assert len(ocr.images) == page_ocr.PAGE_LIMIT
+    texts = [page.text for page in await saved_pages(empty_database)]
+    # The last scan keeps its hidden text, and the picture is read.
+    assert [n for n, text in enumerate(texts, 1) if text != SCAN] == [page_ocr.PAGE_LIMIT]
+
+
 async def test_a_page_with_visible_text_over_a_picture_needs_no_ocr(
     client: httpx.AsyncClient, ocr: ScriptedOcr
 ) -> None:
@@ -199,7 +213,9 @@ async def test_the_ledger_has_the_pages_and_the_seconds_of_the_ocr_apart_from_th
 
     async def lines() -> list[tuple[int | None, int]]:
         async with empty_database.transaction() as db:
-            return [(line.material_id, line.pages) for line in await db.scalars(select(OcrLine))]
+            lines = (await db.scalars(select(OcrLine))).all()
+        assert all(line.seconds > 0 for line in lines)
+        return [(line.material_id, line.pages) for line in lines]
 
     before = await lines()
     await client.delete(f"/api/materials/{material_id}")

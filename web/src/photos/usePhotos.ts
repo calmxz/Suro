@@ -11,7 +11,8 @@ export interface Photos {
   preparing: boolean;
   /** Why some of the chosen files are not in the list. */
   problem: string | null;
-  add: (files: Array<File>) => Promise<void>;
+  /** It says whether a photo came into the list. */
+  add: (files: Array<File>) => Promise<boolean>;
   replace: (id: string, file: File) => Promise<void>;
   remove: (id: string) => void;
   /** Moves a photo one place, to an earlier (-1) or a later (1) page. */
@@ -48,9 +49,14 @@ export function usePhotos(): Photos {
     setList(next);
   }
 
-  async function prepare(files: Array<File>, place: (ready: Array<PagePhoto>) => void) {
+  async function prepare(
+    files: Array<File>,
+    place: (ready: Array<PagePhoto>) => void,
+    first: string | null = null,
+  ): Promise<boolean> {
     const mine = round.current;
     setPreparing(true);
+    setProblem(first);
     const ready: Array<PagePhoto> = [];
     const broken: Array<string> = [];
     // One at a time, because an open photo of a phone needs about 50 MB.
@@ -63,14 +69,16 @@ export function usePhotos(): Photos {
     }
     if (mine !== round.current) {
       release(ready);
-      return;
+      return false;
     }
     place(ready);
     setPreparing(false);
     if (broken.length > 0) {
       const names = new Intl.ListFormat('en').format(broken);
-      setProblem(`Suro cannot open ${names}. Use a JPG, PNG, or WebP photo.`);
+      const opened = `Suro cannot open ${names}. Use a JPG, PNG, or WebP photo.`;
+      setProblem(first === null ? opened : `${opened} ${first}`);
     }
+    return ready.length > 0;
   }
 
   return {
@@ -79,11 +87,13 @@ export function usePhotos(): Photos {
     problem,
     async add(files) {
       const room = mostPhotos - latest.current.length;
-      setProblem(files.length > room ? tooMany : null);
-      await prepare(files.slice(0, room), (ready) => show([...latest.current, ...ready]));
+      return prepare(
+        files.slice(0, room),
+        (ready) => show([...latest.current, ...ready]),
+        files.length > room ? tooMany : null,
+      );
     },
     async replace(id, file) {
-      setProblem(null);
       await prepare([file], ([ready]) => {
         if (ready !== undefined) {
           release(latest.current.filter((photo) => photo.id === id));

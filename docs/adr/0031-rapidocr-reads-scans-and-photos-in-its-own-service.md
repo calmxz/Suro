@@ -12,8 +12,8 @@ This replaces the trial of Google's OCR in ADR 0008, and it changes ADR 0013: a 
 
 1. **RapidOCR runs in a private service of its own,** in the folder `ocr/`, on Python 3.14. Two of its packages had no build for Python 3.15 on 2026-12-28, and Suro's server uses Python 3.15.
 2. **`pypdf` still reads the pages with real text.** `pypdfium2` only turns a page into an image, which `pypdf` cannot do.
-3. **At most 50 pages of a material go to the OCR.** A material with more is too long for Suro.
-4. **The OCR reads each PDF page that code cannot read well:** a page with a picture and almost no text, a picture with only the hidden text of a scanner, and a page of broken characters.
+3. **At most 50 pages of a material go to the OCR.** A material with more unreadable pages is too long for Suro. A scan with a text of its own comes after the unreadable pages, and keeps that text when no place is left.
+4. **The OCR reads each PDF page that code cannot read well:** a page with a picture and almost no text, a scan with a text of its own, and a page of broken characters. A page is a scan when pictures cover 60% of it and people see fewer than 150 letters on it, such as the stamp of a scanner app. A page with a picture and only hidden text is a scan too.
 5. **If the OCR fails or is not sure of a page, the model reads the page alone.** Suro does not ask first. It tells the learner which pages it could not check against a text.
 6. **If the OCR works and finds almost no text, Suro asks the learner.** Such a page can be a diagram, or a photo that nobody can read. The learner uses it as a picture, or leaves it out.
 7. **"Not sure" is a confidence below 0.92.** In the test, each page that people read easily got 0.946 or more, and each page that was too blurry got 0.908 or less.
@@ -36,7 +36,9 @@ This replaces the trial of Google's OCR in ADR 0008, and it changes ADR 0013: a 
 - A page takes about 7 to 9 seconds on one core of a desktop computer, so 20 photos take 2 to 3 minutes before the reading check starts.
 - ONNX Runtime, which runs the models, sends events about its use to Microsoft by default. The service switches this off.
 - After two failures in a row, or after 30 minutes, the other pages of the material do not wait for the OCR.
-- Suro does not find a scan whose hidden text is visible to code, such as a text that the scanner put under its picture. It trusts that text.
+- Suro does not find a scan whose scanner put a visible text under the picture. It trusts that text.
+- A slide with a full-page picture and fewer than 150 letters goes to the OCR too, although code can read it.
+- A PDF that was unreadable before the OCR is read when the learner gives it again. This changes point 3 of ADR 0024 for a PDF.
 - A confidence is high on a page where the OCR reads a few words and misses the rest. Such a page counts as read, and the check of the reading then finds the missing words.
 - No code checks a quote word for word yet. When [Answer a question from the material with the page and the quote](https://github.com/calmxz/Suro/issues/73) builds that check, a miss on a scan means "not confirmed", and not "wrong".
 - When the packages have a build for Python 3.15, the service can move to it. It stays a service of its own for the second reason above.

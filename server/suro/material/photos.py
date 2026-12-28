@@ -33,6 +33,11 @@ def fingerprint_of(photos: list[bytes]) -> str:
     return f"photos:{hashlib.sha256(digests).hexdigest()}"
 
 
+def is_set(fingerprint: str | None) -> bool:
+    """Whether the material with this mark is a set of photos."""
+    return fingerprint is not None and fingerprint.startswith("photos:")
+
+
 async def pdf_of(photos: list[bytes]) -> bytes:
     """The PDF of the photos. It raises Refusal."""
     if len(photos) > PHOTO_LIMIT:

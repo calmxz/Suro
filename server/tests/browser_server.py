@@ -16,7 +16,7 @@ import uvicorn
 from PIL import Image
 
 from suro.app import create_app
-from suro.database import Database
+from suro.database import Database, refuse_inside_a_transaction
 from suro.gap.again_reply import ASKED_AGAIN, NOT_CHECKED
 from suro.gap.gap_reply import ASKS_NO_QUESTION, NEW_QUESTION
 from suro.outside import BROKEN_OFF, TOO_LONG, AiReply, AiRequest, OcrPage, OutsideServices
@@ -320,6 +320,7 @@ class BrowserOcr:
     and any other page has no text."""
 
     async def read(self, image: bytes) -> OcrPage:
+        refuse_inside_a_transaction()
         page = Image.open(io.BytesIO(image)).convert("RGB").resize((1, 1))
         red, green, blue = page.tobytes()
         if red > max(green, blue) + 40:

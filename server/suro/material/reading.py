@@ -233,7 +233,11 @@ async def check_reading(
 
 def scans_among(numbers: list[int], pages: list[PageText]) -> str:
     """The sentence on the scans of a file that holds these pages of the material, if any."""
-    scans = [i for i, n in enumerate(numbers, 1) if pages[n - 1].read_from != "text"]
+    scans = [
+        i
+        for i, n in enumerate(numbers, 1)
+        if pages[n - 1].read_from != "text" and pages[n - 1].unreadable_reason is None
+    ]
     return SCANS.format(pages=", ".join(f"page {i}" for i in scans)) if scans else ""
 
 

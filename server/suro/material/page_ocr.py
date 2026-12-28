@@ -43,14 +43,20 @@ async def read_scans(ocr: Ocr, data: bytes, pages: list[PageText]) -> OcrResult:
     """
     result = OcrResult(list(pages))
     numbers = [number for number, page in enumerate(pages, 1) if page.needs_ocr]
-    if len(numbers) > PAGE_LIMIT:
-        raise MaterialTooLong(f"{len(numbers)} pages need the OCR")
-    for number in numbers:
+    unreadable = [n for n in numbers if pages[n - 1].unreadable_reason is not None]
+    if len(unreadable) > PAGE_LIMIT:
+        raise MaterialTooLong(f"{len(unreadable)} pages need the OCR")
+    # A scan with a text of its own can go on without the OCR, so the other pages come first.
+    others = [n for n in numbers if pages[n - 1].unreadable_reason is None]
+    for number in sorted([*unreadable, *others[: PAGE_LIMIT - len(unreadable)]]):
         try:
             [image] = await page_images(data, [number])
         except Exception:
-            # Nobody can show the page, so it stays as code read it.
             log.warning("Code could not draw page %d of a PDF.", number, exc_info=True)
+            # Without a picture, only the learner knows about an unreadable page. The text of a
+            # scan is not sure enough to check the model.
+            if pages[number - 1].unreadable_reason is None:
+                result.pages[number - 1] = _page(None)
             continue
         read = None if result.gives_up() else await _read(ocr, image, number, result)
         result.pages[number - 1] = _page(read)

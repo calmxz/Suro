@@ -1,15 +1,69 @@
-"""A page of a PDF as an image, for the OCR and for the judge."""
+"""What a page of a PDF looks like: which pages are scans, and a page as an image."""
 
 import asyncio
+import contextlib
 import io
 import threading
 
 lazy import pypdfium2
+lazy import pypdfium2.raw as pdfium
 
 # The longest side in pixels, as the browser makes a photo.
 LONGEST_SIDE = 2000
+# A picture that covers this part of a page can be a scan of it.
+MOST_OF_THE_PAGE = 0.6
+# A scan can have a stamp or a footer that people see, such as the one of a scanner app or an archive.
+# A slide with fewer letters over its picture counts as a scan too, and the OCR reads it well.
+LETTERS_OF_A_STAMP = 150
 # PDFium is not safe in two threads at once.
 _one_at_a_time = threading.Lock()
+
+
+def scanned_pages(data: bytes) -> set[int]:
+    """The pages that are a picture of a page. It is slow work for the processor."""
+    with _one_at_a_time, pypdfium2.PdfDocument(data) as document:
+        scans = set()
+        for number, page in enumerate(document, 1):
+            if _is_scan(page):
+                scans.add(number)
+            page.close()
+        return scans
+
+
+def _is_scan(page: pypdfium2.PdfPage) -> bool:
+    width, height = page.get_size()
+    covered = 0.0
+    images = list(page.get_objects(filter=[pdfium.FPDF_PAGEOBJ_IMAGE]))
+    for image in images:
+        left, bottom, right, top = image.get_bounds()
+        covered += max(0, right - left) * max(0, top - bottom)
+    if not images:
+        return False
+    seen, hidden = _letters(page)
+    if covered >= MOST_OF_THE_PAGE * width * height:
+        return seen < LETTERS_OF_A_STAMP
+    # Some scanners cut a page into small pictures.
+    return seen == 0 and hidden > 0
+
+
+def _letters(page: pypdfium2.PdfPage) -> tuple[int, int]:
+    """The letters and digits that people see, and the hidden ones. It stops when it saw enough."""
+    seen = hidden = 0
+    textpage = page.get_textpage()
+    for item in page.get_objects(filter=[pdfium.FPDF_PAGEOBJ_TEXT], textpage=textpage):
+        text = ""
+        # An item with no text raises.
+        with contextlib.suppress(pypdfium2.PdfiumError):
+            text = item.extract()
+        letters = sum(c.isalnum() for c in text)
+        if pdfium.FPDFTextObj_GetTextRenderMode(item) == pdfium.FPDF_TEXTRENDERMODE_INVISIBLE:
+            hidden += letters
+        else:
+            seen += letters
+        if seen >= LETTERS_OF_A_STAMP:
+            break
+    textpage.close()
+    return seen, hidden
 
 
 async def page_images(data: bytes, numbers: list[int]) -> list[bytes]:

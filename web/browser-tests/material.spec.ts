@@ -339,7 +339,7 @@ test('a pasted text with no page that Suro can read asks for a clearer text', as
   await page.getByRole('button', { name: 'Give Suro this material' }).click();
 
   await expect(page.getByRole('alert')).toContainText(
-    'Suro could not read any page of this material, so it cannot teach it.',
+    'Suro could not read any page of this material, so it cannot teach it. It can have broken characters or empty pages.',
   );
   await expect(page.getByRole('button', { name: 'Give Suro this material' })).toBeEnabled();
 });

@@ -9,7 +9,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from suro.database import Database
-from suro.material import text_layer
+from suro.material import photos, text_layer
 from suro.material.page_ocr import OCR_TIME_LIMIT
 from suro.models import Learner, Material, Page
 from suro.outside import CALL_TIME_LIMIT, Clock
@@ -20,7 +20,8 @@ from suro.tutor.tutor import PracticeType
 STEP_EXPIRY = timedelta(hours=2)
 # A step makes the OCR and up to three AI calls: the reading check, the second reading, and the split.
 assert STEP_EXPIRY > 3 * CALL_TIME_LIMIT + OCR_TIME_LIMIT
-WHITE_SPACE = " \t\n\r\f\v"
+# What str.strip() removes, for the same check in the database.
+WHITE_SPACE = "".join(filter(str.isspace, map(chr, range(0x3001))))
 
 
 # "refused": the pages are read, but the split did not end, because the model refused it, it broke,
@@ -35,6 +36,8 @@ Activity = Literal["checking_pages", "writing_objectives"]
 # The reading of more pages can take a few minutes. In the ledger of 2026-12-27, a material
 # of up to 6 pages took 25 to 96 seconds, and one of 26 pages took 233 seconds.
 MOST_PAGES_OF_A_SHORT_READING = 10
+# The OCR takes about 7 to 11 seconds for a photo.
+MOST_QUICK_PHOTOS = 5
 
 
 class UnreadablePage(BaseModel):
@@ -117,7 +120,9 @@ async def material_view_in(db: AsyncSession, now: datetime, material_id: int) ->
         id=material.id,
         state=state_of(material, now),
         activity=activity_of(material, now),
-        is_long=len(to_read) > MOST_PAGES_OF_A_SHORT_READING,
+        is_long=len(to_read) > MOST_PAGES_OF_A_SHORT_READING
+        # The OCR reads the photos before their pages are saved.
+        or (photos.is_set(material.fingerprint) and material.page_count > MOST_QUICK_PHOTOS),
         session_name=material.session_name,
         objectives=objectives,
         unreadable_pages=[

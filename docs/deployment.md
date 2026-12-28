@@ -23,9 +23,9 @@ Use Git Bash. In Windows PowerShell, step 6 makes a learner app that asks `local
 
 ### The OCR service
 
-The OCR runs as a second Cloud Run service, `suro-ocr`, and only the server can call it: see ADR 0031. Nobody has created it yet, so these steps were not tried. Tell the owner what it costs before you create it. It must exist before the first deployment of a server that reads scans, because that server does not start without `SURO_OCR_URL`.
+The OCR runs as a second Cloud Run service, `suro-ocr`, and only the server can call it: see ADR 0031. Nobody has created it yet, so these steps were not tried. It deletes nothing, and it stores nothing, so nothing needs a backup. It runs only during a request, on at most one copy, and the Cloud Run cap covers it together with the server. Before you create it, tell the owner this and the highest cost for a month. It must exist before the first deployment of a server that reads scans, because that server does not start without `SURO_OCR_URL`.
 
-Use Git Bash. `<server account>` is the service account of the service `suro`.
+Use Git Bash, and sign in with step 1 of [Put a new version online](#put-a-new-version-online). `<server account>` is the service account of the service `suro`.
 
 1. Set `OCR_IMAGE` to `asia-southeast1-docker.pkg.dev/<project>/suro/ocr:<short commit>`.
 2. Run `docker build --platform linux/amd64 --provenance=false -t $OCR_IMAGE ocr` in the repo root.

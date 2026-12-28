@@ -22,6 +22,7 @@ export function UnreadablePages({
   onContinue: (useAsPictures: boolean) => void;
 }) {
   const hasPictures = material.unreadable_pages.some((page) => page.reason === 'picture');
+  const broken = material.unreadable_pages.filter((page) => page.reason === 'broken_text');
   return (
     <section aria-labelledby="unreadable-pages">
       <h2 id="unreadable-pages">Suro could not read some pages</h2>
@@ -40,6 +41,8 @@ export function UnreadablePages({
         <p>
           If a page shows a diagram or a picture that you want to learn, use it as a picture. Suro
           then looks at the picture, but it cannot check what it reads there against a text.
+          {broken.length > 0 &&
+            ` Suro still leaves out ${pageNames(broken.map((page) => page.number))}, because of the broken text.`}
         </p>
       )}
       {material.has_readable_pages && (
@@ -47,7 +50,7 @@ export function UnreadablePages({
       )}
       {hasPictures && (
         <button type="button" onClick={() => onContinue(true)}>
-          Use these pages as pictures
+          {broken.length > 0 ? 'Use the other pages as pictures' : 'Use these pages as pictures'}
         </button>
       )}{' '}
       {material.has_readable_pages && (

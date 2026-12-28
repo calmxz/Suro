@@ -164,9 +164,10 @@ def add_material_routes(app: FastAPI, database: Database, outside: OutsideServic
             given_before = material is not None
             if material is not None:
                 material.archived_at = None
-                # Only a failed reading starts again. After a split that did not end, the learner
-                # chooses.
-                if state_of(material, now) != "failed":
+                # A failed reading starts again, and so does a PDF with no readable page, because it
+                # can be from before the OCR. After a split that did not end, the learner chooses.
+                state = state_of(material, now)
+                if state != "failed" and (state, kind) != ("unreadable", "pdf"):
                     return MaterialGiven(id=material.id, given_before=True)
                 await claim_step(db, learner, now)
                 await clear_session(db, material)
