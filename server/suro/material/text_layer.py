@@ -16,9 +16,15 @@ from suro.material import intake
 log = logging.getLogger(__name__)
 
 Reason = Literal["picture", "broken_text"]
+# Code read the text, or the OCR did. A "picture" has no text that can check the model.
+ReadFrom = Literal["text", "ocr", "picture"]
 
 # A page with a picture and fewer letters or digits than this is a scan, a photo, or a drawing.
 FEW_CHARACTERS = 20
+# The operators that write a text.
+WRITING = {b"Tj", b"TJ", b"'", b'"'}
+# The mode of a text that nobody sees, such as the one that a scanner puts over its picture.
+INVISIBLE = 3
 # The operators that paint a path or a shading: a drawing.
 PAINTING = {b"S", b"s", b"f", b"F", b"f*", b"B", b"B*", b"b", b"b*", b"sh"}
 # The flag of an annotation that is not shown.
@@ -29,11 +35,20 @@ HIDDEN = 2
 class PageText:
     text: str
     unreadable_reason: Reason | None = None
+    read_from: ReadFrom = "text"
+    # A picture with the hidden text of a scanner, which is often poor.
+    hidden_text: bool = False
 
     @property
     def readable(self) -> bool:
         """Suro can read the page, and it is not empty."""
-        return self.unreadable_reason is None and self.text.strip() != ""
+        return self.unreadable_reason is None and (
+            self.read_from == "picture" or self.text.strip() != ""
+        )
+
+    @property
+    def needs_ocr(self) -> bool:
+        return self.unreadable_reason is not None or self.hidden_text
 
 
 def clean(text: str) -> str:
@@ -66,7 +81,9 @@ def _text_layer_of_pdf(data: bytes) -> list[PageText]:
         try:
             # The reason sees the text before it is cleaned for the database.
             text = page.extract_text()
-            pages.append(PageText(clean(text), _reason(text, page, reader)))
+            reason = _reason(text, page, reader)
+            hidden = reason is None and _has_only_hidden_text(page, reader)
+            pages.append(PageText(clean(text), reason, hidden_text=hidden))
         except Exception:
             # One broken page does not stop the others.
             log.warning("Code could not read page %d of a PDF.", number, exc_info=True)
@@ -137,6 +154,26 @@ def _paints(page: PageObject, reader: PdfReader) -> bool:
     if contents is None:
         return False
     return _shows_something(contents, page.get("/Resources"), reader, set())
+
+
+def _has_only_hidden_text(page: PageObject, reader: PdfReader) -> bool:
+    """Whether the page shows something, and writes only text that nobody sees."""
+    contents = page.get_contents()
+    if contents is None:
+        return False
+    mode, outer, writes = 0, [], False
+    for operands, operator in contents.operations:
+        if operator == b"q":
+            outer.append(mode)
+        elif operator == b"Q" and outer:
+            mode = outer.pop()
+        elif operator == b"Tr" and operands:
+            mode = operands[0]
+        elif operator in WRITING:
+            if mode != INVISIBLE:
+                return False
+            writes = True
+    return writes and _paints(page, reader)
 
 
 def _shows_an_annotation(page: PageObject) -> bool:

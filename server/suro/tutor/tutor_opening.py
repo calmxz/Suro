@@ -11,7 +11,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from suro.database import Database
 from suro.doubt import doubting
 from suro.material import intake, text_layer
-from suro.material.materials import FILE_TYPES, Claim
+from suro.material.material_reading import FILE_TYPES
+from suro.material.materials import Claim
 from suro.models import Concept, Material, Page, TutorConversation, TutorTurn
 from suro.outside import OutsideServices
 from suro.tutor import tutor

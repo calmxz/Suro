@@ -73,7 +73,7 @@ def judge_requests(ai: ScriptedAi) -> list[AiRequest]:
 
 def judge_message(request: AiRequest) -> str:
     [message] = request.messages
-    [block] = message["content"]
+    block = message["content"][-1]
     return block["text"]
 
 

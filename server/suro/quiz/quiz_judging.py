@@ -83,15 +83,17 @@ class QuizJudges(Judges):
                 )
             )
         )
+        passage = await passage_of(db, claim.material_id, concept)
         to_judge = judge.AnswerToJudge(
             concept=concept.name,
-            passage=await passage_of(db, claim.material_id, concept),
+            passage=passage.text,
+            ocr_text=passage.ocr_text,
             question=question.question,
             criterion=question.mastery_criterion,
             answer=answer.answer,
             try_number=answer.try_number,
         )
-        return ToJudge(to_judge, concept.id, bool(refused_before))
+        return ToJudge(to_judge, concept.id, bool(refused_before), passage.image_pages)
 
     async def _write(
         self,

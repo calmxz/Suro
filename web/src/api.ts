@@ -135,9 +135,22 @@ export async function giveText(text: string): Promise<Answer<Given>> {
   return send('/api/materials/text', { method: 'POST', body, headers });
 }
 
-/** Reads on without the pages that Suro could not read. */
-export async function continueMaterial(id: number): Promise<Answer<Started>> {
-  return send(`/api/materials/${id}/continue`, { method: 'POST' });
+/** Gives photos of pages, in the order of the pages. */
+export async function givePhotos(photos: Array<Blob>): Promise<Answer<Given>> {
+  const form = new FormData();
+  photos.forEach((photo, index) => form.append('files', photo, `page-${index + 1}.jpg`));
+  return send('/api/materials/photos', { method: 'POST', body: form });
+}
+
+/** Reads on without the pages that Suro could not read, or with them as pictures. */
+export async function continueMaterial(
+  id: number,
+  useAsPictures: boolean,
+): Promise<Answer<Started>> {
+  const choice = { use_as_pictures: useAsPictures } satisfies components['schemas']['Continue'];
+  const headers = { 'Content-Type': 'application/json' };
+  const body = JSON.stringify(choice);
+  return send(`/api/materials/${id}/continue`, { method: 'POST', body, headers });
 }
 
 /** Tries only the split of the material again. */

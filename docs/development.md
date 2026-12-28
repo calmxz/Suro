@@ -8,6 +8,7 @@ To install and start Suro, follow [Run Suro on your computer](../README.md#run-s
 |---|---|
 | `server/` | The server: Python with FastAPI, and a Postgres database |
 | `web/` | The learner app: React with TypeScript |
+| `ocr/` | The OCR service, which reads the text of scans and photos: see ADR 0031 |
 | `docs/adr/` | The decisions, one file for each |
 
 `server/suro/` has one folder for each feature. What no single feature owns, such as `models.py` with most of the tables, is at the top. `server/tests/` uses the same folder names, and keeps its shared helpers and the tests of the whole app and of the tools at the top. Start with `app.py`, which puts the routes together.
@@ -32,6 +33,8 @@ The server reads the key from its environment only. Without a key, the server st
 
 Four settings change the server. `SURO_DATABASE_URL` is the address of the database that the server uses (`alembic` and `migrate.py` ignore it), and `SURO_WEB_ORIGIN` is the address of the learner app. The server refuses a request from any other site. `SURO_ALLOWED_HOSTS` lists the names by which the server can be reached, separated by commas. Its default is `localhost,127.0.0.1`, and a deployment adds its own name. `SURO_MATERIAL_FOLDER` is the folder for Suro's own copy of each material. Its default is `server/materials/`, which git ignores. For the learner app, `VITE_API_URL` is the address of the server. `VITE_ASK_EVERY_MS` is the time in milliseconds between two requests while the learner app waits for Suro. Its default is 2000, and only the browser tests set it. Each one has a default that works on your own computer.
 
+`SURO_OCR_URL` is the address of the OCR service. Its default is `http://127.0.0.1:8050`, and Suro online needs its own.
+
 These settings are for Suro online. On your own computer, leave them out. On Cloud Run, the server does not start when one of them is missing, or when `SURO_DATABASE_URL`, `SURO_WEB_ORIGIN`, or `SURO_ALLOWED_HOSTS` is. On your own computer, the server does not start with only one of the two `SURO_ACCESS_` settings, or with only one of `ANTHROPIC_FEDERATION_RULE_ID` and `ANTHROPIC_ORGANIZATION_ID`.
 
 - `SURO_MATERIAL_BUCKET` is the Google Cloud bucket for Suro's own copy of each material. It replaces `SURO_MATERIAL_FOLDER`.
@@ -42,6 +45,15 @@ These settings are for Suro online. On your own computer, leave them out. On Clo
 Online, the learner app and the server have one address for the browser. The code in `web/functions/` runs at Cloudflare, and passes each request under `/api` on to the server at `SURO_SERVER_URL`. Build the learner app with an empty `VITE_API_URL` for this.
 
 One more setting chooses how a new tutor conversation runs, for the trial of ADR 0014. It is off by default. To give the tutor the advisor tool, set `SURO_TUTOR_ADVISOR` to `on`. The server reads the setting when it starts, and a conversation keeps the setting that it started with.
+
+## Start the OCR service
+
+Suro needs this service only for scans, photos, and pages with broken text. Without it, Suro reads such a page with the AI alone, and says that it could not check the page.
+
+1. Open a terminal in `ocr/`.
+2. Run `uv run uvicorn service:app --port 8050`.
+
+The service reads one page at a time, on one core. To give it more cores, set `OCR_THREADS`. Do not set it higher than the number of cores. The threads then wait for each other, and a page takes 10 times as long.
 
 ## The AI budget
 

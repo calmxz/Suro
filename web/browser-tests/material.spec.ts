@@ -59,7 +59,7 @@ async function expectTheObjectives(page: Page) {
 
 test('the owner gives a PDF and sees its objectives, also after a reload', async ({ page }) => {
   await page.goto('/');
-  await page.getByLabel('PDF file').setInputFiles({
+  await page.getByLabel('Upload a file or photos').setInputFiles({
     name: 'Notes.PDF',
     mimeType: 'application/pdf',
     buffer: onePagePdf(),
@@ -67,7 +67,7 @@ test('the owner gives a PDF and sees its objectives, also after a reload', async
   await page.getByRole('button', { name: 'Give Suro this material' }).click();
 
   await expectTheObjectives(page);
-  await expect(page.getByLabel('PDF file')).toHaveValue('');
+  await expect(page.getByLabel('Upload a file or photos')).toHaveValue('');
   await page.reload();
   await expectTheObjectives(page);
 });
@@ -85,7 +85,7 @@ test('the owner pastes a text and sees its objectives', async ({ page }) => {
 
 test('a file that is not a PDF gets the problem and the fix', async ({ page }) => {
   await page.goto('/');
-  await page.getByLabel('PDF file').setInputFiles({
+  await page.getByLabel('Upload a file or photos').setInputFiles({
     name: 'notes.pdf',
     mimeType: 'application/pdf',
     buffer: Buffer.from('Plain words, not a PDF.'),
@@ -106,14 +106,14 @@ test('the page counts the words of the pasted text as the owner types', async ({
   await expect(page.getByRole('status')).not.toContainText('words');
 });
 
-test('a file whose name does not end in .pdf is refused before any request', async ({ page }) => {
+test('a file of another type is refused before any request', async ({ page }) => {
   let requests = 0;
   await page.route('**/api/materials/**', (route) => {
     requests += 1;
     return route.continue();
   });
   await page.goto('/');
-  await page.getByLabel('PDF file').setInputFiles({
+  await page.getByLabel('Upload a file or photos').setInputFiles({
     name: 'notes.docx',
     mimeType: 'application/pdf',
     buffer: onePagePdf(),
@@ -121,7 +121,7 @@ test('a file whose name does not end in .pdf is refused before any request', asy
   await page.getByRole('button', { name: 'Give Suro this material' }).click();
 
   await expect(page.getByRole('alert')).toContainText(
-    'The name of this file does not end in .pdf. Choose a PDF file, or paste the text.',
+    'Suro cannot open this type of file. Choose a PDF, or JPG, PNG, or WebP photos, or paste the text.',
   );
   expect(requests).toBe(0);
 });
@@ -168,12 +168,12 @@ test('typing a text clears the chosen file, and choosing a file clears the text'
 }) => {
   const pdf = { name: 'notes.pdf', mimeType: 'application/pdf', buffer: onePagePdf() };
   await page.goto('/');
-  await page.getByLabel('PDF file').setInputFiles(pdf);
+  await page.getByLabel('Upload a file or photos').setInputFiles(pdf);
   await page.getByLabel('Or paste the text').fill('Cells make energy.');
 
-  await expect(page.getByLabel('PDF file')).toHaveValue('');
+  await expect(page.getByLabel('Upload a file or photos')).toHaveValue('');
 
-  await page.getByLabel('PDF file').setInputFiles(pdf);
+  await page.getByLabel('Upload a file or photos').setInputFiles(pdf);
 
   await expect(page.getByLabel('Or paste the text')).toHaveValue('');
   await expect(page.getByText('0 words')).toBeVisible();
@@ -188,7 +188,7 @@ test('a file or a text over 25 MB is refused before any request', async ({ page 
     return route.continue();
   });
   await page.goto('/');
-  await page.getByLabel('PDF file').setInputFiles({
+  await page.getByLabel('Upload a file or photos').setInputFiles({
     name: 'notes.pdf',
     mimeType: 'application/pdf',
     buffer: Buffer.alloc(25 * 1024 * 1024 + 1),
@@ -249,7 +249,7 @@ test('the form stays busy while status requests fail, and Suro says that it did 
 
   await expect(page.getByRole('button', { name: 'Give Suro this material' })).toBeDisabled();
   await expect(page.getByLabel('Or paste the text')).toBeDisabled();
-  await expect(page.getByLabel('PDF file')).toBeDisabled();
+  await expect(page.getByLabel('Upload a file or photos')).toBeDisabled();
   await expect.poll(() => held).toBeDefined();
   await held?.abort();
   await expect(page.getByRole('alert')).toHaveText('Suro did not answer. Try again.');
@@ -259,7 +259,7 @@ test('the form stays busy while status requests fail, and Suro says that it did 
 });
 
 async function givePdf(page: Page, pages: Array<string>) {
-  await page.getByLabel('PDF file').setInputFiles({
+  await page.getByLabel('Upload a file or photos').setInputFiles({
     name: 'notes.pdf',
     mimeType: 'application/pdf',
     buffer: pdfOf(pages),
@@ -268,7 +268,7 @@ async function givePdf(page: Page, pages: Array<string>) {
 }
 
 const pictureReason =
-  'Page 2: a picture with no text that Suro can read, such as a scan, a photo, or a drawing.';
+  'Page 2: a page with almost no text that Suro can read, such as a diagram or a blurry photo.';
 
 test('Suro lists the pages that it could not read, and the owner continues without them', async ({
   page,
@@ -283,7 +283,7 @@ test('Suro lists the pages that it could not read, and the owner continues witho
 
   await expect(page.getByRole('listitem')).toHaveText([pictureReason]);
   await expect(
-    page.getByText('You can give a corrected file, or paste a corrected text'),
+    page.getByText('give a clearer file, clearer photos, or the text of the whole material'),
   ).toBeVisible();
   await expect(page.getByRole('button', { name: 'Give Suro this material' })).toBeEnabled();
   await page.reload();
@@ -319,16 +319,14 @@ test('a refused continue shows its message and keeps the list of pages', async (
   await expect(page.getByRole('button', { name: 'Continue without these pages' })).toBeEnabled();
 });
 
-test('a material with no page that Suro can read asks for a clearer file', async ({ page }) => {
+test('a material of only pictures cannot go on without them, and the form stays usable', async ({
+  page,
+}) => {
   await page.goto('/');
   await givePdf(page, [picturePage]);
 
-  await expect(page.getByRole('alert')).toContainText(
-    'Suro could not read any page of this material, so it cannot teach it.',
-  );
-  await expect(page.getByRole('alert')).toContainText(
-    'Give a clearer PDF with real text, or paste',
-  );
+  await expect(page.getByRole('button', { name: 'Use these pages as pictures' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Continue without these pages' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Start learning' })).toHaveCount(0);
   await page.getByLabel('Or paste the text').fill(unique('Cells make energy from food.'));
   await page.getByRole('button', { name: 'Give Suro this material' }).click();
@@ -341,7 +339,7 @@ test('a pasted text with no page that Suro can read asks for a clearer text', as
   await page.getByRole('button', { name: 'Give Suro this material' }).click();
 
   await expect(page.getByRole('alert')).toContainText(
-    'Suro cannot read scans yet, or text with broken characters.',
+    'Suro could not read any page of this material, so it cannot teach it.',
   );
   await expect(page.getByRole('button', { name: 'Give Suro this material' })).toBeEnabled();
 });
@@ -377,13 +375,13 @@ test('the list of pages stays when a new material is refused or gets no answer',
   await expect(page.getByRole('listitem')).toHaveText([pictureReason]);
 
   // The browser's own check.
-  await page.getByLabel('PDF file').setInputFiles({
+  await page.getByLabel('Upload a file or photos').setInputFiles({
     name: 'notes.docx',
     mimeType: 'application/pdf',
     buffer: onePagePdf(),
   });
   await page.getByRole('button', { name: 'Give Suro this material' }).click();
-  await expect(page.getByRole('alert')).toContainText('does not end in .pdf');
+  await expect(page.getByRole('alert')).toContainText('Suro cannot open this type of file.');
   await expect(page.getByRole('listitem')).toHaveText([pictureReason]);
 
   // The server's check.

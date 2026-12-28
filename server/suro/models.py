@@ -18,7 +18,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
-from suro.material.text_layer import Reason
+from suro.material.text_layer import ReadFrom, Reason
 from suro.outside import Effort
 
 # Every state that the database keeps for a tutor conversation, and the only list of them. The
@@ -143,6 +143,8 @@ class Page(Base):
     text: Mapped[str]
     # Set for a page that Suro cannot read.
     unreadable_reason: Mapped[Reason | None] = mapped_column(String)
+    # Who read the text. "picture": nobody, so code cannot check the model's reading.
+    read_from: Mapped[ReadFrom] = mapped_column(String, default="text", server_default="text")
     line: Mapped[str | None]
     names: Mapped[list[str]] = mapped_column(ARRAY(String), default=list)
     terms: Mapped[list[str]] = mapped_column(ARRAY(String), default=list)

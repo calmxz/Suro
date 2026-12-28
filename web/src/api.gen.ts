@@ -15,7 +15,7 @@ export interface paths {
         put?: never;
         /**
          * Continue Material
-         * @description Reads on without the pages that Suro could not read.
+         * @description Reads on without the pages that Suro could not read, or with them as pictures.
          */
         post: operations["continueMaterial"];
         delete?: never;
@@ -55,6 +55,23 @@ export interface paths {
         put?: never;
         /** Give Pdf */
         post: operations["givePdf"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/materials/photos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Give Photos */
+        post: operations["givePhotos"];
         delete?: never;
         options?: never;
         head?: never;
@@ -688,6 +705,11 @@ export interface components {
              */
             file: string;
         };
+        /** Body_givePhotos */
+        Body_givePhotos: {
+            /** Files */
+            files: string[];
+        };
         /**
          * ChangeView
          * @description The learner's last request to change the objectives.
@@ -712,6 +734,14 @@ export interface components {
         ConceptView: {
             /** Name */
             name: string;
+        };
+        /** Continue */
+        Continue: {
+            /**
+             * Use As Pictures
+             * @default false
+             */
+            use_as_pictures: boolean;
         };
         /**
          * Failed
@@ -814,6 +844,10 @@ export interface components {
             objectives: components["schemas"]["ObjectiveView"][];
             /** Unreadable Pages */
             unreadable_pages: components["schemas"]["UnreadablePage"][];
+            /** Has Readable Pages */
+            has_readable_pages: boolean;
+            /** Unchecked Pages */
+            unchecked_pages: number[];
             /** Question Types */
             question_types: ("explain" | "apply" | "work_a_problem" | "compare" | "choose_and_give_reason" | "multiple_choice" | "identification")[];
             change: components["schemas"]["ChangeView"] | null;
@@ -1123,7 +1157,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["Continue"] | null;
+            };
+        };
         responses: {
             /** @description Successful Response */
             202: {
@@ -1240,6 +1278,75 @@ export interface operations {
         requestBody: {
             content: {
                 "multipart/form-data": components["schemas"]["Body_givePdf"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MaterialGiven"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Content Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    givePhotos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_givePhotos"];
             };
         };
         responses: {

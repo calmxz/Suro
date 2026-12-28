@@ -32,9 +32,11 @@ class AssessmentJudges(Judges):
         answers = [q.answer for q in reversed(slot.asked) if q.answer is not None]
         since_probe = takewhile(lambda judged: judged.verdict != "probe", answers)
         refused_before = any(judged.failure == "refused" for judged in since_probe)
+        passage = await passage_of(db, claim.material_id, concept)
         to_judge = judge.AnswerToJudge(
             concept=concept.name,
-            passage=await passage_of(db, claim.material_id, concept),
+            passage=passage.text,
+            ocr_text=passage.ocr_text,
             question=question.question,
             criterion=question.mastery_criterion,
             answer=answer.answer,
@@ -42,7 +44,7 @@ class AssessmentJudges(Judges):
             # hint names what is missing.
             try_number=1 + probes,
         )
-        return ToJudge(to_judge, concept.id, refused_before)
+        return ToJudge(to_judge, concept.id, refused_before, passage.image_pages)
 
     async def _write(
         self,

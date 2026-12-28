@@ -86,6 +86,11 @@ def keyless() -> KeylessSettings | None:
     return KeylessSettings(rule, organization, account)
 
 
+def ocr_url() -> str:
+    """The address of the OCR service: see ocr/service.py."""
+    return _needed_online("SURO_OCR_URL", "http://127.0.0.1:8050")
+
+
 def job_account() -> str:
     """The service account of the scheduled job. Empty on this computer, which has no such job."""
     return _needed_online("SURO_JOB_ACCOUNT")

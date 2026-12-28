@@ -400,7 +400,7 @@ async def test_a_second_reading_checks_the_budget(
     assert (ai.jobs(), ai.deleted) == (["reading_check"], [])
 
 
-async def test_a_material_that_suro_cannot_read_is_not_read_again(
+async def test_a_material_that_suro_cannot_read_waits_and_is_not_read_again(
     client: httpx.AsyncClient, ai: ScriptedAi
 ) -> None:
     pdf = make_pdf([PICTURE])
@@ -409,7 +409,7 @@ async def test_a_material_that_suro_cannot_read_is_not_read_again(
     again = await give_pdf(client, pdf)
 
     assert again == first
-    assert (await listed(client))[0]["state"] == "unreadable"
+    assert (await listed(client))[0]["state"] == "unreadable_pages"
     assert ai.requests == []
 
 

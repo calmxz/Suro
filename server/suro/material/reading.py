@@ -45,6 +45,11 @@ Take the names, terms, dates, and numbers only from the text of the page, and no
 For an empty page, write an empty line and empty lists."""
 
 TASK = "Read this material."
+# For a scan, a photo, or a page that the learner wants to use as a picture.
+SCANS = (
+    " Some pages are scans, photos, or pictures: {pages}. On them, the writing in the image is the"
+    " text of the page. Never guess at a word that you cannot read: leave it out."
+)
 AGAIN = (
     "Code did not find some items of an earlier reading in the text of these pages. "
     "Read the pages again, and write each entry again. The items that code did not find:"
@@ -132,6 +137,7 @@ async def check_reading(
                             "type": "text",
                             "text": INSTRUCTIONS
                             + (intake.TEXT_PAGES if pasted_text else "")
+                            + scans_among(numbers, pages)
                             + "\n\n"
                             + task,
                         },
@@ -225,6 +231,12 @@ async def check_reading(
         log.exception("The second reading of the material %d failed.", material_id)
 
 
+def scans_among(numbers: list[int], pages: list[PageText]) -> str:
+    """The sentence on the scans of a file that holds these pages of the material, if any."""
+    scans = [i for i, n in enumerate(numbers, 1) if pages[n - 1].read_from != "text"]
+    return SCANS.format(pages=", ".join(f"page {i}" for i in scans)) if scans else ""
+
+
 def check_pages(
     readings: dict[int, PageReading], pages: list[PageText], numbers: list[int]
 ) -> dict[int, Checked]:
@@ -281,6 +293,8 @@ def check(reading: PageReading | None, page: PageText) -> Checked:
     """
     if reading is None or (reading.line.strip() == "" and page.readable):
         return Checked(None)
+    if page.read_from == "picture":
+        return Checked(reading)
     text = _alike(page.text)
     # A hyphen at a line break can join the parts of one word, or two words.
     texts = list(dict.fromkeys(_spaced(_BREAK_AFTER_HYPHEN.sub(j, text)) for j in ("", "-")))

@@ -20,13 +20,14 @@ from tests.support import (
 )
 
 
-async def test_a_pdf_with_nothing_readable_is_unreadable_with_no_upload_and_no_ai_call(
+async def test_a_pdf_with_only_pictures_waits_for_the_learner_with_no_upload_and_no_ai_call(
     client: httpx.AsyncClient, empty_database: Database, ai: ScriptedAi
 ) -> None:
     material_id = await give_pdf(client, [PICTURE, DRAWING, EMPTY])
 
     shown = (await client.get(f"/api/materials/{material_id}")).json()
-    assert shown["state"] == "unreadable"
+    # A picture can be a diagram that the learner wants to use.
+    assert (shown["state"], shown["has_readable_pages"]) == ("unreadable_pages", False)
     assert (ai.uploads, ai.requests) == ([], [])
 
 

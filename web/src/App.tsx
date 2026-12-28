@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import {
   askEvery,
@@ -7,18 +7,23 @@ import {
   getMaterial,
   getTeaching,
   givePdf,
+  givePhotos,
   giveText,
   noAnswer,
   splitAgain,
   wakeFailures,
   whenAwake,
 } from './api.ts';
-import type { Answer, Material, UnreadablePage } from './api.ts';
+import type { Answer, Material } from './api.ts';
 import type { Drafts } from './box.ts';
+import { isPhotoName, photoTypes } from './photos/photo.ts';
+import { PhotoList } from './photos/PhotoList.tsx';
+import { usePhotos } from './photos/usePhotos.ts';
 import { Review } from './review/Review.tsx';
 import { Skeleton } from './Skeleton.tsx';
 import { Sessions } from './sessions/Sessions.tsx';
 import { Teaching } from './teaching/Teaching.tsx';
+import { pageNames, UnreadablePages } from './UnreadablePages.tsx';
 
 /** What Suro does with a material that it reads, and whether that can take minutes. */
 type Progress = Pick<Material, 'activity' | 'is_long'>;
@@ -48,17 +53,13 @@ type View =
 const sizeLimit = 25 * 1024 * 1024;
 const tooLargeFile = 'This file is larger than 25 MB. Choose a file of 25 MB or less.';
 const tooLongText = 'This text is larger than 25 MB. Paste a shorter text.';
-const notAPdfName =
-  'The name of this file does not end in .pdf. Choose a PDF file, or paste the text.';
+const notAFileName =
+  'Suro cannot open this type of file. Choose a PDF, or JPG, PNG, or WebP photos, or paste the text.';
+const oneFile = 'Choose one PDF, or photos of the pages, but not both.';
 const notTaken = 'Suro did not take the material that you gave.';
 const lostMaterial =
   'Suro did not answer about the material that you gave. Look for it in your sessions, or give it again.';
 const givenBefore = 'You gave Suro this material before. This is your session on it.';
-const reasons: Record<UnreadablePage['reason'], string> = {
-  picture: 'a picture with no text that Suro can read, such as a scan, a photo, or a drawing',
-  broken_text: 'text that Suro cannot read',
-};
-
 const activities: Record<NonNullable<Progress['activity']>, string> = {
   checking_pages: 'Suro is checking the pages.',
   writing_objectives: 'Suro is writing the objectives.',
@@ -74,15 +75,9 @@ function problemOf(file: File | null, text: string): string | null {
     return new TextEncoder().encode(text).length > sizeLimit ? tooLongText : null;
   }
   if (!file.name.toLowerCase().endsWith('.pdf')) {
-    return notAPdfName;
+    return notAFileName;
   }
   return file.size > sizeLimit ? tooLargeFile : null;
-}
-
-/** "page 2", "pages 2 and 5", or "pages 2, 3, and 5". */
-function pageNames(pages: Array<UnreadablePage>): string {
-  const numbers = new Intl.ListFormat('en').format(pages.map((page) => String(page.number)));
-  return `${pages.length === 1 ? 'page' : 'pages'} ${numbers}`;
 }
 
 /** The material in the address, or 0. A reload finds it again. */
@@ -134,6 +129,7 @@ export function App() {
   // What Suro says about the material that the learner gave, also on the screens after it.
   const [notice, setNotice] = useState<string | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
+  const photos = usePhotos();
   // The material that the form holds, with its session once Suro has taken it. Each edit makes a
   // new object, so a late answer about the old one does not mark what the learner typed after it.
   const inForm = useRef<{ session: number | null }>({ session: null });
@@ -146,6 +142,7 @@ export function App() {
   const [toDelete, setToDelete] = useState<{ id: number } | null>(null);
   // What the learner typed in each session. A session loses its screen when they leave it.
   const [drafts] = useState<Drafts>(() => new Map());
+  const [fileProblem, setFileProblem] = useState<string | null>(null);
   const words = countWords(text);
   const giving = view.name === 'ready' && view.giving === true;
   const busy = view.name === 'sending' || view.name === 'reading' || giving;
@@ -160,6 +157,12 @@ export function App() {
   useEffect(() => {
     latest.current = view;
   }, [view]);
+
+  const emptyForm = useEffectEvent(() => {
+    setText('');
+    clearFile();
+    photos.clear();
+  });
 
   useEffect(() => {
     if (view.name !== 'reading') {
@@ -180,8 +183,7 @@ export function App() {
           // The form keeps the material until Suro has read it, so a failure needs no new paste.
           const isRead = next.name === 'ready' || next.name === 'teaching';
           if (isRead && inForm.current.session === view.id) {
-            setText('');
-            clearFile();
+            emptyForm();
           }
           setView(next);
         },
@@ -197,6 +199,26 @@ export function App() {
   function clearFile() {
     if (fileInput.current !== null) {
       fileInput.current.value = '';
+    }
+  }
+
+  /** One PDF stays in the box. Photos go to their own list, and the box is free for more. */
+  function onFiles(files: Array<File>) {
+    const areFiles = files.filter((file) => !isPhotoName(file.name));
+    setText('');
+    onEdit();
+    setFileProblem(null);
+    if (files.length === 0) {
+      return;
+    }
+    if (areFiles.length === 0) {
+      clearFile();
+      void photos.add(files);
+    } else if (files.length > 1) {
+      clearFile();
+      setFileProblem(oneFile);
+    } else {
+      photos.clear();
     }
   }
 
@@ -291,7 +313,11 @@ export function App() {
     setView(sent);
     const sentForm = inForm.current;
     try {
-      const answer = file === null ? await giveText(text) : await givePdf(file);
+      const answer = await (photos.list.length > 0
+        ? givePhotos(photos.list.map((photo) => photo.data))
+        : file === null
+          ? giveText(text)
+          : givePdf(file));
       const hasLeft = latest.current !== sent;
       if (answer.ok) {
         sentForm.session = answer.value.id;
@@ -340,23 +366,24 @@ export function App() {
       )}
       <form onSubmit={(event) => void give(event)}>
         <p>
-          Give Suro one PDF, or paste the text of your material. A PDF or a text can be up to 25 MB.
-          Suro does not read handwriting.
+          Give Suro one PDF, up to 20 photos of pages, or the text of your material. A PDF or a text
+          can be up to 25 MB. Suro does not read handwriting.
         </p>
         <label>
-          PDF file{' '}
+          Upload a file or photos (PDF, JPG, PNG, or WebP){' '}
           <input
             ref={fileInput}
             type="file"
-            disabled={busy}
+            disabled={busy || photos.preparing}
             name="pdf"
-            accept="application/pdf,.pdf"
-            onChange={() => {
-              setText('');
-              onEdit();
-            }}
+            multiple
+            accept={['.pdf', ...photoTypes].join(',')}
+            onChange={(event) => onFiles([...(event.target.files ?? [])])}
           />
         </label>
+        {fileProblem !== null && <p role="alert">{fileProblem}</p>}
+        {photos.problem !== null && <p role="alert">{photos.problem}</p>}
+        {photos.list.length > 0 && <PhotoList photos={photos} disabled={busy} onChange={onEdit} />}
         <label>
           Or paste the text{' '}
           <textarea
@@ -369,6 +396,8 @@ export function App() {
               // One material at a time: a text replaces the chosen file.
               setText(event.target.value);
               clearFile();
+              photos.clear();
+              setFileProblem(null);
               onEdit();
             }}
           />
@@ -376,13 +405,14 @@ export function App() {
         <p id="word-count">
           {words} {words === 1 ? 'word' : 'words'}
         </p>
-        <button type="submit" disabled={busy}>
+        <button type="submit" disabled={busy || photos.preparing}>
           Give Suro this material
         </button>
       </form>
       {/* Not atomic, so that a screen reader reads only the text that changed. */}
       <div role="status" aria-atomic="false">
         {notice !== null && <p>{notice}</p>}
+        {photos.preparing && <p>Your browser is checking the photos.</p>}
         {busy && (
           <p>
             {view.name === 'reading' && view.opening === true
@@ -424,31 +454,18 @@ export function App() {
       )}
       {view.name === 'unreadable' && (
         <p role="alert">
-          Suro could not read any page of this material, so it cannot teach it. Suro cannot read
-          scans yet, or text with broken characters. Give a clearer PDF with real text, or paste the
-          text of the material.
+          Suro could not read any page of this material, so it cannot teach it. Give a clearer file,
+          or paste the text of the material.
         </p>
       )}
       {view.name === 'unreadable_pages' && (
-        <section aria-labelledby="unreadable-pages">
-          <h2 id="unreadable-pages">Suro could not read some pages</h2>
-          <ul>
-            {view.material.unreadable_pages.map((page) => (
-              <li key={page.number}>
-                Page {page.number}: {reasons[page.reason]}.
-              </li>
-            ))}
-          </ul>
-          <p>
-            Suro cannot read scans yet, or text with broken characters. You can give a corrected
-            file, or paste a corrected text of the whole material, in the form above. Or you can
-            continue without these pages: Suro then does not teach or check them.
-          </p>
-          <button type="button" onClick={() => void goOn(view, continueMaterial)}>
-            Continue without these pages
-          </button>
-          {view.message !== undefined && <p role="alert">{view.message}</p>}
-        </section>
+        <UnreadablePages
+          material={view.material}
+          message={view.message}
+          onContinue={(useAsPictures) =>
+            void goOn(view, (id) => continueMaterial(id, useAsPictures))
+          }
+        />
       )}
       {view.name === 'refused' && <p role="alert">{view.message}</p>}
       {view.name === 'unreachable' && <p role="alert">{noAnswer}</p>}
@@ -457,8 +474,19 @@ export function App() {
           {view.message !== undefined && <p role="alert">{view.message}</p>}
           {view.material.unreadable_pages.length > 0 && (
             <p>
-              Suro could not read {pageNames(view.material.unreadable_pages)}. It does not teach or
-              check {view.material.unreadable_pages.length === 1 ? 'that page' : 'those pages'}.
+              Suro could not read{' '}
+              {pageNames(view.material.unreadable_pages.map((page) => page.number))}. It does not
+              teach or check{' '}
+              {view.material.unreadable_pages.length === 1 ? 'that page' : 'those pages'}.
+            </p>
+          )}
+          {view.material.unchecked_pages.length > 0 && (
+            <p>
+              Suro read {pageNames(view.material.unchecked_pages)} only as{' '}
+              {view.material.unchecked_pages.length === 1 ? 'a picture' : 'pictures'}, and could not
+              check its reading against a text. Compare what it says about{' '}
+              {view.material.unchecked_pages.length === 1 ? 'that page' : 'those pages'} with your
+              material.
             </p>
           )}
           <Review

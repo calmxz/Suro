@@ -47,7 +47,7 @@ from tests.teaching_support import START, ready_material, rows, said
 
 SESSION = "/api/materials/{}"
 # What stays after the deletion of a session.
-KEPT = {"learners", "ledger_lines", "files_to_delete"}
+KEPT = {"learners", "ledger_lines", "ocr_lines", "files_to_delete"}
 
 
 async def row_counts(database: Database) -> dict[str, int]:

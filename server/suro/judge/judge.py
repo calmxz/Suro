@@ -4,9 +4,10 @@ The system text is the prompt that the judge test of 2026-12-04 ran: system("v4"
 on the branch prototype/material-split. See ADR 0004. Never reword it.
 """
 
+import base64
 import re
 from dataclasses import dataclass
-from typing import Annotated, Literal, get_args
+from typing import Annotated, Any, Literal, get_args
 
 from pydantic import BaseModel, BeforeValidator
 
@@ -129,6 +130,14 @@ class AnswerToJudge:
     criterion: str
     answer: str
     try_number: int
+    # The text that the OCR read on the pages that the judge gets as images. Only code reads it.
+    ocr_text: str = ""
+    # The number and the JPEG of each such page.
+    images: tuple[tuple[int, bytes], ...] = ()
+
+
+# The text of a page that the judge gets as an image, in the passage.
+SEE_IMAGE = "This page is the image above."
 
 
 def passage(pages: list[tuple[int, str]], quote: str) -> str:
@@ -141,7 +150,7 @@ def passage(pages: list[tuple[int, str]], quote: str) -> str:
 def message(answer: AnswerToJudge) -> str:
     """The one text of the request. No text in it can close a tag: the learner's words, the
     material, and the question and criterion that the tutor wrote for a new try."""
-    own = own_words(answer.concept, answer.passage)
+    own = own_words(answer.concept, f"{answer.passage}\n{answer.ocr_text}")
     rules = (
         OWN_WORD_RULES.format(words=", ".join(f'"{word}"' for word in sorted(own)))
         if own
@@ -159,13 +168,23 @@ def message(answer: AnswerToJudge) -> str:
     )
 
 
+def content(answer: AnswerToJudge) -> list[dict[str, Any]]:
+    blocks: list[dict[str, Any]] = []
+    for number, image in answer.images:
+        data = base64.b64encode(image).decode()
+        source = {"type": "base64", "media_type": "image/jpeg", "data": data}
+        blocks.append({"type": "text", "text": f"Page {number} of the passage is this image:"})
+        blocks.append({"type": "image", "source": source})
+    return [*blocks, {"type": "text", "text": message(answer)}]
+
+
 def request(answer: AnswerToJudge) -> AiRequest:
     return AiRequest(
         job=JOB,
         model=MODEL,
         effort=EFFORT,
         system=SYSTEM,
-        messages=[{"role": "user", "content": [{"type": "text", "text": message(answer)}]}],
+        messages=[{"role": "user", "content": content(answer)}],
         output_schema=SCHEMA,
         max_tokens=MAX_TOKENS,
         cache_system=True,

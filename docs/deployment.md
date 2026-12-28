@@ -21,6 +21,22 @@ Use Git Bash. In Windows PowerShell, step 6 makes a learner app that asks `local
 7. Run `npx wrangler pages deploy dist --project-name suro-learn --branch main` in `web/`.
 8. Open the learner app, sign in, and open a session.
 
+### The OCR service
+
+The OCR runs as a second Cloud Run service, `suro-ocr`, and only the server can call it: see ADR 0031. Nobody has created it yet, so these steps were not tried. Tell the owner what it costs before you create it. It must exist before the first deployment of a server that reads scans, because that server does not start without `SURO_OCR_URL`.
+
+Use Git Bash. `<server account>` is the service account of the service `suro`.
+
+1. Set `OCR_IMAGE` to `asia-southeast1-docker.pkg.dev/<project>/suro/ocr:<short commit>`.
+2. Run `docker build --platform linux/amd64 --provenance=false -t $OCR_IMAGE ocr` in the repo root.
+3. Run `docker push $OCR_IMAGE`.
+4. Run `gcloud run deploy suro-ocr --region asia-southeast1 --image $OCR_IMAGE --no-allow-unauthenticated --cpu 1 --memory 2Gi --max-instances 1 --timeout 120`.
+5. Run `gcloud run services add-iam-policy-binding suro-ocr --region asia-southeast1 --member serviceAccount:<server account> --role roles/run.invoker`.
+6. Run `gcloud run services update suro --region asia-southeast1 --update-env-vars SURO_OCR_URL=<address of suro-ocr>`.
+7. Send a request with no token to the address. Make sure that the answer is 403.
+
+After a change in `ocr/`, do steps 1 to 4 again.
+
 ### Backups of the database online
 
 Every night at 3:00 in Singapore, the job `suro-backup` copies Suro's tables to the private bucket `<project>-backups`. Google deletes each copy after 30 days. To see the copies, run `gcloud storage ls -l gs://<project>-backups`. To make a copy now, run `gcloud run jobs execute suro-backup --region asia-southeast1 --wait`. When a copy fails, the alert "Suro: the nightly backup failed" in Cloud Monitoring sends the owner an email.
