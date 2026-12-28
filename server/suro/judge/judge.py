@@ -137,7 +137,10 @@ class AnswerToJudge:
 
 
 # The text of a page that the judge gets as an image, in the passage.
-SEE_IMAGE = "This page is the image above."
+SEE_IMAGE = (
+    "This page is the image above. Never guess at a word or a number that you cannot read there, and "
+    "do not hold it against the answer."
+)
 
 
 def passage(pages: list[tuple[int, str]], quote: str) -> str:

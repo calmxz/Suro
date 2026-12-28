@@ -37,6 +37,7 @@ class PagesToCheck:
     # The readable pages of the objective's own concepts. The other pages are context only.
     own: list[int]
     pasted_text: bool
+    scans: list[int]
 
 
 async def check(database: Database, outside: OutsideServices, pages: PagesToCheck) -> None:
@@ -51,7 +52,11 @@ async def check(database: Database, outside: OutsideServices, pages: PagesToChec
             database,
             outside,
             doubt_check.request(
-                pages.file_id, pages.numbers, pages.own, pasted_text=pages.pasted_text
+                pages.file_id,
+                pages.numbers,
+                pages.own,
+                pasted_text=pages.pasted_text,
+                scans=pages.scans,
             ),
             learner_id=pages.learner_id,
             material_id=pages.material_id,

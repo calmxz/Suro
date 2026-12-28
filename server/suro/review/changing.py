@@ -18,7 +18,7 @@ from suro.review import objective_change
 from suro.review.objective_change import Changed, Declined
 from suro.saving import Lost, save
 from suro.sessions.deleting import delete_files
-from suro.tutor.tutor_queries import objectives_of, unreadable_pages
+from suro.tutor.tutor_queries import objectives_of, scans_of, unreadable_pages
 
 log = logging.getLogger(__name__)
 
@@ -40,6 +40,7 @@ async def _ask(
         ):
             questions.setdefault(question.concept_id, []).append(question)
         left_out = await unreadable_pages(db, material.id)
+        scans = await scans_of(db, material.id)
     if material.file_id is None:
         raise RuntimeError(f"The material {material.id} has no file at Anthropic.")
     current = objective_change.numbered(entries, questions)
@@ -47,7 +48,11 @@ async def _ask(
         database,
         outside,
         objective_change.request(
-            material.file_id, current, text, pasted_text=material.kind == "text"
+            material.file_id,
+            current,
+            text,
+            pasted_text=material.kind == "text",
+            scans=scans,
         ),
         learner_id=claim.learner_id,
         material_id=material.id,

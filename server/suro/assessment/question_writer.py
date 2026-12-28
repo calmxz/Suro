@@ -109,6 +109,7 @@ class Objective:
     # The pages of the material that the file holds, in the order of the file.
     numbers: list[int]
     pasted_text: bool
+    scans: list[int]
     # The questions of the quiz, of each new try, and of the final assessment on its concepts.
     already: list[str]
     # The tutor's messages on the objective, as text to avoid. No word of the learner is in them.
@@ -138,7 +139,9 @@ def request(objective: Objective, concepts: Sequence[ToWrite]) -> AiRequest:
         already=json.dumps(objective.already, ensure_ascii=False, indent=1),
         told=json.dumps(objective.told, ensure_ascii=False, indent=1),
     )
-    pages = tutor.pages_of_the_file(objective.numbers, pasted_text=objective.pasted_text)
+    pages = tutor.pages_of_the_file(
+        objective.numbers, pasted_text=objective.pasted_text, scans=objective.scans
+    )
     return AiRequest(
         job=JOB,
         model=MODEL,

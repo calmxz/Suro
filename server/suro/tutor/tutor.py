@@ -15,7 +15,7 @@ from typing import Annotated, Any, Literal, get_args
 from pydantic import BaseModel, BeforeValidator, ValidationError, field_validator
 
 from suro.material.split import QuestionType
-from suro.material.text_layer import clean
+from suro.material.text_layer import clean, never_guess
 from suro.outside import ADVISOR_TOOL_TYPE, AiRequest, Effort
 from suro.replies import Text, lowercase
 
@@ -208,14 +208,15 @@ def index_text(pages: list[IndexPage], objectives: list[IndexObjective]) -> str:
     return "\n".join(lines)
 
 
-def pages_of_the_file(numbers: list[int], *, pasted_text: bool) -> str:
-    """The sentence that maps each page of the file to its page of the material."""
+def pages_of_the_file(numbers: list[int], *, pasted_text: bool, scans: list[int]) -> str:
+    """Which page of the material each page of the file is, and the rule for its scans."""
     mapping = ", ".join(
         f"page {position} of the file is page {number} of the material"
         for position, number in enumerate(numbers, 1)
     )
     mapping = mapping[0].upper() + mapping[1:]
-    return PAGES_OF_THE_FILE.format(mapping=mapping) + (TEXT_FILE if pasted_text else "")
+    text = PAGES_OF_THE_FILE.format(mapping=mapping) + (TEXT_FILE if pasted_text else "")
+    return text + never_guess(number for number in numbers if number in scans)
 
 
 def first_message(
@@ -223,6 +224,7 @@ def first_message(
     numbers: list[int],
     *,
     pasted_text: bool,
+    scans: list[int],
     index: str,
     objective: str,
     concepts: list[str],
@@ -247,7 +249,9 @@ def first_message(
         {"type": "document", "source": {"type": "file", "file_id": file_id}},
         {
             "type": "text",
-            "text": pages_of_the_file(numbers, pasted_text=pasted_text) + "\n\n" + index,
+            "text": pages_of_the_file(numbers, pasted_text=pasted_text, scans=scans)
+            + "\n\n"
+            + index,
         },
         # Later calls read the stored copy up to here.
         {"type": "text", "text": instructions, "cache_control": {"type": "ephemeral"}},

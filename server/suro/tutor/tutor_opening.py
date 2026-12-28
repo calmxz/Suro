@@ -17,7 +17,7 @@ from suro.models import Concept, Material, Page, TutorConversation, TutorTurn
 from suro.outside import OutsideServices
 from suro.tutor import tutor
 from suro.tutor.tutor_events import TurnFailed
-from suro.tutor.tutor_queries import ObjectiveConcepts, index_of, objectives_of
+from suro.tutor.tutor_queries import ObjectiveConcepts, index_of, objectives_of, scans_of
 
 
 @dataclass(frozen=True)
@@ -31,6 +31,8 @@ class Reading:
     numbers: list[int]
     # The pages of the objective's own concepts.
     own: list[int]
+    # The pages of the material that the model reads only from an image.
+    scans: list[int]
     # Quotes for the learner's language, or nothing: see ADR 0021.
     quotes: str
 
@@ -42,6 +44,7 @@ class Reading:
                 file_id,
                 self.numbers,
                 pasted_text=self.material.kind == "text",
+                scans=self.scans,
                 index=self.index,
                 objective=self.taught.objective.title,
                 concepts=[concept.name for concept in self.taught.concepts],
@@ -85,6 +88,7 @@ async def reading_of(
         index_of(objectives, pages),
         sorted(own | before),
         sorted(own),
+        await scans_of(db, material.id),
         await language_quotes(db, material.id),
     )
 
@@ -228,5 +232,6 @@ async def open_conversation(
         reading.numbers,
         reading.own,
         pasted_text=material.kind == "text",
+        scans=reading.scans,
     )
     return Opened(conversation, reading, pages_to_check)

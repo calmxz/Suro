@@ -30,6 +30,7 @@ BODY_LIMITS_BY_END = {
     "/objectives/know": (1024, teaching.TOO_LONG_MESSAGE),
     "/objectives/question-types": (1024, teaching.TOO_LONG_MESSAGE),
     "/teaching/messages": (6 * teaching.MESSAGE_LIMIT + 1024, teaching.TOO_LONG_MESSAGE),
+    "/continue": (1024, teaching.TOO_LONG_MESSAGE),
     "/teaching/offer": (1024, teaching.TOO_LONG_MESSAGE),
     "/quiz/answers": (6 * teaching.MESSAGE_LIMIT + 1024, teaching.TOO_LONG_MESSAGE),
     "/assessment/answers": (6 * teaching.MESSAGE_LIMIT + 1024, teaching.TOO_LONG_MESSAGE),

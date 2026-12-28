@@ -21,6 +21,8 @@ This replaces the trial of Google's OCR in ADR 0008, and it changes ADR 0013: a 
 9. **The judge gets each of these pages as an image,** and its prompt does not change. Only code reads the text of the OCR, to find the concept's own words.
 10. **The table `ocr_lines` has the pages and the seconds of the OCR for each material.** They cost server time and no AI budget, so they are not in the ledger of the AI calls.
 
+11. **No model guesses at a word or a number that it cannot read on a scan, a photo, or a picture.** The owner decided this on 2026-12-28. Code adds the rule to each instruction only when the material has such a page, so the instructions for other materials stay as they were tested.
+
 ## Considered options
 
 - **Google's Document AI.** It costs $1.50 for 1,000 pages after the first 1,000 of a month, and takes 15 pages in a call. The owner keeps it as plan B if RapidOCR is not good enough. The class `Ocr` in `server/suro/outside/` is the only place that a change touches. A learner's pages then go to Google's OCR, so the consent text must name it first.

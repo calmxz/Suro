@@ -44,6 +44,21 @@ async def unreadable_pages(db: AsyncSession, material_id: int) -> set[int]:
     )
 
 
+async def scans_of(db: AsyncSession, material_id: int) -> list[int]:
+    """The numbers of the pages that a model reads only from an image."""
+    return list(
+        await db.scalars(
+            select(Page.number)
+            .where(
+                Page.material_id == material_id,
+                Page.unreadable_reason.is_(None),
+                Page.read_from != "text",
+            )
+            .order_by(Page.number)
+        )
+    )
+
+
 def speaker(role: str, shown_as: str | None) -> Literal["learner", "tutor"]:
     """Whose words the learner sees in a turn. Code also adds user turns, shown as the tutor's."""
     return "learner" if role == "user" and shown_as in (None, "quiz_answer") else "tutor"

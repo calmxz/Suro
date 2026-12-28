@@ -117,11 +117,13 @@ async def _read(
     if concept_id is not None:
         of_concept = next(c for c in assessment.concepts if c.concept.id == concept_id)
         slots = [s for s in of_concept.slots or of_concept.new_check() if s.needs_writing()]
+    reading = await reading_of(db, material, objectives, taught)
     objective = Objective(
         title=taught.objective.title,
         file_id=conversation.file_id,
-        numbers=(await reading_of(db, material, objectives, taught)).numbers,
+        numbers=reading.numbers,
         pasted_text=material.kind == "text",
+        scans=reading.scans,
         already=await _already(db, objective_id),
         told=await _told(db, conversation.id),
     )

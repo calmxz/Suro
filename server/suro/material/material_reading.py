@@ -15,7 +15,7 @@ from suro.material.ocr_models import OcrLine
 from suro.models import Material, Page
 from suro.outside import OutsideServices
 from suro.saving import save
-from suro.tutor.tutor_queries import unreadable_pages
+from suro.tutor.tutor_queries import scans_of, unreadable_pages
 
 log = logging.getLogger(__name__)
 
@@ -158,6 +158,8 @@ class MaterialReader:
         return await self._split_up(material, material.file_id, unreadable)
 
     async def _split_up(self, material: Material, file_id: str, unreadable: set[int]) -> State:
+        async with self._database.transaction() as db:
+            scans = await scans_of(db, material.id)
         result = await split.split(
             self._database,
             self._outside,
@@ -165,6 +167,7 @@ class MaterialReader:
             material_id=material.id,
             file_id=file_id,
             pasted_text=material.kind == "text",
+            scans=scans,
         )
         broken = split.broken_rules(result, material.page_count, unreadable)
         kept = split.without_left_out(result, material.page_count, unreadable)

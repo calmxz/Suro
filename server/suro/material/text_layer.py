@@ -5,6 +5,7 @@ import io
 import logging
 import unicodedata
 from collections import Counter
+from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import Any, Literal
 
@@ -20,6 +21,12 @@ Reason = Literal["picture", "broken_text"]
 # Code read the text, or the OCR did. A "picture" has no text that can check the model.
 ReadFrom = Literal["text", "ocr", "picture"]
 
+# What an instruction adds for the pages that the model reads only from an image. A material with
+# none of them keeps the instructions that were tested.
+_NEVER_GUESS = (
+    " Some pages are scans, photos, or pictures: {pages}. Never guess at a word or a number that you"
+    " cannot read there, and state nothing that rests on it."
+)
 # A page with a picture and fewer letters or digits than this is a scan, a photo, or a drawing.
 FEW_CHARACTERS = 20
 # The operators that paint a path or a shading: a drawing.
@@ -46,6 +53,12 @@ class PageText:
     @property
     def needs_ocr(self) -> bool:
         return self.unreadable_reason is not None or self.is_scan
+
+
+def never_guess(scans: Iterable[int]) -> str:
+    """The rule for these pages, by their number in the material, or nothing if there are none."""
+    pages = ", ".join(f"page {number}" for number in scans)
+    return _NEVER_GUESS.format(pages=pages) if pages else ""
 
 
 def clean(text: str) -> str:
