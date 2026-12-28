@@ -5,6 +5,7 @@ import hashlib
 import io
 
 lazy from PIL import Image, ImageOps
+lazy from PIL.JpegImagePlugin import JpegImageFile
 lazy from pypdf import PdfWriter
 lazy from pypdf.generic import DictionaryObject, NameObject, NumberObject, StreamObject
 
@@ -15,8 +16,8 @@ PHOTO_LIMIT = 20
 # The browser makes a photo at most 2000 pixels long.
 SIDE_LIMIT = 2400
 KINDS = ("JPEG", "PNG", "WEBP")
-# What Pillow calls the data of a photo that nobody sees.
-HIDDEN_DATA = {"exif", "xmp", "comment"}
+# The blocks of a JPEG that say only how to show it. Each other block can hold hidden data.
+HARMLESS_BLOCKS = {"APP0", "APP14"}
 # The kinds of color of a JPEG that go into the PDF unchanged, and their names there.
 COLOR_SPACES = {"RGB": "/DeviceRGB", "L": "/DeviceGray"}
 # It gives a photo of a page about the size of the paper.
@@ -86,6 +87,13 @@ def _add_page(writer: PdfWriter, jpeg: bytes, image: Image.Image) -> None:
     page[NameObject("/Contents")] = writer._add_object(contents)
 
 
+def _has_hidden_data(image: Image.Image) -> bool:
+    return not isinstance(image, JpegImageFile) or any(
+        name not in HARMLESS_BLOCKS and not data.startswith(b"ICC_PROFILE\0")
+        for name, data in image.applist
+    )
+
+
 def _jpeg_of(photo: bytes, number: int) -> tuple[bytes, Image.Image]:
     """The photo as a JPEG that a PDF shows as it is. It raises Refusal."""
     try:
@@ -102,13 +110,11 @@ def _jpeg_of(photo: bytes, number: int) -> tuple[bytes, Image.Image]:
         image.load()
         # The browser of the learner sends such a photo. A PDF ignores the note that turns a photo,
         # and the hidden data of a phone can hold the place where the learner took it.
-        if (
-            image.format == "JPEG"
-            and image.mode in COLOR_SPACES
-            and not HIDDEN_DATA & image.info.keys()
-        ):
+        if image.format == "JPEG" and image.mode in COLOR_SPACES and not _has_hidden_data(image):
             return photo, image
         turned = ImageOps.exif_transpose(image).convert("RGB")
+        # Pillow writes the comment of the old photo into the new one.
+        turned.info.clear()
         output = io.BytesIO()
         turned.save(output, "JPEG", quality=90)
     except Exception:  # noqa: BLE001

@@ -7,10 +7,16 @@ import httpx
 import pytest
 from PIL import Image
 from pypdf import PdfReader
+from sqlalchemy import select
 
+from suro.database import Database
 from suro.material import photos
 from suro.material.page_images import page_images
+from suro.models import Material
+from suro.outside.storage import LocalStorage
 from tests.support import ScriptedAi
+
+SECRET = b"Quezon City"
 
 
 def photo(color: str = "white", size: tuple[int, int] = (300, 400), kind: str = "JPEG") -> bytes:
@@ -128,3 +134,38 @@ async def test_a_print_jpeg_with_four_inks_keeps_its_colors(
     [image] = await page_images(sent, [1])
     red, green, _ = cast("tuple[int, int, int]", Image.open(io.BytesIO(image)).getpixel((500, 500)))
     assert (red > 200, green < 100) == (True, True)
+
+
+def with_segment(jpeg: bytes, marker: int, data: bytes) -> bytes:
+    """The JPEG with one more segment after its first two bytes."""
+    segment = bytes([0xFF, marker]) + (len(data) + 2).to_bytes(2) + data
+    return jpeg[:2] + segment + jpeg[2:]
+
+
+def iptc_city(city: bytes) -> bytes:
+    """A Photoshop block whose IPTC record 2:90 holds a city."""
+    record = b"\x1c\x02\x5a" + len(city).to_bytes(2) + city
+    padding = b"\x00" * (len(record) % 2)
+    return b"Photoshop 3.0\x008BIM\x04\x04\x00\x00" + len(record).to_bytes(4) + record + padding
+
+
+@pytest.mark.parametrize(
+    ("marker", "data"),
+    [(0xED, iptc_city(SECRET)), (0xFE, b"Taken in " + SECRET)],
+    ids=["IPTC", "comment"],
+)
+async def test_the_hidden_data_of_a_photo_does_not_reach_the_pdf(
+    client: httpx.AsyncClient,
+    empty_database: Database,
+    ai: ScriptedAi,
+    storage: LocalStorage,
+    marker: int,
+    data: bytes,
+) -> None:
+    sent = await uploaded_pdf(client, ai, with_segment(photo(), marker, data))
+
+    async with empty_database.transaction() as db:
+        copy_path = (await db.scalars(select(Material.copy_path))).one()
+    assert copy_path is not None
+    in_copy, in_upload = SECRET in await storage.load(copy_path), SECRET in sent
+    assert (in_copy, in_upload) == (False, False)
