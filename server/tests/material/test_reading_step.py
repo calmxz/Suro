@@ -149,14 +149,20 @@ class HeldStorage(LocalStorage):
         return await super().save(name, data)
 
 
-async def test_a_material_is_not_long_before_suro_knows_which_pages_it_can_read(
-    empty_database: Database, ai: ScriptedAi, clock: FixedClock, tmp_path: Path
+@pytest.mark.parametrize(("pictures", "is_long"), [(9, False), (10, True)])
+async def test_all_pages_count_until_suro_knows_which_ones_it_can_read(
+    empty_database: Database,
+    ai: ScriptedAi,
+    clock: FixedClock,
+    tmp_path: Path,
+    pictures: int,
+    is_long: bool,
 ) -> None:
     held = HeldStorage(tmp_path)
     outside = OutsideServices(ai=ai, clock=clock, storage=held)
     async with open_client(empty_database, outside) as client, asyncio.timeout(10):
         given = asyncio.create_task(
-            give_pdf(client, ["Cells make energy from food.", *[PICTURE] * 11])
+            give_pdf(client, ["Cells make energy from food.", *[PICTURE] * pictures])
         )
         await held.asked.wait()
         [session] = (await client.get("/api/materials")).json()
@@ -165,7 +171,7 @@ async def test_a_material_is_not_long_before_suro_knows_which_pages_it_can_read(
         after = await material(client, await given)
 
     assert (during["state"], after["state"]) == ("reading", "unreadable_pages")
-    assert (during["is_long"], after["is_long"]) == (False, False)
+    assert (during["is_long"], after["is_long"]) == (is_long, False)
 
 
 @pytest.mark.usefixtures("fast_retries")

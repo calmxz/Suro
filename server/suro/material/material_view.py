@@ -49,8 +49,8 @@ class MaterialView(BaseModel):
     state: State
     # None when Suro does not read the material now.
     activity: Activity | None
-    # The reading can take a few minutes, because Suro reads many pages. False until the pages are
-    # saved, because Suro does not know before that which ones it can read.
+    # The reading can take a few minutes, because Suro reads many pages. Until the pages are saved,
+    # all of them count: the OCR may be reading them, and that is the longest wait.
     is_long: bool
     session_name: str
     objectives: list[ObjectiveView]
@@ -110,11 +110,12 @@ async def material_view_in(db: AsyncSession, now: datetime, material_id: int) ->
         )
     ).all()
     to_read = [page for page in pages if page.unreadable_reason is None]
+    page_count = len(to_read) if pages else material.page_count
     return MaterialView(
         id=material.id,
         state=state_of(material, now),
         activity=activity_of(material, now),
-        is_long=len(to_read) > MOST_PAGES_OF_A_SHORT_READING
+        is_long=page_count > MOST_PAGES_OF_A_SHORT_READING
         # The OCR reads the photos before their pages are saved.
         or (photos.is_set(material.fingerprint) and material.page_count > MOST_QUICK_PHOTOS),
         session_name=material.session_name,
