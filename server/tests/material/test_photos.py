@@ -1,6 +1,7 @@
 """A set of page photos becomes one material, with one page for each photo."""
 
 import io
+from typing import cast
 
 import httpx
 import pytest
@@ -8,6 +9,7 @@ from PIL import Image
 from pypdf import PdfReader
 
 from suro.material import photos
+from suro.material.page_images import page_images
 from tests.support import ScriptedAi
 
 
@@ -71,3 +73,58 @@ async def test_a_set_that_breaks_a_limit_is_refused_with_the_problem(
     assert words in response.json()["detail"]
     assert (await client.get("/api/materials")).json() == []
     assert ai.uploads == []
+
+
+async def uploaded_pdf(client: httpx.AsyncClient, ai: ScriptedAi, *files: bytes) -> bytes:
+    material_id = (await give(client, *files)).json()["id"]
+    await client.post(f"/api/materials/{material_id}/continue", json={"use_as_pictures": True})
+    return ai.uploads[0][1]
+
+
+async def test_a_jpeg_goes_into_the_pdf_byte_for_byte(
+    client: httpx.AsyncClient, ai: ScriptedAi
+) -> None:
+    color, gray = photo("red"), io.BytesIO()
+    Image.new("L", (300, 400), 90).save(gray, "JPEG")
+
+    sent = await uploaded_pdf(client, ai, color, gray.getvalue())
+
+    assert color in sent
+    assert gray.getvalue() in sent
+    for page in PdfReader(io.BytesIO(sent)).pages:
+        assert page.mediabox.width / page.mediabox.height == pytest.approx(300 / 400)
+
+
+async def test_a_sideways_photo_is_turned_and_loses_its_hidden_data(
+    client: httpx.AsyncClient, ai: ScriptedAi
+) -> None:
+    # A phone saves an upright page as a wide photo, with a note to turn it by 90 degrees.
+    wide = Image.new("RGB", (400, 300), "white")
+    wide.paste("red", (0, 0, 100, 300))
+    exif = Image.Exif()
+    exif[0x0112] = 6
+    exif[0x010F] = "SecretPhone"
+    output = io.BytesIO()
+    wide.save(output, "JPEG", exif=exif)
+
+    sent = await uploaded_pdf(client, ai, output.getvalue())
+
+    [page] = PdfReader(io.BytesIO(sent)).pages
+    assert page.mediabox.height > page.mediabox.width
+    shown = Image.open(io.BytesIO(page.images[0].data or b"")).convert("RGB")
+    red, green, _ = cast("tuple[int, int, int]", shown.getpixel((150, 20)))
+    assert (red > 200, green < 100) == (True, True)
+    assert b"SecretPhone" not in sent
+
+
+async def test_a_print_jpeg_with_four_inks_keeps_its_colors(
+    client: httpx.AsyncClient, ai: ScriptedAi
+) -> None:
+    output = io.BytesIO()
+    Image.new("CMYK", (300, 400), (0, 255, 255, 0)).save(output, "JPEG")
+
+    sent = await uploaded_pdf(client, ai, output.getvalue())
+
+    [image] = await page_images(sent, [1])
+    red, green, _ = cast("tuple[int, int, int]", Image.open(io.BytesIO(image)).getpixel((500, 500)))
+    assert (red > 200, green < 100) == (True, True)

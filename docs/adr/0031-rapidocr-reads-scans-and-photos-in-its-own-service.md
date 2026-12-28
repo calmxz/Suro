@@ -17,7 +17,7 @@ This replaces the trial of Google's OCR in ADR 0008, and it changes ADR 0013: a 
 5. **If the OCR fails or is not sure of a page, the model reads the page alone.** Suro does not ask first. It tells the learner which pages it could not check against a text.
 6. **If the OCR works and finds almost no text, Suro asks the learner.** Such a page can be a diagram, or a photo that nobody can read. The learner uses it as a picture, or leaves it out.
 7. **"Not sure" is a confidence below 0.92.** In the test, each page that people read easily got 0.946 or more, and each page that was too blurry got 0.908 or less.
-8. **A set of photos becomes one PDF on the server,** with one photo on each page. So the split, the tutor, and the page numbers need no second path. Suro's own copy is this PDF. The photos themselves give the fingerprint, because the bytes of the PDF change each time.
+8. **A set of photos becomes one PDF on the server,** with one photo on each page. So the split, the tutor, and the page numbers need no second path. Suro's own copy is this PDF. The photos themselves give the fingerprint, because the bytes of the PDF change each time. A JPEG goes into the PDF byte for byte. The server makes a new JPEG only of a PNG, a WebP, a photo with four inks, and a photo with hidden data, such as its rotation or its place.
 9. **The judge gets each of these pages as an image,** and its prompt does not change. Only code reads the text of the OCR, to find the concept's own words.
 10. **The table `ocr_lines` has the pages and the seconds of the OCR for each material.** They cost server time and no AI budget, so they are not in the ledger of the AI calls.
 
@@ -36,6 +36,8 @@ This replaces the trial of Google's OCR in ADR 0008, and it changes ADR 0013: a 
 
 - The test used simulated photos of 7 English PDFs. Nobody has tested real phone photos, Filipino text, or Google's OCR on the same pages. [Test the reading on real materials](https://github.com/calmxz/Suro/issues/102) does.
 - A page takes about 7 to 9 seconds on one core of a desktop computer, so 20 photos take 2 to 3 minutes before the reading check starts.
+- Claude sees a page of a PDF with at most 1,568 visual tokens, about 930 by 1,320 pixels for a photo, and an image of its own with up to 4,784. The judge gets the images, and the split and the tutor get the PDF. On 12 simulated photos, RapidOCR found 95.9% of the words at the small size and 96.9% at the large one, so a normal page stays readable. Small print, or an open book with two pages in one photo, was not tested.
+- PDF cannot hold a WebP or an AVIF, and Claude does not read AVIF, so the photos are JPEG.
 - ONNX Runtime, which runs the models, sends events about its use to Microsoft by default. The service switches this off.
 - After two failures in a row, or after 30 minutes, the other pages of the material do not wait for the OCR.
 - Suro does not find a scan whose scanner put a visible text under the picture. It trusts that text.

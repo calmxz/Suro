@@ -92,6 +92,24 @@ test('a photo becomes at most 2000 pixels long before it leaves the browser', as
   expect(size).toEqual([1500, 2000]);
 });
 
+test('a sideways photo of a phone is turned upright', async ({ page }) => {
+  await page.goto('/');
+  const wide = await photo(page, 'sideways.jpg', { ...readable, width: 1600, height: 1200 });
+  // The note in a photo (Exif) that says: turn it by 90 degrees.
+  const note = Buffer.from(
+    'ffe10022457869660000' + '49492a0008000000' + '0100' + '120103000100000006000000' + '00000000',
+    'hex',
+  );
+  const buffer = Buffer.concat([wide.buffer.subarray(0, 2), note, wide.buffer.subarray(2)]);
+  await upload(page).setInputFiles({ ...wide, buffer });
+
+  await expect(page.getByRole('img', { name: 'Photo of page 1' })).toBeVisible();
+  const size = await page.evaluate<Array<number>>(
+    `[...document.querySelectorAll('.photos img')].flatMap((i) => [i.naturalWidth, i.naturalHeight])`,
+  );
+  expect(size).toEqual([1200, 1600]);
+});
+
 test('a file that is no photo is named, and the good photos stay', async ({ page }) => {
   await page.goto('/');
   await upload(page).setInputFiles([
