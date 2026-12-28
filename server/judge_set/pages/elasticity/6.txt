@@ -1,0 +1,29 @@
+Figure 5.3 Price Elasticity of Supply We calculate the price elasticity of supply as the percentage change in
+quantity divided by the percentage change in price.
+Using the Midpoint Method,
+% change in quantity = 13,000 – 10,000 (13,000 + 10,000)/2 × 100
+= 3,000 11,500 × 100
+= 26.1
+% change in price = $700 – $650 ⎛
+⎝$700 + $650)/2 × 100
+= 50 675 × 100
+= 7.4
+Price Elasticity of Supply = 26.1%   7.4%
+= 3.53
+Again, as with the elasticity of demand, the elasticity of supply is not followed by any units. Elasticity is a ratio of one
+percentage change to another percentage change—nothing more—and we read it as an absolute value. In this case,
+a 1% rise in price causes an increase in quantity supplied of 3.5%. The greater than one elasticity of supply means
+that the percentage change in quantity supplied will be greater than a one percent price change. If you're starting to
+wonder if the concept of slope fits into this calculation, read the following Clear It Up box.
+Is the elasticity the slope?
+It is a common mistake to confuse the slope of either the supply or demand curve with its elasticity. The
+slope is the rate of change in units along the curve, or the rise/run (change in y over the change in x). For
+example, in Figure 5.2, at each point shown on the demand curve, price drops by $10 and the number of units
+demanded increases by 200 compared to the point to its left. The slope is –10/200 along the entire demand
+curve and does not change. The price elasticity, however, changes along the curve. Elasticity between points
+A and B was 0.45 and increased to 1.47 between points G and H. Elasticity is the percentage change, which
+is a different calculation from the slope and has a different meaning.
+When we are at the upper end of a demand curve, where price is high and the quantity demanded is low, a
+small change in the quantity demanded, even in, say, one unit, is pretty big in percentage terms. A change
+112 Chapter 5 | Elasticity
+This OpenStax book is available for free at http://cnx.org/content/col12122/1.4

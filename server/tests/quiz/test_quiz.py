@@ -230,8 +230,8 @@ async def test_the_judge_gets_the_question_the_criterion_the_answer_and_the_conc
     )
     # The pages of the concept C2 are 3 and 2: the passage has them in page order.
     assert judge_message(request) == (
-        "Concept: Concept C2\n\n"
         f"<passage>\n[page 2]\n{pages[2]}\n\n[page 3]\n{pages[3]}\n</passage>\n\n"
+        "Concept: Concept C2\n\n"
         "The tutor asked: Question 1 on C2?\n\n"
         "<criterion>\nCriterion 1 on C2.\n</criterion>\n\n"
         "The learner answered:\n<answer>\nEnergy from food.\n</answer>\n\n"
@@ -291,11 +291,9 @@ async def test_the_judge_reads_an_answer_while_the_next_question_is_open(
     assert len(judge_requests(held)) == 1
 
 
-def test_the_judges_system_text_is_the_tested_prompt_v4() -> None:
-    assert len(judge.SYSTEM) == 2789
-    assert judge.SYSTEM.startswith("You judge one answer from an adult learner. A tutor asked")
-    assert judge.SYSTEM.endswith("If you are unsure between move_on and probe, choose probe.")
+def test_the_judges_system_text_did_not_change_since_its_last_run_of_the_test_set() -> None:
+    """After a change to the text, run the test set of the judge. Then put the new hash here."""
     assert (
         hashlib.sha256(judge.SYSTEM.encode()).hexdigest()
-        == "a52d9dccfa915c3a5097b27378aea995b7e47be9a23de2ac722f60e27dde1d9e"
+        == "9800e96f8a9e4659b8a81a595b33d6fdb91b7a93abd2d72bf66c07d8ea4d887d"
     )

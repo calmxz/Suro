@@ -1,0 +1,19 @@
+{
+  "material": "elasticity",
+  "concept": "Constant unitary elasticity supply curve",
+  "pages": [
+    9
+  ],
+  "question": "Compare the shape of a constant unitary elasticity supply curve with that of a constant unitary elasticity demand curve.",
+  "criterion": "A constant unitary elasticity supply curve is a straight line through the origin, whereas a constant unitary elasticity demand curve is curved.",
+  "quote": "A constant unitary elasticity supply curve is a straight line reaching up from the origin. Between each pair of points, the percentage increase in quantity supplied is the same as the percentage increase in price.",
+  "answers": [
+    {
+      "kind": "learner_complete",
+      "answer": "supply is straight, demand is curved",
+      "correct": [
+        "move_on"
+      ]
+    }
+  ]
+}

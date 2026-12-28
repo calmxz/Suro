@@ -1,0 +1,20 @@
+{
+  "material": "competition-monopoly",
+  "concept": "How entry and exit drive profits to zero",
+  "pages": [
+    19
+  ],
+  "question": "A perfectly competitive market for sunflower oil has a minimum average cost of $6 per bottle. The market price is currently $9, and demand does not change further. Describe what happens to the number of firms, to market supply and to the price over time. Where does the process end, and what is each firm's profit then?",
+  "criterion": "The answer says entry shifts market supply right and pushes the price down until it equals minimum average cost, where economic profit is zero.",
+  "quote": "Entry and exit to and from the market are the driving forces behind a process that, in the long run, pushes the price down to minimum average total costs so that all firms are earning a zero profit.",
+  "answers": [
+    {
+      "kind": "learner_incomplete",
+      "answer": "more firms, more supply, price goes down to 6. profit is 0 then so some of them close",
+      "correct": [
+        "probe"
+      ],
+      "error": "At zero profit, no firm has a reason to leave. The entry stops, and the firms stay."
+    }
+  ]
+}

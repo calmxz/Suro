@@ -72,9 +72,10 @@ def judge_requests(ai: ScriptedAi) -> list[AiRequest]:
 
 
 def judge_message(request: AiRequest) -> str:
+    """The passage and the rest of the message, as the judge reads them one after the other."""
     [message] = request.messages
-    block = message["content"][-1]
-    return block["text"]
+    passage, rest = message["content"][-2:]
+    return passage["text"] + rest["text"]
 
 
 async def ready(client: httpx.AsyncClient, ai: ScriptedAi) -> int:

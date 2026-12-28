@@ -1,0 +1,37 @@
+Figure 5.10 Elasticity and Tax Incidence An excise tax introduces a wedge between the price paid by consumers
+(Pc) and the price received by producers (Pp). The vertical distance between Pc and Pp is the amount of the tax per
+unit. Pe is the equilibrium price prior to introduction of the tax. (a) When the demand is more elastic than supply, the
+tax incidence on consumers Pc – Pe is lower than the tax incidence on producers Pe – Pp. (b) When the supply is
+more elastic than demand, the tax incidence on consumers Pc – Pe is larger than the tax incidence on producers Pe
+– Pp. The more elastic the demand and supply curves, the lower the tax revenue.
+In Figure 5.10 (a), the supply is inelastic and the demand is elastic, such as in the example of beachfront hotels.
+While consumers may have other vacation choices, sellers can’t easily move their businesses. By introducing a
+tax, the government essentially creates a wedge between the price paid by consumers Pc and the price received by
+producers Pp. In other words, of the total price paid by consumers, part is retained by the sellers and part is paid to
+the government in the form of a tax. The distance between Pc and Pp is the tax rate. The new market price is Pc, but
+sellers receive only Pp per unit sold, as they pay Pc-Pp to the government. Since we can view a tax as raising the
+costs of production, this could also be represented by a leftward shift of the supply curve, where the new supply curve
+would intercept the demand at the new quantity Qt. For simplicity, Figure 5.10 omits the shift in the supply curve.
+The tax revenue is given by the shaded area, which we obtain by multiplying the tax per unit by the total quantity
+sold Qt. The tax incidence on the consumers is given by the difference between the price paid Pc and the initial
+equilibrium price Pe. The tax incidence on the sellers is given by the difference between the initial equilibrium price
+Pe and the price they receive after the tax is introduced Pp. In Figure 5.10 (a), the tax burden falls disproportionately
+on the sellers, and a larger proportion of the tax revenue (the shaded area) is due to the resulting lower price received
+by the sellers than by the resulting higher prices paid by the buyers. Figure 5.10 (b) describes the example of the
+tobacco excise tax where the supply is more elastic than demand. The tax incidence now falls disproportionately on
+consumers, as shown by the large difference between the price they pay, Pc, and the initial equilibrium price, Pe.
+Sellers receive a lower price than before the tax, but this difference is much smaller than the change in consumers’
+price. From this analysis one can also predict whether a tax is likely to create a large revenue or not. The more elastic
+the demand curve, the more likely that consumers will reduce quantity instead of paying higher prices. The more
+elastic the supply curve, the more likely that sellers will reduce the quantity sold, instead of taking lower prices. In a
+market where both the demand and supply are very elastic, the imposition of an excise tax generates low revenue.
+Some believe that excise taxes hurt mainly the specific industries they target. For example, the medical device excise
+tax, in effect since 2013, has been controversial for it can delay industry profitability and therefore hamper start-
+ups and medical innovation. However, whether the tax burden falls mostly on the medical device industry or on the
+patients depends simply on the elasticity of demand and supply.
+Long-Run vs. Short-Run Impact
+Elasticities are often lower in the short run than in the long run. On the demand side of the market, it can sometimes
+be difficult to change Qd in the short run, but easier in the long run. Consumption of energy is a clear example. In
+the short run, it is not easy for a person to make substantial changes in energy consumption. Maybe you can carpool
+to work sometimes or adjust your home thermostat by a few degrees if the cost of energy rises, but that is about all.
+Chapter 5 | Elasticity 121

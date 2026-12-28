@@ -1,0 +1,27 @@
+We can usefully divide elasticities into three broad categories: elastic, inelastic, and unitary. An elastic demand or
+elastic supply is one in which the elasticity is greater than one, indicating a high responsiveness to changes in price.
+Elasticities that are less than one indicate low responsiveness to price changes and correspond to inelastic demand or
+inelastic supply. Unitary elasticities indicate proportional responsiveness of either demand or supply, as Table 5.1
+summarizes.
+If . . . Then . . . And It Is Called . . .
+% change in quantity > % change in price % change in quantity
+% change in price > 1 Elastic
+% change in quantity = % change in price % change in quantity
+% change in price = 1 Unitary
+% change in quantity < % change in price % change in quantity
+% change in price < 1 Inelastic
+Table 5.1 Elastic, Inelastic, and Unitary: Three Cases of Elasticity
+Before we delve into the details of elasticity, enjoy this article (http://openstaxcollege.org/l/Super_Bowl) on
+elasticity and ticket prices at the Super Bowl.
+To calculate elasticity along a demand or supply curve economists use the average percent change in both quantity
+and price. This is called the Midpoint Method for Elasticity, and is represented in the following equations:
+% change in quantity = Q2 – Q1 ⎛
+⎝Q2 + Q1 ⎞ ⎠/2 × 100
+% change in price = P2 – P1 ⎛
+⎝P2 + P1 ⎞ ⎠/2 × 100
+The advantage of the Midpoint Method is that one obtains the same elasticity between two price points whether there
+is a price increase or decrease. This is because the formula uses the same base (average quantity and average price)
+for both cases.
+Calculating Price Elasticity of Demand
+Let’s calculate the elasticity between points A and B and between points G and H as Figure 5.2 shows.
+Chapter 5 | Elasticity 109

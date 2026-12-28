@@ -9,7 +9,8 @@ from suro.outside import Attempt
 from suro.sessions.session_name import one_line
 
 # The percentage of wrong verdicts that a kind of answer may have. None: no pass line.
-# The owner set the lines on 2026-12-24: see ADR 0027.
+# The owner set the lines on 2026-12-24, and those of the learner answers on 2026-12-28 (2 of 11, and
+# 2 of 8): see ADR 0027.
 LINES: dict[str, int | None] = {
     "full": 5,
     "core": 10,
@@ -21,6 +22,8 @@ LINES: dict[str, int | None] = {
     "false_out": None,
     "true_in": None,
     "true_out": None,
+    "learner_complete": 19,
+    "learner_incomplete": 25,
 }
 
 type Call = dict[str, Any]

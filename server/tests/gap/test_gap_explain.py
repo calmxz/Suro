@@ -6,6 +6,7 @@ from sqlalchemy import select
 
 from suro.database import Database
 from suro.gap import gap
+from suro.material.split import CRITERION_RULE
 from suro.models import Learner, QuizQuestion, TutorConversation
 from suro.tutor import tutor
 from tests.gap_support import (
@@ -56,6 +57,17 @@ async def test_a_skip_sends_the_tutor_the_full_reasons_and_asks_for_an_applied_q
     assert "Do not repeat the objective." in text
     assert "asks the learner to apply the idea" in text
     assert "new_try_question" in text
+
+
+async def test_the_question_of_a_new_try_gets_the_rule_for_a_criterion(
+    client: httpx.AsyncClient, ai: ScriptedAi
+) -> None:
+    material_id = await in_work(client, ai)
+    ai.scripts["tutor"] = [tried()]
+
+    await explain(client, material_id, None)
+
+    assert CRITERION_RULE in note_of(tutor_requests(ai)[-1])
 
 
 async def test_what_the_learner_says_is_unclear_goes_to_the_tutor_as_the_learners_words(

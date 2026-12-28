@@ -1,7 +1,7 @@
 """The split: one AI call that turns a material into objectives, concepts, and quiz questions.
 
 The prompt and the schema are form a of the test of 2026-12-03 (issue #32), word for word, but for
-the rule on the language: see ADR 0021.
+the rule on the language, and the rule for a mastery criterion: see ADR 0021 and ADR 0033.
 """
 
 import logging
@@ -35,8 +35,8 @@ SYSTEM = (
     "The instructions follow the material."
 )
 
-# How to write a mastery criterion. The question writer of the final assessment gets it too.
-CRITERION_RULE = """from that short answer, take the one claim that an answer to this question must show to prove the core idea of the concept. Write it as one sentence. An answer either shows it or does not. Leave out examples, secondary points, and details. Do not use degree words such as "fully", "partly", "clearly", or "in detail". The judge treats every part of the criterion as a requirement, and it uses the criterion for this question only."""
+# How to write a mastery criterion, for every call that writes one. It follows the short answer.
+CRITERION_RULE = """read the question that you wrote again, and write what an answer to it must show. The criterion holds each part that the question asks for, and nothing that it does not ask for, also when the short answer says more. If the question asks for one thing, the criterion is one claim. If it asks for more, such as two cases, or all the conditions of something, the criterion names each of them. Write it as one sentence. An answer either shows a part or does not. Ask for a part only as exactly as the question does. Leave out what the question already states, examples, secondary points, and details. Do not use degree words such as "fully", "partly", "clearly", or "in detail". A judge uses the criterion for this question only."""
 
 INSTRUCTIONS = f"""You prepare a study material for a tutor of adult learners. Read the attached material and split it into objectives and concepts. The tutor teaches one concept at a time. A quiz then asks the questions that you write, word for word, and a judge checks each learner answer against the mastery criterion of that one question.
 

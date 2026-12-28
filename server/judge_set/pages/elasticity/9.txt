@@ -1,0 +1,27 @@
+line, and that line goes through the origin. In each pair of points on the supply curve there is an equal difference in
+quantity of 30. However, in percentage value, using the midpoint method, the steps are decreasing as one moves from
+left to right, from 28.6% to 22.2% to 18.2%, because the quantity points in each percentage calculation are getting
+increasingly larger, which expands the denominator in the elasticity calculation of the percentage change in quantity.
+Consider the price changes moving up the supply curve in Figure 5.7. From points D to E to F and to G on the supply
+curve, each step of $1.50 is the same in absolute value. However, if we measure the price changes in percentage
+change terms, using the midpoint method, they are also decreasing, from 28.6% to 22.2% to 18.2%, because the
+original price points in each percentage calculation are getting increasingly larger in value, increasing the denominator
+in the calculation of the percentage change in price. Along the constant unitary elasticity supply curve, the percentage
+quantity increases on the horizontal axis exactly match the percentage price increases on the vertical axis—so this
+supply curve has a constant unitary elasticity at all points.
+Figure 5.7 A Constant Unitary Elasticity Supply Curve A constant unitary elasticity supply curve is a straight line
+reaching up from the origin. Between each pair of points, the percentage increase in quantity supplied is the same as
+the percentage increase in price.
+5.3 | Elasticity and Pricing
+By the end of this section, you will be able to:
+• Analyze how price elasticities impact revenue
+• Evaluate how elasticity can cause shifts in demand and supply
+• Predict how the long-run and short-run impacts of elasticity affect equilibrium
+• Explain how the elasticity of demand and supply determine the incidence of a tax on buyers and
+sellers
+Studying elasticities is useful for a number of reasons, pricing being most important. Let’s explore how elasticity
+relates to revenue and pricing, both in the long and short run. First, let’s look at the elasticities of some common goods
+and services.
+Table 5.2 shows a selection of demand elasticities for different goods and services drawn from a variety of different
+studies by economists, listed in order of increasing elasticity.
+Chapter 5 | Elasticity 115

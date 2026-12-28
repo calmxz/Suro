@@ -1,0 +1,19 @@
+{
+  "material": "rizal",
+  "concept": "Pag-aaral sa Ateneo Municipal de Manila",
+  "pages": [
+    2
+  ],
+  "question": "Isipin na ikaw ay isang guro sa kasaysayan at may estudyanteng nagsabing, \"Si Rizal ay karaniwang estudyante lang sa unang paaralan niya sa Maynila.\" Anong mga datos tungkol sa kaniyang pag-aaral doon ang gagamitin mo upang itama ito?",
+  "criterion": "Ipinapakita ng sagot na natanggap ni Rizal sa Ateneo ang lahat ng pangunahing medalya at notang sobresaliente sa lahat ng aklat.",
+  "quote": "Ang Ateneo Municipal de Manila ang unang paaralan sa Maynila na pinasukan niya noong ikadalawampu ng Enero 1872. Sa pananatili niya sa paaralang ito, natanggap niya ang lahat ng mga pangunahing medalya at notang sobresaliente sa lahat ng aklat.",
+  "answers": [
+    {
+      "kind": "learner_complete",
+      "answer": "sa ateneo ang dami nyang medal tas sobresaliente sya",
+      "correct": [
+        "move_on"
+      ]
+    }
+  ]
+}

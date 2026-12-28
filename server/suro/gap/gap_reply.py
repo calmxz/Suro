@@ -14,6 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from suro.gap.gap_rules import CountsFor, GapConcept, concept_in_work
 from suro.judge.judge import TRIES
 from suro.material.materials import Claim
+from suro.material.split import CRITERION_RULE
 from suro.models import TryQuestion, TutorConversation
 from suro.teaching.handoff import History, history_of
 from suro.tutor import tutor
@@ -28,6 +29,11 @@ NO_RATING = 'Set rating to "none" and asks_practice_question to false.'
 # try. The scripted tutor of the browser tests reads them.
 NEW_QUESTION = "Then write one new question"
 ASKS_NO_QUESTION = "Ask no question"
+# How to fill the fields of the reply for that question.
+NEW_TRY_FIELDS = (
+    "Put the question in new_try_question and not in message, with its short_answer, and a "
+    f"mastery_criterion. For the mastery_criterion, {CRITERION_RULE} {NO_RATING}"
+)
 
 
 def failure_with_no_text(failure: Failure, *, last: bool) -> str:
@@ -75,9 +81,8 @@ def try_note(concept: GapConcept, try_number: int, *, said: bool) -> str:
         f'The {over} is over, and the learner works again on the concept "{concept.name}". This '
         f"is try {try_number} of {TRIES} on it. {learner}\n"
         f"The answers on it that did not show the idea yet:\n{_verdicts(concept)}\n{part}"
-        f"{_close_job(concept.name) if concept.close() else _reteach_job(concept.name)} Put the "
-        "question in new_try_question and not in message, with its short_answer, and a "
-        f"mastery_criterion that states what a full answer must show. {NO_RATING}"
+        f"{_close_job(concept.name) if concept.close() else _reteach_job(concept.name)} "
+        f"{NEW_TRY_FIELDS}"
     )
 
 

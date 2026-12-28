@@ -29,7 +29,7 @@ async def test_the_judge_gets_a_scanned_page_as_an_image(
             update(Page).where(Page.number == 2).values(text="0CR w0rds", read_from="ocr")
         )
 
-    label, image, text = await judged_with(client, ai, material_id)
+    label, image, text, _ = await judged_with(client, ai, material_id)
 
     assert label == {"type": "text", "text": "Page 2 of the passage is this image:"}
     assert image["source"]["media_type"] == "image/jpeg"
@@ -45,9 +45,9 @@ async def test_a_concept_on_text_pages_gets_no_image(
 ) -> None:
     material_id = await in_quiz(client, ai)
 
-    [only] = await judged_with(client, ai, material_id)
+    blocks = await judged_with(client, ai, material_id)
 
-    assert only["type"] == "text"
+    assert [block["type"] for block in blocks] == ["text", "text"]
 
 
 async def test_a_word_that_the_ocr_read_on_a_scan_is_a_word_of_the_concept(

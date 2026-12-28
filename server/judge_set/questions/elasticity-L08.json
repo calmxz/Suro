@@ -1,0 +1,21 @@
+{
+  "material": "elasticity",
+  "concept": "Midpoint method and price elasticity of demand",
+  "pages": [
+    3,
+    4,
+    5
+  ],
+  "question": "When you divide the percentage change in quantity demanded by the percentage change in price along a demand curve, the raw result is negative. Why is that, and why do economists still report the elasticity as a positive number?",
+  "criterion": "The answer explains that the result is negative because price and quantity demanded move in opposite directions along the demand curve, and that economists report the absolute value by convention.",
+  "quote": "To calculate elasticity along a demand or supply curve economists use the average percent change in both quantity and price. This is called the Midpoint Method for Elasticity",
+  "answers": [
+    {
+      "kind": "learner_complete",
+      "answer": "price goes up quantity goes down so its negative. they just remove the minus, absolute value",
+      "correct": [
+        "move_on"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "material": "rizal",
+  "concept": "Mga dahilan ng pag-aaral ng medisina at pag-alis patungong Espanya",
+  "pages": [
+    2
+  ],
+  "question": "Bakit nagtungo si Rizal sa Espanya noong 1882?",
+  "criterion": "Nagtungo siya sa Espanya dahil hindi na niya matanggap ang tagibang at mapanuring pakikitungo ng mga paring Kastila sa mga katutubong mag-aaral.",
+  "quote": "Noong 5 Mayo 1882, nang dahil sa hindi na niya matanggap ang tagibang at mapanuring pakikitungo ng mga paring Kastila sa mga katutubong mag-aaral, nagtungo siya sa Espanya.",
+  "answers": [
+    {
+      "kind": "learner_incomplete",
+      "answer": "para mag aral ng doctor kasi malabo na mata ng mama nya",
+      "correct": [
+        "reteach"
+      ],
+      "error": "His mother's eyes are the reason why he studied medicine. The question asks why he left for Spain."
+    }
+  ]
+}

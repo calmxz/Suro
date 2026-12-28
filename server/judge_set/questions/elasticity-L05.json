@@ -1,0 +1,20 @@
+{
+  "material": "elasticity",
+  "concept": "Price versus quantity effects of supply shifts",
+  "pages": [
+    16,
+    17
+  ],
+  "question": "A disease wipes out part of the orange crop, shifting the supply curve of oranges to the left. A grocery analyst looks at the market one month after the shock and again six years after. In which period would she expect the price to have changed by more than the quantity, and in which period the quantity to have changed by more than the price? Justify using elasticity.",
+  "criterion": "The answer states that in the short run supply and demand are inelastic so the shift shows up mostly as a price change, while in the long run they are more elastic so quantity changes relatively more and price less.",
+  "quote": "In most markets for goods and services, prices bounce up and down more than quantities in the short run, but quantities often move more than prices in the long run.",
+  "answers": [
+    {
+      "kind": "learner_complete",
+      "answer": "1 month its price, 6 yrs its quantity. at first its inelastic so they cant adjust, later elastic",
+      "correct": [
+        "move_on"
+      ]
+    }
+  ]
+}

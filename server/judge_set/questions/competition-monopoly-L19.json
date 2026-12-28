@@ -1,0 +1,21 @@
+{
+  "material": "competition-monopoly",
+  "concept": "Why monopoly marginal revenue is below price",
+  "pages": [
+    38,
+    43
+  ],
+  "try_number": 2,
+  "question": "A monopolist sells 6 units at a price of $700 (total revenue $4,200). To sell 7 units, it must lower the price to $600 (total revenue $4,200). What is the marginal revenue of the 7th unit? Explain it by separating what the new unit adds and what the price cut takes away from the units already sold, and say how the result compares with the $600 price.",
+  "criterion": "A full answer must give MR = 0 (change in total revenue of $4,200 - $4,200 divided by 1 unit) and must explain both effects: the gain from selling the extra unit at the new price ($600) and the loss from the lower price on the 6 units already sold (6 x $100 = $600), concluding that MR is below the price because the price cut applies to all units, not because of costs.}",
+  "quote": "When a monopolist increases sales by one unit, it gains some marginal revenue from selling that extra unit, but also loses some marginal revenue because it must now sell every other unit at a lower price.",
+  "answers": [
+    {
+      "kind": "learner_complete",
+      "answer": "0. adds 600 but loses 100 on the 6 others, so way below 600",
+      "correct": [
+        "move_on"
+      ]
+    }
+  ]
+}

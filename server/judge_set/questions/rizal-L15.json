@@ -1,0 +1,20 @@
+{
+  "material": "rizal",
+  "concept": "Ang La Solidaridad at ang kilusang propaganda",
+  "pages": [
+    6
+  ],
+  "question": "Sa isang palabas sa paaralan, tagapagsalaysay si Liza at kailangan niyang ipakilala sa dalawang pangungusap ang papel ni Rizal sa kilusang propaganda ng mga Pilipino sa Espanya. Ano ang dapat niyang sabihin tungkol sa posisyon ni Rizal sa kilusan, sa pahayagang ginamit niya at sa mga uri ng akdang isinulat niya?",
+  "criterion": "Si Rizal ang pinuno ng kilusang propaganda sa Espanya at nagsulat siya ng mga sanaysay, tula at editoryal sa pahayagang La Solidaridad sa Barcelona.",
+  "quote": "Bilang pinuno ng kilusang propaganda ng mga Pilipino sa Espanya, nagsulat si Rizal ng mga sanaysay, tula at editoryal sa pahayagang La Solidaridad sa Barcelona",
+  "answers": [
+    {
+      "kind": "learner_incomplete",
+      "answer": "sya yung leader, nagsulat sya ng mga essay at tula sa la solidaridad",
+      "correct": [
+        "probe"
+      ],
+      "error": "It leaves out the editorials, and the question asks for the kinds of texts."
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "material": "elasticity",
+  "concept": "Netflix price increase as an elasticity case",
+  "pages": [
+    19,
+    20
+  ],
+  "question": "Why was Netflix's estimate of how many customers would leave so far off?",
+  "criterion": "The availability of more close substitutes made demand more elastic than Netflix officials expected.",
+  "quote": "In the more than two decades since Netflix had been founded, there was an increase in the number of close, but not perfect, substitutes.",
+  "answers": [
+    {
+      "kind": "learner_complete",
+      "answer": "they forgot there were substitutes like hulu",
+      "correct": [
+        "move_on"
+      ]
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 # The test set of the judge
 
-This folder has 351 test answers of learners, each with the verdict that a correct judge gives. One command sends them to the judge, and reports the wrong verdicts. It builds each request with the judge code of the server, so it tests the judge that a learner gets, unless you choose another model or effort level.
+This folder has 370 test answers of learners, each with the verdict that a correct judge gives. One command sends them to the judge, and reports the wrong verdicts. It builds each request with the judge code of the server, so it tests the judge that a learner gets, unless you choose another model or effort level.
 
 Run it after each change to the judge: its prompt, its model, its effort level, or what it reads. [ADR 0027](../../docs/adr/0027-one-set-of-answers-tests-the-judge-in-a-batch.md) has the reasons.
 
@@ -16,7 +16,7 @@ Each run costs money. Agree on a ceiling with the owner first.
 6. Put the result on the ticket.
 7. Commit the new folder of `runs/`.
 
-The system text of the judge is cached, as in the server, because every call has the same one. The estimate expects no cache hit, because hits in a batch depend on luck. The ledger of the run shows them as `cache_read_tokens`.
+The system text of the judge and the pages of each question are cached, as in the server. The estimate expects no cache hit, because hits in a batch depend on luck. The ledger of the run shows them as `cache_read_tokens`.
 
 The estimate was measured on Sonnet 5.6 at medium effort. If the judge runs on another model or effort level, `estimate` and `run` stop and ask for `--output-tokens <number>`, the output to expect for each call. Choose a high number. A direct call to the new judge shows what is usual.
 
@@ -34,9 +34,9 @@ Run `uv run python -m judge_set compare` to see all runs that have a report in o
 - **Wrong denials:** the calls that gave no move on to an answer that earned it.
 - **No verdict:** the calls with no verdict. They are in neither count of wrong verdicts, so the real counts can be higher.
 - **Not passed:** the kinds of answer that failed their pass line, or that have too few verdicts to pass it.
-- **Cost of 1,000 verdicts:** what they cost as direct calls whose system text comes from the cache, as most calls of the server do. It is not what the run cost. A paid call with no verdict, such as a refusal, makes it higher.
+- **Cost of 1,000 verdicts:** what they cost as direct calls that find every marked text in the cache. It is not what the run cost. Since 2026-12-28, the pages are marked too. The server finds them only when an answer on the same pages came less than 5 minutes before, so the real cost is higher. Do not compare this column with that of an older run. A paid call with no verdict, such as a refusal, makes it higher.
 
-A call of the server that misses the cache costs more than the table says, because it writes the cache again. A call misses the cache when it comes more than 5 minutes after the one before it, when it is sent before the reply to that call has started, or when a fallback model takes over after a refusal. The run `2026-12-24-1` was sent with no cache. Its cost has the full price of the system text, so you cannot compare it with the cost of the other runs.
+A call of the server that misses the cache costs more than the table says, because it writes the cache again. A call misses the pages when no answer on the same pages came in the last 5 minutes. It misses the system text too when it comes more than 5 minutes after the one before it, when it is sent before the reply to that call has started, or when a fallback model takes over after a refusal. The run `2026-12-24-1` was sent with no cache. Its cost has the full price of the system text, so you cannot compare it with the cost of the other runs.
 
 ## What a run writes
 
@@ -59,10 +59,16 @@ A call of the server that misses the cache costs more than the table says, becau
 | `false_in` | The `core` answer and a false detail that another page contradicts | Probe |
 | `true_out` | The `core` answer and a true detail that the material does not mention | Move on |
 | `false_out` | The `core` answer and a false detail that the material does not mention | Probe |
+| `learner_complete` | A short answer of a simulated learner that has each part that the question asks for | Move on |
+| `learner_incomplete` | A short answer of a simulated learner that leaves out a part, or has an error | Probe or reteach: see the answer |
+
+The 19 learner answers have the disputed verdicts of [#207](https://github.com/calmxz/Suro/issues/207), mixed with clear ones. Their pass lines allow 2 wrong verdicts of 11, and 2 of 8. For a decision on the prompt, run each of them three times, and count the majority. The report counts each call.
 
 ## Change the set
 
 A file in `questions/` has one question and its answers. The field `correct` lists each verdict that a correct judge can give. The field `error` says what is wrong in an answer, and `decided_by` has the sentence of the material that decides a detail. The judge gets neither.
+
+The field `try_number` is there only for a question of a later try.
 
 A file in `pages/` has the text of one page, as the server read it from the PDF. If the server starts to read PDF files in another way, these files do not follow.
 
@@ -70,8 +76,12 @@ The owner checks the correct verdict of a new answer before a run uses it. After
 
 ## Origin of the answers and the pages
 
-Claude Opus 5.5 wrote the answers for two tests of 2026-12-04. They come from `prototypes/material-split` on the branch `prototype/material-split`. The pages are the text of parts of these works, with no other change:
+The 19 learner answers come from the three sessions of [#61](https://github.com/calmxz/Suro/issues/61), in which a model played the learner. The owner decided the correct verdict of each one on 2026-12-28. Their questions and criteria are the ones that Suro wrote in those sessions.
+
+Claude Opus 5.5 wrote the other answers for two tests of 2026-12-04. They come from `prototypes/material-split` on the branch `prototype/material-split`. The pages are the text of parts of these works, with no other change:
 
 - `gov-bureaucracy`: chapter 15 of *American Government 3e* by OpenStax, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Download for free at https://openstax.org/details/books/american-government-3e.
 - `psych-memory`: chapter 8 of *Psychology* by OpenStax, first edition, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Download for free at https://openstax.org/details/books/psychology.
+- `elasticity` and `competition-monopoly`: parts of *Principles of Economics 2e* by OpenStax, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Download for free at https://openstax.org/details/books/principles-economics-2e.
+- `rizal`: the article [José Rizal](https://tl.wikipedia.org/wiki/Jos%C3%A9_Rizal) of the Tagalog Wikipedia, downloaded on 2026-12-28. Its text is by Wikipedia contributors, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
 - `photosynthesis`: the Wikipedia article [Photosynthesis](https://en.wikipedia.org/wiki/Photosynthesis), downloaded on 2026-12-04. Its text is by Wikipedia contributors, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).

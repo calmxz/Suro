@@ -10,7 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from suro.gap.gap_reply import (
     NEW_QUESTION,
-    NO_RATING,
+    NEW_TRY_FIELDS,
     failure_with_no_text,
     message_with_question,
     read_history,
@@ -52,8 +52,7 @@ def question_note(name: str, asked: str) -> str:
         "knows whether it was right. In message, tell the learner in one sentence that Suro could "
         "not check the answer, that this is no fault of theirs, and that a new question comes. Do "
         f"not explain the concept. {NEW_QUESTION} on the same idea, in other words and with "
-        "another example. Put the question in new_try_question and not in message, with its "
-        f"short_answer, and a mastery_criterion that states what a full answer must show. {NO_RATING}"
+        f"another example. {NEW_TRY_FIELDS}"
     )
 
 

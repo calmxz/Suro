@@ -4,14 +4,12 @@ import json
 from dataclasses import replace
 from decimal import Decimal
 from pathlib import Path
-from typing import Any, get_args
+from typing import Any
 
 import pytest
 
 from judge_set import __main__ as command
 from judge_set.answers import SET_FOLDER, load
-from judge_set.report import LINES
-from judge_set.report import report as make_report
 from suro.judge import judge
 from suro.outside import AiReply, AiRequest, Attempt, NotSent
 from tests.quiz_support import REFUSED, judge_message
@@ -127,6 +125,17 @@ async def test_each_answer_goes_out_as_the_servers_own_judge_request(folder: Pat
         )
         for text, _ in ANSWERS.values()
     ]
+
+
+async def test_an_answer_to_a_second_try_goes_out_as_try_2(folder: Path) -> None:
+    file = folder / "questions" / "cells-C1-1.json"
+    question = json.loads(file.read_text(encoding="utf-8"))
+    file.write_text(json.dumps(question | {"try_number": 2}), encoding="utf-8")
+    batches = ScriptedBatches()
+    await run(folder, batches, "run", "--ceiling", "1")
+
+    for request in batches.sent[0].values():
+        assert "This is try 2 of 3 on this concept." in judge_message(request)
 
 
 async def test_the_report_shows_a_wrong_move_on_and_a_wrong_denial(
@@ -423,69 +432,8 @@ async def test_text_of_the_judge_stays_in_its_line(folder: Path) -> None:
     assert calls(folder)[0]["reason"] == reason
 
 
-@pytest.mark.parametrize(
-    "kind, count, wrong, missing, result",
-    [
-        ("full", 42, 2, 0, "pass"),
-        ("full", 42, 3, 0, "**fail**"),
-        ("flawed", 42, 0, 0, "pass"),
-        ("flawed", 42, 1, 0, "**fail**"),
-        ("core", 42, 4, 0, "pass"),
-        ("core", 42, 5, 0, "**fail**"),
-        ("core", 42, 3, 1, "pass"),
-        ("core", 42, 0, 41, "not enough verdicts"),
-        ("core", 42, 5, 37, "**fail**"),
-        ("true_in", 27, 20, 0, "no pass line"),
-    ],
-)
-def test_a_kind_passes_only_when_the_missing_verdicts_cannot_change_it(
-    kind: str, count: int, wrong: int, missing: int, result: str
-) -> None:
-    good = "reteach" if kind == "flawed" else "move_on"
-    bad = "move_on" if kind == "flawed" else "probe"
-    verdicts = [bad] * wrong + [None] * missing + [good] * (count - wrong - missing)
-    found = [
-        {
-            "id": f"a{n}_1",
-            "answer": f"a{n}",
-            "repeat": 1,
-            "kind": kind,
-            "correct": [good],
-            "question": "Q?",
-            "text": "A.",
-            "verdict": value,
-            "reason": "R.",
-            "failure": None if value else "expired",
-            "refusal_category": None,
-            "model_asked": "m",
-            "effort": "high",
-            "cost": "0",
-        }
-        for n, value in enumerate(verdicts)
-    ]
-
-    [row] = [
-        x for x in make_report("r", found, Decimal(1)).splitlines() if x.startswith("| " + kind)
-    ]
-    assert row.endswith(f"| {result} |")
-
-
 async def test_two_runs_on_one_day_keep_their_own_reports(folder: Path) -> None:
     await run(folder, ScriptedBatches(), "run", "--ceiling", "1")
     await run(folder, ScriptedBatches(), "run", "--ceiling", "1")
 
     assert len(calls(folder)) == len(calls(folder, "2026-01-01-2")) == 3
-
-
-def test_the_real_set_is_whole() -> None:
-    answers = load(SET_FOLDER)
-
-    assert len({answer.id for answer in answers}) == len(answers) == 351
-    assert {answer.kind for answer in answers} == set(LINES)
-    for file in (SET_FOLDER / "pages").rglob("*.txt"):
-        assert file.read_text(encoding="utf-8").strip(), file
-    for answer in answers:
-        assert answer.to_judge.passage.startswith("[page "), answer.id
-        assert answer.correct and set(answer.correct) <= set(get_args(judge.Verdict)), answer.id
-        right = {"full", "core", "true_in", "true_out"}
-        assert ("move_on" in answer.correct) == (answer.kind in right), answer.id

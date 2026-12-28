@@ -1,0 +1,21 @@
+{
+  "material": "competition-monopoly",
+  "concept": "Allocative efficiency and P = MC",
+  "pages": [
+    20,
+    21
+  ],
+  "try_number": 2,
+  "question": "A perfectly competitive firm follows the rule of producing up to the quantity where P = MC. Explain how this makes the last unit it produces allocatively efficient, and what would be wrong with producing one more unit beyond that point.",
+  "criterion": "A full answer must say that the comparison applies to the marginal (last) unit, that price measures the social benefit and marginal cost the social cost, and that at P = MC they are equal. It should also say that a unit beyond that point has P < MC, so its cost exceeds its benefit.",
+  "quote": "When perfectly competitive firms follow the rule that profits are maximized by producing at the quantity where price is equal to marginal cost, they are thus ensuring that the social benefits they receive from producing a good are in line with the social costs of production.",
+  "answers": [
+    {
+      "kind": "learner_complete",
+      "answer": "last unit is worth exactly what it costs. one more would cost more than people value it",
+      "correct": [
+        "move_on"
+      ]
+    }
+  ]
+}
