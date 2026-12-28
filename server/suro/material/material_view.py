@@ -5,20 +5,22 @@ from typing import Literal, cast
 
 from fastapi import HTTPException
 from pydantic import BaseModel
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from suro.database import Database
-from suro.material import text_layer
+from suro.material import photos, text_layer
+from suro.material.page_ocr import OCR_TIME_LIMIT
 from suro.models import Learner, Material, Page
 from suro.outside import CALL_TIME_LIMIT, Clock
 from suro.review.review_view import ChangeView, ObjectiveView, change_view, review_objectives
 from suro.tutor.tutor import PracticeType
+from suro.tutor.tutor_queries import has_readable_pages
 
 # A step that a server stop cut off ends by itself after this time.
 STEP_EXPIRY = timedelta(hours=2)
-# A step makes up to three AI calls: the reading check, the second reading, and the split.
-assert STEP_EXPIRY > 3 * CALL_TIME_LIMIT
+# A step makes the OCR and up to three AI calls: the reading check, the second reading, and the split.
+assert STEP_EXPIRY > 3 * CALL_TIME_LIMIT + OCR_TIME_LIMIT
 
 
 # "refused": the pages are read, but the split did not end, because the model refused it, it broke,
@@ -33,6 +35,8 @@ Activity = Literal["checking_pages", "writing_objectives"]
 # The reading of more pages can take a few minutes. In the ledger of 2026-12-27, a material
 # of up to 6 pages took 25 to 96 seconds, and one of 26 pages took 233 seconds.
 MOST_PAGES_OF_A_SHORT_READING = 10
+# The OCR takes about 7 to 11 seconds for a photo.
+MOST_QUICK_PHOTOS = 5
 
 
 class UnreadablePage(BaseModel):
@@ -45,13 +49,17 @@ class MaterialView(BaseModel):
     state: State
     # None when Suro does not read the material now.
     activity: Activity | None
-    # The reading can take a few minutes, because Suro reads many pages. False until the pages are
-    # saved, because Suro does not know before that which ones it can read.
+    # The reading can take a few minutes, because Suro reads many pages. Until the pages are saved,
+    # all of them count: the OCR may be reading them, and that is the longest wait.
     is_long: bool
     session_name: str
     objectives: list[ObjectiveView]
     # The pages that Suro could not read. It does not teach or check them.
     unreadable_pages: list[UnreadablePage]
+    # Without the pages above, something is left to teach.
+    has_readable_pages: bool
+    # The pages that only the model read, so code could not check the reading.
+    unchecked_pages: list[int]
     # The types of practice question that the learner prefers. Empty: Suro chooses.
     question_types: list[PracticeType]
     # The learner's last request to change the objectives. None before the first one.
@@ -94,30 +102,35 @@ async def material_view_in(db: AsyncSession, now: datetime, material_id: int) ->
     if material is None:
         raise HTTPException(404, NO_MATERIAL)
     objectives = await review_objectives(db, material_id)
-    unreadable = (
+    pages = (
         await db.execute(
-            select(Page.number, Page.unreadable_reason)
-            .where(Page.material_id == material_id, Page.unreadable_reason.is_not(None))
+            select(Page.number, Page.unreadable_reason, Page.read_from)
+            .where(Page.material_id == material_id)
             .order_by(Page.number)
         )
     ).all()
-    pages_to_read = await db.scalar(
-        select(func.count()).where(
-            Page.material_id == material_id, Page.unreadable_reason.is_(None)
-        )
-    )
+    to_read = [page for page in pages if page.unreadable_reason is None]
+    page_count = len(to_read) if pages else material.page_count
     return MaterialView(
         id=material.id,
         state=state_of(material, now),
         activity=activity_of(material, now),
-        is_long=(pages_to_read or 0) > MOST_PAGES_OF_A_SHORT_READING,
+        is_long=page_count > MOST_PAGES_OF_A_SHORT_READING
+        # The OCR reads the photos before their pages are saved.
+        or (
+            not pages
+            and photos.is_set(material.fingerprint)
+            and material.page_count > MOST_QUICK_PHOTOS
+        ),
         session_name=material.session_name,
         objectives=objectives,
         unreadable_pages=[
             UnreadablePage(number=number, reason=reason)
-            for number, reason in unreadable
+            for number, reason, _ in pages
             if reason is not None
         ],
+        has_readable_pages=await has_readable_pages(db, material_id),
+        unchecked_pages=[page.number for page in to_read if page.read_from == "picture"],
         question_types=cast("list[PracticeType]", material.question_types),
         change=change_view(material, expired=step_expired(material, now)),
     )

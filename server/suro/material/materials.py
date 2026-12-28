@@ -19,7 +19,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from suro import replies
 from suro.database import Database
 from suro.ledger import OWNER_BUDGET, next_reset, owner_spending
-from suro.material import intake, reading, split, text_layer
+from suro.material import intake, photos, split
+from suro.material.material_reading import MaterialReader
 from suro.material.material_view import (
     NO_MATERIAL,
     STEP_EXPIRY,
@@ -28,13 +29,12 @@ from suro.material.material_view import (
     material_view,
     state_of,
 )
-from suro.material.objective_saving import save_split
-from suro.models import Learner, Material, Page
+from suro.models import Learner, Material
 from suro.outside import OutsideServices
 from suro.saving import save
 from suro.sessions import session_name
 from suro.sessions.deleting import clear_session, delete_files
-from suro.tutor.tutor_queries import unreadable_pages
+from suro.tutor.tutor_queries import has_readable_pages
 
 log = logging.getLogger(__name__)
 
@@ -47,6 +47,11 @@ class PastedText(BaseModel):
     text: str
 
 
+class Continue(BaseModel):
+    # The model reads the pages with no text as pictures. Without it, Suro leaves them out.
+    use_as_pictures: bool = False
+
+
 class MaterialStarted(BaseModel):
     id: int
 
@@ -55,9 +60,6 @@ class MaterialGiven(MaterialStarted):
     # The learner gave this material before, so its session goes on.
     given_before: bool
 
-
-# The suffix and the media type of a file of each kind of material.
-FILE_TYPES = {"pdf": ("pdf", "application/pdf"), "text": ("txt", "text/plain")}
 
 REFUSALS: dict[int | str, dict[str, Any]] = {
     status: {"model": Problem} for status in (400, 409, 413, 429)
@@ -83,6 +85,7 @@ async def lock_learner(db: AsyncSession) -> Learner:
     return learner
 
 
+NOTHING_LEFT = "Without these pages, Suro has nothing to teach. Use them as pictures instead."
 BUSY_READING = (
     "Suro is still working on your other material. Wait until it is done, then try again."
 )
@@ -125,16 +128,6 @@ async def end_step(db: AsyncSession, learner_id: int, started_at: datetime) -> N
     )
 
 
-async def mark_splitting(database: Database, material_id: int, started_at: datetime) -> None:
-    """Records that the pages are read, if the step is still the one that started at this time."""
-    async with database.transaction() as db:
-        await db.execute(
-            update(Material)
-            .where(Material.id == material_id, Material.step_started_at == started_at)
-            .values(status="splitting")
-        )
-
-
 def fingerprint_of(kind: str, data: bytes) -> str:
     """The mark by which Suro recognizes a material. The kind counts: a text can have the bytes
     of a PDF."""
@@ -142,16 +135,25 @@ def fingerprint_of(kind: str, data: bytes) -> str:
 
 
 def add_material_routes(app: FastAPI, database: Database, outside: OutsideServices) -> None:
+    reader = MaterialReader(database, outside)
+
     @app.exception_handler(intake.Refusal)
     async def refuse(_: Request, refusal: intake.Refusal) -> JSONResponse:
         return JSONResponse({"detail": refusal.message}, status_code=refusal.status)
 
     async def start(
-        kind: str, data: bytes, page_count: int, name: str, tasks: BackgroundTasks
+        kind: str,
+        data: bytes,
+        page_count: int,
+        name: str,
+        tasks: BackgroundTasks,
+        *,
+        fingerprint: str | None = None,
     ) -> MaterialGiven:
         """Starts the reading of a new material, or continues the session that the learner has."""
         now = outside.clock.now()
-        fingerprint = await asyncio.to_thread(fingerprint_of, kind, data)
+        if fingerprint is None:
+            fingerprint = await asyncio.to_thread(fingerprint_of, kind, data)
         async with database.transaction() as db:
             learner = await lock_learner(db)
             material = await db.scalar(
@@ -162,9 +164,10 @@ def add_material_routes(app: FastAPI, database: Database, outside: OutsideServic
             given_before = material is not None
             if material is not None:
                 material.archived_at = None
-                # Only a failed reading starts again. After a split that did not end, the learner
-                # chooses.
-                if state_of(material, now) != "failed":
+                # A failed reading starts again, and so does a PDF with no readable page, because it
+                # can be from before the OCR. After a split that did not end, the learner chooses.
+                state = state_of(material, now)
+                if state != "failed" and (state, kind) != ("unreadable", "pdf"):
                     return MaterialGiven(id=material.id, given_before=True)
                 await claim_step(db, learner, now)
                 await clear_session(db, material)
@@ -183,14 +186,10 @@ def add_material_routes(app: FastAPI, database: Database, outside: OutsideServic
                 )
                 db.add(material)
                 await db.flush()
-        tasks.add_task(run_step, learner.id, material.id, now, partial(read, data))
+        tasks.add_task(run_step, learner.id, material.id, now, partial(reader.read, data))
         if given_before:
             tasks.add_task(delete_files, database, outside)
         return MaterialGiven(id=material.id, given_before=given_before)
-
-    async def update_material(material_id: int, **values: str) -> None:
-        async with database.transaction() as db:
-            await db.execute(update(Material).where(Material.id == material_id).values(values))
 
     async def run_step(
         learner_id: int,
@@ -248,105 +247,6 @@ def add_material_routes(app: FastAPI, database: Database, outside: OutsideServic
                 lost_args=(material_id,),
             )
 
-    async def read(data: bytes, material: Material) -> State:
-        """Own copy and text layer, then the AI's part if Suro can read every page."""
-        suffix, _ = FILE_TYPES[material.kind]
-        copy_path = await outside.storage.save(f"material-{material.id}.{suffix}", data)
-        await update_material(material.id, copy_path=copy_path)
-        if material.kind == "text":
-            pages = await text_layer.text_layer_of_text(data.decode())
-        else:
-            pages = await text_layer.text_layer_of_pdf(data)
-        async with database.transaction() as db:
-            db.add_all(
-                Page(
-                    material_id=material.id,
-                    number=number,
-                    text=page.text,
-                    unreadable_reason=page.unreadable_reason,
-                )
-                for number, page in enumerate(pages, 1)
-            )
-        # The learner decides before anything is paid.
-        if not any(page.readable for page in pages):
-            return "unreadable"
-        if any(page.unreadable_reason for page in pages):
-            return "unreadable_pages"
-        return await read_on(material, data, pages)
-
-    async def read_after_pause(material: Material) -> State:
-        if material.copy_path is None:
-            raise RuntimeError(f"The material {material.id} has no own copy.")
-        data = await outside.storage.load(material.copy_path)
-        async with database.transaction() as db:
-            rows = await db.scalars(
-                select(Page).where(Page.material_id == material.id).order_by(Page.number)
-            )
-            pages = [text_layer.PageText(row.text, row.unreadable_reason) for row in rows]
-        return await read_on(material, data, pages)
-
-    async def read_on(material: Material, data: bytes, pages: list[text_layer.PageText]) -> State:
-        """The AI's part of the step: upload once, the reading check, the split."""
-        pasted_text = material.kind == "text"
-        unreadable = {n for n, page in enumerate(pages, 1) if page.unreadable_reason}
-        suffix, media_type = FILE_TYPES[material.kind]
-        # The model never sees a page that the learner left out, and the numbers stay.
-        if pasted_text:
-            texts = ["" if page.unreadable_reason else page.text for page in pages]
-            upload = (await asyncio.to_thread(intake.marked_pages, texts)).encode()
-        elif unreadable:
-            upload = await text_layer.blanked_pdf(data, unreadable)
-        else:
-            upload = data
-        file_id = await outside.ai.upload(f"material-{material.id}.{suffix}", upload, media_type)
-        await update_material(material.id, file_id=file_id)
-        await reading.check_reading(
-            database,
-            outside,
-            learner_id=material.learner_id,
-            material_id=material.id,
-            file_id=file_id,
-            data=data,
-            pages=pages,
-            pasted_text=pasted_text,
-        )
-        # Only in memory, for the end of this step. The database gets it from mark_splitting.
-        material.status = "splitting"
-        # When the write fails, the paid reading still goes on to the split.
-        await save(
-            partial(mark_splitting, database, material.id, material.step_started_at),
-            log,
-            retry="Suro could not record the split of the material %d. It tries again in %d s.",
-            lost="The split of the material %d is not recorded. The screen still says that Suro "
-            "checks the pages. If the end of the step is not recorded either, the material fails.",
-            retry_args=(material.id,),
-            lost_args=(material.id,),
-        )
-        return await split_up(material, file_id, unreadable)
-
-    async def split_again(material: Material) -> State:
-        """Only the split. The reading of the pages is saved, and it is not paid again."""
-        if material.file_id is None:
-            raise RuntimeError(f"The material {material.id} has no file at Anthropic.")
-        async with database.transaction() as db:
-            unreadable = await unreadable_pages(db, material.id)
-        return await split_up(material, material.file_id, unreadable)
-
-    async def split_up(material: Material, file_id: str, unreadable: set[int]) -> State:
-        result = await split.split(
-            database,
-            outside,
-            learner_id=material.learner_id,
-            material_id=material.id,
-            file_id=file_id,
-            pasted_text=material.kind == "text",
-        )
-        broken = split.broken_rules(result, material.page_count, unreadable)
-        kept = split.without_left_out(result, material.page_count, unreadable)
-        async with database.transaction() as db:
-            await save_split(db, material.id, kept, broken)
-        return "ready"
-
     async def go_on(
         material_id: int,
         tasks: BackgroundTasks,
@@ -355,6 +255,7 @@ def add_material_routes(app: FastAPI, database: Database, outside: OutsideServic
         waits: State,
         refusal: str,
         status: Literal["reading", "splitting"] = "reading",
+        needs_readable_page: bool = False,
     ) -> MaterialStarted:
         """Starts the next step of a material that waits for the learner in this state."""
         now = outside.clock.now()
@@ -369,6 +270,8 @@ def add_material_routes(app: FastAPI, database: Database, outside: OutsideServic
                 raise HTTPException(404, NO_MATERIAL)
             if state_of(material, now) != waits:
                 raise HTTPException(409, refusal)
+            if needs_readable_page and not await has_readable_pages(db, material_id):
+                raise HTTPException(409, NOTHING_LEFT)
             await claim_step(db, learner, now)
             material.status = status
             material.step_started_at = now
@@ -381,14 +284,18 @@ def add_material_routes(app: FastAPI, database: Database, outside: OutsideServic
         operation_id="continueMaterial",
         responses={status: {"model": Problem} for status in (404, 409, 429)},
     )
-    async def continue_material(material_id: int, tasks: BackgroundTasks) -> MaterialStarted:
-        """Reads on without the pages that Suro could not read."""
+    async def continue_material(
+        material_id: int, tasks: BackgroundTasks, choice: Continue | None = None
+    ) -> MaterialStarted:
+        """Reads on without the pages that Suro could not read, or with them as pictures."""
+        use_as_pictures = choice is not None and choice.use_as_pictures
         return await go_on(
             material_id,
             tasks,
-            read_after_pause,
+            partial(reader.read_after_pause, use_as_pictures=use_as_pictures),
             waits="unreadable_pages",
             refusal="Suro is not waiting for your decision on this material.",
+            needs_readable_page=not use_as_pictures,
         )
 
     @app.post(
@@ -402,7 +309,7 @@ def add_material_routes(app: FastAPI, database: Database, outside: OutsideServic
         return await go_on(
             material_id,
             tasks,
-            split_again,
+            reader.split_again,
             waits="refused",
             refusal="Suro cannot try this material again now.",
             # The reading is paid, so the learner can still try only the split.
@@ -421,6 +328,21 @@ def add_material_routes(app: FastAPI, database: Database, outside: OutsideServic
         data = await file.read(intake.SIZE_LIMIT + 1)
         page_count = await intake.pdf_pages(data)
         return await start("pdf", data, page_count, session_name.of_file(file.filename), tasks)
+
+    @app.post(
+        "/api/materials/photos",
+        status_code=202,
+        operation_id="givePhotos",
+        responses=REFUSALS,
+    )
+    async def give_photos(
+        files: Annotated[list[UploadFile], File()], tasks: BackgroundTasks
+    ) -> MaterialGiven:
+        given = [await file.read() for file in files]
+        data = await photos.pdf_of(given)
+        # The bytes of the PDF change each time, so the photos give the fingerprint.
+        fingerprint = await asyncio.to_thread(photos.fingerprint_of, given)
+        return await start("pdf", data, len(given), "Photos", tasks, fingerprint=fingerprint)
 
     @app.post(
         "/api/materials/text",

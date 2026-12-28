@@ -5,18 +5,34 @@ import io
 import logging
 import unicodedata
 from collections import Counter
+from collections.abc import Iterable
 from dataclasses import dataclass
-from typing import Any, Literal
+from typing import Any, Literal, cast
 
 lazy from pypdf import PageObject, PdfReader, PdfWriter
-lazy from pypdf.generic import ArrayObject, ContentStream, DictionaryObject, NameObject
+lazy from pypdf.generic import (
+    ArrayObject,
+    ContentStream,
+    DictionaryObject,
+    NameObject,
+    NumberObject,
+)
 
 from suro.material import intake
+from suro.material.page_images import opens_every_page, scanned_pages
 
 log = logging.getLogger(__name__)
 
 Reason = Literal["picture", "broken_text"]
+# Code read the text, or the OCR did. A "picture" has no text that can check the model.
+ReadFrom = Literal["text", "ocr", "picture"]
 
+# What an instruction adds for the pages that the model reads only from an image. A material with
+# none of them keeps the instructions that were tested.
+_NEVER_GUESS = (
+    " Some pages are scans, photos, or pictures: {pages}. Never guess at a word or a number that you"
+    " cannot read there, and state nothing that rests on it."
+)
 # A page with a picture and fewer letters or digits than this is a scan, a photo, or a drawing.
 FEW_CHARACTERS = 20
 # The operators that paint a path or a shading: a drawing.
@@ -29,11 +45,26 @@ HIDDEN = 2
 class PageText:
     text: str
     unreadable_reason: Reason | None = None
+    read_from: ReadFrom = "text"
+    # A picture of a page. Its text is only a stamp, or the hidden text of a scanner, often poor.
+    is_scan: bool = False
 
     @property
     def readable(self) -> bool:
         """Suro can read the page, and it is not empty."""
-        return self.unreadable_reason is None and self.text.strip() != ""
+        return self.unreadable_reason is None and (
+            self.read_from == "picture" or self.text.strip() != ""
+        )
+
+    @property
+    def needs_ocr(self) -> bool:
+        return self.unreadable_reason is not None or self.is_scan
+
+
+def never_guess(scans: Iterable[int]) -> str:
+    """The rule for these pages, by their number in the material, or nothing if there are none."""
+    pages = ", ".join(f"page {number}" for number in scans)
+    return _NEVER_GUESS.format(pages=pages) if pages else ""
 
 
 def clean(text: str) -> str:
@@ -54,6 +85,29 @@ def _text_layer_of_text(text: str) -> list[PageText]:
     ]
 
 
+async def repaired_pdf(data: bytes) -> bytes:
+    """The PDF as it is, or a new copy of it when PDFium does not find each page.
+
+    pypdf repairs a damaged page or leaves it out. In the copy, both give a page the same number.
+    """
+    return await asyncio.to_thread(_repaired_pdf, data)
+
+
+def _repaired_pdf(data: bytes) -> bytes:
+    reader = PdfReader(io.BytesIO(data))
+    if opens_every_page(data, len(reader.pages)):
+        return data
+    try:
+        writer = PdfWriter(clone_from=reader)
+        # The copy has all pages in one list, but it keeps a wrong count of the damaged file.
+        tree = cast("DictionaryObject", writer.root_object["/Pages"].get_object())
+        tree[NameObject("/Count")] = NumberObject(len(writer.pages))
+        return _written(writer)
+    except Exception:
+        log.warning("Code could not repair a damaged PDF.", exc_info=True)
+        return data
+
+
 async def text_layer_of_pdf(data: bytes) -> list[PageText]:
     # Reading a PDF is slow work for the processor, so it runs off the event loop.
     return await asyncio.to_thread(_text_layer_of_pdf, data)
@@ -61,12 +115,18 @@ async def text_layer_of_pdf(data: bytes) -> list[PageText]:
 
 def _text_layer_of_pdf(data: bytes) -> list[PageText]:
     reader = PdfReader(io.BytesIO(data))
+    try:
+        scans = scanned_pages(data)
+    except Exception:
+        log.warning("Code could not look for scans in a PDF.", exc_info=True)
+        scans = set()
     pages = []
     for number, page in enumerate(reader.pages, 1):
         try:
             # The reason sees the text before it is cleaned for the database.
             text = page.extract_text()
-            pages.append(PageText(clean(text), _reason(text, page, reader)))
+            reason = _reason(text, page, reader)
+            pages.append(PageText(clean(text), reason, is_scan=number in scans))
         except Exception:
             # One broken page does not stop the others.
             log.warning("Code could not read page %d of a PDF.", number, exc_info=True)

@@ -194,18 +194,18 @@ test('a late answer about a deletion keeps the refusal of the next material', as
   const deletionRequest = await hold(page, /\/api\/materials\/\d+$/);
   await sendDeletion(page, name);
   const deletion = await deletionRequest();
-  await page.getByLabel('PDF file').setInputFiles({
+  await page.getByLabel('Upload a file or photos').setInputFiles({
     name: 'notes.docx',
     mimeType: 'application/pdf',
     buffer: Buffer.from('Notes.'),
   });
   await page.getByRole('button', { name: 'Give Suro this material' }).click();
-  await expect(page.getByRole('alert')).toContainText('does not end in .pdf');
+  await expect(page.getByRole('alert')).toContainText('Suro cannot open this type of file.');
 
   await deletion.continue();
 
   await expect(session(page, name)).toHaveCount(0);
-  await expect(page.getByRole('alert')).toContainText('does not end in .pdf');
+  await expect(page.getByRole('alert')).toContainText('Suro cannot open this type of file.');
   expect(new URL(page.url()).search).toBe('');
 });
 

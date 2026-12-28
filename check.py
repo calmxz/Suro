@@ -22,6 +22,7 @@ from pathlib import Path
 ROOT = Path(__file__).parent
 SERVER = ROOT / "server"
 WEB = ROOT / "web"
+OCR = ROOT / "ocr"
 
 DATABASE = ("Test database", ROOT, "docker compose up --detach --wait")
 BEHAVIOR = ("Behavior tests", SERVER, "uv run pytest")
@@ -34,9 +35,10 @@ SHARD = re.compile(r"(server|browser)-(\d+)-of-(\d+)")
 HOOK_TEST = ".claude/hooks/command-guard.test.mjs"
 
 QUICK = [
-    ("Python format", SERVER, "uv run ruff format --check . ../check.py --config ruff.toml"),
-    ("Python lint", SERVER, "uv run ruff check . ../check.py --config ruff.toml"),
+    ("Python format", SERVER, "uv run ruff format --check . ../check.py ../ocr --config ruff.toml"),
+    ("Python lint", SERVER, "uv run ruff check . ../check.py ../ocr --config ruff.toml"),
     ("Python types", SERVER, "uv run ty check . ../check.py"),
+    ("OCR types", OCR, "uv run ty check ."),
     ("TypeScript format", WEB, "npm run format:check"),
     ("TypeScript lint", WEB, "npm run lint"),
     ("TypeScript types", WEB, "npm run typecheck"),
@@ -45,6 +47,7 @@ if (ROOT / HOOK_TEST).is_file():
     QUICK.append(("Claude Code hook", ROOT, f"node --test {HOOK_TEST}"))
 STEPS = [
     *QUICK,
+    ("OCR tests", OCR, "uv run pytest -q"),
     ("Generated types are up to date", WEB, "npm run types:check"),
     DATABASE,
 ]
@@ -57,7 +60,7 @@ TESTS = [BEHAVIOR, BROWSER]
 
 # The command that repairs a failed step.
 REPAIRS = {
-    "Python format": "uv run ruff format . ../check.py --config ruff.toml, in server/",
+    "Python format": "uv run ruff format . ../check.py ../ocr --config ruff.toml, in server/",
     "TypeScript format": "npm run format, in web/",
     "Generated types are up to date": "npm run types, in web/, and commit src/api.gen.ts",
 }

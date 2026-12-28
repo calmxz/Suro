@@ -5,7 +5,7 @@ from starlette.datastructures import Headers
 from starlette.responses import JSONResponse, Response
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-from suro.material import intake
+from suro.material import intake, photos
 from suro.outside import Access, NoKeysNow
 from suro.sessions import sessions
 from suro.teaching import teaching
@@ -18,6 +18,7 @@ SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
 # Room for the multipart parts of a PDF, and for the JSON escapes of a text: one character
 # can take 6 bytes. The exact check of 25 MB stays in intake.
 BODY_LIMITS = {
+    "/api/materials/photos": (intake.SIZE_LIMIT + 1024 * 1024, photos.TOO_LARGE),
     "/api/materials/text": (6 * intake.SIZE_LIMIT + 1024, intake.TOO_LONG_TEXT),
 }
 # The paths that hold a material's number, by their end.
@@ -29,6 +30,7 @@ BODY_LIMITS_BY_END = {
     "/objectives/know": (1024, teaching.TOO_LONG_MESSAGE),
     "/objectives/question-types": (1024, teaching.TOO_LONG_MESSAGE),
     "/teaching/messages": (6 * teaching.MESSAGE_LIMIT + 1024, teaching.TOO_LONG_MESSAGE),
+    "/continue": (1024, teaching.TOO_LONG_MESSAGE),
     "/teaching/offer": (1024, teaching.TOO_LONG_MESSAGE),
     "/quiz/answers": (6 * teaching.MESSAGE_LIMIT + 1024, teaching.TOO_LONG_MESSAGE),
     "/assessment/answers": (6 * teaching.MESSAGE_LIMIT + 1024, teaching.TOO_LONG_MESSAGE),

@@ -32,11 +32,10 @@ class PagesToCheck:
     material_id: int
     objective_id: int
     file_id: str
-    # The pages of the material that the file holds, in the order of the file.
-    numbers: list[int]
+    # Which pages the file holds: see tutor.pages_of_the_file.
+    pages_text: str
     # The readable pages of the objective's own concepts. The other pages are context only.
     own: list[int]
-    pasted_text: bool
 
 
 async def check(database: Database, outside: OutsideServices, pages: PagesToCheck) -> None:
@@ -50,9 +49,7 @@ async def check(database: Database, outside: OutsideServices, pages: PagesToChec
         reply = await ask(
             database,
             outside,
-            doubt_check.request(
-                pages.file_id, pages.numbers, pages.own, pasted_text=pages.pasted_text
-            ),
+            doubt_check.request(pages.file_id, pages.pages_text, pages.own),
             learner_id=pages.learner_id,
             material_id=pages.material_id,
             after_refusal="went_on",

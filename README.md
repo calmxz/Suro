@@ -114,7 +114,6 @@ uv run check.py
 
 - Sign-in and accounts for learners
 - Checked sources for facts from outside the material
-- Photos and scans of pages
 
 The plan is in the [open issues](https://github.com/calmxz/Suro/issues).
 

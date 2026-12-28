@@ -3,8 +3,8 @@ import { once } from 'node:events';
 import { existsSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { expect } from '@playwright/test';
-import { hold } from './support.ts';
-import { endReading, endRequests, startApp, test } from './worker.ts';
+import { giveMaterial, hold, messageBox, startTeaching, tutor } from './support.ts';
+import { endSteps, endRequests, serverUrlOf, startApp, test } from './worker.ts';
 
 test('a worker leaves the app folder alone when its port is in use', async ({ appUrl }, {
   parallelIndex,
@@ -76,11 +76,24 @@ test('the end of a test does not send a request that the test held back', async 
   expect(seen.requests).toBe(0);
 });
 
-test('the end of a test waits until the server has read its material', async () => {
-  const answers = ['reading', 'reading', 'ready'].map((state) => JSON.stringify([{ state }]));
-  const { seen, url } = await countingServer(answers);
+test('the end of a test asks the server again until it is not busy', async () => {
+  const { seen, url } = await countingServer(['true', 'true', 'false']);
 
-  await endReading(url.slice(0, -1));
+  await endSteps(url.slice(0, -1));
 
   expect(seen.requests).toBe(3);
+});
+
+test('the end of a test waits until the tutor has written its reply', async ({ page }, {
+  parallelIndex,
+}) => {
+  await startTeaching(page);
+  await messageBox(page).fill('Suro writes this slowly.');
+  await page.getByRole('button', { name: 'Send' }).click();
+  await expect(tutor(page).last()).toContainText('You');
+
+  await endSteps(serverUrlOf(parallelIndex));
+
+  // The server refuses a new material while it writes.
+  await giveMaterial(page);
 });

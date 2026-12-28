@@ -11,12 +11,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from suro.database import Database
 from suro.doubt import doubting
 from suro.material import intake, text_layer
-from suro.material.materials import FILE_TYPES, Claim
+from suro.material.material_reading import FILE_TYPES
+from suro.material.materials import Claim
 from suro.models import Concept, Material, Page, TutorConversation, TutorTurn
 from suro.outside import OutsideServices
 from suro.tutor import tutor
 from suro.tutor.tutor_events import TurnFailed
-from suro.tutor.tutor_queries import ObjectiveConcepts, index_of, objectives_of
+from suro.tutor.tutor_queries import ObjectiveConcepts, index_of, objectives_of, scans_of
 
 
 @dataclass(frozen=True)
@@ -30,8 +31,17 @@ class Reading:
     numbers: list[int]
     # The pages of the objective's own concepts.
     own: list[int]
+    # The pages of the material that the model reads only from an image.
+    scans: list[int]
     # Quotes for the learner's language, or nothing: see ADR 0021.
     quotes: str
+
+    @property
+    def pages_text(self) -> str:
+        """What each call that reads the file of the conversation says about its pages."""
+        return tutor.pages_of_the_file(
+            self.numbers, pasted_text=self.material.kind == "text", scans=self.scans
+        )
 
     def first_message(self, file_id: str, ending: str) -> dict[str, Any]:
         """The user message: the pages, the index, the instructions, their ending, and the quotes."""
@@ -39,8 +49,7 @@ class Reading:
             "role": "user",
             "content": tutor.first_message(
                 file_id,
-                self.numbers,
-                pasted_text=self.material.kind == "text",
+                self.pages_text,
                 index=self.index,
                 objective=self.taught.objective.title,
                 concepts=[concept.name for concept in self.taught.concepts],
@@ -84,6 +93,7 @@ async def reading_of(
         index_of(objectives, pages),
         sorted(own | before),
         sorted(own),
+        await scans_of(db, material.id),
         await language_quotes(db, material.id),
     )
 
@@ -224,8 +234,7 @@ async def open_conversation(
         material.id,
         objective.id,
         conversation.file_id,
-        reading.numbers,
+        reading.pages_text,
         reading.own,
-        pasted_text=material.kind == "text",
     )
     return Opened(conversation, reading, pages_to_check)

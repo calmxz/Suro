@@ -137,6 +137,20 @@ class Storage(Protocol):
         ...
 
 
+@dataclass(frozen=True)
+class OcrPage:
+    """What the OCR read on a page, and how sure it is, from 0 to 1."""
+
+    text: str
+    confidence: float
+
+
+class Ocr(Protocol):
+    async def read(self, image: bytes) -> OcrPage:
+        """Reads the text of the image of a page. It raises when the service fails."""
+        ...
+
+
 class NoKeysNow(Exception):
     """The service that signs the tokens does not answer, so nobody knows whether one is valid."""
 
@@ -162,6 +176,8 @@ class OutsideServices:
     job: Access | None = None
     # Runs in a thread after the start, for what the first page does not need.
     after_start: Callable[[], None] | None = None
+    # None: there is no OCR, and Suro asks the learner about each page that needs it.
+    ocr: Ocr | None = None
 
 
 class SystemClock:

@@ -16,6 +16,7 @@ from suro import replies
 from suro.judge.judge import holds_hidden_word
 from suro.material import split
 from suro.material.intake import TEXT_PAGES
+from suro.material.text_layer import never_guess
 from suro.models import ChangeFailure, Concept, QuizQuestion
 from suro.outside import AiReply, AiRequest
 from suro.replies import Text, lowercase
@@ -153,7 +154,9 @@ def _as_json(current: CurrentObjectives) -> str:
     )
 
 
-def request(file_id: str, current: CurrentObjectives, text: str, *, pasted_text: bool) -> AiRequest:
+def request(
+    file_id: str, current: CurrentObjectives, text: str, *, pasted_text: bool, scans: list[int]
+) -> AiRequest:
     instructions = INSTRUCTIONS.format(
         rules=split.INSTRUCTIONS,
         objectives=_as_json(current),
@@ -161,7 +164,10 @@ def request(file_id: str, current: CurrentObjectives, text: str, *, pasted_text:
     )
     content: list[dict[str, Any]] = [
         {"type": "document", "source": {"type": "file", "file_id": file_id}},
-        {"type": "text", "text": instructions + (TEXT_PAGES if pasted_text else "")},
+        {
+            "type": "text",
+            "text": instructions + (TEXT_PAGES if pasted_text else "") + never_guess(scans),
+        },
     ]
     return AiRequest(
         job=JOB,

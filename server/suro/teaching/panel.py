@@ -163,8 +163,9 @@ async def panel_rows(
         if any(v.verdict in NOT_MOVE_ON and hidden_words(v.hint or v.reason or "") for v in latest)
     }
     own = {
-        concept.id: own_words(concept.name, await passage_of(db, material_id, concept))
+        concept.id: own_words(concept.name, f"{passage.text}\n{passage.ocr_text}")
         for concept in await db.scalars(select(Concept).where(Concept.id.in_(with_hidden_words)))
+        for passage in [await passage_of(db, material_id, concept)]
     }
     return PanelRows(concepts, verdicts, own)
 

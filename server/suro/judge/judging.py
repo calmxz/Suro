@@ -8,7 +8,7 @@ import asyncio
 import logging
 from abc import ABC, abstractmethod
 from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 
 from sqlalchemy import select, update
@@ -18,7 +18,8 @@ from suro.assessment.assessment_models import AssessmentAnswer
 from suro.database import Database
 from suro.judge import judge
 from suro.ledger import ask
-from suro.models import Concept, Page, QuizAnswer, TutorConversation
+from suro.material.page_images import page_images
+from suro.models import Concept, Material, Page, QuizAnswer, TutorConversation
 from suro.outside import CALL_TIME_LIMIT, OutsideServices
 from suro.saving import Lost, save
 
@@ -128,23 +129,39 @@ async def make_unavailable(
         conversation.end_gap_work()
 
 
-async def passage_of(db: AsyncSession, material_id: int, concept: Concept) -> str:
-    """The passage of the concept: the text that code reads from its pages."""
+@dataclass(frozen=True)
+class Passage:
+    """What the judge reads of the material for one concept."""
+
+    text: str
+    ocr_text: str
+    # The pages with no text of their own, which the judge gets as images.
+    image_pages: list[int]
+
+
+async def passage_of(db: AsyncSession, material_id: int, concept: Concept) -> Passage:
     pages = (
         await db.execute(
-            select(Page.number, Page.text).where(
+            select(Page.number, Page.text, Page.read_from).where(
                 Page.material_id == material_id,
                 Page.number.in_(concept.pages),
                 Page.unreadable_reason.is_(None),
             )
         )
     ).all()
-    return judge.passage([(number, text) for number, text in pages], concept.quote)
+    texts = [(n, text if by == "text" else judge.SEE_IMAGE) for n, text, by in pages]
+    return Passage(
+        judge.passage(texts, concept.quote),
+        "\n".join(text for _, text, by in pages if by != "text"),
+        sorted(n for n, _, by in pages if by != "text"),
+    )
 
 
 @dataclass(frozen=True)
 class ToJudge:
+    # Without the images and the OCR text of the passage, which the call adds.
     answer: judge.AnswerToJudge
+    passage: Passage
     concept_id: int
     # The judge refused an earlier answer to the same question, or to one in its place.
     refused_before: bool
@@ -172,10 +189,12 @@ class Judges(ABC):
             async with self.database.transaction() as db:
                 found = await self._read(db, claim)
             refused_before = found.refused_before
+            images = await self._images(claim.material_id, found.passage.image_pages)
+            answer = replace(found.answer, ocr_text=found.passage.ocr_text, images=images)
             reply = await ask(
                 self.database,
                 self.outside,
-                judge.request(found.answer),
+                judge.request(answer),
                 learner_id=claim.learner_id,
                 material_id=claim.material_id,
                 concept_id=found.concept_id,
@@ -191,6 +210,17 @@ class Judges(ABC):
         saved = await self._save(claim, result, refused_before=refused_before)
         if not saved and isinstance(result, judge.JudgeReply):
             await self._save(claim, "broken", refused_before=refused_before)
+
+    async def _images(self, material_id: int, numbers: list[int]) -> tuple[tuple[int, bytes], ...]:
+        """The pages as images, from Suro's own copy."""
+        if not numbers:
+            return ()
+        async with self.database.transaction() as db:
+            path = (await db.get_one(Material, material_id)).copy_path
+        if path is None:
+            raise RuntimeError(f"The material {material_id} has no own copy.")
+        images = await page_images(await self.outside.storage.load(path), numbers)
+        return tuple(zip(numbers, images, strict=True))
 
     @abstractmethod
     async def _read(self, db: AsyncSession, claim: JudgeClaim) -> ToJudge:

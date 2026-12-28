@@ -8,7 +8,7 @@ import httpx
 import pytest
 
 from suro.database import Database
-from suro.material import materials
+from suro.material import material_reading, materials
 from suro.material.material_view import STEP_EXPIRY
 from suro.outside import BROKEN_OFF, AiRequest, OutsideServices
 from suro.outside.storage import LocalStorage
@@ -84,7 +84,7 @@ async def test_a_second_try_of_a_refused_split_says_that_suro_writes_the_objecti
 async def test_a_split_that_the_database_does_not_record_still_runs(
     client: httpx.AsyncClient, ai: ScriptedAi, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(materials, "mark_splitting", refuse)
+    monkeypatch.setattr(material_reading, "mark_splitting", refuse)
 
     material_id = await give_text(client)
 
@@ -149,14 +149,20 @@ class HeldStorage(LocalStorage):
         return await super().save(name, data)
 
 
-async def test_a_material_is_not_long_before_suro_knows_which_pages_it_can_read(
-    empty_database: Database, ai: ScriptedAi, clock: FixedClock, tmp_path: Path
+@pytest.mark.parametrize(("pictures", "is_long"), [(9, False), (10, True)])
+async def test_all_pages_count_until_suro_knows_which_ones_it_can_read(
+    empty_database: Database,
+    ai: ScriptedAi,
+    clock: FixedClock,
+    tmp_path: Path,
+    pictures: int,
+    is_long: bool,
 ) -> None:
     held = HeldStorage(tmp_path)
     outside = OutsideServices(ai=ai, clock=clock, storage=held)
     async with open_client(empty_database, outside) as client, asyncio.timeout(10):
         given = asyncio.create_task(
-            give_pdf(client, ["Cells make energy from food.", *[PICTURE] * 11])
+            give_pdf(client, ["Cells make energy from food.", *[PICTURE] * pictures])
         )
         await held.asked.wait()
         [session] = (await client.get("/api/materials")).json()
@@ -165,17 +171,19 @@ async def test_a_material_is_not_long_before_suro_knows_which_pages_it_can_read(
         after = await material(client, await given)
 
     assert (during["state"], after["state"]) == ("reading", "unreadable_pages")
-    assert (during["is_long"], after["is_long"]) == (False, False)
+    assert (during["is_long"], after["is_long"]) == (is_long, False)
 
 
 @pytest.mark.usefixtures("fast_retries")
 async def test_a_refused_record_of_the_split_and_a_server_stop_do_not_pay_for_the_reading_again(
     client: httpx.AsyncClient, ai: ScriptedAi, clock: FixedClock, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    real = materials.mark_splitting
+    real = material_reading.mark_splitting
     failures = [refuse]
     monkeypatch.setattr(
-        materials, "mark_splitting", lambda *args: (failures.pop() if failures else real)(*args)
+        material_reading,
+        "mark_splitting",
+        lambda *args: (failures.pop() if failures else real)(*args),
     )
 
     material_id = await cut_off_in_the_split(client, ai, clock, monkeypatch)

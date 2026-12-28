@@ -41,3 +41,4 @@ The owner decided points 1 to 5 on 2026-12-23, at the start of the work on [Keep
 - Suro saves a file first and its name second. If the server stops between the two, or the database refuses the name, the file stays with no record of it, and no deletion finds it. This holds for a file at Anthropic, as in ADR 0014, and for Suro's own copy.
 - A session that cannot go on does not start again when the learner gives its material again. The learner deletes it first. ADR 0022 has such a case.
 - If the learner deletes a session while a call reads its file, that call can fail. The ledger then holds its line.
+- Since 2026-12-28, Suro reads a PDF with no readable page again when the learner gives it again, because the OCR of ADR 0031 can read a scan that Suro refused before.

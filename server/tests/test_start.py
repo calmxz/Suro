@@ -24,6 +24,7 @@ ONLINE = {
     "SURO_ACCESS_TEAM": "suro.cloudflareaccess.test",
     "SURO_ACCESS_AUD": "aud",
     "SURO_JOB_ACCOUNT": "job@suro.test",
+    "SURO_OCR_URL": "https://ocr.suro.test",
     "ANTHROPIC_FEDERATION_RULE_ID": "fdrl_1",
     "ANTHROPIC_ORGANIZATION_ID": "org-1",
 }

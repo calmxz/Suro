@@ -7,7 +7,7 @@ import httpx
 import pytest
 
 from suro.database import Database
-from suro.material import materials
+from suro.material import material_reading, materials
 from suro.material.material_view import STEP_EXPIRY
 from suro.models import Material, Objective, Page
 from suro.outside import BROKEN_OFF, OutsideServices
@@ -121,7 +121,7 @@ async def test_a_server_stop_during_the_record_of_the_split_does_not_pay_for_the
         recording.set()
         await asyncio.Event().wait()
 
-    monkeypatch.setattr(materials, "mark_splitting", never_ends)
+    monkeypatch.setattr(material_reading, "mark_splitting", never_ends)
     async with asyncio.timeout(10):
         give = asyncio.create_task(give_text(client))
         await recording.wait()
@@ -140,7 +140,7 @@ async def test_a_split_that_is_not_recorded_and_breaks_does_not_pay_for_the_read
     client: httpx.AsyncClient, ai: ScriptedAi, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     ai.replies = [ai_reply("", stop_reason=BROKEN_OFF), ai_reply()]
-    monkeypatch.setattr(materials, "mark_splitting", refuse)
+    monkeypatch.setattr(material_reading, "mark_splitting", refuse)
 
     material_id = await give_text(client)
     await client.post(SPLIT_AGAIN.format(material_id))

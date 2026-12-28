@@ -14,6 +14,7 @@ from pydantic import BaseModel
 from suro.database import Database
 from suro.ledger import ask
 from suro.material.intake import TEXT_PAGES
+from suro.material.text_layer import never_guess
 from suro.outside import AiRequest, OutsideServices
 from suro.replies import Text, UnusableReply, parsed
 
@@ -188,6 +189,7 @@ async def split(
     material_id: int,
     file_id: str,
     pasted_text: bool,
+    scans: list[int],
 ) -> Split:
     """Runs the split on an uploaded material. It raises SplitRefused, or UnusableReply.
 
@@ -205,7 +207,11 @@ async def split(
                     {"type": "document", "source": {"type": "file", "file_id": file_id}},
                     {
                         "type": "text",
-                        "text": INSTRUCTIONS + "\n\n" + TASK + (TEXT_PAGES if pasted_text else ""),
+                        "text": INSTRUCTIONS
+                        + "\n\n"
+                        + TASK
+                        + (TEXT_PAGES if pasted_text else "")
+                        + never_guess(scans),
                     },
                 ],
             }

@@ -1,6 +1,7 @@
 """The server for the browser tests: real code, its own database, scripted outside services."""
 
 import asyncio
+import io
 import json
 import os
 import re
@@ -12,12 +13,15 @@ from datetime import datetime, timedelta
 from pathlib import Path
 
 import uvicorn
+from PIL import Image
+from sqlalchemy import select
 
 from suro.app import create_app
-from suro.database import Database
+from suro.database import Database, refuse_inside_a_transaction
 from suro.gap.again_reply import ASKED_AGAIN, NOT_CHECKED
 from suro.gap.gap_reply import ASKS_NO_QUESTION, NEW_QUESTION
-from suro.outside import BROKEN_OFF, TOO_LONG, AiReply, AiRequest, OutsideServices
+from suro.models import Learner
+from suro.outside import BROKEN_OFF, TOO_LONG, AiReply, AiRequest, OcrPage, OutsideServices
 from suro.outside.storage import LocalStorage
 from tests.assessment_support import concepts_asked
 from tests.review_support import change_json, declined
@@ -313,6 +317,21 @@ class BrowserAi(ScriptedAi):
         return await super().send(request, on_text)
 
 
+class BrowserOcr:
+    """The color of a page chooses the reply: a green page has a text, the OCR of a red one fails,
+    and any other page has no text."""
+
+    async def read(self, image: bytes) -> OcrPage:
+        refuse_inside_a_transaction()
+        page = Image.open(io.BytesIO(image)).convert("RGB").resize((1, 1))
+        red, green, blue = page.tobytes()
+        if red > max(green, blue) + 40:
+            raise ConnectionError("The scripted OCR fails.")
+        if green > max(red, blue) + 40:
+            return OcrPage("Cells make energy from food. Cells need oxygen.", 0.99)
+        return OcrPage("", 0.0)
+
+
 class RunningClock(FixedClock):
     """Two requests never start at the same time, as with the real clock."""
 
@@ -339,15 +358,27 @@ async def main() -> None:
     # Windows, it would let two servers share the port.
     with socket.create_server((host, port)) as port_socket, tempfile.TemporaryDirectory() as folder:
         outside = OutsideServices(
-            ai=BrowserAi(), clock=RunningClock(), storage=LocalStorage(Path(folder))
+            ai=BrowserAi(),
+            clock=RunningClock(),
+            storage=LocalStorage(Path(folder)),
+            ocr=BrowserOcr(),
         )
+        # Each worker of the browser tests has its own port, so it has its own database too.
+        database = Database(await prepare_test_database(f"suro_browser_{port}_test"))
         app = create_app(
-            # Each worker of the browser tests has its own port, so it has its own database too.
-            Database(await prepare_test_database(f"suro_browser_{port}_test")),
+            database,
             outside,
             web_origin=os.environ["SURO_WEB_ORIGIN"],
             allowed_hosts=[host],
         )
+
+        @app.get("/test/busy")
+        async def busy() -> bool:
+            """Whether a step of the learner still runs, such as a reading or a tutor's reply."""
+            async with database.transaction() as db:
+                steps = await db.scalars(select(Learner.step_started_at))
+                return any(step is not None for step in steps)
+
         # A test can end while a reply still streams, so the stop does not wait for it.
         config = uvicorn.Config(app, timeout_graceful_shutdown=1)
         server = uvicorn.Server(config)

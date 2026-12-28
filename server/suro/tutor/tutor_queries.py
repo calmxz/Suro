@@ -5,7 +5,7 @@ from dataclasses import dataclass, field
 from typing import Any, Literal
 from uuid import UUID
 
-from sqlalchemy import Nullable, Row, select
+from sqlalchemy import Nullable, Row, exists, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from suro.models import (
@@ -17,6 +17,9 @@ from suro.models import (
     TutorTurn,
 )
 from suro.tutor import tutor
+
+# What str.strip() removes, for the same check in the database.
+WHITE_SPACE = "".join(filter(str.isspace, map(chr, range(0x3001))))
 
 
 @dataclass
@@ -40,6 +43,31 @@ async def unreadable_pages(db: AsyncSession, material_id: int) -> set[int]:
             select(Page.number).where(
                 Page.material_id == material_id, Page.unreadable_reason.is_not(None)
             )
+        )
+    )
+
+
+async def has_readable_pages(db: AsyncSession, material_id: int) -> bool:
+    """Whether a page is `readable`, as PageText says. The database stops at the first one."""
+    readable = exists().where(
+        Page.material_id == material_id,
+        Page.unreadable_reason.is_(None),
+        or_(Page.read_from == "picture", func.btrim(Page.text, WHITE_SPACE) != ""),
+    )
+    return bool(await db.scalar(select(readable)))
+
+
+async def scans_of(db: AsyncSession, material_id: int) -> list[int]:
+    """The numbers of the pages that a model reads only from an image."""
+    return list(
+        await db.scalars(
+            select(Page.number)
+            .where(
+                Page.material_id == material_id,
+                Page.unreadable_reason.is_(None),
+                Page.read_from != "text",
+            )
+            .order_by(Page.number)
         )
     )
 
