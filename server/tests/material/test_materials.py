@@ -10,6 +10,7 @@ from suro.database import Database
 from suro.models import BuildsOn, Concept, Material, Objective, QuizQuestion
 from suro.outside import OutsideServices
 from suro.outside.storage import LocalStorage
+from tests.pdf_support import make_pdf
 from tests.support import (
     FixedClock,
     ScriptedAi,
@@ -17,7 +18,6 @@ from tests.support import (
     concept,
     give_pdf,
     give_text,
-    make_pdf,
     objective,
     open_client,
     split_json,

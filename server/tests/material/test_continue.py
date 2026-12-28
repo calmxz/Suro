@@ -15,22 +15,18 @@ from suro.material.material_view import STEP_EXPIRY
 from suro.models import BuildsOn, Concept, Material, Objective, QuizQuestion
 from suro.outside import OutsideServices
 from suro.outside.storage import LocalStorage
+from tests.pdf_support import PICTURE, make_pdf, pdf_from, pdf_stream, text_page
 from tests.support import (
-    PICTURE,
     FixedClock,
     HeldAi,
     ScriptedAi,
     ai_reply,
     concept,
     give_pdf,
-    make_pdf,
     objective,
     open_client,
-    pdf_from,
-    pdf_stream,
     spend,
     split_json,
-    text_page,
 )
 
 PAUSED = ["Cells make energy from food.", PICTURE, "Cells need oxygen."]

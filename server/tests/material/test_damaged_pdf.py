@@ -12,8 +12,9 @@ from tests.material.test_form_fields import in_quiz_on
 from tests.material.test_scan_pages import FULL_PICTURE, HIDDEN_TEXT
 from tests.material.test_scans import SCAN
 from tests.ocr_support import ScriptedOcr
+from tests.pdf_support import PICTURE, make_pdf
 from tests.quiz_support import PAGES, answer, judge_requests, saved_answers, settled
-from tests.support import PICTURE, ScriptedAi, give_pdf, make_pdf, saved_pages
+from tests.support import ScriptedAi, give_pdf, saved_pages
 
 SCANNED = FULL_PICTURE + HIDDEN_TEXT
 

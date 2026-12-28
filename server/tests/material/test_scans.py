@@ -13,9 +13,8 @@ from suro.material import page_ocr
 from suro.material.ocr_models import OcrLine
 from suro.outside import OcrPage
 from tests.ocr_support import ScriptedOcr
+from tests.pdf_support import BROKEN, PICTURE
 from tests.support import (
-    BROKEN,
-    PICTURE,
     ScriptedAi,
     ai_reply,
     give_pdf,

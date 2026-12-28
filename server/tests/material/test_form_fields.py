@@ -21,6 +21,7 @@ from pypdf.generic import (
 from tests.material.test_scan_pages import written
 from tests.material.test_scans import shown
 from tests.ocr_support import ScriptedOcr
+from tests.pdf_support import make_pdf
 from tests.quiz_support import (
     PAGES,
     QUIZ_SPLIT,
@@ -29,7 +30,7 @@ from tests.quiz_support import (
     judged,
     settled,
 )
-from tests.support import ScriptedAi, ai_reply, give_pdf, make_pdf
+from tests.support import ScriptedAi, ai_reply, give_pdf
 from tests.teaching_support import OFFER, rated, said, send
 
 FILLED = "Osmosis moves water"
