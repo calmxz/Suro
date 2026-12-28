@@ -117,7 +117,11 @@ async def material_view_in(db: AsyncSession, now: datetime, material_id: int) ->
         activity=activity_of(material, now),
         is_long=page_count > MOST_PAGES_OF_A_SHORT_READING
         # The OCR reads the photos before their pages are saved.
-        or (photos.is_set(material.fingerprint) and material.page_count > MOST_QUICK_PHOTOS),
+        or (
+            not pages
+            and photos.is_set(material.fingerprint)
+            and material.page_count > MOST_QUICK_PHOTOS
+        ),
         session_name=material.session_name,
         objectives=objectives,
         unreadable_pages=[
