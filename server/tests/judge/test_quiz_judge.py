@@ -4,6 +4,7 @@ import httpx
 from sqlalchemy import update
 
 from suro.database import Database
+from suro.judge import judge
 from suro.judge.judging import STUCK_AFTER
 from suro.models import Page
 from suro.outside import AiRequest, OutsideServices
@@ -55,6 +56,21 @@ async def test_the_instructions_of_the_judge_are_marked_for_the_cache(
     await settled(client, material_id)
 
     assert judge_requests(ai)[0].cache_system
+
+
+def test_two_concepts_on_the_same_pages_share_the_stored_copy_of_the_pages() -> None:
+    pages = ((2, b"jpeg"),)
+    first = judge.AnswerToJudge("Cells", "P", "Q1?", "K1.", "A1.", 1, images=pages)
+    second = judge.AnswerToJudge("Energy", "P", "Q2?", "K2.", "A2.", 2, images=pages)
+
+    [*stored, rest], [*stored_too, rest_too] = judge.content(first), judge.content(second)
+
+    # Anthropic stores all that comes before a marker, and finds it again when nothing in it differs.
+    assert stored == stored_too
+    assert [block.get("cache_control") for block in stored] == [None, None, {"type": "ephemeral"}]
+    assert "cache_control" not in rest
+    assert rest["text"].startswith("Concept: Cells\n\nThe tutor asked: Q1?")
+    assert rest_too["text"].startswith("Concept: Energy\n\nThe tutor asked: Q2?")
 
 
 async def test_the_passage_cannot_close_its_tag(

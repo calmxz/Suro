@@ -71,8 +71,9 @@ def estimate(requests: dict[str, AiRequest], output_tokens: int = OUTPUT_TOKENS)
         text = json.dumps([request.messages, request.output_schema])
         tokens = len(text) // CHARACTERS_PER_TOKEN
         system = len(request.system) // CHARACTERS_PER_TOKEN
-        # In a batch, nobody knows which calls hit the cache. A miss pays for a write.
-        attempt = Attempt(request.model, tokens, output_tokens, system, 0)
+        # In a batch, nobody knows which calls hit the cache. A miss pays for a write, also of the
+        # pages, which are most of the message.
+        attempt = Attempt(request.model, 0, output_tokens, tokens + system, 0)
         total += ledger.cost(attempt) * BATCH_SHARE
     return total
 

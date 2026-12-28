@@ -141,7 +141,7 @@ async def judge_reply(request: AiRequest, broken: set[str]) -> Scripted:
     its own, and a stronger one after the first try.
     "Suro hints with a hidden word" gives a hint with a word that the learner must never read.
     """
-    text = request.messages[0]["content"][0]["text"]
+    text = request.messages[0]["content"][-1]["text"]
     if "Suro judges this slowly" in text:
         await asyncio.sleep(2)
     words = text.split("<answer>\n", 1)[1].rsplit("\n</answer>", 1)[0]
