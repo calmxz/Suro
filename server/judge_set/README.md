@@ -36,7 +36,7 @@ Run `uv run python -m judge_set compare` to see all runs that have a report in o
 - **Not passed:** the kinds of answer that failed their pass line, or that have too few verdicts to pass it.
 - **Cost of 1,000 verdicts:** what they cost as direct calls that find every marked text in the cache. It is not what the run cost. Since 2026-12-28, the pages are marked too. The server finds them only when an answer on the same pages came less than 5 minutes before, so the real cost is higher. Do not compare this column with that of an older run. A paid call with no verdict, such as a refusal, makes it higher.
 
-A call of the server that misses the cache costs more than the table says, because it writes the cache again. A call misses the cache when it comes more than 5 minutes after the one before it, when it is sent before the reply to that call has started, or when a fallback model takes over after a refusal. The run `2026-12-24-1` was sent with no cache. Its cost has the full price of the system text, so you cannot compare it with the cost of the other runs.
+A call of the server that misses the cache costs more than the table says, because it writes the cache again. A call misses the pages when no answer on the same pages came in the last 5 minutes. It misses the system text too when it comes more than 5 minutes after the one before it, when it is sent before the reply to that call has started, or when a fallback model takes over after a refusal. The run `2026-12-24-1` was sent with no cache. Its cost has the full price of the system text, so you cannot compare it with the cost of the other runs.
 
 ## What a run writes
 
@@ -62,7 +62,7 @@ A call of the server that misses the cache costs more than the table says, becau
 | `learner_complete` | A short answer of a simulated learner that has each part that the question asks for | Move on |
 | `learner_incomplete` | A short answer of a simulated learner that leaves out a part, or has an error | Probe or reteach: see the answer |
 
-The 19 learner answers are the disputed and the clear verdicts of [#207](https://github.com/calmxz/Suro/issues/207). Their pass lines allow 2 wrong verdicts of 11, and 2 of 8. For a decision on the prompt, run each of them three times, and count the majority. The report counts each call.
+The 19 learner answers have the disputed verdicts of [#207](https://github.com/calmxz/Suro/issues/207), mixed with clear ones. Their pass lines allow 2 wrong verdicts of 11, and 2 of 8. For a decision on the prompt, run each of them three times, and count the majority. The report counts each call.
 
 ## Change the set
 

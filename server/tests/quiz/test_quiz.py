@@ -291,9 +291,9 @@ async def test_the_judge_reads_an_answer_while_the_next_question_is_open(
     assert len(judge_requests(held)) == 1
 
 
-def test_the_judges_system_text_is_the_one_that_passed_the_test_set() -> None:
+def test_the_judges_system_text_did_not_change_since_its_last_run_of_the_test_set() -> None:
     """After a change to the text, run the test set of the judge. Then put the new hash here."""
     assert (
         hashlib.sha256(judge.SYSTEM.encode()).hexdigest()
-        == "a3502491b131316a580582031687d7b5bc4ce29ddafd9ffe8125d2a6e4c08ddc"
+        == "9800e96f8a9e4659b8a81a595b33d6fdb91b7a93abd2d72bf66c07d8ea4d887d"
     )

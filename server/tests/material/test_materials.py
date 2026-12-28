@@ -29,6 +29,17 @@ async def saved_material(database: Database, material_id: int) -> Material:
         return await db.get_one(Material, material_id)
 
 
+async def test_the_split_writes_a_criterion_that_holds_only_what_the_question_asks_for(
+    client: httpx.AsyncClient, ai: ScriptedAi
+) -> None:
+    await client.post("/api/materials/text", json={"text": "Cells make energy."})
+
+    text = ai.requests[-1].messages[0]["content"][1]["text"]
+    assert (
+        "holds each part that the question asks for, and nothing that it does not ask for" in text
+    )
+
+
 async def test_a_pasted_text_is_saved_uploaded_once_and_split(
     client: httpx.AsyncClient, empty_database: Database, ai: ScriptedAi
 ) -> None:
@@ -50,10 +61,6 @@ async def test_a_pasted_text_is_saved_uploaded_once_and_split(
         "file_id": "file_scripted_1",
     }
     assert "[Page N] marks the start of page N" in split.messages[0]["content"][1]["text"]
-    assert (
-        "holds each part that the question asks for, and nothing that it does not ask for"
-        in split.messages[0]["content"][1]["text"]
-    )
 
 
 async def test_a_pdf_is_saved_uploaded_once_and_split(

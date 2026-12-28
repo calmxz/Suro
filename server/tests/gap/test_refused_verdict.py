@@ -8,6 +8,7 @@ from sqlalchemy import select
 
 from suro.database import Database
 from suro.gap import gap
+from suro.material.split import CRITERION_RULE
 from suro.models import QuizAnswer, TryQuestion
 from suro.outside import BROKEN_OFF, AiReply, OutsideServices
 from suro.outside.storage import LocalStorage
@@ -68,9 +69,6 @@ async def test_after_a_verdict_that_failed_the_tutor_writes_a_new_question_for_t
     assert shown["turns"][-1]["text"] == f"Suro could not check your answer.\n\n{TRY_QUESTION}"
     note = note_of(tutor_requests(ai)[-1])
     assert '"Question 1 on C1?"' in note
-    assert (
-        "holds each part that the question asks for, and nothing that it does not ask for" in note
-    )
 
     # Its verdict is that of the first try.
     ai.scripts["judge"] = [judged()]
@@ -84,6 +82,14 @@ async def test_after_a_verdict_that_failed_the_tutor_writes_a_new_question_for_t
     assert TRY_QUESTION in message
     assert "This is try 1 of 3" in message
     assert await mastery_records(empty_database) == [("mastery", 1)] * 4
+
+
+async def test_a_new_question_after_a_verdict_that_failed_gets_the_rule_for_a_criterion(
+    client: httpx.AsyncClient, ai: ScriptedAi
+) -> None:
+    await with_new_question(client, ai)
+
+    assert CRITERION_RULE in note_of(tutor_requests(ai)[-1])
 
 
 async def test_a_new_question_with_no_move_on_goes_back_to_the_results_with_two_tries_left(

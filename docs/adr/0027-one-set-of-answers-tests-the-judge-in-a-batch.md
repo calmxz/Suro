@@ -4,7 +4,7 @@ status: accepted
 
 # One set of answers tests the judge, in a batch and with no fallback
 
-The folder `server/judge_set/` has 351 answers with their correct verdicts, and one command that sends them to the judge and reports the wrong verdicts. Each judge test of the build uses this command and these answers. We chose this because a change to a prompt or a model can make the judge stricter or looser, and without a fixed set nobody sees it before a learner does.
+The folder `server/judge_set/` has 370 answers with their correct verdicts, and one command that sends them to the judge and reports the wrong verdicts. Each judge test of the build uses this command and these answers. We chose this because a change to a prompt or a model can make the judge stricter or looser, and without a fixed set nobody sees it before a learner does.
 
 The owner decided points 1 to 5 on 2026-12-24, in [Build a repeatable test set for the judge](https://github.com/calmxz/Suro/issues/52). The other points are the agent's part.
 

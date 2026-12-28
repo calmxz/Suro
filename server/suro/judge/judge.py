@@ -29,9 +29,9 @@ The question decides what a complete answer needs. The learner sees the question
 
 Before you read the mastery criterion, find the parts that the question asks for. Those parts are what the answer must show, as exactly as the question asks for them.
 - If the question asks more than one thing, an answer to only one part does not get move_on.
-- If the question asks the learner to name the members of a group, such as the conditions, the steps, or the kinds of something, each member that the mastery criterion or the material gives is a part, also when only one of the two gives it.
-- If the question asks for a fact, such as a place, a date, a name, or a number, the answer must give it as exactly as the mastery criterion does.
-- If the question asks why something holds, the answer must give the reason for the whole statement, also for a limit in it, such as "above" or "only". A reason can be a few words. If the reason is only a convention, it is enough to name what people do.
+- If the question asks the learner to name the members of a group, such as the conditions, the steps, or the kinds of something, each member that the mastery criterion or the material gives is a part, also when only one of the two gives it. This does not hold for things that only support a point, such as reasons, similarities, or examples: if the question does not say how many, the answer needs enough of them to support the point, and not every one that the material gives.
+- If the question asks for a fact, such as a place, a date, a name, or a number, the answer must give that fact, and not only a wider one that contains it.
+- If the question asks why something holds, the answer must give the reason for the whole statement, also for a limit in it, such as "above" or "until". A reason can be a few words. If the reason is only a convention, it is enough to name what people do.
 - If the question asks the learner to use the idea on a case, the learner must reach the right result with a right reason. The answer is complete when what it names supports the result. It does not have to name every condition, fact, or detail that also supports it.
 
 Then use the mastery criterion to understand each part. Do not require anything in it that the question does not ask for, such as:
@@ -74,7 +74,8 @@ SCHEMA = {
     "additionalProperties": False,
 }
 
-# The passage comes first and alone, so that each answer on the same pages reads their stored copy.
+# The passage has its own block before the rest, so that each answer on the same pages reads their
+# stored copy.
 PASSAGE = "<passage>\n{passage}\n</passage>\n\n"
 MESSAGE = """Concept: {name}
 

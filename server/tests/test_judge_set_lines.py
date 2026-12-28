@@ -17,9 +17,6 @@ def test_the_real_set_is_whole() -> None:
 
     assert len({answer.id for answer in answers}) == len(answers) == 370
     assert {answer.kind for answer in answers} == set(LINES)
-    # Anthropic refuses a batch with an ID of more than 64 characters.
-    run = Path("2026-12-28-10")
-    assert max(len(command.item_id(run, command.call_id(a, 1))) for a in answers) <= 64
     for file in (SET_FOLDER / "pages").rglob("*.txt"):
         assert file.read_text(encoding="utf-8").strip(), file
     for answer in answers:
@@ -27,6 +24,14 @@ def test_the_real_set_is_whole() -> None:
         assert answer.correct and set(answer.correct) <= set(get_args(judge.Verdict)), answer.id
         right = {"full", "core", "true_in", "true_out", "learner_complete"}
         assert ("move_on" in answer.correct) == (answer.kind in right), answer.id
+
+
+def test_each_id_of_the_real_set_fits_in_a_batch() -> None:
+    answers = load(SET_FOLDER)
+
+    # Anthropic refuses a batch with an ID of more than 64 characters.
+    run = Path("2026-12-28-10")
+    assert max(len(command.item_id(run, command.call_id(a, 1))) for a in answers) <= 64
 
 
 @pytest.mark.parametrize(

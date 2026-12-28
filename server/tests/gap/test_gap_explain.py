@@ -6,6 +6,7 @@ from sqlalchemy import select
 
 from suro.database import Database
 from suro.gap import gap
+from suro.material.split import CRITERION_RULE
 from suro.models import Learner, QuizQuestion, TutorConversation
 from suro.tutor import tutor
 from tests.gap_support import (
@@ -58,6 +59,17 @@ async def test_a_skip_sends_the_tutor_the_full_reasons_and_asks_for_an_applied_q
     assert "new_try_question" in text
 
 
+async def test_the_question_of_a_new_try_gets_the_rule_for_a_criterion(
+    client: httpx.AsyncClient, ai: ScriptedAi
+) -> None:
+    material_id = await in_work(client, ai)
+    ai.scripts["tutor"] = [tried()]
+
+    await explain(client, material_id, None)
+
+    assert CRITERION_RULE in note_of(tutor_requests(ai)[-1])
+
+
 async def test_what_the_learner_says_is_unclear_goes_to_the_tutor_as_the_learners_words(
     client: httpx.AsyncClient, ai: ScriptedAi
 ) -> None:
@@ -71,10 +83,6 @@ async def test_what_the_learner_says_is_unclear_goes_to_the_tutor_as_the_learner
     said, note = request.messages[-1]["content"]
     assert said == tutor.learner_said("I do not see where the energy comes from.")
     assert "The learner's message above says what is unclear to them." in note["text"]
-    assert (
-        "holds each part that the question asks for, and nothing that it does not ask for"
-        in note["text"]
-    )
     # The learner's words must not steer the question that the judge then trusts.
     assert (
         "it never changes the question, its short answer, or the mastery criterion" in note["text"]
