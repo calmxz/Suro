@@ -19,9 +19,15 @@ from tests.support import ScriptedAi
 SECRET = b"Quezon City"
 
 
-def photo(color: str = "white", size: tuple[int, int] = (300, 400), kind: str = "JPEG") -> bytes:
+def photo(
+    color: str = "white",
+    size: tuple[int, int] = (300, 400),
+    kind: str = "JPEG",
+    *,
+    progressive: bool = False,
+) -> bytes:
     output = io.BytesIO()
-    Image.new("RGB", size, color).save(output, kind)
+    Image.new("RGB", size, color).save(output, kind, progressive=progressive)
     return output.getvalue()
 
 
@@ -149,23 +155,67 @@ def iptc_city(city: bytes) -> bytes:
     return b"Photoshop 3.0\x008BIM\x04\x04\x00\x00" + len(record).to_bytes(4) + record + padding
 
 
+def between_scans(jpeg: bytes, segment: bytes) -> bytes:
+    """The progressive JPEG with this segment after the picture data of its first scan."""
+    first = jpeg.index(b"\xff\xda") + 2
+    after = jpeg.index(b"\xff\xc4", first)
+    assert jpeg.index(b"\xff\xda", first) > after
+    return jpeg[:after] + segment + jpeg[after:]
+
+
+COMMENT = b"\xff\xfe" + (len(SECRET) + 2).to_bytes(2) + SECRET
+
+
 @pytest.mark.parametrize(
-    ("marker", "data"),
-    [(0xED, iptc_city(SECRET)), (0xFE, b"Taken in " + SECRET)],
-    ids=["IPTC", "comment"],
+    "hiding",
+    [
+        with_segment(photo(), 0xED, iptc_city(SECRET)),
+        with_segment(photo(), 0xFE, SECRET),
+        with_segment(photo(), 0xE0, b"JFXX\x00\x10" + SECRET),
+        with_segment(photo(), 0xE2, b"ICC_PROFILE\x00" + SECRET),
+        between_scans(photo(progressive=True), COMMENT),
+        photo() + SECRET,
+        photo() + with_segment(photo(), 0xE1, b"Exif\x00\x00" + SECRET),
+    ],
+    ids=["IPTC", "comment", "thumbnail", "colors", "between scans", "after the end", "2nd photo"],
 )
 async def test_the_hidden_data_of_a_photo_does_not_reach_the_pdf(
     client: httpx.AsyncClient,
     empty_database: Database,
     ai: ScriptedAi,
     storage: LocalStorage,
-    marker: int,
-    data: bytes,
+    hiding: bytes,
 ) -> None:
-    sent = await uploaded_pdf(client, ai, with_segment(photo(), marker, data))
+    assert SECRET in hiding
+    sent = await uploaded_pdf(client, ai, hiding)
 
     async with empty_database.transaction() as db:
         copy_path = (await db.scalars(select(Material.copy_path))).one()
     assert copy_path is not None
     in_copy, in_upload = SECRET in await storage.load(copy_path), SECRET in sent
     assert (in_copy, in_upload) == (False, False)
+
+
+async def test_the_picture_stays_the_same_without_its_hidden_data(
+    client: httpx.AsyncClient, ai: ScriptedAi
+) -> None:
+    plain = photo("red", progressive=True)
+    # Upright, with the name of a phone.
+    exif = Image.Exif()
+    exif[0x010F] = "SecretPhone"
+    hiding = with_segment(between_scans(plain, COMMENT), 0xE1, exif.tobytes()) + SECRET
+
+    sent = await uploaded_pdf(client, ai, hiding)
+
+    assert plain in sent
+    assert b"SecretPhone" not in sent
+
+
+async def test_a_photo_with_no_end_marker_is_still_a_page(
+    client: httpx.AsyncClient, ai: ScriptedAi
+) -> None:
+    sent = await uploaded_pdf(client, ai, photo("red").removesuffix(b"\xff\xd9") + SECRET)
+
+    [page] = PdfReader(io.BytesIO(sent)).pages
+    assert page.images[0].image is not None
+    assert SECRET not in sent

@@ -1,23 +1,24 @@
 """A set of page photos becomes one PDF with a page for each photo, so all that follows is the same."""
 
 import asyncio
+import contextlib
 import hashlib
 import io
 
 lazy from PIL import Image, ImageOps
-lazy from PIL.JpegImagePlugin import JpegImageFile
 lazy from pypdf import PdfWriter
 lazy from pypdf.generic import DictionaryObject, NameObject, NumberObject, StreamObject
 
 from suro.material import intake
+from suro.material.bare_jpeg import bare_jpeg
 from suro.material.intake import Refusal
 
 PHOTO_LIMIT = 20
 # The browser makes a photo at most 2000 pixels long.
 SIDE_LIMIT = 2400
 KINDS = ("JPEG", "PNG", "WEBP")
-# The blocks of a JPEG that say only how to show it. Each other block can hold hidden data.
-HARMLESS_BLOCKS = {"APP0", "APP14"}
+# The number of the note in a photo that says how to turn it.
+ORIENTATION = 0x0112
 # The kinds of color of a JPEG that go into the PDF unchanged, and their names there.
 COLOR_SPACES = {"RGB": "/DeviceRGB", "L": "/DeviceGray"}
 # It gives a photo of a page about the size of the paper.
@@ -64,7 +65,7 @@ def _pdf_of(photos: list[bytes]) -> bytes:
 
 
 def _add_page(writer: PdfWriter, jpeg: bytes, image: Image.Image) -> None:
-    """Adds a page that shows only this JPEG, which goes into the PDF byte for byte."""
+    """Adds a page that shows only this JPEG, which goes into the PDF as it is."""
     width, height = (side * 72 / PIXELS_PER_INCH for side in image.size)
     page = writer.add_blank_page(width, height)
     picture = StreamObject()
@@ -87,13 +88,6 @@ def _add_page(writer: PdfWriter, jpeg: bytes, image: Image.Image) -> None:
     page[NameObject("/Contents")] = writer._add_object(contents)
 
 
-def _has_hidden_data(image: Image.Image) -> bool:
-    return not isinstance(image, JpegImageFile) or any(
-        name not in HARMLESS_BLOCKS and not data.startswith(b"ICC_PROFILE\0")
-        for name, data in image.applist
-    )
-
-
 def _jpeg_of(photo: bytes, number: int) -> tuple[bytes, Image.Image]:
     """The photo as a JPEG that a PDF shows as it is. It raises Refusal."""
     try:
@@ -108,10 +102,13 @@ def _jpeg_of(photo: bytes, number: int) -> tuple[bytes, Image.Image]:
         )
     try:
         image.load()
-        # The browser of the learner sends such a photo. A PDF ignores the note that turns a photo,
-        # and the hidden data of a phone can hold the place where the learner took it.
-        if image.format == "JPEG" and image.mode in COLOR_SPACES and not _has_hidden_data(image):
-            return photo, image
+        # A PDF ignores the note that turns a photo, so a sideways photo is made new.
+        upright = image.getexif().get(ORIENTATION, 1) == 1
+        if image.format == "JPEG" and image.mode in COLOR_SPACES and upright:
+            # The hidden data of a phone can hold the place where the learner took the photo. A
+            # JPEG that code does not understand is made new too.
+            with contextlib.suppress(ValueError):
+                return bare_jpeg(photo), image
         turned = ImageOps.exif_transpose(image).convert("RGB")
         # Pillow writes the comment of the old photo into the new one.
         turned.info.clear()
