@@ -13,17 +13,19 @@ from dataclasses import dataclass
 from datetime import datetime
 from functools import partial
 
-from sqlalchemy import Select, exists, func, select, tuple_, update
+from sqlalchemy import exists, func, select, tuple_, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from suro.assessment import question_writer
 from suro.assessment.assessment_models import Asks, AssessmentAnswer, AssessmentQuestion
 from suro.assessment.assessment_rules import Assessment, Slot, assessments_of, go_on
 from suro.assessment.question_writer import Missed, Objective, Question, ToWrite
+from suro.database import Database
 from suro.judge.judging import make_unavailable
 from suro.ledger import ask
 from suro.material.materials import Claim, budget_used_up
 from suro.models import Concept, Material, QuizQuestion, TryQuestion, TutorConversation, TutorTurn
+from suro.outside import OutsideServices
 from suro.replies import ReadFailure
 from suro.saving import Lost, save
 from suro.tutor.tutor_events import Events, Failure, Replied, TurnFailed, TutorEvent
@@ -82,16 +84,17 @@ class NextClaim:
     question_id: int
     learner_id: int
     material_id: int
-    objective_id: int
+    conversation_id: int
     started_at: datetime
 
 
 def _missed(slot: Slot) -> Missed | None:
-    probed = slot.probed
-    if probed is None or probed.answer is None:
-        return None
-    question = probed.question
-    return Missed(question.question, question.mastery_criterion, probed.answer.reason or "")
+    """What the first answer that was on the way missed."""
+    for asked in slot.asked:
+        if asked.answer is not None and asked.answer.verdict == "probe":
+            question = asked.question
+            return Missed(question.question, question.mastery_criterion, asked.answer.reason or "")
+    return None
 
 
 def _to_write(slots: Iterable[Slot]) -> list[ToWrite]:
@@ -133,7 +136,7 @@ async def _read(
     db: AsyncSession, claim: Claim, objective_id: int, concept_id: int | None, now: datetime
 ) -> Needed:
     # A lost call in the background can still save its question until this step has the lock.
-    await db.scalar(_conversation(claim.material_id, objective_id).with_for_update())
+    conversation = await _locked_conversation(db, claim.material_id, objective_id)
     assessment = (await assessments_of(db, claim.material_id))[objective_id]
     slots = assessment.to_write(now)
     if concept_id is not None:
@@ -141,16 +144,16 @@ async def _read(
         slots = [s for s in of_concept.slots or of_concept.new_check() if s.needs_writing(now)]
     for slot in slots:
         # A lost call in the background must not save its question beside the one of this step.
-        if slot.last is not None and slot.last.answer is not None:
-            slot.last.answer.writing_started_at = None
-    return await _needed(db, claim.material_id, objective_id, assessment, slots)
+        if slot.last_answer is not None:
+            slot.last_answer.writing_started_at = None
+    return await _needed(db, conversation, assessment, slots)
 
 
 async def _needed(
-    db: AsyncSession, material_id: int, objective_id: int, assessment: Assessment, slots: list[Slot]
+    db: AsyncSession, conversation: TutorConversation, assessment: Assessment, slots: list[Slot]
 ) -> Needed:
-    conversation = (await db.scalars(_conversation(material_id, objective_id))).one()
-    material = await db.get_one(Material, material_id)
+    objective_id = conversation.objective_id
+    material = await db.get_one(Material, conversation.material_id)
     objectives = await objectives_of(db, material.id)
     taught = next(e for e in objectives if e.objective.id == objective_id)
     reading = await reading_of(db, material, objectives, taught)
@@ -163,19 +166,36 @@ async def _needed(
     )
     newest = await db.scalar(select(func.max(AssessmentQuestion.id)))
     numbers = {c.concept.id: c.check_number for c in assessment.concepts}
-    follows = {
-        (s.concept.id, s.asks): None if s.last is None else s.last.question.id for s in slots
-    }
+    follows = {(s.concept.id, s.asks): s.last_id for s in slots}
     return Needed(conversation.id, objective, _to_write(slots), follows, numbers, newest or 0)
 
 
-def _conversation(material_id: int, objective_id: int) -> Select[TutorConversation]:
+async def _locked_conversation(
+    db: AsyncSession, material_id: int, objective_id: int
+) -> TutorConversation:
     """The conversation of the objective. A start that failed can leave another one beside it."""
-    return select(TutorConversation).where(
+    found = select(TutorConversation).where(
         TutorConversation.material_id == material_id,
         TutorConversation.objective_id == objective_id,
         TutorConversation.state != "not_started",
     )
+    return (await db.scalars(found.with_for_update())).one()
+
+
+async def _ask_writer(
+    database: Database, outside: OutsideServices, claim: Claim | NextClaim, needed: Needed
+) -> list[tuple[int, Question]] | ReadFailure:
+    concepts = needed.concepts
+    reply = await ask(
+        database,
+        outside,
+        question_writer.request(needed.objective, concepts),
+        learner_id=claim.learner_id,
+        material_id=claim.material_id,
+        concept_id=concepts[0].concept_id if len(concepts) == 1 else None,
+        after_refusal="concept_unavailable",
+    )
+    return question_writer.read(reply, needed.objective, concepts)
 
 
 async def _write(
@@ -184,33 +204,19 @@ async def _write(
     async with replies.database.transaction() as db:
         now = replies.outside.clock.now()
         needed = await _read(db, claim, objective_id, concept_id, now)
-    conversation_id, objective, concepts = (
-        needed.conversation_id,
-        needed.objective,
-        needed.concepts,
-    )
     questions: list[tuple[int, Question]] = []
     # The questions can be there already, such as those of a concept that was unavailable.
-    if concepts:
-        reply = await ask(
-            replies.database,
-            replies.outside,
-            question_writer.request(objective, concepts),
-            learner_id=claim.learner_id,
-            material_id=claim.material_id,
-            concept_id=concepts[0].concept_id if len(concepts) == 1 else None,
-            after_refusal="concept_unavailable",
-        )
-        result = question_writer.read(reply, objective, concepts)
+    if needed.concepts:
+        result = await _ask_writer(replies.database, replies.outside, claim, needed)
         if result == "refused":
-            await _save(replies, conversation_id, partial(_refused, replies, concepts))
+            refused = partial(_refused, replies.outside, needed.concepts)
+            await _save(replies, needed.conversation_id, refused)
         if isinstance(result, str):
             log.warning("The question writer on the objective %d: %s.", objective_id, result)
             raise TurnFailed(result)
         questions = result
-    await _save(
-        replies, conversation_id, partial(_written, replies, claim, needed, questions, concept_id)
-    )
+    written = partial(_written, replies, claim, needed, questions, concept_id)
+    await _save(replies, needed.conversation_id, written)
     return Replied()
 
 
@@ -239,7 +245,7 @@ async def _save(
 
 
 async def _refused(
-    replies: TutorReplies,
+    outside: OutsideServices,
     concepts: list[ToWrite],
     db: AsyncSession,
     conversation: TutorConversation,
@@ -248,7 +254,7 @@ async def _refused(
         await make_unavailable(db, concept.concept_id, None, in_assessment=True)
     # The objective can be over without them.
     if conversation.state == "assessment":
-        await go_on(db, conversation, replies.outside.clock.now())
+        await go_on(db, conversation, outside.clock.now())
 
 
 def _row(needed: Needed, id_: int, question: Question, started_at: datetime) -> AssessmentQuestion:
@@ -300,13 +306,12 @@ async def claim_next(
 
     The conversation is locked. When the budget is used up, the learner asks for the question later.
     """
-    slots = assessment.to_write(now)
-    brings = any(s.last is not None and s.last.question.id == answer.question_id for s in slots)
+    brings = any(slot.last_id == answer.question_id for slot in assessment.to_write(now))
     if brings and not await budget_used_up(db, now):
         answer.writing_started_at = now
 
 
-async def write_next(replies: TutorReplies, claim: NextClaim) -> None:
+async def write_next(database: Database, outside: OutsideServices, claim: NextClaim) -> None:
     """Writes the question that an answer brings, in the background. It never raises.
 
     After a failure, the learner can ask for the question: see Assessment.needs_writing.
@@ -314,46 +319,30 @@ async def write_next(replies: TutorReplies, claim: NextClaim) -> None:
     needed: Needed | None = None
     result: list[tuple[int, Question]] | ReadFailure = "broken"
     try:
-        async with replies.database.transaction() as db:
-            assessment = (await assessments_of(db, claim.material_id))[claim.objective_id]
-            slot = _slot_after(assessment, claim.question_id)
+        async with database.transaction() as db:
+            conversation = await db.get_one(TutorConversation, claim.conversation_id)
+            assessment = (await assessments_of(db, claim.material_id))[conversation.objective_id]
+            slot = assessment.slot_after(claim.question_id)
             if slot is not None:
-                needed = await _needed(
-                    db, claim.material_id, claim.objective_id, assessment, [slot]
-                )
+                needed = await _needed(db, conversation, assessment, [slot])
         if needed is not None:
-            reply = await ask(
-                replies.database,
-                replies.outside,
-                question_writer.request(needed.objective, needed.concepts),
-                learner_id=claim.learner_id,
-                material_id=claim.material_id,
-                concept_id=needed.concepts[0].concept_id,
-                after_refusal="concept_unavailable",
-            )
-            result = question_writer.read(reply, needed.objective, needed.concepts)
+            result = await _ask_writer(database, outside, claim, needed)
             if isinstance(result, str):
                 log.warning(
                     "The next question after the question %d: %s.", claim.question_id, result
                 )
     except Exception:
         log.exception("The next question after the question %d failed.", claim.question_id)
-    if not await _save_next(replies, claim, needed, result):
+    if not await _save_next(database, outside, claim, needed, result):
         # A question that the database refuses still leaves the button for another one. A failure
         # stays the same one.
         failure = result if isinstance(result, str) else "broken"
-        await _save_next(replies, claim, needed, failure)
-
-
-def _slot_after(assessment: Assessment, question_id: int) -> Slot | None:
-    """The slot that waits for a question after this one. None: the answers decided without it."""
-    slots = (s for c in assessment.concepts if c.result() is None for s in c.slots)
-    after = (s for s in slots if s.last is not None and s.last.question.id == question_id)
-    return next((s for s in after if s.wants_question() and s.written is None), None)
+        await _save_next(database, outside, claim, needed, failure)
 
 
 async def _save_next(
-    replies: TutorReplies,
+    database: Database,
+    outside: OutsideServices,
     claim: NextClaim,
     needed: Needed | None,
     result: list[tuple[int, Question]] | ReadFailure,
@@ -361,9 +350,10 @@ async def _save_next(
     """Ends the claim, and saves the question if the answers still need it."""
 
     async def write() -> None:
-        async with replies.database.transaction() as db:
-            found = _conversation(claim.material_id, claim.objective_id)
-            conversation = (await db.scalars(found.with_for_update())).one_or_none()
+        async with database.transaction() as db:
+            conversation = await db.get(
+                TutorConversation, claim.conversation_id, with_for_update=True
+            )
             answer = await db.get(AssessmentAnswer, claim.question_id, with_for_update=True)
             if conversation is None or answer is None:
                 # The learner deleted the session during the call.
@@ -373,16 +363,16 @@ async def _save_next(
                 return
             answer.writing_started_at = None
             await db.flush()
-            assessment = (await assessments_of(db, claim.material_id))[claim.objective_id]
-            if needed is None or _slot_after(assessment, claim.question_id) is None:
+            assessment = (await assessments_of(db, claim.material_id))[conversation.objective_id]
+            if needed is None or assessment.slot_after(claim.question_id) is None:
                 return
             if result == "refused":
-                await _refused(replies, needed.concepts, db, conversation)
+                await _refused(outside, needed.concepts, db, conversation)
             elif not isinstance(result, str):
                 [(id_, question)] = result
                 db.add(_row(needed, id_, question, claim.started_at))
                 if conversation.state == "assessment":
-                    await go_on(db, conversation, replies.outside.clock.now())
+                    await go_on(db, conversation, outside.clock.now())
 
     saved = await save(
         write,

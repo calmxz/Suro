@@ -187,6 +187,12 @@ class Judges(ABC):
         task.add_done_callback(self.running.discard)
 
     async def _judge(self, claim: JudgeClaim) -> None:
+        saved = await self._judge_and_save(claim)
+        if saved is not None and not isinstance(saved, Lost):
+            await saved()
+
+    async def _judge_and_save(self, claim: JudgeClaim) -> Next | Lost | None:
+        """It ends before the work that follows, so that the page images do not stay in memory."""
         result: judge.JudgeReply | judge.JudgeFailure = "broken"
         refused_before = False
         try:
@@ -214,8 +220,7 @@ class Judges(ABC):
         saved = await self._save(claim, result, refused_before=refused_before)
         if isinstance(saved, Lost) and isinstance(result, judge.JudgeReply):
             saved = await self._save(claim, "broken", refused_before=refused_before)
-        if saved is not None and not isinstance(saved, Lost):
-            await saved()
+        return saved
 
     async def _images(self, material_id: int, numbers: list[int]) -> tuple[tuple[int, bytes], ...]:
         """The pages as images, from Suro's own copy."""

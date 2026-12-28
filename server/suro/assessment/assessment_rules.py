@@ -65,21 +65,23 @@ class Slot:
         return next(reversed(self.asked), None)
 
     @property
+    def last_id(self) -> int | None:
+        return None if self.last is None else self.last.question.id
+
+    @property
+    def last_answer(self) -> AssessmentAnswer | None:
+        """None: the learner got no question yet, or has not answered the newest one."""
+        return None if self.last is None else self.last.answer
+
+    @property
     def written(self) -> AssessmentQuestion | None:
         """The question that comes next, once it is written.
 
         After an answer, only a question that this answer brought can come. A question from before
         the answer does not know what the learner missed: see ADR 0032.
         """
-        follows = None if self.last is None else self.last.question.id
         waiting = (q.question for q in self.questions if q.question.asked_at is None)
-        return next((question for question in waiting if question.follows_id == follows), None)
-
-    @property
-    def probed(self) -> Asked | None:
-        """The question whose answer was on the way. The one more question asks for the rest."""
-        found = (q for q in self.asked if q.answer is not None and q.answer.verdict == "probe")
-        return next(found, None)
+        return next((question for question in waiting if question.follows_id == self.last_id), None)
 
     @property
     def judged(self) -> list[tuple[str, AssessmentAnswer]]:
@@ -118,12 +120,12 @@ class Slot:
             return False
         if self.last is None:
             return True
-        last = self.last.answer
+        last = self.last_answer
         return last is not None and (last.verdict == "probe" or last.failure in NEW_QUESTION_AFTER)
 
     def writing_lost_at(self, now: datetime) -> datetime | None:
         """While a call in the background writes the next question, the time when it is lost."""
-        last = None if self.last is None else self.last.answer
+        last = self.last_answer
         if last is None or last.writing_started_at is None or self.written is not None:
             return None
         lost_at = last.writing_started_at + STUCK_AFTER
@@ -135,7 +137,7 @@ class Slot:
 
     def waits(self) -> bool:
         """The latest answer waits for its verdict: Suro reads it, or can read it again."""
-        last = None if self.last is None else self.last.answer
+        last = self.last_answer
         return last is not None and waits_for_verdict(last)
 
 
@@ -237,6 +239,16 @@ class Assessment:
     def to_write(self, now: datetime) -> list[Slot]:
         """The slots that need a question that nobody wrote yet, and that no call writes now."""
         return [slot for slot in self.open_slots if slot.needs_writing(now)]
+
+    def slot_after(self, question_id: int) -> Slot | None:
+        """The slot that waits for a question after this one. None: the answers decided without it.
+
+        Unlike to_write, it also finds the slot of a concept that became unavailable during the
+        call: the question is paid for, and "Try again" can show it.
+        """
+        slots = (s for c in self.concepts if c.result() is None for s in c.slots)
+        after = (s for s in slots if s.last_id == question_id)
+        return next((s for s in after if s.wants_question() and s.written is None), None)
 
     def writing_lost_at(self, now: datetime) -> datetime | None:
         """The same for the objective: the time when the last such call is lost."""

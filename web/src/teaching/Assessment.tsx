@@ -138,21 +138,15 @@ function Questions({
     <section className="next offer" aria-labelledby="assessment-title">
       <h2 id="assessment-title">Your answers on {checked ?? assessment.objective}</h2>
       {lostAt !== null && (
-        <>
-          <p>Suro is writing another question. This page changes when it is done.</p>
-          {/* An answer that Suro still has to read comes before the button for the question. */}
-          {reading ? (
-            <ReadAgainAt at={assessment.read_again_at} />
-          ) : (
-            unread === 0 && <LostAt at={lostAt}>ask for the question</LostAt>
-          )}
-        </>
+        <p>Suro is writing another question. This page changes when it is done.</p>
       )}
       {reading && lostAt === null && (
-        <>
-          <p>Suro is reading your answers. The results come when it is done.</p>
-          <ReadAgainAt at={assessment.read_again_at} />
-        </>
+        <p>Suro is reading your answers. The results come when it is done.</p>
+      )}
+      {reading && <ReadAgainAt at={assessment.read_again_at} />}
+      {/* An answer that Suro still has to read comes before the button for the question. */}
+      {lostAt !== null && !reading && unread === 0 && (
+        <LostAt at={lostAt}>ask for the question</LostAt>
       )}
       <Unread count={unread} busy={busy} onReadAgain={onReadAgain} />
       {assessment.needs_question && (

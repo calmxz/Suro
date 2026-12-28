@@ -22,6 +22,7 @@ from tests.assessment_support import (
     start,
     take_part,
     writer_requests,
+    writer_text,
     written,
 )
 from tests.gap_support import explain, later, tried, work
@@ -106,7 +107,7 @@ async def test_one_call_writes_the_questions_of_an_objective_from_its_pages_and_
     assert (request.model, request.effort) == ("claude-sonnet-5-5", "high")
     # O1 is on pages 2 and 3.
     assert ai.page_count(request) == 2
-    text = request.messages[0]["content"][-1]["text"]
+    text = writer_text(request)
     listed = concepts_asked(text)
     assert [c["questions_to_write"] for c in listed] == [["use"], ["use", "why"]]
     assert "Question 1 on C1?" in text

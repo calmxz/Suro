@@ -5,7 +5,6 @@ from datetime import timedelta
 from typing import Any
 
 import httpx
-from sqlalchemy import func, select
 
 from suro.database import Database
 from suro.models import MasteryRecord
@@ -16,7 +15,7 @@ from tests.quiz_support import judged, settled, view, view_once
 from tests.refusal_support import concept_of, concepts_with
 from tests.review_support import in_review
 from tests.support import FixedClock, ScriptedAi, ai_reply, concept, objective, split_json
-from tests.teaching_support import events, said
+from tests.teaching_support import events, rows, said
 
 START_ASSESSMENT = "/api/materials/{}/assessment/start"
 ASSESSMENT_ANSWERS = "/api/materials/{}/assessment/answers"
@@ -73,13 +72,16 @@ def written(asks: dict[str, list[str]], number: int = 1) -> AiReply:
     return ai_reply(json.dumps({"questions": questions}))
 
 
-def write_asked(request: AiRequest) -> AiReply:
-    """What the question writer writes for a request: the next question of each kind."""
+def write_asked(request: AiRequest, prefix: str = "Concept ") -> AiReply:
+    """What the question writer writes for a request: the next question of each kind.
+
+    It leaves the prefix out of the names of the concepts.
+    """
     text = writer_text(request)
     already = text.split("The questions that the learner already got", 1)[1]
     questions = []
     for c in concepts_asked(text):
-        name = c["name"].removeprefix("Concept ")
+        name = c["name"].removeprefix(prefix)
         for asks in c["questions_to_write"]:
             number = 1
             while f"New {asks} question {number} on {name}?" in already:
@@ -267,5 +269,4 @@ async def probed(client: httpx.AsyncClient, ai: ScriptedAi, material_id: int) ->
 
 async def recorded(database: Database) -> int:
     """How many concepts the final assessment decided."""
-    async with database.transaction() as db:
-        return await db.scalar(select(func.count(MasteryRecord.assessed_at))) or 0
+    return sum(r.assessed_at is not None for r in await rows(database, MasteryRecord))

@@ -20,6 +20,7 @@ from tests.assessment_support import (
     take_part,
     write_asked,
     writer_requests,
+    writer_text,
 )
 from tests.gap_support import later, work
 from tests.quiz_support import REFUSED, view
@@ -127,7 +128,7 @@ async def test_a_new_check_follows_the_rules_of_the_final_assessment(
     assert concept_of(shown, "C2")["state"] == "explained"
     new = [r for r in ai.requests[before:] if r.job == "question_writer"]
     first, more = new
-    text = first.messages[0]["content"][-1]["text"]
+    text = writer_text(first)
     [listed] = concepts_asked(text)
     assert (listed["name"], listed["questions_to_write"]) == ("Concept C2", ["use", "why"])
     # It reads each earlier question, so that it asks none again.

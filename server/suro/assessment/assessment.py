@@ -65,7 +65,7 @@ class AssessmentAnswerBody(BaseModel):
 def add_assessment_routes(
     app: FastAPI, database: Database, outside: OutsideServices, replies: TutorReplies
 ) -> None:
-    judges = AssessmentJudges(replies)
+    judges = AssessmentJudges(database, outside)
 
     async def view(material_id: int) -> TeachingView:
         return await teaching_view(database, replies, outside.clock, material_id)

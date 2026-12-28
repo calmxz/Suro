@@ -190,18 +190,14 @@ export function useTeaching(materialId: number, start: boolean, drafts: Drafts) 
     }
     readWaits.current += 1;
     const mine = readWaits.current;
-    let isWritingQuestion = false;
     void waitFor(
-      (now) => {
-        isWritingQuestion = (now.assessment?.writing_lost_at ?? null) !== null;
-        return !isReading(now);
-      },
+      (now) => !isReading(now),
       () => mine === readWaits.current,
     ).then((end) => {
       if (end === 'unreachable') {
         setAlert(unreachable);
       } else if (end === 'timeout') {
-        setAlert(isWritingQuestion ? stillWritingQuestion : stillReading);
+        setAlert((writingLostAt ?? null) === null ? stillReading : stillWritingQuestion);
       }
     });
     // A time changes when Suro starts to read one more answer, also while it reads another one, or

@@ -21,14 +21,9 @@ from suro.judge.judging import (
     save_result,
 )
 from suro.models import Concept, TutorConversation
-from suro.tutor.tutor_reply import TutorReplies
 
 
 class AssessmentJudges(Judges):
-    def __init__(self, replies: TutorReplies):
-        super().__init__(replies.database, replies.outside)
-        self.replies = replies
-
     async def _read(self, db: AsyncSession, claim: JudgeClaim) -> ToJudge:
         question = await db.get_one(AssessmentQuestion, claim.answer_id)
         answer = await db.get_one(AssessmentAnswer, claim.answer_id)
@@ -93,10 +88,10 @@ class AssessmentJudges(Judges):
             answer.question_id,
             claim.learner_id,
             claim.material_id,
-            conversation.objective_id,
+            conversation.id,
             answer.writing_started_at,
         )
-        return partial(write_next, self.replies, next_claim)
+        return partial(write_next, self.database, self.outside, next_claim)
 
     async def _follow(
         self,
