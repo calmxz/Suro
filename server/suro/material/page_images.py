@@ -19,10 +19,12 @@ LETTERS_OF_A_STAMP = 150
 _one_at_a_time = threading.Lock()
 
 
-def opens_every_page(data: bytes) -> bool:
-    """Whether PDFium can load each page. It is slow work for the processor."""
+def opens_every_page(data: bytes, page_count: int) -> bool:
+    """Whether PDFium finds so many pages and can load each. It is slow work for the processor."""
     try:
         with _one_at_a_time, pypdfium2.PdfDocument(data) as document:
+            if len(document) != page_count:
+                return False
             for page in document:
                 page.close()
     except pypdfium2.PdfiumError:

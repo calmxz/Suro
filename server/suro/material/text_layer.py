@@ -7,10 +7,16 @@ import unicodedata
 from collections import Counter
 from collections.abc import Iterable
 from dataclasses import dataclass
-from typing import Any, Literal
+from typing import Any, Literal, cast
 
 lazy from pypdf import PageObject, PdfReader, PdfWriter
-lazy from pypdf.generic import ArrayObject, ContentStream, DictionaryObject, NameObject
+lazy from pypdf.generic import (
+    ArrayObject,
+    ContentStream,
+    DictionaryObject,
+    NameObject,
+    NumberObject,
+)
 
 from suro.material import intake
 from suro.material.page_images import opens_every_page, scanned_pages
@@ -80,7 +86,7 @@ def _text_layer_of_text(text: str) -> list[PageText]:
 
 
 async def repaired_pdf(data: bytes) -> bytes:
-    """The PDF as it is, or a new copy of it when PDFium cannot load a page.
+    """The PDF as it is, or a new copy of it when PDFium does not find each page.
 
     pypdf repairs a damaged page or leaves it out. In the copy, both give a page the same number.
     """
@@ -88,10 +94,15 @@ async def repaired_pdf(data: bytes) -> bytes:
 
 
 def _repaired_pdf(data: bytes) -> bytes:
-    if opens_every_page(data):
+    reader = PdfReader(io.BytesIO(data))
+    if opens_every_page(data, len(reader.pages)):
         return data
     try:
-        return _written(PdfWriter(clone_from=PdfReader(io.BytesIO(data))))
+        writer = PdfWriter(clone_from=reader)
+        # The copy has all pages in one list, but it keeps a wrong count of the damaged file.
+        tree = cast("DictionaryObject", writer.root_object["/Pages"].get_object())
+        tree[NameObject("/Count")] = NumberObject(len(writer.pages))
+        return _written(writer)
     except Exception:
         log.warning("Code could not repair a damaged PDF.", exc_info=True)
         return data

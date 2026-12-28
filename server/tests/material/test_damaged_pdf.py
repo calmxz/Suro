@@ -78,3 +78,17 @@ async def test_an_answer_on_a_damaged_page_gets_a_verdict(
 
     [saved] = await saved_answers(empty_database)
     assert (saved.failure, saved.verdict, len(judge_requests(ai))) == (None, "move_on", 1)
+
+
+async def test_a_pdf_that_states_too_few_pages_has_its_last_scan_read(
+    client: httpx.AsyncClient, empty_database: Database, ocr: ScriptedOcr
+) -> None:
+    ocr.replies = [OcrPage(SCAN, 0.99)]
+    pdf = make_pdf([*PAGES[:3], SCANNED])
+    assert pdf.count(b"/Count 4") == 1
+
+    await give_pdf(client, pdf.replace(b"/Count 4", b"/Count 2"))
+
+    pages = await saved_pages(empty_database)
+    assert [page.read_from for page in pages] == ["text", "text", "text", "ocr"]
+    assert pages[3].text == SCAN
