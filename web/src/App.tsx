@@ -307,6 +307,7 @@ export function App() {
     };
     setNotice(null);
     setFileProblem(null);
+    photos.clearProblem();
     const problem = problemOf(file, text);
     if (problem !== null) {
       refuse(problem, { name: 'refused', message: problem });

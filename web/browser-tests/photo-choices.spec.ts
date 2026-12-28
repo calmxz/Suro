@@ -15,6 +15,15 @@ const words = (name: string, mimeType: string) => ({
 const pdf = words('notes.pdf', 'application/pdf');
 const docx = (name: string) => words(name, 'application/octet-stream');
 
+/** A promise, and the function that ends it. */
+function gate() {
+  let open: (() => void) | undefined;
+  const opened = new Promise<void>((resolve) => {
+    open = resolve;
+  });
+  return { open: () => open?.(), opened };
+}
+
 for (const wrong of ['four.heic', 'four.gif']) {
   test(`photos with ${wrong} name that file, and no PDF`, async ({ page }) => {
     await page.goto('/');
@@ -160,4 +169,44 @@ test('a photo that is ready after the learner typed a text is dropped', async ({
   await expect(names(page)).toHaveCount(0);
   await expect(textBox(page)).toHaveValue('Cells.');
   await expect(giveButton(page)).toBeEnabled();
+});
+
+test('the alert about a photo that Suro cannot open goes away when Suro gets the others', async ({
+  page,
+}) => {
+  const [taken, read] = [gate(), gate()];
+  await page.route('**/api/materials/photos', async (route) => {
+    await taken.opened;
+    await route.continue();
+  });
+  await page.route(/\/api\/materials\/\d+$/, async (route) => {
+    await read.opened;
+    const response = await route.fetch();
+    // The reading fails on the side of Suro.
+    const body = (await response.text()).replace('"state":"ready"', '"state":"failed"');
+    await route.fulfill({ response, body });
+  });
+  await page.goto('/');
+  await upload(page).setInputFiles([
+    await photo(page, 'one.jpg', readable),
+    { name: 'broken.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('Plain words.') },
+    await photo(page, 'two.jpg', readable),
+  ]);
+  const old = page.getByRole('alert').filter({ hasText: 'broken.jpg' });
+  await expect(old).toBeVisible();
+  await expect(names(page)).toHaveText(['Page 1: one.jpg', 'Page 2: two.jpg']);
+
+  const gives = page.waitForRequest('**/api/materials/photos');
+  await giveButton(page).click();
+  await gives;
+  await expect.soft(old, 'while Suro receives the photos').toHaveCount(0, { timeout: 2000 });
+
+  const reads = page.waitForRequest(/\/api\/materials\/\d+$/);
+  taken.open();
+  await reads;
+  await expect.soft(old, 'while Suro reads').toHaveCount(0, { timeout: 2000 });
+
+  read.open();
+  await expect(page.getByText('Suro could not finish reading this material.')).toBeVisible();
+  await expect.soft(old, 'after a failed reading').toHaveCount(0, { timeout: 2000 });
 });

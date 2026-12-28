@@ -18,6 +18,7 @@ export interface Photos {
   /** Moves a photo one place, to an earlier (-1) or a later (1) page. */
   move: (id: string, by: -1 | 1) => void;
   clear: () => void;
+  clearProblem: () => void;
 }
 
 function release(photos: Array<PagePhoto>) {
@@ -121,6 +122,9 @@ export function usePhotos(): Photos {
       setPreparing(false);
       setProblem(null);
       show([]);
+    },
+    clearProblem() {
+      setProblem(null);
     },
   };
 }
