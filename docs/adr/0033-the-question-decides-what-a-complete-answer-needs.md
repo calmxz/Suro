@@ -20,7 +20,7 @@ This replaces the decision to keep `system("v4")` word for word, in ADR 0004, AD
    - A question that asks for things that support a point, such as reasons or similarities, needs enough of them, and not each one.
    - A question that asks for a fact needs that fact, and not only a wider one that contains it.
    - A question on a case needs a right result with a right reason.
-6. **The cache marker stays only if the ledger shows that it saves money.** The owner set this condition. By a calculation from the ledger of #61, it saves $0.04 to $0.07 for each session when each answer takes 2 minutes longer than there.
+6. **The cache marker stays only if the ledger shows that it saves money.** The owner set this condition. By a calculation from the ledger of #61, it saves $0.04 to $0.07 for each session when each answer takes 2 minutes longer than there. In the learner run of 2026-12-28, the pages of 5 judge calls cost $0.0072 in place of $0.0111, so the owner decided to keep the marker.
 
 ## The result
 
