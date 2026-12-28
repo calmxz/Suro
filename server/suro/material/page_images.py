@@ -19,14 +19,28 @@ LETTERS_OF_A_STAMP = 150
 _one_at_a_time = threading.Lock()
 
 
+def opens_every_page(data: bytes) -> bool:
+    """Whether PDFium can load each page. It is slow work for the processor."""
+    try:
+        with _one_at_a_time, pypdfium2.PdfDocument(data) as document:
+            for page in document:
+                page.close()
+    except pypdfium2.PdfiumError:
+        return False
+    return True
+
+
 def scanned_pages(data: bytes) -> set[int]:
     """The pages that are a picture of a page. It is slow work for the processor."""
     with _one_at_a_time, pypdfium2.PdfDocument(data) as document:
         scans = set()
-        for number, page in enumerate(document, 1):
-            if _is_scan(page):
-                scans.add(number)
-            page.close()
+        for index in range(len(document)):
+            # One damaged page does not stop the search on the others.
+            with contextlib.suppress(pypdfium2.PdfiumError):
+                page = document[index]
+                if _is_scan(page):
+                    scans.add(index + 1)
+                page.close()
         return scans
 
 

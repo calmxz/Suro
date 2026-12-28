@@ -47,6 +47,8 @@ class MaterialReader:
     async def read(self, data: bytes, material: Material) -> State:
         """Own copy and text layer, then the AI's part if Suro can read every page."""
         suffix, _ = FILE_TYPES[material.kind]
+        if material.kind == "pdf":
+            data = await text_layer.repaired_pdf(data)
         copy_path = await self._outside.storage.save(f"material-{material.id}.{suffix}", data)
         await self._update(material.id, copy_path=copy_path)
         ocr = None

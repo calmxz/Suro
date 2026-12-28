@@ -13,7 +13,7 @@ lazy from pypdf import PageObject, PdfReader, PdfWriter
 lazy from pypdf.generic import ArrayObject, ContentStream, DictionaryObject, NameObject
 
 from suro.material import intake
-from suro.material.page_images import scanned_pages
+from suro.material.page_images import opens_every_page, scanned_pages
 
 log = logging.getLogger(__name__)
 
@@ -77,6 +77,24 @@ def _text_layer_of_text(text: str) -> list[PageText]:
         PageText(clean(page), "broken_text" if _mostly_broken(page) else None)
         for page in intake.text_pages_of(text)
     ]
+
+
+async def repaired_pdf(data: bytes) -> bytes:
+    """The PDF as it is, or a new copy of it when PDFium cannot load a page.
+
+    pypdf repairs a damaged page or leaves it out. In the copy, both give a page the same number.
+    """
+    return await asyncio.to_thread(_repaired_pdf, data)
+
+
+def _repaired_pdf(data: bytes) -> bytes:
+    if opens_every_page(data):
+        return data
+    try:
+        return _written(PdfWriter(clone_from=PdfReader(io.BytesIO(data))))
+    except Exception:
+        log.warning("Code could not repair a damaged PDF.", exc_info=True)
+        return data
 
 
 async def text_layer_of_pdf(data: bytes) -> list[PageText]:

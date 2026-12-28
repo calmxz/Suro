@@ -13,7 +13,7 @@ The owner decided points 2 to 4 on 2026-12-16, at the start of the work on [Give
 1. **One step at a time.** One short transaction locks the learner, checks the owner's budget, and records the start of the step. A step that a server stop cut off expires after 1 hour. Since 2026-12-16, it expires after 2 hours: see ADR 0013.
 2. **A split that breaks a rule is saved.** Code checks each split against the numbers of the session flow, and saves the broken rules with the material. Code refuses only a reply that it cannot use. The numbers are trials, so the list shows how often each one breaks.
 3. **pypdf opens the PDF.** It counts the pages and finds a password.
-4. **A local folder holds Suro's own copy,** behind `server/suro/outside/`, until the deployment moves it to Google Cloud.
+4. **A local folder holds Suro's own copy,** behind `server/suro/outside/`, until the deployment moves it to Google Cloud. Of a damaged PDF, it is the repaired copy, so that every part of Suro gives a page the same number.
 
 ## Considered options
 
