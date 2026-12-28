@@ -21,6 +21,8 @@ import { isAfterQuiz, isBetween } from './progress.ts';
 const stillWriting = 'Suro is still writing its reply. Reload the page later to see it.';
 const stillReading =
   'Suro is still reading your answers. Reload the page later to see the results.';
+const stillWritingQuestion =
+  'Suro is still writing another question. Reload the page later to see it.';
 // While Suro writes a reply that the screen did not get, or reads the answers of a quiz, the
 // screen asks the server every askEvery milliseconds. It stops asking after askFor milliseconds.
 const askFor = 10 * 60 * 1000;
@@ -37,10 +39,11 @@ function failureOf(view: TeachingView, id: string): string | null {
   return view.failed_message_id === id ? view.failure : null;
 }
 
-/** Suro reads answers, and the learner waits for what they showed. */
+/** Suro reads answers or writes the next question, and the learner waits for what comes. */
 function isReading(view: TeachingView | null): boolean {
   if (view?.state === 'assessment') {
-    return view.assessment?.reading === true && view.assessment.question === null;
+    const { reading = false, writing_lost_at: lostAt = null, question } = view.assessment ?? {};
+    return (reading || lostAt !== null) && question === null;
   }
   return (isAfterQuiz(view) || view?.state === 'gap_question') && view?.quiz?.reading === true;
 }
@@ -78,6 +81,7 @@ export function useTeaching(materialId: number, start: boolean, drafts: Drafts) 
   // open then either.
   const reading = isReading(teaching);
   const readAgainAt = teaching?.assessment?.read_again_at ?? teaching?.quiz?.read_again_at;
+  const writingLostAt = teaching?.assessment?.writing_lost_at;
 
   // Whatever brought the view: a text for one thing must not be sent as another, such as a message
   // as the answer of a quiz question. The end of a request says nothing about the new box either.
@@ -186,19 +190,24 @@ export function useTeaching(materialId: number, start: boolean, drafts: Drafts) 
     }
     readWaits.current += 1;
     const mine = readWaits.current;
+    let isWritingQuestion = false;
     void waitFor(
-      (now) => !isReading(now),
+      (now) => {
+        isWritingQuestion = (now.assessment?.writing_lost_at ?? null) !== null;
+        return !isReading(now);
+      },
       () => mine === readWaits.current,
     ).then((end) => {
       if (end === 'unreachable') {
         setAlert(unreachable);
       } else if (end === 'timeout') {
-        setAlert(stillReading);
+        setAlert(isWritingQuestion ? stillWritingQuestion : stillReading);
       }
     });
-    // The time changes when Suro starts to read one more answer, also while it reads another one.
+    // A time changes when Suro starts to read one more answer, also while it reads another one, or
+    // starts to write one more question.
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- The wait runs once each time Suro starts to read.
-  }, [reading, readAgainAt]);
+  }, [reading, readAgainAt, writingLostAt]);
 
   /**
    * Says why the last request did not succeed. When the reply to its only try failed, it has

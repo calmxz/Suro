@@ -65,7 +65,7 @@ class AssessmentAnswerBody(BaseModel):
 def add_assessment_routes(
     app: FastAPI, database: Database, outside: OutsideServices, replies: TutorReplies
 ) -> None:
-    judges = AssessmentJudges(database, outside)
+    judges = AssessmentJudges(replies)
 
     async def view(material_id: int) -> TeachingView:
         return await teaching_view(database, replies, outside.clock, material_id)
@@ -80,7 +80,7 @@ def add_assessment_routes(
             assessments = await assessments_of(db, material_id)
             if conversation is not None and conversation.state == "assessment":
                 objective_id = conversation.objective_id
-                if not assessments[objective_id].needs_writing():
+                if not assessments[objective_id].needs_writing(now):
                     raise HTTPException(409, STARTED)
             else:
                 if (

@@ -7,7 +7,7 @@ transaction of its budget check. A learner who leaves the page does not stop a j
 import asyncio
 import logging
 from abc import ABC, abstractmethod
-from collections.abc import Iterable
+from collections.abc import Awaitable, Callable, Iterable
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 
@@ -33,6 +33,10 @@ assert STUCK_AFTER > CALL_TIME_LIMIT
 # The failures of a judge call that would come again for the same answer, so the learner gets a new
 # question: see ADR 0026. A broken call can be read again.
 NEW_QUESTION_AFTER = ("refused", "cut_off")
+
+# Work that a saved result brings, such as the next question. Its claim is saved with the result, and
+# it starts right after the transaction. It never raises.
+type Next = Callable[[], Awaitable[None]]
 
 # An answer that the judge reads.
 type JudgedAnswer = QuizAnswer | AssessmentAnswer
@@ -208,8 +212,10 @@ class Judges(ABC):
         # A verdict that the database refuses still leaves the answer for a read again. A refused
         # or cut-off call is not broken: a read again would fail the same way.
         saved = await self._save(claim, result, refused_before=refused_before)
-        if not saved and isinstance(result, judge.JudgeReply):
-            await self._save(claim, "broken", refused_before=refused_before)
+        if isinstance(saved, Lost) and isinstance(result, judge.JudgeReply):
+            saved = await self._save(claim, "broken", refused_before=refused_before)
+        if saved is not None and not isinstance(saved, Lost):
+            await saved()
 
     async def _images(self, material_id: int, numbers: list[int]) -> tuple[tuple[int, bytes], ...]:
         """The pages as images, from Suro's own copy."""
@@ -234,8 +240,11 @@ class Judges(ABC):
         result: judge.JudgeReply | judge.JudgeFailure,
         *,
         refused_before: bool,
-    ) -> None:
-        """Saves the verdict and what follows from it, or the failure. It can run again."""
+    ) -> Next | None:
+        """Saves the verdict and what follows from it, or the failure. It can run again.
+
+        It returns the work that comes after the save, if any.
+        """
 
     async def _save(
         self,
@@ -243,21 +252,20 @@ class Judges(ABC):
         result: judge.JudgeReply | judge.JudgeFailure,
         *,
         refused_before: bool,
-    ) -> bool:
-        """Saves the result, and says whether it could.
+    ) -> Next | Lost | None:
+        """Saves the result, and returns the work that comes after it, if any.
 
         It tries again when the database fails, and it never raises.
         """
 
-        async def write() -> None:
+        async def write() -> Next | None:
             async with self.database.transaction() as db:
-                await self._write(db, claim, result, refused_before=refused_before)
+                return await self._write(db, claim, result, refused_before=refused_before)
 
-        saved = await save(
+        return await save(
             write,
             log,
             retry="Suro could not save the judge's result. It tries again in %d s.",
             lost="Suro could not save the judge's result on the answer %d.",
             lost_args=(claim.answer_id,),
         )
-        return not isinstance(saved, Lost)

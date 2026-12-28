@@ -10,14 +10,14 @@ The spec decided the rules, in [the comment on the final assessment](https://git
 
 ## The decision
 
-1. **The first call also writes a question in reserve for each question.** The one more question after a probe then shows at once, with no wait and no second call that can fail. The new question after a refused verdict uses the reserve too. When the reserve is used up, the learner asks for another question with a button.
+1. **The first call also writes a question in reserve for each question.** The one more question after a probe then shows at once, with no wait and no second call that can fail. The new question after a refused verdict uses the reserve too. When the reserve is used up, the learner asks for another question with a button. Since 2026-12-28, Suro writes each of these questions after the answer that brings it, and keeps no reserve: see ADR 0032.
 2. **If a model refuses the call of the question writer, each concept of that call becomes unavailable.** "Try again" on one of them asks for questions on that concept only. So one refused idea does not hold the others, and the final assessment goes on. This follows points 3 and 9 of ADR 0026. A mark on the concept says that the refusal was in the final assessment, so that "Try again" does not teach a concept that Suro taught already.
 3. **The words for a session with every quiz and no final assessment are "The final assessment is next".** The screen names each open idea there. At the end, it gives a count, such as "You explained 27 of 30", and the name of each open idea.
 4. **The list of sessions says "Complete" for a complete session.**
 5. **Each of the two questions on a procedure or a calculation can get its own one more question.**
 6. **No button pauses the final assessment.** The screen says that the learner can stop, as in a quiz: see point 5 of ADR 0022.
 7. **The verdicts show when the questions of the objective are over,** and the judge does not change. Suro asks each first question, also after a reteach on the other question of the same concept. Otherwise a missing question would tell the verdict. Each answer gets its verdict before the results come. When Suro could not check an answer, the next question says so, as after each refusal.
-8. **The question writer gets every message of the tutor on the objective, as text to avoid.** No turn says which concept it explains. The call holds no word of the learner.
+8. **The question writer gets every message of the tutor on the objective, as text to avoid.** No turn says which concept it explains. The call holds no word of the learner. Since 2026-12-28, the call for the one more question holds the reason of the judge, which can quote the learner: see ADR 0032.
 9. **A verdict on an answer from before the final assessment does not change its result.** An answer to a new try after it does: see ADR 0029. A late refusal of the quiz judge does not make the concept unavailable either.
 10. **The questions and the answers have their own tables.** A quiz answer always belongs to a saved quiz question (since ADR 0029, an answer to a new try after the final assessment belongs to a question of it), and the rules of the quiz and of the tries read all of them. The record of a concept holds the time when the final assessment decided it. Everything else is worked out from the saved questions and answers.
 11. **The questions and answers join the tutor conversation of their objective,** with the state "assessment". So every other act of the learner on the material is refused while a question is open, and the tutor sees them when the learner later works on a gap.
@@ -29,7 +29,7 @@ The spec decided the rules, in [the comment on the final assessment](https://git
 
 ## Considered options
 
-- **Write the one more question only after a probe.** It writes no question that nobody needs. We rejected it because the learner then waits a second time in most objectives. By an estimate from the local ledger, both ways cost about the same.
+- **Write the one more question only after a probe.** It writes no question that nobody needs. We rejected it because the learner then waits a second time in most objectives. By an estimate from the local ledger, both ways cost about the same. Since 2026-12-28, Suro does write it after a probe, in the background: see ADR 0032.
 - **Hold the objective when the model refuses its questions, and offer to try all of them again.** We rejected it because the session could then never be complete if the model refuses each time.
 - **Save the answers of the final assessment as quiz answers.** We rejected it because each reader of the quiz would then have to leave them out.
 - **Record each concept as soon as its answers decide it.** We rejected it because the panel would then have to hide a record that the database already shows.

@@ -682,6 +682,8 @@ export interface components {
             read_again_at: string | null;
             /** Unread */
             unread: number;
+            /** Writing Lost At */
+            writing_lost_at: string | null;
             /** Needs Question */
             needs_question: boolean;
             /** Results */

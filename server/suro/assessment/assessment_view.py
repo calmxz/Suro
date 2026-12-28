@@ -42,7 +42,10 @@ class AssessmentView(BaseModel):
     read_again_at: datetime | None
     # The answers on the objective in work that the learner can have read again.
     unread: int
-    # Suro must write another question before the objective in work goes on.
+    # While Suro writes another question in the background, the time from which the learner can ask
+    # for it, because its call is lost then. None: Suro writes none.
+    writing_lost_at: datetime | None
+    # The learner must ask for another question before the objective in work goes on.
     needs_question: bool
     # Each concept of the objective that the learner answered on last, in the final assessment, on
     # a gap after it, or in a new check. Empty before the first question, and while an objective is in work.
@@ -119,7 +122,8 @@ def assessment_view(
         reading=bool(read),
         read_again_at=max((lost_at(answer) for answer in read), default=None),
         unread=sum(readable_again(answer, now) for answer in answers),
-        needs_question=current is not None and current.needs_writing(),
+        writing_lost_at=None if current is None else current.writing_lost_at(now),
+        needs_question=current is not None and current.needs_writing(now),
         results=[] if running or answered_last is None else panel[answered_last[1]].concepts,
         explained=sum(objective.explained for objective in kept),
         concept_count=sum(objective.concept_count for objective in kept),

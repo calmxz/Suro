@@ -13,12 +13,13 @@ from tests.assessment_support import (
     assessed,
     can_check,
     concepts_asked,
+    missed_in,
     new_try,
     quizzed_all,
     reply_to,
     take_part,
+    write_asked,
     writer_requests,
-    written,
 )
 from tests.gap_support import later, work
 from tests.quiz_support import REFUSED, view
@@ -36,11 +37,9 @@ async def check(
     material_id: int,
     name: str,
     *verdicts: str | AiReply,
-    asks: tuple[str, ...] = ("use",),
-    numbers: tuple[int, ...] = (3, 4),
 ) -> tuple[list[str], dict[str, Any]]:
     """The learner asks for a new check of the concept, and answers its questions."""
-    ai.scripts["question_writer"] = [written({name: list(asks)}, numbers)]
+    ai.scripts["question_writer"] = [write_asked]
     response = await ask_check(client, material_id, name)
     assert response.status_code == 200, response.text
     [event] = events(response)
@@ -77,7 +76,7 @@ async def test_a_complete_session_offers_a_new_check_of_each_concept_and_keeps_i
 
     asked, shown = await check(client, ai, clock, material_id, "C1")
 
-    assert asked == ["New use question 3 on C1?"]
+    assert asked == ["New use question 2 on C1?"]
     # The whole conversation still shows, with the question and the answer of the check after it.
     turns = before["turns"]
     assert (shown["turns"][: len(turns)], len(shown["turns"])) == (turns, len(turns) + 2)
@@ -88,7 +87,7 @@ async def test_a_gap_in_a_new_check_makes_the_session_in_progress_until_a_new_tr
     client: httpx.AsyncClient, ai: ScriptedAi, clock: FixedClock
 ) -> None:
     material_id = await completed(client, ai, clock)
-    ai.scripts["question_writer"] = [written({"C1": ["use"]}, (3, 4))]
+    ai.scripts["question_writer"] = [write_asked]
     [event] = events(await ask_check(client, material_id, "C1"))
     during = event["teaching"]
     assert during["assessment"]["check_on"] == "Concept C1"
@@ -117,24 +116,27 @@ async def test_a_new_check_follows_the_rules_of_the_final_assessment(
     material_id = await completed(client, ai, clock)
     before = len(ai.requests)
 
-    asked, shown = await check(
-        client, ai, clock, material_id, "C2", "probe", "move_on", asks=("use", "why")
-    )
+    asked, shown = await check(client, ai, clock, material_id, "C2", "probe", "move_on")
 
-    # Two questions for a procedure, and one more after the probe, with one call of the writer.
+    # Two questions for a procedure, and one more after the probe, from a call of its own.
     assert asked == [
+        "New use question 2 on C2?",
+        "New why question 2 on C2?",
         "New use question 3 on C2?",
-        "New why question 3 on C2?",
-        "New use question 4 on C2?",
     ]
     assert concept_of(shown, "C2")["state"] == "explained"
     new = [r for r in ai.requests[before:] if r.job == "question_writer"]
-    [request] = new
-    text = request.messages[0]["content"][-1]["text"]
+    first, more = new
+    text = first.messages[0]["content"][-1]["text"]
     [listed] = concepts_asked(text)
-    assert (listed["name"], listed["questions_to_write"]) == ("Concept C2", {"use": 2, "why": 2})
+    assert (listed["name"], listed["questions_to_write"]) == ("Concept C2", ["use", "why"])
     # It reads each earlier question, so that it asks none again.
     assert "New use question 1 on C2?" in text
+    [missed] = missed_in(more)
+    assert (missed["question"], missed["reason"]) == (
+        "New use question 2 on C2?",
+        "The full reason of a probe.",
+    )
 
 
 async def test_when_the_tries_are_used_up_a_new_check_gives_a_way_on(
@@ -161,7 +163,7 @@ async def test_when_the_tries_are_used_up_a_new_check_gives_a_way_on(
     assert (await later(client, material_id)).status_code == 200
 
     # A move on in the check closes the concept.
-    _, shown = await check(client, ai, clock, material_id, "C1", numbers=(5, 6))
+    _, shown = await check(client, ai, clock, material_id, "C1")
     assert (concept_of(shown, "C1")["state"], shown["assessment"]["complete"]) == (
         "explained",
         True,
@@ -186,7 +188,7 @@ async def test_a_part_that_no_verdict_covers_gets_a_new_check_after_the_other_pa
     assert (c2["state"], c2["can_work"], c2["can_check"]) == ("not_yet", False, True)
 
     clock.time += timedelta(minutes=1)
-    _, shown = await check(client, ai, clock, material_id, "C2", asks=("use", "why"))
+    _, shown = await check(client, ai, clock, material_id, "C2")
 
     assert shown["assessment"]["complete"] is True
 
@@ -203,7 +205,7 @@ async def test_a_refused_check_makes_the_concept_unavailable_and_it_can_be_tried
     assert (c1["state"], c1["can_try_again"], c1["can_check"]) == ("unavailable", True, False)
     assert shown["assessment"]["complete"] is True
 
-    ai.scripts["question_writer"] = [written({"C1": ["use"]}, (3, 4))]
+    ai.scripts["question_writer"] = [write_asked]
     [event] = [e for e in await again(client, material_id, "C1") if e["type"] == "replied"]
     assert event["teaching"]["assessment"]["check_on"] == "Concept C1"
     _, shown = await answer_on(client, ai, material_id, event["teaching"])
@@ -221,9 +223,9 @@ async def test_a_second_refused_verdict_in_a_check_ends_it_and_leaves_the_concep
     assert len(asked) == 2
     assert (concept_of(shown, "C1")["state"], shown["state"]) == ("unavailable", "results")
     # Another concept can still get a check.
-    _, shown = await check(client, ai, clock, material_id, "C2", asks=("use", "why"))
+    _, shown = await check(client, ai, clock, material_id, "C2")
     assert (shown["state"], concept_of(shown, "C2")["state"]) == ("results", "explained")
-    ai.scripts["question_writer"] = [written({"C1": ["use"]}, (5,))]
+    ai.scripts["question_writer"] = [write_asked]
     [event] = [e for e in await again(client, material_id, "C1") if e["type"] == "replied"]
     _, shown = await answer_on(client, ai, material_id, event["teaching"])
     assert concept_of(shown, "C1")["state"] == "explained"
@@ -241,14 +243,14 @@ async def test_a_failed_check_changes_nothing_and_can_be_asked_again(
 
     asked, _ = await check(client, ai, clock, material_id, "C1")
 
-    assert asked == ["New use question 3 on C1?"]
+    assert asked == ["New use question 2 on C1?"]
 
 
 async def test_two_checks_at_once_are_paid_once(
     client: httpx.AsyncClient, ai: ScriptedAi, clock: FixedClock
 ) -> None:
     material_id = await completed(client, ai, clock)
-    ai.scripts["question_writer"] = [written({"C1": ["use"]}, (3, 4))]
+    ai.scripts["question_writer"] = [write_asked]
     before = len(writer_requests(ai))
 
     both = await asyncio.gather(
@@ -267,7 +269,7 @@ async def test_a_check_is_refused_while_a_question_is_open_or_before_the_concept
     assert early.status_code == 409
     shown = await assessed(client, ai, clock, material_id)
     assert shown["assessment"]["complete"] is True
-    ai.scripts["question_writer"] = [written({"C1": ["use"]}, (3, 4))]
+    ai.scripts["question_writer"] = [write_asked]
     assert (await ask_check(client, material_id, "C1")).status_code == 200
     before = len(ai.requests)
 

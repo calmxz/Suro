@@ -196,22 +196,23 @@ def change_reply(request: AiRequest) -> Scripted:
 
 def written_questions(request: AiRequest) -> Scripted:
     """The questions that Suro asks the question writer for, such as "New use question 1 on
-    Concept C1?". The reserve is number 2, and a later question on a concept starts at 3."""
+    Concept C1?". The next question on a concept has the next number."""
     text = request.messages[0]["content"][-1]["text"]
     questions = []
     for c in concepts_asked(text):
-        for asks, count in c["questions_to_write"].items():
-            first = 1 if f"New {asks} question 1 on {c['name']}?" not in text else 3
-            questions += [
+        for asks in c["questions_to_write"]:
+            number = 1
+            while f"New {asks} question {number} on {c['name']}?" in text:
+                number += 1
+            questions.append(
                 {
                     "concept_id": c["id"],
                     "asks": asks,
-                    "question": f"New {asks} question {n} on {c['name']}?",
+                    "question": f"New {asks} question {number} on {c['name']}?",
                     "short_answer": "Food.",
                     "mastery_criterion": "The answer names food.",
                 }
-                for n in range(first, first + count)
-            ]
+            )
     return ai_reply(json.dumps({"questions": questions}))
 
 

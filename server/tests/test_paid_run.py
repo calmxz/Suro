@@ -18,7 +18,7 @@ from suro.outside import AiRequest, OutsideServices
 from suro.outside.storage import LocalStorage
 from suro.settings import LOCAL_DATABASE_URL, database_url
 from tests import paid_run
-from tests.assessment_support import ASSESSMENT_ANSWERS, assessed, quizzed_all, start, written
+from tests.assessment_support import ASSESSMENT_ANSWERS, assessed, quizzed_all, start, write_asked
 from tests.gap_support import work
 from tests.objective_support import know, quizzed_known, take_quiz
 from tests.quiz_support import QUIZ_ANSWERS, QUIZ_START, judge_message, judged, view
@@ -210,14 +210,18 @@ def answers_file(tmp_path: Path, empty_database: Database) -> Callable[..., Awai
     return write
 
 
-async def test_one_file_answers_an_objective_with_its_question_in_reserve_and_starts_no_other_one(
+async def test_it_waits_for_the_one_more_question_and_a_second_run_answers_it_and_starts_no_other_one(
     client: httpx.AsyncClient,
     ai: ScriptedAi,
+    clock: FixedClock,
     monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
     answers_file: Callable[..., Awaitable[str]],
     polled: asyncio.Event,
 ) -> None:
     material_id = await quizzed_all(client, ai)
+    # The time puts the question after the turns of the other objective.
+    clock.time += timedelta(minutes=1)
     await start(client, material_id)
     # The last answer gets the probe, and only once the script waits for it. The calls of the judge
     # run at once, so the question decides the verdict, and not the order.
@@ -231,10 +235,14 @@ async def test_one_file_answers_an_objective_with_its_question_in_reserve_and_st
         return reply
 
     monkeypatch.setattr(ai, "next_reply", probe_the_last)
+    action = ("assess-answers", str(material_id))
 
-    writes = await run(
-        client, monkeypatch, "assess-answers", str(material_id), await answers_file()
-    )
+    writes = await run(client, monkeypatch, *action, await answers_file())
+    # No file can hold the answer yet, because Suro wrote the question during the run.
+    printed = capsys.readouterr().out
+    assert "NO ANSWER" in printed
+    assert "New why question 2 on C2?" in printed
+    writes += await run(client, monkeypatch, *action, await answers_file())
 
     shown = await view(client, material_id)
     assert [t["text"] for t in shown["turns"] if t["text"].startswith("New ")] == [
@@ -407,8 +415,9 @@ async def test_it_says_that_a_missing_question_needs_assess(
 ) -> None:
     material_id = await quizzed_all(client, ai)
     await start(client, material_id)
-    # A cut-off reply uses up each question and its reserve.
+    # A cut-off reply brings a new question, and Suro cannot write it.
     ai.scripts["judge"] = [judged(stop_reason="max_tokens")]
+    ai.scripts["question_writer"] = [ai_reply("not JSON")]
 
     await run(client, monkeypatch, "assess-answers", str(material_id), await answers_file())
 
@@ -461,7 +470,7 @@ async def test_the_action_check_starts_a_new_check_of_the_concept(
 ) -> None:
     material_id = await quizzed_all(client, ai)
     shown = await assessed(client, ai, clock, material_id)
-    ai.scripts["question_writer"] = [written({"C1": ["use"]}, (3, 4))]
+    ai.scripts["question_writer"] = [write_asked]
 
     writes = await run(
         client, monkeypatch, "check", str(material_id), str(concept_of(shown, "C1")["id"])

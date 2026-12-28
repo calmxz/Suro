@@ -39,7 +39,7 @@ O2_ASKS = {"C3": ["use"], "C4": ["use"]}
 
 
 def question(name: str, asks: str, number: int, id_: str, **fields: str) -> dict[str, str]:
-    """A question of the writer. The first one on a concept is number 1, and its reserve is 2."""
+    """A question of the writer. The first one on a concept is number 1."""
     return {
         "concept_id": id_,
         "asks": asks,
@@ -49,15 +49,39 @@ def question(name: str, asks: str, number: int, id_: str, **fields: str) -> dict
     } | fields
 
 
-def written(asks: dict[str, list[str]], numbers: tuple[int, ...] = (1, 2)) -> AiReply:
+def written(asks: dict[str, list[str]], number: int = 1) -> AiReply:
     """The reply of the question writer. It names the concepts of its call C1, C2, and so on."""
     questions = [
         question(name, kind, number, f"C{position}")
         for position, (name, kinds) in enumerate(asks.items(), 1)
         for kind in kinds
-        for number in numbers
     ]
     return ai_reply(json.dumps({"questions": questions}))
+
+
+def write_asked(request: AiRequest) -> AiReply:
+    """What the question writer writes for a request: the next question of each kind."""
+    text = writer_text(request)
+    already = text.split("The questions that the learner already got", 1)[1]
+    questions = []
+    for c in concepts_asked(text):
+        name = c["name"].removeprefix("Concept ")
+        for asks in c["questions_to_write"]:
+            number = 1
+            while f"New {asks} question {number} on {name}?" in already:
+                number += 1
+            questions.append(question(name, asks, number, c["id"]))
+    return ai_reply(json.dumps({"questions": questions}))
+
+
+def writer_text(request: AiRequest) -> str:
+    return request.messages[0]["content"][-1]["text"]
+
+
+def missed_in(request: AiRequest) -> list[dict[str, str]]:
+    """The answers that were on the way, in a request to the question writer."""
+    _, *found = writer_text(request).split("The answers that were on the way, as JSON:\n")
+    return json.loads(found[0].split("\n\nRules", 1)[0]) if found else []
 
 
 def writer_requests(ai: ScriptedAi) -> list[AiRequest]:
@@ -79,7 +103,7 @@ async def quizzed_all(
     verdicts = [judged(v, f"The reason of a {v}.") if isinstance(v, str) else v for v in quiz]
     ai.scripts["judge"] = [*verdicts, judged()]
     ai.scripts.setdefault("tutor", [said()])
-    ai.scripts["question_writer"] = [written(O1_ASKS), written(O2_ASKS)]
+    ai.scripts["question_writer"] = [write_asked]
     material_id = await in_review(client, ai, split)
     for title in [o["title"].removeprefix("Objective ") for o in json.loads(split)["objectives"]]:
         assert (await know(client, material_id, title)).status_code == 200
@@ -115,8 +139,13 @@ async def reply_to(
 
 
 async def once_read(client: httpx.AsyncClient, material_id: int) -> dict[str, Any]:
-    """The view once Suro reads no answer of the final assessment."""
-    return await view_once(client, material_id, lambda shown: not shown["assessment"]["reading"])
+    """The view once Suro reads no answer of the final assessment, and writes no question."""
+
+    def at_rest(shown: dict[str, Any]) -> bool:
+        now = shown["assessment"]
+        return not now["reading"] and now["writing_lost_at"] is None
+
+    return await view_once(client, material_id, at_rest)
 
 
 async def take_part(

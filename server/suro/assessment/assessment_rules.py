@@ -14,7 +14,7 @@ from sqlalchemy import func, select, true
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from suro.assessment.assessment_models import Asks, AssessmentAnswer, AssessmentQuestion
-from suro.judge.judging import NEW_QUESTION_AFTER, being_read, waits_for_verdict
+from suro.judge.judging import NEW_QUESTION_AFTER, STUCK_AFTER, being_read, waits_for_verdict
 from suro.judge.mastery import State, record_assessment
 from suro.models import (
     Concept,
@@ -50,7 +50,7 @@ class Slot:
 
     concept: Concept
     asks: Asks
-    # In the order in which Suro asks them. The last ones can be in reserve.
+    # In the order in which Suro asks them. The last one can wait until no other question is open.
     questions: list[Asked]
     # The new tries that count for it, in order. They come after the final assessment decided.
     tries: list[NewTry]
@@ -60,8 +60,26 @@ class Slot:
         return [q for q in self.questions if q.question.asked_at is not None]
 
     @property
-    def reserve(self) -> AssessmentQuestion | None:
-        return next((q.question for q in self.questions if q.question.asked_at is None), None)
+    def last(self) -> Asked | None:
+        """The newest question that the learner got."""
+        return next(reversed(self.asked), None)
+
+    @property
+    def written(self) -> AssessmentQuestion | None:
+        """The question that comes next, once it is written.
+
+        After an answer, only a question that this answer brought can come. A question from before
+        the answer does not know what the learner missed: see ADR 0032.
+        """
+        follows = None if self.last is None else self.last.question.id
+        waiting = (q.question for q in self.questions if q.question.asked_at is None)
+        return next((question for question in waiting if question.follows_id == follows), None)
+
+    @property
+    def probed(self) -> Asked | None:
+        """The question whose answer was on the way. The one more question asks for the rest."""
+        found = (q for q in self.asked if q.answer is not None and q.answer.verdict == "probe")
+        return next(found, None)
 
     @property
     def judged(self) -> list[tuple[str, AssessmentAnswer]]:
@@ -98,18 +116,26 @@ class Slot:
         """The learner needs a question: the first one, one more, or one in place of another."""
         if self.result() is not None:
             return False
-        if not self.asked:
+        if self.last is None:
             return True
-        last = self.asked[-1].answer
+        last = self.last.answer
         return last is not None and (last.verdict == "probe" or last.failure in NEW_QUESTION_AFTER)
 
-    def needs_writing(self) -> bool:
-        """It wants a question that nobody wrote yet."""
-        return self.wants_question() and self.reserve is None
+    def writing_lost_at(self, now: datetime) -> datetime | None:
+        """While a call in the background writes the next question, the time when it is lost."""
+        last = None if self.last is None else self.last.answer
+        if last is None or last.writing_started_at is None or self.written is not None:
+            return None
+        lost_at = last.writing_started_at + STUCK_AFTER
+        return lost_at if self.wants_question() and now < lost_at else None
+
+    def needs_writing(self, now: datetime) -> bool:
+        """It wants a question that nobody wrote yet, and that no call writes now."""
+        return self.wants_question() and self.written is None and self.writing_lost_at(now) is None
 
     def waits(self) -> bool:
         """The latest answer waits for its verdict: Suro reads it, or can read it again."""
-        last = self.asked[-1].answer if self.asked else None
+        last = None if self.last is None else self.last.answer
         return last is not None and waits_for_verdict(last)
 
 
@@ -206,18 +232,28 @@ class Assessment:
         """
         first = [slot for c in self.due for slot in c.slots if not slot.asked]
         after = [slot for slot in self.open_slots if slot.wants_question()]
-        return next((slot.reserve for slot in [*first, *after] if slot.reserve is not None), None)
+        return next((slot.written for slot in [*first, *after] if slot.written is not None), None)
 
-    def to_write(self) -> list[Slot]:
-        """The slots that need a question that nobody wrote yet."""
-        return [slot for slot in self.open_slots if slot.needs_writing()]
+    def to_write(self, now: datetime) -> list[Slot]:
+        """The slots that need a question that nobody wrote yet, and that no call writes now."""
+        return [slot for slot in self.open_slots if slot.needs_writing(now)]
+
+    def writing_lost_at(self, now: datetime) -> datetime | None:
+        """The same for the objective: the time when the last such call is lost."""
+        times = (slot.writing_lost_at(now) for slot in self.open_slots)
+        return max((time for time in times if time is not None), default=None)
 
     def waits(self) -> bool:
         return any(slot.waits() for slot in self._unrecorded)
 
-    def needs_writing(self) -> bool:
-        """Nothing goes on until Suro writes another question."""
-        return self.open_slot() is None and not self.waits() and bool(self.to_write())
+    def needs_writing(self, now: datetime) -> bool:
+        """Nothing goes on until the learner asks for another question."""
+        return (
+            self.open_slot() is None
+            and not self.waits()
+            and self.writing_lost_at(now) is None
+            and bool(self.to_write(now))
+        )
 
     def over(self) -> bool:
         return self.open_slot() is None and not self.waits() and not self.open_slots

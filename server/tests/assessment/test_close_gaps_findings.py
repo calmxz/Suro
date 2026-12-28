@@ -9,7 +9,6 @@ import pytest
 from suro.database import Database
 from suro.outside import BROKEN_OFF
 from tests.assessment_support import (
-    O1_ASKS,
     O2_ASKS,
     ask_check,
     assessed,
@@ -17,6 +16,7 @@ from tests.assessment_support import (
     new_try,
     quizzed_all,
     take_part,
+    write_asked,
     writer_requests,
     written,
 )
@@ -166,7 +166,7 @@ async def test_a_repeated_request_for_a_check_gets_the_first_one_and_is_paid_onc
 ) -> None:
     material_id = await quizzed_all(client, ai)
     await assessed(client, ai, clock, material_id)
-    ai.scripts["question_writer"] = [written({"C1": O1_ASKS["C1"]}, (3, 4))]
+    ai.scripts["question_writer"] = [write_asked]
     before = len(writer_requests(ai))
     header = {"Message-ID": "6f3c1f5e-6a8b-4a55-9a55-0a4f3f2f1c12"}
 
