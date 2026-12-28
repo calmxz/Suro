@@ -18,6 +18,7 @@ from suro.gap.gap_reply import (
 )
 from suro.gap.gap_rules import GapConcept, gap_concept
 from suro.material.materials import Claim
+from suro.material.split import CRITERION_RULE
 from suro.models import Concept, TutorConversation
 from suro.teaching.handoff import History
 from suro.tutor import tutor
@@ -53,7 +54,7 @@ def question_note(name: str, asked: str) -> str:
         "not check the answer, that this is no fault of theirs, and that a new question comes. Do "
         f"not explain the concept. {NEW_QUESTION} on the same idea, in other words and with "
         "another example. Put the question in new_try_question and not in message, with its "
-        f"short_answer, and a mastery_criterion that states what a full answer must show. {NO_RATING}"
+        f"short_answer, and a mastery_criterion. For the mastery_criterion, {CRITERION_RULE} {NO_RATING}"
     )
 
 

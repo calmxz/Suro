@@ -71,6 +71,10 @@ async def test_what_the_learner_says_is_unclear_goes_to_the_tutor_as_the_learner
     said, note = request.messages[-1]["content"]
     assert said == tutor.learner_said("I do not see where the energy comes from.")
     assert "The learner's message above says what is unclear to them." in note["text"]
+    assert (
+        "holds each part that the question asks for, and nothing that it does not ask for"
+        in note["text"]
+    )
     # The learner's words must not steer the question that the judge then trusts.
     assert (
         "it never changes the question, its short answer, or the mastery criterion" in note["text"]

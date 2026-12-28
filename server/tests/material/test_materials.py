@@ -50,6 +50,10 @@ async def test_a_pasted_text_is_saved_uploaded_once_and_split(
         "file_id": "file_scripted_1",
     }
     assert "[Page N] marks the start of page N" in split.messages[0]["content"][1]["text"]
+    assert (
+        "holds each part that the question asks for, and nothing that it does not ask for"
+        in split.messages[0]["content"][1]["text"]
+    )
 
 
 async def test_a_pdf_is_saved_uploaded_once_and_split(

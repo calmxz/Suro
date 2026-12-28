@@ -94,14 +94,11 @@ One more question after an answer that was on the way
 - Say in the question what kind of thing you ask for, such as a place, a cause, or the other case, so that the learner knows what to answer.
 - Never state the missing part in the question, and never give a detail, a name, or a number that tells it.
 - Here you can ask for the same fact as the earlier question. Ask for it in a new way.
-- The mastery criterion holds each missing part that the question asks for, also when that is more than one claim. It holds nothing that the learner already showed.
+- The mastery criterion holds each missing part that the question asks for. It holds nothing that the learner already showed.
 
 The answers that were on the way, as JSON:
 {answers}
 """
-
-# The rule for the criterion asks for one claim, and it comes after the text above.
-MISSED_CRITERION = " For a concept with an answer that was on the way, the criterion holds each missing part instead of one claim."
 
 
 @dataclass(frozen=True)
@@ -174,7 +171,7 @@ def request(objective: Objective, concepts: Sequence[ToWrite]) -> AiRequest:
         if answers
         else "",
         objective=objective.title,
-        criterion_rule=CRITERION_RULE + (MISSED_CRITERION if answers else ""),
+        criterion_rule=CRITERION_RULE,
         concepts=json.dumps(listed, ensure_ascii=False, indent=1),
         already=json.dumps(objective.already, ensure_ascii=False, indent=1),
         told=json.dumps(objective.told, ensure_ascii=False, indent=1),

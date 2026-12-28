@@ -66,7 +66,11 @@ async def test_after_a_verdict_that_failed_the_tutor_writes_a_new_question_for_t
     shown = replied[-1]["teaching"]
     assert (shown["state"], shown["gap"]["try_number"]) == ("gap_question", 1)
     assert shown["turns"][-1]["text"] == f"Suro could not check your answer.\n\n{TRY_QUESTION}"
-    assert '"Question 1 on C1?"' in note_of(tutor_requests(ai)[-1])
+    note = note_of(tutor_requests(ai)[-1])
+    assert '"Question 1 on C1?"' in note
+    assert (
+        "holds each part that the question asks for, and nothing that it does not ask for" in note
+    )
 
     # Its verdict is that of the first try.
     ai.scripts["judge"] = [judged()]

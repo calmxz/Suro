@@ -14,6 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from suro.gap.gap_rules import CountsFor, GapConcept, concept_in_work
 from suro.judge.judge import TRIES
 from suro.material.materials import Claim
+from suro.material.split import CRITERION_RULE
 from suro.models import TryQuestion, TutorConversation
 from suro.teaching.handoff import History, history_of
 from suro.tutor import tutor
@@ -77,7 +78,7 @@ def try_note(concept: GapConcept, try_number: int, *, said: bool) -> str:
         f"The answers on it that did not show the idea yet:\n{_verdicts(concept)}\n{part}"
         f"{_close_job(concept.name) if concept.close() else _reteach_job(concept.name)} Put the "
         "question in new_try_question and not in message, with its short_answer, and a "
-        f"mastery_criterion that states what a full answer must show. {NO_RATING}"
+        f"mastery_criterion. For the mastery_criterion, {CRITERION_RULE} {NO_RATING}"
     )
 
 

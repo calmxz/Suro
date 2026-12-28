@@ -27,6 +27,8 @@ This replaces the decision to keep `system("v4")` word for word, in ADR 0004, AD
 
 The three denials are on one question, about the similarities that support a theory. On the 205 other saved answers of #61, on which nobody tuned the prompt, 16 verdicts changed. 13 of them became a move on.
 
+The new rule for the criterion ran once in the split on each of the three materials of #61, and once in the question writer on one objective of each. The agent then read 69 criteria, 36 old and 33 new, in a mixed list that did not name the rule. Of the old ones, 4 clearly asked for more than the question and 3 left out a part. Of the new ones, none asked for more and 1 left out a part.
+
 ## Considered options
 
 - **Change only the judge.** We rejected it because a criterion that asks for too much would stay in every new session, and the question writer reads it for the one more question.
@@ -36,6 +38,7 @@ The three denials are on one question, about the similarities that support a the
 ## Consequences
 
 - The four versions of the prompt were tuned on the 19 answers, so the result on them is better than on new answers. The 205 other answers have no verdict of the owner, so they show what changed, and not what is right.
+- The agent that wrote the rule also read the 69 criteria, and each call ran once. No test covers the criterion that the tutor writes for a new try.
 - The sessions from before this change keep their criteria. The judge now reads them as a guide.
 - A write to the cache costs 1.25 times the normal price. Pages that only one answer reads within 5 minutes cost more than before.
 - After a change to the system text, a test fails until someone puts in the new hash. It is a reminder to run the test set again.

@@ -48,7 +48,10 @@ async def test_the_one_more_question_is_written_after_the_answer_and_asks_for_wh
     assert missed_in(request) == [MISSED_ON_C3]
     assert "Never state the missing part in the question" in text
     assert "the answer copied the material" in text
-    assert "each missing part instead of one claim" in text
+    assert (
+        "holds each part that the question asks for, and nothing that it does not ask for" in text
+    )
+    assert "It holds nothing that the learner already showed." in text
     [asked] = concepts_asked(text)
     assert (asked["name"], asked["questions_to_write"]) == ("Concept C3", ["use"])
     # The reason of the judge goes into the call, and the learner's answer does not.
