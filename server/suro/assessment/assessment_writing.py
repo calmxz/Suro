@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from functools import partial
 
-from sqlalchemy import exists, func, select, tuple_, update
+from sqlalchemy import Select, exists, func, select, tuple_, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from suro.assessment import question_writer
@@ -36,7 +36,7 @@ log = logging.getLogger(__name__)
 
 @dataclass(frozen=True)
 class Needed:
-    """What the step reads before its call."""
+    """What a call needs, of a step or in the background."""
 
     conversation_id: int
     objective: Objective
@@ -45,8 +45,8 @@ class Needed:
     follows: dict[tuple[int, Asks], int | None]
     # The number of the check that the questions are for, by the ID of the concept.
     check_numbers: dict[int, int]
-    # The newest question before the step. A later one on these concepts is from this step, because
-    # a learner has one step at a time.
+    # The newest question before the call. A later one on the same concept that asks the same is from
+    # this call, because no other call writes it meanwhile.
     newest_id: int
 
 
@@ -132,6 +132,8 @@ async def _told(db: AsyncSession, conversation_id: int) -> list[str]:
 async def _read(
     db: AsyncSession, claim: Claim, objective_id: int, concept_id: int | None, now: datetime
 ) -> Needed:
+    # A lost call in the background can still save its question until this step has the lock.
+    await db.scalar(_conversation(claim.material_id, objective_id).with_for_update())
     assessment = (await assessments_of(db, claim.material_id))[objective_id]
     slots = assessment.to_write(now)
     if concept_id is not None:
@@ -147,7 +149,7 @@ async def _read(
 async def _needed(
     db: AsyncSession, material_id: int, objective_id: int, assessment: Assessment, slots: list[Slot]
 ) -> Needed:
-    conversation = await _conversation(db, material_id, objective_id)
+    conversation = (await db.scalars(_conversation(material_id, objective_id))).one()
     material = await db.get_one(Material, material_id)
     objectives = await objectives_of(db, material.id)
     taught = next(e for e in objectives if e.objective.id == objective_id)
@@ -167,16 +169,13 @@ async def _needed(
     return Needed(conversation.id, objective, _to_write(slots), follows, numbers, newest or 0)
 
 
-async def _conversation(db: AsyncSession, material_id: int, objective_id: int) -> TutorConversation:
-    return (
-        await db.scalars(
-            select(TutorConversation).where(
-                TutorConversation.material_id == material_id,
-                TutorConversation.objective_id == objective_id,
-                TutorConversation.state != "not_started",
-            )
-        )
-    ).one()
+def _conversation(material_id: int, objective_id: int) -> Select[TutorConversation]:
+    """The conversation of the objective. A start that failed can leave another one beside it."""
+    return select(TutorConversation).where(
+        TutorConversation.material_id == material_id,
+        TutorConversation.objective_id == objective_id,
+        TutorConversation.state != "not_started",
+    )
 
 
 async def _write(
@@ -277,7 +276,7 @@ async def _written(
     # A commit can succeed and still report a failure. Then the questions are saved already.
     saved = exists().where(
         AssessmentQuestion.id > needed.newest_id,
-        # The background can write another question on the same concept meanwhile.
+        # The background can write the other question on the same concept meanwhile.
         tuple_(AssessmentQuestion.concept_id, AssessmentQuestion.asks).in_(
             [(id_, question.asks) for id_, question in questions]
         ),
@@ -340,8 +339,10 @@ async def write_next(replies: TutorReplies, claim: NextClaim) -> None:
     except Exception:
         log.exception("The next question after the question %d failed.", claim.question_id)
     if not await _save_next(replies, claim, needed, result):
-        # A question that the database refuses still leaves the button for another one.
-        await _save_next(replies, claim, needed, "broken")
+        # A question that the database refuses still leaves the button for another one. A failure
+        # stays the same one.
+        failure = result if isinstance(result, str) else "broken"
+        await _save_next(replies, claim, needed, failure)
 
 
 def _slot_after(assessment: Assessment, question_id: int) -> Slot | None:
@@ -361,14 +362,8 @@ async def _save_next(
 
     async def write() -> None:
         async with replies.database.transaction() as db:
-            conversation = await db.scalar(
-                select(TutorConversation)
-                .where(
-                    TutorConversation.material_id == claim.material_id,
-                    TutorConversation.objective_id == claim.objective_id,
-                )
-                .with_for_update()
-            )
+            found = _conversation(claim.material_id, claim.objective_id)
+            conversation = (await db.scalars(found.with_for_update())).one_or_none()
             answer = await db.get(AssessmentAnswer, claim.question_id, with_for_update=True)
             if conversation is None or answer is None:
                 # The learner deleted the session during the call.

@@ -33,7 +33,7 @@ class AssessmentQuestion(Base):
     question: Mapped[str]
     short_answer: Mapped[str]
     mastery_criterion: Mapped[str]
-    # The start of the step whose call wrote it.
+    # The time of the claim whose call wrote it.
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     # None: the learner has not seen it.
     asked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

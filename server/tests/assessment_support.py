@@ -5,7 +5,10 @@ from datetime import timedelta
 from typing import Any
 
 import httpx
+from sqlalchemy import func, select
 
+from suro.database import Database
+from suro.models import MasteryRecord
 from suro.outside import AiReply, AiRequest
 from tests.gap_support import answer_try, explain, tried
 from tests.objective_support import know, take_quiz
@@ -36,6 +39,17 @@ SPLIT = split_json(
 # What the question writer writes for each objective: its concepts in order, and what each asks.
 O1_ASKS = {"C1": ["use"], "C2": ["use", "why"]}
 O2_ASKS = {"C3": ["use"], "C4": ["use"]}
+
+
+PROBE = judged("probe", "Your answer did not name the city.", hint="Which city?")
+# What the call for the one more question on C3 gets of the answer to the first one.
+MISSED_ON_C3 = {
+    "concept_id": "C1",
+    "asks": "use",
+    "question": "New use question 1 on C3?",
+    "mastery_criterion": "The criterion of use 1 on C3.",
+    "reason": "Your answer did not name the city.",
+}
 
 
 def question(name: str, asks: str, number: int, id_: str, **fields: str) -> dict[str, str]:
@@ -231,3 +245,27 @@ async def new_try(
     answered = await answer_try(client, material_id, "My answer.", replied["teaching"])
     assert answered.status_code == 200
     return await settled(client, material_id)
+
+
+async def on_c3(client: httpx.AsyncClient, ai: ScriptedAi) -> int:
+    """A material whose first objective is done. C3 is open, and C4 comes after it."""
+    material_id = await quizzed_all(client, ai)
+    await take_part(client, ai, material_id)
+    await start(client, material_id)
+    return material_id
+
+
+async def probed(client: httpx.AsyncClient, ai: ScriptedAi, material_id: int) -> dict[str, Any]:
+    """C4 gets a move on, and the answer on C3 is on the way. Then the one more question comes."""
+    ai.scripts["judge"] = [PROBE]
+    await reply_to(client, material_id, "It was in the north.")
+    await once_read(client, material_id)
+    ai.scripts["judge"] = [judged()]
+    await reply_to(client, material_id)
+    return await once_read(client, material_id)
+
+
+async def recorded(database: Database) -> int:
+    """How many concepts the final assessment decided."""
+    async with database.transaction() as db:
+        return await db.scalar(select(func.count(MasteryRecord.assessed_at))) or 0

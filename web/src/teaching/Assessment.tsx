@@ -139,8 +139,13 @@ function Questions({
       <h2 id="assessment-title">Your answers on {checked ?? assessment.objective}</h2>
       {lostAt !== null && (
         <>
-          <p>Suro is writing another question. It comes here when it is done.</p>
-          <LostAt at={lostAt}>ask for the question</LostAt>
+          <p>Suro is writing another question. This page changes when it is done.</p>
+          {/* An answer that Suro still has to read comes before the button for the question. */}
+          {reading ? (
+            <ReadAgainAt at={assessment.read_again_at} />
+          ) : (
+            unread === 0 && <LostAt at={lostAt}>ask for the question</LostAt>
+          )}
         </>
       )}
       {reading && lostAt === null && (

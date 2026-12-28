@@ -93,7 +93,7 @@ One more question after an answer that was on the way
 - Say in the question what kind of thing you ask for, such as a place, a cause, or the other case, so that the learner knows what to answer.
 - Never state the missing part in the question, and never give a detail, a name, or a number that tells it.
 - Here you can ask for the same fact as the earlier question. Ask for it in a new way.
-- The mastery criterion holds the missing part, and nothing that the learner already showed.
+- The mastery criterion holds each missing part that the question asks for, also when that is more than one claim. It holds nothing that the learner already showed.
 
 The answers that were on the way, as JSON:
 {answers}
