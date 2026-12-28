@@ -148,9 +148,7 @@ export async function continueMaterial(
   useAsPictures: boolean,
 ): Promise<Answer<Started>> {
   const choice = { use_as_pictures: useAsPictures } satisfies components['schemas']['Continue'];
-  const headers = { 'Content-Type': 'application/json' };
-  const body = JSON.stringify(choice);
-  return send(`/api/materials/${id}/continue`, { method: 'POST', body, headers });
+  return post(`/api/materials/${id}/continue`, choice);
 }
 
 /** Tries only the split of the material again. */

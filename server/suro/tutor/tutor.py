@@ -221,10 +221,8 @@ def pages_of_the_file(numbers: list[int], *, pasted_text: bool, scans: list[int]
 
 def first_message(
     file_id: str,
-    numbers: list[int],
+    pages: str,
     *,
-    pasted_text: bool,
-    scans: list[int],
     index: str,
     objective: str,
     concepts: list[str],
@@ -235,7 +233,7 @@ def first_message(
 
     The ending of the instruction says what the tutor does first, or it is the handoff after a pause.
     Quotes for the learner's language can follow.
-    The page numbers are those of the material, in the order of the pages in the file.
+    The pages are the text of `pages_of_the_file`.
     """
     instructions = INSTRUCTIONS.format(
         objective=objective,
@@ -247,12 +245,7 @@ def first_message(
     instructions += ending
     return [
         {"type": "document", "source": {"type": "file", "file_id": file_id}},
-        {
-            "type": "text",
-            "text": pages_of_the_file(numbers, pasted_text=pasted_text, scans=scans)
-            + "\n\n"
-            + index,
-        },
+        {"type": "text", "text": f"{pages}\n\n{index}"},
         # Later calls read the stored copy up to here.
         {"type": "text", "text": instructions, "cache_control": {"type": "ephemeral"}},
     ]

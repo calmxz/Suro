@@ -36,15 +36,20 @@ class Reading:
     # Quotes for the learner's language, or nothing: see ADR 0021.
     quotes: str
 
+    @property
+    def pages_text(self) -> str:
+        """What each call that reads the file of the conversation says about its pages."""
+        return tutor.pages_of_the_file(
+            self.numbers, pasted_text=self.material.kind == "text", scans=self.scans
+        )
+
     def first_message(self, file_id: str, ending: str) -> dict[str, Any]:
         """The user message: the pages, the index, the instructions, their ending, and the quotes."""
         return {
             "role": "user",
             "content": tutor.first_message(
                 file_id,
-                self.numbers,
-                pasted_text=self.material.kind == "text",
-                scans=self.scans,
+                self.pages_text,
                 index=self.index,
                 objective=self.taught.objective.title,
                 concepts=[concept.name for concept in self.taught.concepts],
@@ -229,9 +234,7 @@ async def open_conversation(
         material.id,
         objective.id,
         conversation.file_id,
-        reading.numbers,
+        reading.pages_text,
         reading.own,
-        pasted_text=material.kind == "text",
-        scans=reading.scans,
     )
     return Opened(conversation, reading, pages_to_check)

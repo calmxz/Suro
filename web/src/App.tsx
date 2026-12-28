@@ -16,7 +16,7 @@ import {
 } from './api.ts';
 import type { Answer, Material } from './api.ts';
 import type { Drafts } from './box.ts';
-import { problemOfChoice } from './photos/chosen.ts';
+import { isPdfName, problemOfChoice } from './photos/chosen.ts';
 import { isPhotoName, photoTypes } from './photos/photo.ts';
 import { PhotoList } from './photos/PhotoList.tsx';
 import { usePhotos } from './photos/usePhotos.ts';
@@ -74,7 +74,7 @@ function problemOf(file: File | null, text: string): string | null {
   if (file === null) {
     return new TextEncoder().encode(text).length > sizeLimit ? tooLongText : null;
   }
-  if (!file.name.toLowerCase().endsWith('.pdf')) {
+  if (!isPdfName(file.name)) {
     return notAFileName;
   }
   return file.size > sizeLimit ? tooLargeFile : null;

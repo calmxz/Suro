@@ -1,7 +1,6 @@
 """Which pages of a PDF count as scans, and what Suro does at the edges of the OCR."""
 
 import io
-from collections.abc import AsyncIterator
 from datetime import timedelta
 from types import SimpleNamespace
 from typing import Any, cast
@@ -16,16 +15,14 @@ from suro.database import Database
 from suro.material import page_ocr
 from suro.material.text_layer import PageText
 from suro.models import Material, Page
-from suro.outside import OcrPage, OutsideServices
-from suro.outside.storage import LocalStorage
-from tests.material.test_scans import HIDDEN, SCAN, ScriptedOcr, shown
+from suro.outside import OcrPage
+from tests.material.test_scans import HIDDEN, SCAN, shown
+from tests.ocr_support import ScriptedOcr
 from tests.support import (
     PICTURE,
-    FixedClock,
     ScriptedAi,
     give_pdf,
     make_pdf,
-    open_client,
     saved_pages,
     text_page,
 )
@@ -37,19 +34,6 @@ HIDDEN_TEXT = b" BT 3 Tr /F1 12 Tf 20 100 Td (0sm0sis m0ves vvater thr0ugh) Tj E
 @pytest.fixture
 def ocr() -> ScriptedOcr:
     return ScriptedOcr()
-
-
-@pytest.fixture
-async def client(
-    empty_database: Database,
-    ai: ScriptedAi,
-    clock: FixedClock,
-    storage: LocalStorage,
-    ocr: ScriptedOcr,
-) -> AsyncIterator[httpx.AsyncClient]:
-    outside = OutsideServices(ai=ai, clock=clock, storage=storage, ocr=ocr)
-    async with open_client(empty_database, outside) as client:
-        yield client
 
 
 def written(writer: PdfWriter) -> bytes:

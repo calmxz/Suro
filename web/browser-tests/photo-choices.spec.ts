@@ -1,41 +1,9 @@
 import { expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
+import { giveButton, names, photo, readable, upload } from './photo-support.ts';
 import { test } from './worker.ts';
 
-interface Look {
-  /** The scripted OCR reads a green page, fails on a red one, and finds no text on another. */
-  paper: string;
-  sharp?: boolean;
-  width?: number;
-  height?: number;
-}
-
-/** A JPEG that the browser draws. Lines like text make it sharp. */
-async function photo(page: Page, name: string, look: Look) {
-  const { paper, sharp = true, width = 1200, height = 1600 } = look;
-  // As a text, because these tests have no types of the browser.
-  const base64 = await page.evaluate<string>(`(() => {
-    const canvas = document.createElement('canvas');
-    canvas.width = ${width};
-    canvas.height = ${height};
-    const context = canvas.getContext('2d');
-    context.fillStyle = '${paper}';
-    context.fillRect(0, 0, ${width}, ${height});
-    context.fillStyle = '#000';
-    context.font = '30px sans-serif';
-    for (let y = 60; ${sharp} && y < ${height}; y += 60) {
-      context.fillText('Cells make energy from food. ' + crypto.randomUUID(), 40, y);
-    }
-    return canvas.toDataURL('image/jpeg', 0.95).split(',')[1];
-  })()`);
-  return { name, mimeType: 'image/jpeg', buffer: Buffer.from(base64, 'base64') };
-}
-
-const readable: Look = { paper: '#90ff90' };
-const upload = (page: Page) => page.getByLabel('Upload a file or photos');
 const textBox = (page: Page) => page.getByLabel('Or paste the text');
-const giveButton = (page: Page) => page.getByRole('button', { name: 'Give Suro this material' });
-const names = (page: Page) => page.locator('.photo-name');
 const alert = (page: Page) => page.getByRole('alert');
 const pdfOrPhotos = 'Choose one PDF, or photos of the pages, but not both.';
 

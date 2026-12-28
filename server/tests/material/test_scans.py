@@ -1,7 +1,6 @@
 """Scans and photos: OCR reads their text, and Suro goes on without it when it must."""
 
 import io
-from collections.abc import AsyncIterator
 
 import httpx
 import pytest
@@ -9,20 +8,18 @@ from PIL import Image
 from pypdf import PdfReader
 from sqlalchemy import select
 
-from suro.database import Database, refuse_inside_a_transaction
+from suro.database import Database
 from suro.material import page_ocr
 from suro.material.ocr_models import OcrLine
-from suro.outside import OcrPage, OutsideServices
-from suro.outside.storage import LocalStorage
+from suro.outside import OcrPage
+from tests.ocr_support import ScriptedOcr
 from tests.support import (
     BROKEN,
     PICTURE,
-    FixedClock,
     ScriptedAi,
     ai_reply,
     give_pdf,
     give_text,
-    open_client,
     reading_json,
     reading_page,
     saved_pages,
@@ -33,38 +30,9 @@ SCAN = "Osmosis moves water through a membrane."
 HIDDEN = PICTURE + b" BT 3 Tr /F1 12 Tf 20 100 Td (0sm0sis m0ves vvater thr0ugh) Tj ET"
 
 
-class ScriptedOcr:
-    """Gives the replies in order, and then finds no text. A reply can be an error to raise."""
-
-    def __init__(self) -> None:
-        self.replies: list[OcrPage | Exception] = []
-        self.images: list[bytes] = []
-
-    async def read(self, image: bytes) -> OcrPage:
-        refuse_inside_a_transaction()
-        self.images.append(image)
-        reply = self.replies.pop(0) if self.replies else OcrPage("", 0.0)
-        if isinstance(reply, Exception):
-            raise reply
-        return reply
-
-
 @pytest.fixture
 def ocr() -> ScriptedOcr:
     return ScriptedOcr()
-
-
-@pytest.fixture
-async def client(
-    empty_database: Database,
-    ai: ScriptedAi,
-    clock: FixedClock,
-    storage: LocalStorage,
-    ocr: ScriptedOcr,
-) -> AsyncIterator[httpx.AsyncClient]:
-    outside = OutsideServices(ai=ai, clock=clock, storage=storage, ocr=ocr)
-    async with open_client(empty_database, outside) as client:
-        yield client
 
 
 async def shown(client: httpx.AsyncClient, material_id: int) -> dict:

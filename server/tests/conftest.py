@@ -11,7 +11,7 @@ from sqlalchemy.ext.asyncio import create_async_engine
 from suro import saving
 from suro.database import Database
 from suro.models import Base, Learner
-from suro.outside import OutsideServices
+from suro.outside import Ocr, OutsideServices
 from suro.outside.storage import LocalStorage
 from suro.settings import database_url
 from tests.claude_log_support import Computer
@@ -128,9 +128,19 @@ def fast_retries(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 @pytest.fixture
+def ocr() -> Ocr | None:
+    """No OCR. A test file on scans gives a ScriptedOcr in its place."""
+    return None
+
+
+@pytest.fixture
 async def client(
-    empty_database: Database, ai: ScriptedAi, clock: FixedClock, storage: LocalStorage
+    empty_database: Database,
+    ai: ScriptedAi,
+    clock: FixedClock,
+    storage: LocalStorage,
+    ocr: Ocr | None,
 ) -> AsyncIterator[httpx.AsyncClient]:
-    outside = OutsideServices(ai=ai, clock=clock, storage=storage)
+    outside = OutsideServices(ai=ai, clock=clock, storage=storage, ocr=ocr)
     async with open_client(empty_database, outside) as client:
         yield client

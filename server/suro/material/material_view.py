@@ -5,7 +5,7 @@ from typing import Literal, cast
 
 from fastapi import HTTPException
 from pydantic import BaseModel
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from suro.database import Database
@@ -15,13 +15,12 @@ from suro.models import Learner, Material, Page
 from suro.outside import CALL_TIME_LIMIT, Clock
 from suro.review.review_view import ChangeView, ObjectiveView, change_view, review_objectives
 from suro.tutor.tutor import PracticeType
+from suro.tutor.tutor_queries import has_readable_pages
 
 # A step that a server stop cut off ends by itself after this time.
 STEP_EXPIRY = timedelta(hours=2)
 # A step makes the OCR and up to three AI calls: the reading check, the second reading, and the split.
 assert STEP_EXPIRY > 3 * CALL_TIME_LIMIT + OCR_TIME_LIMIT
-# What str.strip() removes, for the same check in the database.
-WHITE_SPACE = "".join(filter(str.isspace, map(chr, range(0x3001))))
 
 
 # "refused": the pages are read, but the split did not end, because the model refused it, it broke,
@@ -105,12 +104,7 @@ async def material_view_in(db: AsyncSession, now: datetime, material_id: int) ->
     objectives = await review_objectives(db, material_id)
     pages = (
         await db.execute(
-            select(
-                Page.number,
-                Page.unreadable_reason,
-                Page.read_from,
-                func.btrim(Page.text, WHITE_SPACE) == "",
-            )
+            select(Page.number, Page.unreadable_reason, Page.read_from)
             .where(Page.material_id == material_id)
             .order_by(Page.number)
         )
@@ -127,12 +121,10 @@ async def material_view_in(db: AsyncSession, now: datetime, material_id: int) ->
         objectives=objectives,
         unreadable_pages=[
             UnreadablePage(number=number, reason=reason)
-            for number, reason, _, _ in pages
+            for number, reason, _ in pages
             if reason is not None
         ],
-        has_readable_pages=any(
-            read_from == "picture" or not empty for _, _, read_from, empty in to_read
-        ),
+        has_readable_pages=await has_readable_pages(db, material_id),
         unchecked_pages=[page.number for page in to_read if page.read_from == "picture"],
         question_types=cast("list[PracticeType]", material.question_types),
         change=change_view(material, expired=step_expired(material, now)),

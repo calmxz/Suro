@@ -121,9 +121,7 @@ async def _read(
     objective = Objective(
         title=taught.objective.title,
         file_id=conversation.file_id,
-        numbers=reading.numbers,
-        pasted_text=material.kind == "text",
-        scans=reading.scans,
+        pages_text=reading.pages_text,
         already=await _already(db, objective_id),
         told=await _told(db, conversation.id),
     )

@@ -2,7 +2,7 @@
 
 import logging
 import time
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, field
 from datetime import timedelta
 
 from suro.material.page_images import page_images
@@ -86,4 +86,4 @@ def _page(read: OcrPage | None) -> PageText:
     if sum(c.isalnum() for c in text) < FEW_CHARACTERS:
         # A diagram, or a photo that nobody can read. Only the learner knows.
         return PageText(text, "picture", read_from="ocr")
-    return replace(alone, text=text, read_from="ocr") if read.confidence >= SURE else alone
+    return PageText(text, read_from="ocr") if read.confidence >= SURE else alone

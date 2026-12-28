@@ -61,6 +61,9 @@ export function usePhotos(): Photos {
     const broken: Array<string> = [];
     // One at a time, because an open photo of a phone needs about 50 MB.
     for (const file of files) {
+      if (mine !== round.current) {
+        break;
+      }
       try {
         ready.push(await prepared(file));
       } catch {

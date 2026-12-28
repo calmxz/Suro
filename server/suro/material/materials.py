@@ -27,7 +27,6 @@ from suro.material.material_view import (
     MaterialView,
     State,
     material_view,
-    material_view_in,
     state_of,
 )
 from suro.models import Learner, Material
@@ -35,6 +34,7 @@ from suro.outside import OutsideServices
 from suro.saving import save
 from suro.sessions import session_name
 from suro.sessions.deleting import clear_session, delete_files
+from suro.tutor.tutor_queries import has_readable_pages
 
 log = logging.getLogger(__name__)
 
@@ -270,10 +270,7 @@ def add_material_routes(app: FastAPI, database: Database, outside: OutsideServic
                 raise HTTPException(404, NO_MATERIAL)
             if state_of(material, now) != waits:
                 raise HTTPException(409, refusal)
-            if (
-                needs_readable_page
-                and not (await material_view_in(db, now, material_id)).has_readable_pages
-            ):
+            if needs_readable_page and not await has_readable_pages(db, material_id):
                 raise HTTPException(409, NOTHING_LEFT)
             await claim_step(db, learner, now)
             material.status = status

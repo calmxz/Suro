@@ -18,7 +18,6 @@ from suro.assessment.assessment_models import Asks
 from suro.material.split import CRITERION_RULE
 from suro.outside import AiReply, AiRequest, Effort
 from suro.replies import ReadFailure, Text, lowercase
-from suro.tutor import tutor
 
 # The settings of the split, because it does the same work: see ADR 0004.
 MODEL = "claude-sonnet-5-5"
@@ -106,10 +105,8 @@ class Objective:
 
     title: str
     file_id: str
-    # The pages of the material that the file holds, in the order of the file.
-    numbers: list[int]
-    pasted_text: bool
-    scans: list[int]
+    # Which pages the file holds: see tutor.pages_of_the_file.
+    pages_text: str
     # The questions of the quiz, of each new try, and of the final assessment on its concepts.
     already: list[str]
     # The tutor's messages on the objective, as text to avoid. No word of the learner is in them.
@@ -139,9 +136,6 @@ def request(objective: Objective, concepts: Sequence[ToWrite]) -> AiRequest:
         already=json.dumps(objective.already, ensure_ascii=False, indent=1),
         told=json.dumps(objective.told, ensure_ascii=False, indent=1),
     )
-    pages = tutor.pages_of_the_file(
-        objective.numbers, pasted_text=objective.pasted_text, scans=objective.scans
-    )
     return AiRequest(
         job=JOB,
         model=MODEL,
@@ -152,7 +146,7 @@ def request(objective: Objective, concepts: Sequence[ToWrite]) -> AiRequest:
                 "role": "user",
                 "content": [
                     {"type": "document", "source": {"type": "file", "file_id": objective.file_id}},
-                    {"type": "text", "text": f"{pages}\n\n{text}"},
+                    {"type": "text", "text": f"{objective.pages_text}\n\n{text}"},
                 ],
             }
         ],

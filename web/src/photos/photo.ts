@@ -64,7 +64,10 @@ function warningsOf(picture: ImageBitmap): Array<Warning> {
   const gray = new Float32Array(width * height);
   let sum = 0;
   for (let n = 0; n < gray.length; n += 1) {
-    const [red = 0, green = 0, blue = 0] = data.subarray(4 * n, 4 * n + 3);
+    // By index, because an array for each pixel makes a photo slow.
+    const red = data[4 * n] ?? 0;
+    const green = data[4 * n + 1] ?? 0;
+    const blue = data[4 * n + 2] ?? 0;
     gray[n] = 0.299 * red + 0.587 * green + 0.114 * blue;
     sum += gray[n] ?? 0;
   }

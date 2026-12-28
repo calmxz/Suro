@@ -3,7 +3,7 @@ import { isPhotoName } from './photo.ts';
 const oneOrTheOther = 'Choose one PDF, or photos of the pages, but not both.';
 const onePdf = 'Suro takes one PDF at a time. Choose one of them.';
 
-function isPdfName(name: string): boolean {
+export function isPdfName(name: string): boolean {
   return name.toLowerCase().endsWith('.pdf');
 }
 

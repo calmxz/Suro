@@ -2,19 +2,17 @@
 
 import json
 import re
-from collections.abc import AsyncIterator
 
 import httpx
 import pytest
 
-from suro.database import Database
-from suro.outside import OcrPage, OutsideServices
-from suro.outside.storage import LocalStorage
+from suro.outside import OcrPage
 from tests import review_support
 from tests.assessment_support import quizzed_all, start
-from tests.material.test_scans import SCAN, ScriptedOcr
+from tests.material.test_scans import SCAN
+from tests.ocr_support import ScriptedOcr
 from tests.review_support import ask_change, declined
-from tests.support import PICTURE, FixedClock, ScriptedAi, checks_ended, give_pdf, open_client
+from tests.support import PICTURE, ScriptedAi, checks_ended, give_pdf
 from tests.teaching_support import said
 
 # The reading check has words of its own for the same rule.
@@ -22,14 +20,10 @@ RULE = re.compile("Never guess at a word (or a number )?that you cannot read")
 
 
 @pytest.fixture
-async def client(
-    empty_database: Database, ai: ScriptedAi, clock: FixedClock, storage: LocalStorage
-) -> AsyncIterator[httpx.AsyncClient]:
+def ocr() -> ScriptedOcr:
     ocr = ScriptedOcr()
     ocr.replies = [OcrPage(SCAN, 0.99)] * 20
-    outside = OutsideServices(ai=ai, clock=clock, storage=storage, ocr=ocr)
-    async with open_client(empty_database, outside) as client:
-        yield client
+    return ocr
 
 
 def jobs_with_the_rule(ai: ScriptedAi) -> dict[str, bool]:

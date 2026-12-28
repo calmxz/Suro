@@ -49,15 +49,14 @@ class MaterialReader:
         suffix, _ = FILE_TYPES[material.kind]
         copy_path = await self._outside.storage.save(f"material-{material.id}.{suffix}", data)
         await self._update(material.id, copy_path=copy_path)
+        ocr = None
         if material.kind == "text":
             pages = await text_layer.text_layer_of_text(data.decode())
         else:
             pages = await text_layer.text_layer_of_pdf(data)
-        ocr = None
-        needs_ocr = material.kind == "pdf" and any(page.needs_ocr for page in pages)
-        if self._outside.ocr is not None and needs_ocr:
-            ocr = await page_ocr.read_scans(self._outside.ocr, data, pages)
-            pages = ocr.pages
+            if self._outside.ocr is not None and any(page.needs_ocr for page in pages):
+                ocr = await page_ocr.read_scans(self._outside.ocr, data, pages)
+                pages = ocr.pages
         async with self._database.transaction() as db:
             if ocr is not None:
                 db.add(
@@ -147,18 +146,17 @@ class MaterialReader:
             retry_args=(material.id,),
             lost_args=(material.id,),
         )
-        return await self._split_up(material, file_id, unreadable)
+        return await self._split_up(material, file_id)
 
     async def split_again(self, material: Material) -> State:
         """Only the split. The reading of the pages is saved, and it is not paid again."""
         if material.file_id is None:
             raise RuntimeError(f"The material {material.id} has no file at Anthropic.")
+        return await self._split_up(material, material.file_id)
+
+    async def _split_up(self, material: Material, file_id: str) -> State:
         async with self._database.transaction() as db:
             unreadable = await unreadable_pages(db, material.id)
-        return await self._split_up(material, material.file_id, unreadable)
-
-    async def _split_up(self, material: Material, file_id: str, unreadable: set[int]) -> State:
-        async with self._database.transaction() as db:
             scans = await scans_of(db, material.id)
         result = await split.split(
             self._database,

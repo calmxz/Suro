@@ -87,13 +87,12 @@ class QuizJudges(Judges):
         to_judge = judge.AnswerToJudge(
             concept=concept.name,
             passage=passage.text,
-            ocr_text=passage.ocr_text,
             question=question.question,
             criterion=question.mastery_criterion,
             answer=answer.answer,
             try_number=answer.try_number,
         )
-        return ToJudge(to_judge, concept.id, bool(refused_before), passage.image_pages)
+        return ToJudge(to_judge, passage, concept.id, bool(refused_before))
 
     async def _write(
         self,

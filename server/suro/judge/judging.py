@@ -159,11 +159,12 @@ async def passage_of(db: AsyncSession, material_id: int, concept: Concept) -> Pa
 
 @dataclass(frozen=True)
 class ToJudge:
+    # Without the images and the OCR text of the passage, which the call adds.
     answer: judge.AnswerToJudge
+    passage: Passage
     concept_id: int
     # The judge refused an earlier answer to the same question, or to one in its place.
     refused_before: bool
-    image_pages: list[int]
 
 
 class Judges(ABC):
@@ -188,11 +189,12 @@ class Judges(ABC):
             async with self.database.transaction() as db:
                 found = await self._read(db, claim)
             refused_before = found.refused_before
-            images = await self._images(claim.material_id, found.image_pages)
+            images = await self._images(claim.material_id, found.passage.image_pages)
+            answer = replace(found.answer, ocr_text=found.passage.ocr_text, images=images)
             reply = await ask(
                 self.database,
                 self.outside,
-                judge.request(replace(found.answer, images=images)),
+                judge.request(answer),
                 learner_id=claim.learner_id,
                 material_id=claim.material_id,
                 concept_id=found.concept_id,

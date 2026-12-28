@@ -1,40 +1,6 @@
 import { expect } from '@playwright/test';
-import type { Page } from '@playwright/test';
+import { giveButton, names, photo, photoSizes, readable, upload } from './photo-support.ts';
 import { test } from './worker.ts';
-
-interface Look {
-  /** The scripted OCR reads a green page, fails on a red one, and finds no text on another. */
-  paper: string;
-  sharp?: boolean;
-  width?: number;
-  height?: number;
-}
-
-/** A JPEG that the browser draws. Lines like text make it sharp. */
-async function photo(page: Page, name: string, look: Look) {
-  const { paper, sharp = true, width = 1200, height = 1600 } = look;
-  // As a text, because these tests have no types of the browser.
-  const base64 = await page.evaluate<string>(`(() => {
-    const canvas = document.createElement('canvas');
-    canvas.width = ${width};
-    canvas.height = ${height};
-    const context = canvas.getContext('2d');
-    context.fillStyle = '${paper}';
-    context.fillRect(0, 0, ${width}, ${height});
-    context.fillStyle = '#000';
-    context.font = '30px sans-serif';
-    for (let y = 60; ${sharp} && y < ${height}; y += 60) {
-      context.fillText('Cells make energy from food. ' + crypto.randomUUID(), 40, y);
-    }
-    return canvas.toDataURL('image/jpeg', 0.95).split(',')[1];
-  })()`);
-  return { name, mimeType: 'image/jpeg', buffer: Buffer.from(base64, 'base64') };
-}
-
-const readable: Look = { paper: '#90ff90' };
-const upload = (page: Page) => page.getByLabel('Upload a file or photos');
-const giveButton = (page: Page) => page.getByRole('button', { name: 'Give Suro this material' });
-const names = (page: Page) => page.locator('.photo-name');
 
 test('the learner orders the photos of the pages and gets the objectives', async ({ page }) => {
   await page.goto('/');
@@ -86,10 +52,7 @@ test('a photo becomes at most 2000 pixels long before it leaves the browser', as
 
   const image = page.getByRole('img', { name: 'Photo of page 1' });
   await expect(image).toBeVisible();
-  const size = await page.evaluate<Array<number>>(
-    `[...document.querySelectorAll('.photos img')].flatMap((i) => [i.naturalWidth, i.naturalHeight])`,
-  );
-  expect(size).toEqual([1500, 2000]);
+  expect(await photoSizes(page)).toEqual([1500, 2000]);
 });
 
 test('a sideways photo of a phone is turned upright', async ({ page }) => {
@@ -104,10 +67,7 @@ test('a sideways photo of a phone is turned upright', async ({ page }) => {
   await upload(page).setInputFiles({ ...wide, buffer });
 
   await expect(page.getByRole('img', { name: 'Photo of page 1' })).toBeVisible();
-  const size = await page.evaluate<Array<number>>(
-    `[...document.querySelectorAll('.photos img')].flatMap((i) => [i.naturalWidth, i.naturalHeight])`,
-  );
-  expect(size).toEqual([1200, 1600]);
+  expect(await photoSizes(page)).toEqual([1200, 1600]);
 });
 
 test('a file that is no photo is named, and the good photos stay', async ({ page }) => {
