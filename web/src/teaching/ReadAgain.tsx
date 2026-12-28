@@ -9,11 +9,17 @@ const timeFormat = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '
  * call that a stopped server lost holds an answer until then.
  */
 export function ReadAgainAt({ at }: { at: string | null }) {
-  if (at === null) {
-    return null;
-  }
+  return at === null ? null : <LostAt at={at}>ask it to read again</LostAt>;
+}
+
+/** The time from which the learner can do something about a call that a stopped server lost. */
+export function LostAt({ at, children }: { at: string; children: string }) {
   const time = timeFormat.format(new Date(at));
-  return <p>If Suro is not done by {time}, you can ask it to read again then.</p>;
+  return (
+    <p>
+      If Suro is not done by {time}, you can {children} then.
+    </p>
+  );
 }
 
 /** What Suro still reads, and the button for the answers that it could not read. */

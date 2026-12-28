@@ -33,7 +33,7 @@ The owner decided points 1 to 4 on 2026-12-26, at the start of the work on [Clos
 
 ## Consequences
 
-- A check costs one call of the question writer, and one call of the judge for each answer.
+- A check costs one call of the question writer, and one call of the judge for each answer. Since 2026-12-28, each question that an answer brings costs one more call of the question writer: see ADR 0032.
 - A learner can ask for a check again and again. Only the learner allowance limits it.
 - A learner who starts a check in a complete session must answer it before other work on the material, because no button ends it.
 - A question of an earlier try that the learner left open is lost when the final assessment decides the concept.

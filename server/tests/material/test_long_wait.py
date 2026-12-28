@@ -10,15 +10,9 @@ from suro.outside.storage import LocalStorage
 from tests.material.test_photos import give, photo
 from tests.material.test_scans import SCAN, shown
 from tests.ocr_support import ScriptedOcr
+from tests.pdf_support import PICTURE
 from tests.quiz_support import REFUSED
-from tests.support import (
-    PICTURE,
-    FixedClock,
-    HeldAi,
-    ai_reply,
-    give_pdf,
-    open_client,
-)
+from tests.support import FixedClock, HeldAi, ai_reply, give_pdf, open_client
 
 
 @pytest.fixture

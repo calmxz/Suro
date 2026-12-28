@@ -33,10 +33,15 @@ class AssessmentQuestion(Base):
     question: Mapped[str]
     short_answer: Mapped[str]
     mastery_criterion: Mapped[str]
-    # The start of the step whose call wrote it.
+    # The time of the claim whose call wrote it.
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
-    # None: the learner has not seen it. It waits in reserve.
+    # None: the learner has not seen it.
     asked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # The question whose answer brought this one: see ADR 0032. None: the first one, or a question
+    # from before ADR 0032. Each answer brings one question at most.
+    follows_id: Mapped[int | None] = mapped_column(
+        ForeignKey("assessment_questions.id"), unique=True
+    )
 
 
 class AssessmentAnswer(Base):
@@ -55,3 +60,5 @@ class AssessmentAnswer(Base):
     hint: Mapped[str | None]
     judged_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     failure: Mapped[str | None]
+    # The claim of the call that writes the next question in the background. None: no call runs.
+    writing_started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

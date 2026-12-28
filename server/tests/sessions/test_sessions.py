@@ -13,9 +13,9 @@ from suro.models import FileToDelete, Material
 from suro.outside import OutsideServices
 from suro.outside.storage import LocalStorage
 from suro.sessions import sessions
+from tests.pdf_support import PICTURE, make_pdf
 from tests.quiz_support import in_quiz, view
 from tests.support import (
-    PICTURE,
     FixedClock,
     HeldAi,
     ScriptedAi,
@@ -23,7 +23,6 @@ from tests.support import (
     checks_ended,
     give_pdf,
     give_text,
-    make_pdf,
     open_client,
     reading_json,
     reading_page,

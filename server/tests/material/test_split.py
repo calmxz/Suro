@@ -5,13 +5,13 @@ from sqlalchemy import func, select
 from suro.database import Database
 from suro.models import BuildsOn, Concept, Material, Objective
 from suro.outside import AiReply
+from tests.pdf_support import make_pdf
 from tests.support import (
     ScriptedAi,
     ai_reply,
     concept,
     give_pdf,
     ledger_lines,
-    make_pdf,
     objective,
     split_json,
 )

@@ -13,10 +13,10 @@ from suro.material.material_view import STEP_EXPIRY
 from suro.outside import BROKEN_OFF, AiRequest, OutsideServices
 from suro.outside.storage import LocalStorage
 from suro.saving import save
+from tests.pdf_support import PICTURE
 from tests.quiz_support import REFUSED
 from tests.review_support import material
 from tests.support import (
-    PICTURE,
     FixedClock,
     HeldAi,
     Scripted,

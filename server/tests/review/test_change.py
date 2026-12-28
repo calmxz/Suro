@@ -12,6 +12,7 @@ from suro.database import Database
 from suro.models import BuildsOn, Concept, DoubtCheck, Material, QuizQuestion
 from suro.outside import BROKEN_OFF, OutsideServices
 from suro.outside.storage import LocalStorage
+from tests.pdf_support import PICTURE
 from tests.quiz_support import view
 from tests.review_support import (
     CHANGE,
@@ -29,7 +30,6 @@ from tests.review_support import (
     titles,
 )
 from tests.support import (
-    PICTURE,
     FixedClock,
     HeldAi,
     ScriptedAi,

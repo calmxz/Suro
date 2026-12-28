@@ -19,6 +19,7 @@ from tests.assessment_support import (
     reply_to,
     start,
     take_part,
+    write_asked,
     written,
 )
 from tests.gap_support import answer_try, explain, later, tried, work
@@ -63,7 +64,7 @@ async def test_try_again_on_a_taught_concept_with_no_quiz_question_asks_a_new_as
     ai.scripts["tutor_rating"] = rated("strong")
     ai.scripts["tutor_move"] = [said("Here is the next one.")]
     ai.scripts["judge"] = [judged()]
-    ai.scripts["question_writer"] = [written(O1_ASKS), written(O2_ASKS), written({"C4": ["use"]})]
+    ai.scripts["question_writer"] = [write_asked]
     material_id = await in_review(client, ai, SPLIT)
     await know(client, material_id, "O1")
     await take_quiz(client, material_id)
@@ -81,7 +82,7 @@ async def test_try_again_on_a_taught_concept_with_no_quiz_question_asks_a_new_as
     asked, shown = await take_part(client, ai, material_id, "move_on", REFUSED, REFUSED)
     assert asked[1:] == ["New use question 1 on C4?", "New use question 2 on C4?"]
     assert concept_of(shown, "C4")["state"] == "unavailable"
-    ai.scripts["question_writer"] = [written({"C4": ["use"]}, (3,))]
+    ai.scripts["question_writer"] = [write_asked]
     before = len(ai.requests)
 
     replied = await again(client, material_id, "C4")
@@ -188,7 +189,7 @@ async def test_try_again_never_pays_for_a_question_that_does_not_show(
     async with open_client(empty_database, OutsideServices(ai, clock, storage)) as client:
         material_id, shown = await refused_twice_beside_a_reteach(client, ai, clock)
         assert concept_of(shown, "C2")["can_try_again"] is False
-        ai.scripts["question_writer"] = [written({"C2": ["use"]}, (3,))]
+        ai.scripts["question_writer"] = [write_asked]
         before = len(ai.requests)
         # An old second tab can still send the request.
         refused = await ask_again(client, material_id, "C2")
@@ -308,23 +309,14 @@ async def test_only_a_second_refusal_after_a_probe_makes_the_concept_unavailable
 ) -> None:
     material_id = await quizzed_all(client, ai)
     await take_part(client, ai, material_id)
-    asked, shown = await take_part(client, ai, material_id, REFUSED, "move_on", "probe")
-    assert asked[-1] == "New use question 2 on C3?"
-    assert shown["assessment"]["needs_question"] is True
-    ai.scripts["question_writer"] = [written({"C3": ["use"]}, (3,))]
+    # The answer to the question after the first refusal is a probe. So the next refusal is the first
+    # one on the question after the probe, and the one after it ends the questions on the concept.
+    verdicts = [REFUSED, "move_on", "probe", REFUSED, REFUSED]
+    asked, shown = await take_part(client, ai, material_id, *verdicts)
 
-    asked, shown = await take_part(client, ai, material_id, REFUSED)
-
-    assert asked == ["New use question 3 on C3?"]
-    # The verdict on the question after the first refusal was a probe, so this refusal is the first
-    # one on the question after the probe. The panel keeps the state of the quiz until the results.
-    found = (concept_of(shown, "C3")["state"], shown["assessment"]["needs_question"])
-    assert found == ("explained", True)
-
-    # The second refusal after the probe ends the questions on the concept.
-    ai.scripts["question_writer"] = [written({"C3": ["use"]}, (4,))]
-    asked, shown = await take_part(client, ai, material_id, REFUSED)
-    assert asked == ["New use question 4 on C3?"]
+    assert [text for text in asked if "C3" in text] == [
+        f"New use question {number} on C3?" for number in (1, 2, 3, 4)
+    ]
     assert (concept_of(shown, "C3")["state"], shown["state"]) == ("unavailable", "results")
 
 

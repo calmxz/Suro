@@ -80,7 +80,7 @@ def add_assessment_routes(
             assessments = await assessments_of(db, material_id)
             if conversation is not None and conversation.state == "assessment":
                 objective_id = conversation.objective_id
-                if not assessments[objective_id].needs_writing():
+                if not assessments[objective_id].needs_writing(now):
                     raise HTTPException(409, STARTED)
             else:
                 if (

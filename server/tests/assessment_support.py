@@ -6,6 +6,8 @@ from typing import Any
 
 import httpx
 
+from suro.database import Database
+from suro.models import MasteryRecord
 from suro.outside import AiReply, AiRequest
 from tests.gap_support import answer_try, explain, tried
 from tests.objective_support import know, take_quiz
@@ -13,7 +15,7 @@ from tests.quiz_support import judged, settled, view, view_once
 from tests.refusal_support import concept_of, concepts_with
 from tests.review_support import in_review
 from tests.support import FixedClock, ScriptedAi, ai_reply, concept, objective, split_json
-from tests.teaching_support import events, said
+from tests.teaching_support import events, rows, said
 
 START_ASSESSMENT = "/api/materials/{}/assessment/start"
 ASSESSMENT_ANSWERS = "/api/materials/{}/assessment/answers"
@@ -38,8 +40,19 @@ O1_ASKS = {"C1": ["use"], "C2": ["use", "why"]}
 O2_ASKS = {"C3": ["use"], "C4": ["use"]}
 
 
+PROBE = judged("probe", "Your answer did not name the city.", hint="Which city?")
+# What the call for the one more question on C3 gets of the answer to the first one.
+MISSED_ON_C3 = {
+    "concept_id": "C1",
+    "asks": "use",
+    "question": "New use question 1 on C3?",
+    "mastery_criterion": "The criterion of use 1 on C3.",
+    "reason": "Your answer did not name the city.",
+}
+
+
 def question(name: str, asks: str, number: int, id_: str, **fields: str) -> dict[str, str]:
-    """A question of the writer. The first one on a concept is number 1, and its reserve is 2."""
+    """A question of the writer. The first one on a concept is number 1."""
     return {
         "concept_id": id_,
         "asks": asks,
@@ -49,15 +62,42 @@ def question(name: str, asks: str, number: int, id_: str, **fields: str) -> dict
     } | fields
 
 
-def written(asks: dict[str, list[str]], numbers: tuple[int, ...] = (1, 2)) -> AiReply:
+def written(asks: dict[str, list[str]], number: int = 1) -> AiReply:
     """The reply of the question writer. It names the concepts of its call C1, C2, and so on."""
     questions = [
         question(name, kind, number, f"C{position}")
         for position, (name, kinds) in enumerate(asks.items(), 1)
         for kind in kinds
-        for number in numbers
     ]
     return ai_reply(json.dumps({"questions": questions}))
+
+
+def write_asked(request: AiRequest, prefix: str = "Concept ") -> AiReply:
+    """What the question writer writes for a request: the next question of each kind.
+
+    It leaves the prefix out of the names of the concepts.
+    """
+    text = writer_text(request)
+    already = text.split("The questions that the learner already got", 1)[1]
+    questions = []
+    for c in concepts_asked(text):
+        name = c["name"].removeprefix(prefix)
+        for asks in c["questions_to_write"]:
+            number = 1
+            while f"New {asks} question {number} on {name}?" in already:
+                number += 1
+            questions.append(question(name, asks, number, c["id"]))
+    return ai_reply(json.dumps({"questions": questions}))
+
+
+def writer_text(request: AiRequest) -> str:
+    return request.messages[0]["content"][-1]["text"]
+
+
+def missed_in(request: AiRequest) -> list[dict[str, str]]:
+    """The answers that were on the way, in a request to the question writer."""
+    _, *found = writer_text(request).split("The answers that were on the way, as JSON:\n")
+    return json.loads(found[0].split("\n\nRules", 1)[0]) if found else []
 
 
 def writer_requests(ai: ScriptedAi) -> list[AiRequest]:
@@ -79,7 +119,7 @@ async def quizzed_all(
     verdicts = [judged(v, f"The reason of a {v}.") if isinstance(v, str) else v for v in quiz]
     ai.scripts["judge"] = [*verdicts, judged()]
     ai.scripts.setdefault("tutor", [said()])
-    ai.scripts["question_writer"] = [written(O1_ASKS), written(O2_ASKS)]
+    ai.scripts["question_writer"] = [write_asked]
     material_id = await in_review(client, ai, split)
     for title in [o["title"].removeprefix("Objective ") for o in json.loads(split)["objectives"]]:
         assert (await know(client, material_id, title)).status_code == 200
@@ -115,8 +155,13 @@ async def reply_to(
 
 
 async def once_read(client: httpx.AsyncClient, material_id: int) -> dict[str, Any]:
-    """The view once Suro reads no answer of the final assessment."""
-    return await view_once(client, material_id, lambda shown: not shown["assessment"]["reading"])
+    """The view once Suro reads no answer of the final assessment, and writes no question."""
+
+    def at_rest(shown: dict[str, Any]) -> bool:
+        now = shown["assessment"]
+        return not now["reading"] and now["writing_lost_at"] is None
+
+    return await view_once(client, material_id, at_rest)
 
 
 async def take_part(
@@ -202,3 +247,26 @@ async def new_try(
     answered = await answer_try(client, material_id, "My answer.", replied["teaching"])
     assert answered.status_code == 200
     return await settled(client, material_id)
+
+
+async def on_c3(client: httpx.AsyncClient, ai: ScriptedAi) -> int:
+    """A material whose first objective is done. C3 is open, and C4 comes after it."""
+    material_id = await quizzed_all(client, ai)
+    await take_part(client, ai, material_id)
+    await start(client, material_id)
+    return material_id
+
+
+async def probed(client: httpx.AsyncClient, ai: ScriptedAi, material_id: int) -> dict[str, Any]:
+    """C4 gets a move on, and the answer on C3 is on the way. Then the one more question comes."""
+    ai.scripts["judge"] = [PROBE]
+    await reply_to(client, material_id, "It was in the north.")
+    await once_read(client, material_id)
+    ai.scripts["judge"] = [judged()]
+    await reply_to(client, material_id)
+    return await once_read(client, material_id)
+
+
+async def recorded(database: Database) -> int:
+    """How many concepts the final assessment decided."""
+    return sum(r.assessed_at is not None for r in await rows(database, MasteryRecord))

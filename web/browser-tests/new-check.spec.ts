@@ -73,7 +73,7 @@ test('in a complete session, a new check that leaves an open idea makes the sess
 
   await line(page, 'C1').getByRole('button', { name: 'Check this again' }).click();
   await expect(region(page, 'New check on Concept C1')).toBeVisible();
-  await expect(tutor(page).last()).toHaveText('New use question 3 on Concept C1?');
+  await expect(tutor(page).last()).toHaveText('New use question 2 on Concept C1?');
   await expect(panel(page).getByRole('button', { name: 'Check this again' })).toHaveCount(0);
   // The check goes on after the learner comes back.
   await page.reload();
@@ -96,7 +96,7 @@ test('two quick clicks on a new check send one request', async ({ page }) => {
 
   await line(page, 'C2').getByRole('button', { name: 'Check this again' }).dblclick();
 
-  await expect(tutor(page).last()).toHaveText('New use question 3 on Concept C2?');
+  await expect(tutor(page).last()).toHaveText('New use question 2 on Concept C2?');
   expect(requests).toBe(1);
 });
 
@@ -111,7 +111,7 @@ test('a new check whose connection breaks shows its question once Suro wrote it'
 
   await line(page, 'C1').getByRole('button', { name: 'Check this again' }).click();
 
-  await expect(tutor(page).last()).toHaveText('New use question 3 on Concept C1?');
+  await expect(tutor(page).last()).toHaveText('New use question 2 on Concept C1?');
   await expect(answerBox(page)).toBeVisible();
   await expect(page.getByRole('alert')).toHaveCount(0);
 });
@@ -127,7 +127,7 @@ test('after the last try, the panel offers the full explanation and a new check'
     'Check this again',
   ]);
   await comeBack(page).getByRole('button', { name: 'Check this again' }).click();
-  await expect(tutor(page).last()).toHaveText('New use question 3 on Concept C1?');
+  await expect(tutor(page).last()).toHaveText('New use question 2 on Concept C1?');
   await send(page, fine, answerBox(page));
 
   await expect(region(page, 'This session is complete')).toBeVisible();

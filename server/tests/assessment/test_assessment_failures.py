@@ -107,14 +107,8 @@ async def test_a_cut_off_verdict_never_makes_a_concept_unavailable(
 
     asked, shown = await take_part(client, ai, material_id, CUT_OFF, "move_on", CUT_OFF)
 
-    # The reserve is used up, so Suro writes one more question when the learner asks for it.
-    assert len(asked) == 3
-    assert shown["assessment"]["needs_question"] is True
-    assert shown["state"] == "assessment"
-    one = {"questions": [question("C3", "use", 3, "C1")]}
-    ai.scripts["question_writer"] = [ai_reply(json.dumps(one))]
-    asked, shown = await take_part(client, ai, material_id)
-    assert asked == ["New use question 3 on C3?"]
+    # Suro writes a new question after each one, also after the second.
+    assert asked[2:] == ["New use question 2 on C3?", "New use question 3 on C3?"]
     assert shown["assessment"]["complete"] is True
 
 
@@ -341,7 +335,7 @@ async def test_questions_whose_save_reported_a_failure_after_its_commit_are_save
     monkeypatch.undo()
 
     assert reported == [True]
-    assert len(await rows(empty_database, AssessmentQuestion)) == 6
+    assert len(await rows(empty_database, AssessmentQuestion)) == 3
     texts = [turn["text"] for turn in shown["turns"]]
     assert texts.count("New use question 1 on C1?") == 1
 

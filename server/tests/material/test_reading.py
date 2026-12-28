@@ -11,8 +11,8 @@ from suro.database import Database
 from suro.material import reading
 from suro.models import Material
 from suro.outside import BROKEN_OFF, AiReply, CancelledWithReply
+from tests.pdf_support import PICTURE
 from tests.support import (
-    PICTURE,
     ScriptedAi,
     ai_reply,
     give_pdf,

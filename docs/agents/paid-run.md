@@ -59,7 +59,7 @@ Run a query with `docker compose exec -T database psql -U suro -d suro_dev -c "<
 
 - **Materials and their pages that Suro can read:** `select m.id, m.kind, m.status, count(p.number) filter (where p.unreadable_reason is null) as readable_pages from materials m left join pages p on p.material_id = m.id group by m.id order by m.id`
 - **Files that the run left at Anthropic:** `select 'material ' || id, file_id from materials where file_id is not null union all select 'conversation of material ' || material_id, file_id from tutor_conversations order by 1`
-- **Questions of a material, with their IDs, also those in reserve:** `select 'quiz' as part, q.id, c.objective_id, q.question from quiz_questions q join concepts c on c.id = q.concept_id join objectives o on o.id = c.objective_id where o.material_id = <id> union all select 'assessment', q.id, c.objective_id, q.question from assessment_questions q join concepts c on c.id = q.concept_id join objectives o on o.id = c.objective_id where o.material_id = <id> order by 1, 2`
+- **Questions of a material, with their IDs, also those that Suro did not ask yet:** `select 'quiz' as part, q.id, c.objective_id, q.question from quiz_questions q join concepts c on c.id = q.concept_id join objectives o on o.id = c.objective_id where o.material_id = <id> union all select 'assessment', q.id, c.objective_id, q.question from assessment_questions q join concepts c on c.id = q.concept_id join objectives o on o.id = c.objective_id where o.material_id = <id> order by 1, 2`
 
 ## Good to know
 

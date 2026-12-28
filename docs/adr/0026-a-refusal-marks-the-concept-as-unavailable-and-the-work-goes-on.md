@@ -29,7 +29,7 @@ The spec decided the rules, in [the comment on refusals](https://github.com/calm
 - **A state "unavailable" in the mastery record.** We rejected it because the record would lose the state from before, and a concept with no verdict has no record.
 - **A list of the refusals of each concept, and code that works out the mark.** We rejected it because every reader of a concept would need that code. The ledger has the list.
 - **A row that says how often a try was refused.** We rejected it because the saved answers say it already.
-- **The new question comes at once, with no button.** We rejected it because the judge's task would then pay for a call that no request asked for, as in ADR 0017.
+- **The new question comes at once, with no button.** We rejected it because the judge's task would then pay for a call that no request asked for, as in ADR 0017. Since 2026-12-28, the final assessment does it: see ADR 0032.
 - **Suro asks the learner before it goes on to the next concept.** We rejected it because the learner cannot do anything about the refusal at that moment.
 
 ## Consequences

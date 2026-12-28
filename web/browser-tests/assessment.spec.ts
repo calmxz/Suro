@@ -105,6 +105,59 @@ test('a close answer brings one more question, and an open idea shows by its nam
   await expect(over).toContainText('Still open: Concept C2.');
 });
 
+test('while Suro writes one more question the screen says so, and then shows it', async ({
+  page,
+}) => {
+  await quizAll(page, fine, 'Suro writes the final questions slowly. Cells make energy from food.');
+  await startAssessment(page);
+  await send(page, fine, answerBox(page));
+  await send(page, probe, answerBox(page));
+
+  const waiting = region(page, 'Your answers on Objective O1');
+  await expect(waiting).toContainText(
+    'Suro is writing another question. This page changes when it is done.',
+  );
+  await expect(waiting).not.toContainText('Suro is reading your answers.');
+  await expect(waiting.getByRole('button')).toHaveCount(0);
+  await expect(answerBox(page)).toHaveCount(0);
+
+  await expect(tutor(page).last()).toHaveText('New use question 2 on Concept C2?');
+  await expect(region(page, 'Final assessment on Concept C2')).toContainText(
+    'This is one more question on this idea.',
+  );
+  await send(page, fine, answerBox(page));
+  await expect(results(page).locator('li')).toHaveCount(2);
+});
+
+test('while Suro writes a question and also reads an answer, the time is the one from which the learner can go on', async ({
+  page,
+}) => {
+  await quizAll(page, fine, 'Suro writes the final questions slowly. Cells make energy from food.');
+  await startAssessment(page);
+  await send(page, fine, answerBox(page));
+  // Suro started to read the last answer 10 minutes after it started to write.
+  await page.route(/\/api\/materials\/\d+\/(teaching|assessment\/answers)$/, async (route) => {
+    const response = await route.fetch();
+    const view = await response.json();
+    Object.assign(view.assessment, {
+      question: null,
+      reading: true,
+      needs_question: false,
+      writing_lost_at: '2026-01-01T10:25:00Z',
+      read_again_at: '2026-01-01T10:35:00Z',
+    });
+    await route.fulfill({ response, json: view });
+  });
+  await send(page, probe, answerBox(page));
+
+  const waiting = region(page, 'Your answers on Objective O1');
+  await expect(waiting).toContainText('Suro is writing another question.');
+  await expect(waiting).toContainText(
+    'If Suro is not done by 10:35, you can ask it to read again then.',
+  );
+  await expect(waiting).not.toContainText('10:25');
+});
+
 test('while Suro reads the last answer the screen says so, and then shows the results', async ({
   page,
 }) => {

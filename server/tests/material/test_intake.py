@@ -8,7 +8,8 @@ from suro.database import Database
 from suro.material.intake import SIZE_LIMIT
 from suro.models import Material
 from suro.outside.storage import LocalStorage
-from tests.support import ScriptedAi, make_pdf, pdf_from, pdf_stream
+from tests.pdf_support import make_pdf, pdf_from, pdf_stream
+from tests.support import ScriptedAi
 
 
 async def assert_nothing_happened(

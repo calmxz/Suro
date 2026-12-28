@@ -23,7 +23,7 @@ from suro.gap.gap_reply import ASKS_NO_QUESTION, NEW_QUESTION
 from suro.models import Learner
 from suro.outside import BROKEN_OFF, TOO_LONG, AiReply, AiRequest, OcrPage, OutsideServices
 from suro.outside.storage import LocalStorage
-from tests.assessment_support import concepts_asked
+from tests.assessment_support import write_asked
 from tests.review_support import change_json, declined
 from tests.support import (
     FixedClock,
@@ -194,27 +194,6 @@ def change_reply(request: AiRequest) -> Scripted:
     return ai_reply(change_json(joined, new=(concept("N1") | {"name": "A broader idea"},)))
 
 
-def written_questions(request: AiRequest) -> Scripted:
-    """The questions that Suro asks the question writer for, such as "New use question 1 on
-    Concept C1?". The reserve is number 2, and a later question on a concept starts at 3."""
-    text = request.messages[0]["content"][-1]["text"]
-    questions = []
-    for c in concepts_asked(text):
-        for asks, count in c["questions_to_write"].items():
-            first = 1 if f"New {asks} question 1 on {c['name']}?" not in text else 3
-            questions += [
-                {
-                    "concept_id": c["id"],
-                    "asks": asks,
-                    "question": f"New {asks} question {n} on {c['name']}?",
-                    "short_answer": "Food.",
-                    "mastery_criterion": "The answer names food.",
-                }
-                for n in range(first, first + count)
-            ]
-    return ai_reply(json.dumps({"questions": questions}))
-
-
 class BrowserAi(ScriptedAi):
     """Breaks the reading check of a material that holds the words "Suro fails this reading".
 
@@ -254,7 +233,7 @@ class BrowserAi(ScriptedAi):
             if NO_ASSESSMENT in data and data not in self.refused_writers:
                 self.refused_writers.add(data)
                 return ai_reply("", stop_reason="refusal")
-            return written_questions(request)
+            return write_asked(request, prefix="")
         if request.job == "objective_change":
             await asyncio.sleep(0.3)
             return change_reply(request)

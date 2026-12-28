@@ -3,7 +3,7 @@ import type { PanelConcept, Teaching } from '../api.ts';
 import { WaitsInPanel } from './ConceptPanel.tsx';
 import { listFormat, Suggested, WorkOn } from './Next.tsx';
 import { canTryAgain, suggestedConcept } from './progress.ts';
-import { ReadAgainAt, Unread } from './ReadAgain.tsx';
+import { LostAt, ReadAgainAt, Unread } from './ReadAgain.tsx';
 
 type AssessmentView = NonNullable<Teaching['assessment']>;
 
@@ -116,7 +116,7 @@ function Questions({
   onStart: () => void;
   onReadAgain: () => void;
 }) {
-  const { question, reading, unread, check_on: checked } = assessment;
+  const { question, reading, unread, check_on: checked, writing_lost_at: lostAt } = assessment;
   if (question !== null) {
     return (
       <section className="next quiz-question" aria-labelledby="question-title">
@@ -137,11 +137,16 @@ function Questions({
   return (
     <section className="next offer" aria-labelledby="assessment-title">
       <h2 id="assessment-title">Your answers on {checked ?? assessment.objective}</h2>
-      {reading && (
-        <>
-          <p>Suro is reading your answers. The results come when it is done.</p>
-          <ReadAgainAt at={assessment.read_again_at} />
-        </>
+      {lostAt !== null && (
+        <p>Suro is writing another question. This page changes when it is done.</p>
+      )}
+      {reading && lostAt === null && (
+        <p>Suro is reading your answers. The results come when it is done.</p>
+      )}
+      {reading && <ReadAgainAt at={assessment.read_again_at} />}
+      {/* An answer that Suro still has to read comes before the button for the question. */}
+      {lostAt !== null && !reading && unread === 0 && (
+        <LostAt at={lostAt}>ask for the question</LostAt>
       )}
       <Unread count={unread} busy={busy} onReadAgain={onReadAgain} />
       {assessment.needs_question && (

@@ -163,8 +163,10 @@ def cost(since: int) -> None:
 
 def what_is_left(part: str, shown: dict[str, Any], sent: int) -> str | None:
     """What the agent must know when no question is open. None: nothing."""
-    if shown.get("reading"):
-        return f"STILL READING after {READING_LIMIT} s: run this action again"
+    if shown.get("reading") or shown.get("writing_lost_at"):
+        return (
+            f"STILL READING, OR WRITING A QUESTION, after {READING_LIMIT} s: run this action again"
+        )
     if unread := shown.get("unread"):
         again = "run assess-again" if part == "assessment" else "send POST quiz/read-again"
         return f"NOT READ, {unread} of the answers: {again}, and then run this action again"
@@ -203,7 +205,7 @@ def answer_all(client: httpx.Client, action: str, path: str, answers: dict[str, 
                 return
             sent += 1
             end = time.monotonic() + READING_LIMIT
-        elif shown.get("reading") and time.monotonic() < end:
+        elif (shown.get("reading") or shown.get("writing_lost_at")) and time.monotonic() < end:
             time.sleep(POLL_SECONDS)
             view = client.get(f"{path}/teaching").raise_for_status().json()
         else:

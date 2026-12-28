@@ -22,6 +22,7 @@ from tests.assessment_support import (
     start,
     take_part,
     writer_requests,
+    writer_text,
     written,
 )
 from tests.gap_support import explain, later, tried, work
@@ -106,10 +107,9 @@ async def test_one_call_writes_the_questions_of_an_objective_from_its_pages_and_
     assert (request.model, request.effort) == ("claude-sonnet-5-5", "high")
     # O1 is on pages 2 and 3.
     assert ai.page_count(request) == 2
-    text = request.messages[0]["content"][-1]["text"]
+    text = writer_text(request)
     listed = concepts_asked(text)
-    # One question for each, and one in reserve for a probe.
-    assert [c["questions_to_write"] for c in listed] == [{"use": 2}, {"use": 2, "why": 2}]
+    assert [c["questions_to_write"] for c in listed] == [["use"], ["use", "why"]]
     assert "Question 1 on C1?" in text
     assert "Question 2 on C2?" in text
     assert "Think of a cell as a kitchen." in text
@@ -168,8 +168,8 @@ async def test_a_probe_brings_one_more_new_question_and_a_reteach_makes_a_gap_at
         *["New use question 2 on C3?"] * more,
     ]
     assert concept_of(shown, "C3")["state"] == state
-    # The reserve came with the first call.
-    assert len(writer_requests(ai)) == 2
+    # Each one more question comes from a call after its answer.
+    assert len(writer_requests(ai)) == 2 + more
 
 
 @pytest.mark.parametrize(

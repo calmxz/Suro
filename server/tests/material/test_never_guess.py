@@ -11,8 +11,9 @@ from tests import review_support
 from tests.assessment_support import quizzed_all, start
 from tests.material.test_scans import SCAN
 from tests.ocr_support import ScriptedOcr
+from tests.pdf_support import PICTURE
 from tests.review_support import ask_change, declined
-from tests.support import PICTURE, ScriptedAi, checks_ended, give_pdf
+from tests.support import ScriptedAi, checks_ended, give_pdf
 from tests.teaching_support import said
 
 # The reading check has words of its own for the same rule.

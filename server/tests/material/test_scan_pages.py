@@ -18,14 +18,8 @@ from suro.models import Material, Page
 from suro.outside import OcrPage
 from tests.material.test_scans import HIDDEN, SCAN, shown
 from tests.ocr_support import ScriptedOcr
-from tests.support import (
-    PICTURE,
-    ScriptedAi,
-    give_pdf,
-    make_pdf,
-    saved_pages,
-    text_page,
-)
+from tests.pdf_support import PICTURE, make_pdf, text_page
+from tests.support import ScriptedAi, give_pdf, saved_pages
 
 FULL_PICTURE = b"q 200 0 0 200 0 0 cm /Im1 Do Q "
 HIDDEN_TEXT = b" BT 3 Tr /F1 12 Tf 20 100 Td (0sm0sis m0ves vvater thr0ugh) Tj ET"

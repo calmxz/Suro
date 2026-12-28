@@ -4,20 +4,17 @@ from pypdf import PageObject
 
 from suro.database import Database
 from suro.material import text_layer
-from tests.support import (
+from tests.pdf_support import (
     BROKEN,
     DRAWING,
     EMPTY,
     NUL_AND_SURROGATE,
     PICTURE,
-    ScriptedAi,
-    give_pdf,
-    give_text,
     pdf_from,
     pdf_stream,
-    saved_pages,
     text_page,
 )
+from tests.support import ScriptedAi, give_pdf, give_text, saved_pages
 
 
 async def test_a_pdf_with_only_pictures_waits_for_the_learner_with_no_upload_and_no_ai_call(

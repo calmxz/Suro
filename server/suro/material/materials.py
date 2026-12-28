@@ -96,9 +96,13 @@ def step_held(learner: Learner, now: datetime) -> bool:
     return learner.step_started_at is not None and now - learner.step_started_at < STEP_EXPIRY
 
 
+async def budget_used_up(db: AsyncSession, now: datetime) -> bool:
+    return await owner_spending(db, now) >= OWNER_BUDGET
+
+
 async def check_budget(db: AsyncSession, now: datetime, *, used_up: str) -> None:
     """Refuses a paid call when the owner's budget of the month is used up."""
-    if await owner_spending(db, now) >= OWNER_BUDGET:
+    if await budget_used_up(db, now):
         raise HTTPException(
             429, f"Suro has used its budget for this month. {used_up} {next_reset(now):%d %B %Y}."
         )
