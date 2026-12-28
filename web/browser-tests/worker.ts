@@ -14,6 +14,10 @@ function portsOf(parallelIndex: number) {
   return { appPort: firstAppPort + parallelIndex, serverPort: firstServerPort + parallelIndex };
 }
 
+export function serverUrlOf(parallelIndex: number) {
+  return `http://${host}:${portsOf(parallelIndex).serverPort}`;
+}
+
 /**
  * Starts the scripted server, and waits until it listens. Its port names its database too. The
  * result stops it, and throws when it stopped before that.
@@ -86,15 +90,15 @@ export async function endRequests(context: BrowserContext) {
 }
 
 /**
- * Waits until the server reads no material. A test can end while Suro still reads, and the next
- * test shares its learner, so the server would refuse the material of that test.
+ * Waits until no step of the learner runs. A test can end while Suro still reads a material or
+ * writes a reply, and the next test shares its learner, so the server would refuse its material.
  */
-export async function endReading(serverUrl: string) {
+export async function endSteps(serverUrl: string) {
   await expect
-    .poll(async () => await (await fetch(`${serverUrl}/api/materials`)).text(), {
-      message: 'The server still reads a material of this test.',
+    .poll(async () => await (await fetch(`${serverUrl}/test/busy`)).text(), {
+      message: 'The server still runs a step of this test.',
     })
-    .not.toContain('"state":"reading"');
+    .toBe('false');
 }
 
 /**
@@ -121,6 +125,6 @@ export const test = base.extend<object, { appUrl: string }>({
   context: async ({ context }, provide, { parallelIndex }) => {
     await provide(context);
     await endRequests(context);
-    await endReading(`http://${host}:${portsOf(parallelIndex).serverPort}`);
+    await endSteps(serverUrlOf(parallelIndex));
   },
 });

@@ -14,11 +14,13 @@ from pathlib import Path
 
 import uvicorn
 from PIL import Image
+from sqlalchemy import select
 
 from suro.app import create_app
 from suro.database import Database, refuse_inside_a_transaction
 from suro.gap.again_reply import ASKED_AGAIN, NOT_CHECKED
 from suro.gap.gap_reply import ASKS_NO_QUESTION, NEW_QUESTION
+from suro.models import Learner
 from suro.outside import BROKEN_OFF, TOO_LONG, AiReply, AiRequest, OcrPage, OutsideServices
 from suro.outside.storage import LocalStorage
 from tests.assessment_support import concepts_asked
@@ -361,13 +363,22 @@ async def main() -> None:
             storage=LocalStorage(Path(folder)),
             ocr=BrowserOcr(),
         )
+        # Each worker of the browser tests has its own port, so it has its own database too.
+        database = Database(await prepare_test_database(f"suro_browser_{port}_test"))
         app = create_app(
-            # Each worker of the browser tests has its own port, so it has its own database too.
-            Database(await prepare_test_database(f"suro_browser_{port}_test")),
+            database,
             outside,
             web_origin=os.environ["SURO_WEB_ORIGIN"],
             allowed_hosts=[host],
         )
+
+        @app.get("/test/busy")
+        async def busy() -> bool:
+            """Whether a step of the learner still runs, such as a reading or a tutor's reply."""
+            async with database.transaction() as db:
+                steps = await db.scalars(select(Learner.step_started_at))
+                return any(step is not None for step in steps)
+
         # A test can end while a reply still streams, so the stop does not wait for it.
         config = uvicorn.Config(app, timeout_graceful_shutdown=1)
         server = uvicorn.Server(config)
