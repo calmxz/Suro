@@ -1,0 +1,20 @@
+{
+  "material": "elasticity",
+  "concept": "Tax wedge, burden, and tax revenue",
+  "pages": [
+    15
+  ],
+  "question": "In a market with a per-unit excise tax, how do the price paid by buyers (Pc) and the price received by sellers (Pp) relate to the tax per unit and to tax revenue?",
+  "criterion": "The tax per unit is the gap between the price buyers pay and the price sellers receive, and revenue is that gap times the quantity sold.",
+  "quote": "The more elastic the demand curve, the more likely that consumers will reduce quantity instead of paying higher prices. The more elastic the supply curve, the more likely that sellers will reduce the quantity sold, instead of taking lower prices.",
+  "answers": [
+    {
+      "kind": "learner_incomplete",
+      "answer": "Pc minus Pp is the tax. revenue is that times how many were sold before",
+      "correct": [
+        "probe"
+      ],
+      "error": "The revenue is the tax times the quantity sold with the tax, and not the quantity before it."
+    }
+  ]
+}

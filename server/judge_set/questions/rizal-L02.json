@@ -1,0 +1,20 @@
+{
+  "material": "rizal",
+  "concept": "Galit at pag-uusig dahil sa mga nobela",
+  "pages": [
+    6,
+    8
+  ],
+  "question": "Bakit nagalit ang maraming Kastila at nakapag-aral na Pilipino sa mga nobela ni Rizal?",
+  "criterion": "Nagalit sila dahil pinupuna ng mga nobela ang mga prayleng Kastila at ang kapangyarihan ng simbahan.",
+  "quote": "Maraming mga Kastila at mga nakapag-aral na Pilipino ang nagalit sa kaniyang mga sinulat dahil sa mga sagisag na pinapakita rito. Mapulà ang mga nobelang ito sa mga prayleng Kastila at sa kapangyarihan ng simbahan.",
+  "answers": [
+    {
+      "kind": "learner_complete",
+      "answer": "pangit pagkakakita sa kanila sa libro, lalo na mga prayle",
+      "correct": [
+        "move_on"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+However, in the long run you can purchase a car that gets more miles to the gallon, choose a job that is closer to
+where you live, buy more energy-efficient home appliances, or install more insulation in your home. As a result, the
+elasticity of demand for energy is somewhat inelastic in the short run, but much more elastic in the long run.
+Figure 5.11 is an example, based roughly on historical experience, for the responsiveness of Qd to price changes. In
+1973, the price of crude oil was $12 per barrel and total consumption in the U.S. economy was 17 million barrels per
+day. That year, the nations who were members of the Organization of Petroleum Exporting Countries (OPEC) cut off
+oil exports to the United States for six months because the Arab members of OPEC disagreed with the U.S. support
+for Israel. OPEC did not bring exports back to their earlier levels until 1975—a policy that we can interpret as a shift
+of the supply curve to the left in the U.S. petroleum market. Figure 5.11 (a) and Figure 5.11 (b) show the same
+original equilibrium point and the same identical shift of a supply curve to the left from S0 to S1.
+Figure 5.11 How a Shift in Supply Can Affect Price or Quantity The intersection (E0) between demand curve D
+and supply curve S0 is the same in both (a) and (b). The shift of supply to the left from S0 to S1 is identical in both (a)
+and (b). The new equilibrium (E1) has a higher price and a lower quantity than the original equilibrium (E0) in both (a)
+and (b). However, the shape of the demand curve D is different in (a) and (b), being more elastic in (b) than in (a). As
+a result, the shift in supply can result either in a new equilibrium with a much higher price and an only slightly smaller
+quantity, as in (a), with more inelastic demand, or in a new equilibrium with only a small increase in price and a
+relatively larger reduction in quantity, as in (b), with more elastic demand.
+Figure 5.11 (a) shows inelastic demand for oil in the short run similar to that which existed for the United States
+in 1973. In Figure 5.11 (a), the new equilibrium (E1) occurs at a price of $25 per barrel, roughly double the price
+before the OPEC shock, and an equilibrium quantity of 16 million barrels per day. Figure 5.11 (b) shows what the
+outcome would have been if the U.S. demand for oil had been more elastic, a result more likely over the long term.
+This alternative equilibrium (E1) would have resulted in a smaller price increase to $14 per barrel and larger reduction
+in equilibrium quantity to 13 million barrels per day. In 1983, for example, U.S. petroleum consumption was 15.3
+million barrels a day, which was lower than in 1973 or 1975. U.S. petroleum consumption was down even though the
+U.S. economy was about one-fourth larger in 1983 than it had been in 1973. The primary reason for the lower quantity
+was that higher energy prices spurred conservation efforts, and after a decade of home insulation, more fuel-efficient
+cars, more efficient appliances and machinery, and other fuel-conserving choices, the demand curve for energy had
+become more elastic.
+On the supply side of markets, producers of goods and services typically find it easier to expand production in the
+long term of several years rather than in the short run of a few months. After all, in the short run it can be costly or
+difficult to build a new factory, hire many new workers, or open new stores. However, over a few years, all of these
+are possible.
+In most markets for goods and services, prices bounce up and down more than quantities in the short run, but
+quantities often move more than prices in the long run. The underlying reason for this pattern is that supply and
+demand are often inelastic in the short run, so that shifts in either demand or supply can cause a relatively greater
+122 Chapter 5 | Elasticity
+This OpenStax book is available for free at http://cnx.org/content/col12122/1.4

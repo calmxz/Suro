@@ -1,0 +1,35 @@
+in price of, say, a dollar, is going to be much less important in percentage terms than it would have been at
+the bottom of the demand curve. Likewise, at the bottom of the demand curve, that one unit change when the
+quantity demanded is high will be small as a percentage.
+Thus, at one end of the demand curve, where we have a large percentage change in quantity demanded over
+a small percentage change in price, the elasticity value would be high, or demand would be relatively elastic.
+Even with the same change in the price and the same change in the quantity demanded, at the other end
+of the demand curve the quantity is much higher, and the price is much lower, so the percentage change in
+quantity demanded is smaller and the percentage change in price is much higher. That means at the bottom
+of the curve we'd have a small numerator over a large denominator, so the elasticity measure would be much
+lower, or inelastic.
+As we move along the demand curve, the values for quantity and price go up or down, depending on which
+way we are moving, so the percentages for, say, a $1 difference in price or a one unit difference in quantity,
+will change as well, which means the ratios of those percentages and hence the elasticity will change.
+5.2 | Polar Cases of Elasticity and Constant Elasticity
+By the end of this section, you will be able to:
+• Differentiate between infinite and zero elasticity
+• Analyze graphs in order to classify elasticity as constant unitary, infinite, or zero
+There are two extreme cases of elasticity: when elasticity equals zero and when it is infinite. A third case is that of
+constant unitary elasticity. We will describe each case. Infinite elasticity or perfect elasticity refers to the extreme
+case where either the quantity demanded (Qd) or supplied (Qs) changes by an infinite amount in response to any
+change in price at all. In both cases, the supply and the demand curve are horizontal as Figure 5.4 shows. While
+perfectly elastic supply curves are for the most part unrealistic, goods with readily available inputs and whose
+production can easily expand will feature highly elastic supply curves. Examples include pizza, bread, books, and
+pencils. Similarly, perfectly elastic demand is an extreme example. However, luxury goods, items that take a large
+share of individuals’ income, and goods with many substitutes are likely to have highly elastic demand curves.
+Examples of such goods are Caribbean cruises and sports vehicles.
+Figure 5.4 Infinite Elasticity The horizontal lines show that an infinite quantity will be demanded or supplied at a
+specific price. This illustrates the cases of a perfectly (or infinitely) elastic demand curve and supply curve. The
+quantity supplied or demanded is extremely responsive to price changes, moving from zero for prices close to P to
+infinite when prices reach P.
+Zero elasticity or perfect inelasticity, as Figure 5.5 depicts, refers to the extreme case in which a percentage change
+in price, no matter how large, results in zero change in quantity. While a perfectly inelastic supply is an extreme
+example, goods with limited supply of inputs are likely to feature highly inelastic supply curves. Examples include
+diamond rings or housing in prime locations such as apartments facing Central Park in New York City. Similarly,
+Chapter 5 | Elasticity 113

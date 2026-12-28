@@ -1,0 +1,29 @@
+are smaller than if the firm shut down immediately. Finally, consider a price at or below the shutdown point where
+MC crosses AVC. At any price like this one, the firm will shut down immediately, because it cannot even cover its
+variable costs.
+Marginal Cost and the Firm’s Supply Curve
+For a perfectly competitive firm, the marginal cost curve is identical to the firm’s supply curve starting from the
+minimum point on the average variable cost curve. To understand why this perhaps surprising insight holds true, first
+think about what the supply curve means. A firm checks the market price and then looks at its supply curve to decide
+what quantity to produce. Now, think about what it means to say that a firm will maximize its profits by producing at
+the quantity where P = MC. This rule means that the firm checks the market price, and then looks at its marginal cost
+to determine the quantity to produce—and makes sure that the price is greater than the minimum average variable
+cost. In other words, the marginal cost curve above the minimum point on the average variable cost curve becomes
+the firm’s supply curve.
+Watch this video (http://openstaxcollege.org/l/foodprice) that addresses how drought in the United States can
+impact food prices across the world. (Note that the story on the drought is the second one in the news report.
+You need to let the video play through the first story in order to watch the story on the drought.)
+As we discussed in the chapter on Demand and Supply, many of the reasons that supply curves shift relate to
+underlying changes in costs. For example, a lower price of key inputs or new technologies that reduce production
+costs cause supply to shift to the right. In contrast, bad weather or added government regulations can add to costs of
+certain goods in a way that causes supply to shift to the left. We can also interpret these shifts in the firm’s supply
+curve as shifts of the marginal cost curve. A shift in costs of production that increases marginal costs at all levels of
+output—and shifts MC upward and to the left—will cause a perfectly competitive firm to produce less at any given
+market price. Conversely, a shift in costs of production that decreases marginal costs at all levels of output will shift
+MC downward and to the right and as a result, a competitive firm will choose to expand its level of output at any
+given price. The following Work It Out feature will walk you through an example.
+At What Price Should the Firm Continue Producing in the Short
+Run?
+To determine the short-run economic condition of a firm in perfect competition, follow the steps outlined below.
+Use the data in Table 8.7.
+Chapter 8 | Perfect Competition 201

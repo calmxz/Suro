@@ -1,0 +1,20 @@
+{
+  "material": "competition-monopoly",
+  "concept": "Marginal cost as the firm's supply curve",
+  "pages": [
+    15
+  ],
+  "question": "Why is the marginal cost curve above minimum average variable cost the supply curve of a perfectly competitive firm?",
+  "criterion": "States that because the firm produces where price equals marginal cost, its marginal cost curve above minimum average variable cost shows the quantity it supplies at each price.",
+  "quote": "In other words, the marginal cost curve above the minimum point on the average variable cost curve becomes the firm’s supply curve.",
+  "answers": [
+    {
+      "kind": "learner_incomplete",
+      "answer": "bec they produce where P = MC so MC shows how much at each price",
+      "correct": [
+        "probe"
+      ],
+      "error": "It leaves out why only the part above minimum average variable cost counts."
+    }
+  ]
+}

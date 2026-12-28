@@ -41,7 +41,7 @@ def load(folder: Path) -> list[SetAnswer]:
                     question=question["question"],
                     criterion=question["criterion"],
                     answer=answer["answer"],
-                    try_number=1,
+                    try_number=question.get("try_number", 1),
                 ),
             )
             for answer in question["answers"]

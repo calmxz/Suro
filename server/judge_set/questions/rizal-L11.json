@@ -1,0 +1,21 @@
+{
+  "material": "rizal",
+  "concept": "Ang Noli Me Tangere at El Filibusterismo",
+  "pages": [
+    6,
+    8
+  ],
+  "question": "Ano ang dalawang nobela ni Rizal at saan inilimbag ang bawat isa?",
+  "criterion": "Ang Noli Me Tangere ay nilimbag sa Berlin at ang El Filibusterismo ay nilathala sa Ghent o Gante.",
+  "quote": "Nakilala si Rizal sa dahil sa kanyang dalawang nobela, ang Noli Me Tangere, na nilimbag sa Berlin, Alemanya (1886) sa tulong ni Dr. Maximo Viola, at ang El Filibusterismo, na nilathala sa Gante, Belgica (1891)",
+  "answers": [
+    {
+      "kind": "learner_incomplete",
+      "answer": "noli sa berlin, el fili sa belgium",
+      "correct": [
+        "probe"
+      ],
+      "error": "It names the country where El Filibusterismo was printed, and not the city. For the other novel it names the city."
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "material": "competition-monopoly",
+  "concept": "Why monopoly marginal revenue is below price",
+  "pages": [
+    38,
+    43
+  ],
+  "question": "A monopolist faces a straight-line demand curve that starts at a price of $60 on the vertical axis and reaches zero price at 30 units on the horizontal axis. Where does its marginal revenue curve start on the vertical axis, and at what quantity does marginal revenue reach zero? Explain why the marginal revenue curve lies below the demand curve.",
+  "criterion": "The answer says marginal revenue lies below the demand curve because selling an extra unit requires a lower price on all units sold, which costs revenue on the earlier units.",
+  "quote": "When a monopolist increases sales by one unit, it gains some marginal revenue from selling that extra unit, but also loses some marginal revenue because it must now sell every other unit at a lower price.",
+  "answers": [
+    {
+      "kind": "learner_complete",
+      "answer": "starts at 60, zero at 15 since it falls twice as fast. selling more means lower price on all the units",
+      "correct": [
+        "move_on"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "material": "competition-monopoly",
+  "concept": "Conditions of perfect competition",
+  "pages": [
+    2,
+    23
+  ],
+  "question": "What conditions must hold for a market to count as perfectly competitive?",
+  "criterion": "States that a perfectly competitive market has many sellers of identical products and free entry and exit.",
+  "quote": "Perfect competition means that there are many sellers, there is easy entry and exiting of firms, products are identical from one seller to another, and sellers are price takers.",
+  "answers": [
+    {
+      "kind": "learner_incomplete",
+      "answer": "many sellers and buyers, identical products, free entry and exit",
+      "correct": [
+        "probe"
+      ],
+      "error": "It leaves out the condition on information."
+    }
+  ]
+}

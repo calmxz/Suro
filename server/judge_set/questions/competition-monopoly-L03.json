@@ -1,0 +1,20 @@
+{
+  "material": "competition-monopoly",
+  "concept": "Conditions of perfect competition",
+  "pages": [
+    2,
+    23
+  ],
+  "question": "A city has hundreds of independent vendors who sell the same brand of bottled water. Buyers can easily compare prices, and anyone can start or stop selling without permission. Does this market meet the conditions of perfect competition? Explain using the conditions.",
+  "criterion": "The answer states that the market is perfectly competitive because it has many sellers of identical products, many buyers, full information and free entry and exit.",
+  "quote": "Perfect competition means that there are many sellers, there is easy entry and exiting of firms, products are identical from one seller to another, and sellers are price takers.",
+  "answers": [
+    {
+      "kind": "learner_complete",
+      "answer": "yes, many sellers, same product, free entry and buyers know the prices",
+      "correct": [
+        "move_on"
+      ]
+    }
+  ]
+}

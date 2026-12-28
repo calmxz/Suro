@@ -1,0 +1,38 @@
+firms in it are experiencing falling average total costs. This can be due to an improvement in technology in the entire
+industry or an increase in the education of employees. High tech industries may be a good example of a decreasing
+cost market.
+Figure 8.8 (a) presents the case of an adjustment process in a constant cost industry. Whenever there are output
+expansions in this type of industry, the long-run outcome implies more output produced at exactly the same original
+price. Note that supply was able to increase to meet the increased demand. When we join the before and after long-run
+equilibriums, the resulting line is the long run supply (LRS) curve in perfectly competitive markets. In this case, it is
+a flat curve. Figure 8.8 (b) and Figure 8.8 (c) present the cases for an increasing cost and decreasing cost industry,
+respectively. For an increasing cost industry, the LRS is upward sloping, while for a decreasing cost industry, the LRS
+is downward sloping.
+Figure 8.8 Adjustment Process in a Constant-Cost Industry In (a), demand increased and supply met it. Notice
+that the supply increase is equal to the demand increase. The result is that the equilibrium price stays the same as
+quantity sold increases. In (b), notice that sellers were not able to increase supply as much as demand. Some inputs
+were scarce, or wages were rising. The equilibrium price rises. In (c), sellers easily increased supply in response to
+the demand increase. Here, new technology or economies of scale caused the large increase in supply, resulting in
+declining equilibrium price.
+8.4 | Efficiency in Perfectly Competitive Markets
+By the end of this section, you will be able to:
+• Apply concepts of productive efficiency and allocative efficiency to perfectly competitive markets
+• Compare the model of perfect competition to real-world markets
+When profit-maximizing firms in perfectly competitive markets combine with utility-maximizing consumers,
+something remarkable happens: the resulting quantities of outputs of goods and services demonstrate both productive
+and allocative efficiency (terms that we first introduced in (Choice in a World of Scarcity) .
+Productive efficiency means producing without waste, so that the choice is on the production possibility frontier. In
+the long run in a perfectly competitive market, because of the process of entry and exit, the price in the market is
+equal to the minimum of the long-run average cost curve. In other words, firms produce and sell goods at the lowest
+possible average cost.
+Allocative efficiency means that among the points on the production possibility frontier, the chosen point is socially
+preferred—at least in a particular and specific sense. In a perfectly competitive market, price will be equal to the
+marginal cost of production. Think about the price that one pays for a good as a measure of the social benefit one
+receives for that good; after all, willingness to pay conveys what the good is worth to a buyer. Then think about the
+marginal cost of producing the good as representing not just the cost for the firm, but more broadly as the social cost
+of producing that good. When perfectly competitive firms follow the rule that profits are maximized by producing at
+the quantity where price is equal to marginal cost, they are thus ensuring that the social benefits they receive from
+producing a good are in line with the social costs of production.
+To explore what economists mean by allocative efficiency, it is useful to walk through an example. Begin by assuming
+206 Chapter 8 | Perfect Competition
+This OpenStax book is available for free at http://cnx.org/content/col12122/1.4

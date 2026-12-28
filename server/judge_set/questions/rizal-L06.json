@@ -1,0 +1,21 @@
+{
+  "material": "rizal",
+  "concept": "Galit at pag-uusig dahil sa mga nobela",
+  "pages": [
+    6,
+    8
+  ],
+  "question": "Ipagpalagay na may isang opisyal na Kastila na nagbabasa ng mga nobela ni Rizal noong 1890s at kailangang magpasya kung ano ang gagawin kay Rizal. Ayon sa materyal, anong mga hakbang ang sunud-sunod na ginawa laban kay Rizal dahil sa mga nobela?",
+  "criterion": "Sinasabi ng sagot na inusig si Rizal bilang pasimuno ng himagsikan dahil sa mga nobela, at nauwi ito sa paglilitis ng militar at pagbitay sa kaniya.",
+  "quote": "Maraming mga Kastila at mga nakapag-aral na Pilipino ang nagalit sa kaniyang mga sinulat dahil sa mga sagisag na pinapakita rito. Mapulà ang mga nobelang ito sa mga prayleng Kastila at sa kapangyarihan ng simbahan.",
+  "answers": [
+    {
+      "kind": "learner_incomplete",
+      "answer": "pinatapon sa dapitan, tas nilitis, tas binaril",
+      "correct": [
+        "probe"
+      ],
+      "error": "It leaves out that Rizal was charged as an instigator of the revolution."
+    }
+  ]
+}

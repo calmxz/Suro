@@ -1,0 +1,30 @@
+HealthPill example in Figure 9.4, the highest profit will occur at the quantity where total revenue is the farthest
+above total cost. This looks to be somewhere in the middle of the graph, but where exactly? It is easier to see the
+profit maximizing level of output by using the marginal approach, to which we turn next.
+Marginal Revenue and Marginal Cost for a Monopolist
+In the real world, a monopolist often does not have enough information to analyze its entire total revenues or total
+costs curves. After all, the firm does not know exactly what would happen if it were to alter production dramatically.
+However, a monopolist often has fairly reliable information about how changing output by small or moderate amounts
+will affect its marginal revenues and marginal costs, because it has had experience with such changes over time and
+because modest changes are easier to extrapolate from current experience. A monopolist can use information on
+marginal revenue and marginal cost to seek out the profit-maximizing combination of quantity and price.
+Table 9.3 expands Table 9.2 using the figures on total costs and total revenues from the HealthPill example
+to calculate marginal revenue and marginal cost. This monopoly faces typical upward-sloping marginal cost and
+downward sloping marginal revenue curves, as Figure 9.5 shows.
+Notice that marginal revenue is zero at a quantity of 7, and turns negative at quantities higher than 7. It may seem
+counterintuitive that marginal revenue could ever be zero or negative: after all, doesn't an increase in quantity sold not
+always mean more revenue? For a perfect competitor, each additional unit sold brought a positive marginal revenue,
+because marginal revenue was equal to the given market price. However, a monopolist can sell a larger quantity and
+see a decline in total revenue. When a monopolist increases sales by one unit, it gains some marginal revenue from
+selling that extra unit, but also loses some marginal revenue because it must now sell every other unit at a lower
+price. As the quantity sold becomes higher, at some point the drop in price is proportionally more than the increase in
+greater quantity of sales, causing a situation where more sales bring in less revenue. In other words, marginal revenue
+is negative.
+Figure 9.5 Marginal Revenue and Marginal Cost for the HealthPill Monopoly For a monopoly like HealthPill,
+marginal revenue decreases as it sells additional units of output. The marginal cost curve is upward-sloping. The
+profit-maximizing choice for the monopoly will be to produce at the quantity where marginal revenue is equal to
+marginal cost: that is, MR = MC. If the monopoly produces a lower quantity, then MR > MC at those levels of output,
+and the firm can make higher profits by expanding output. If the firm produces at a greater quantity, then MC > MR,
+and the firm can make higher profits by reducing its quantity of output.
+224 Chapter 9 | Monopoly
+This OpenStax book is available for free at http://cnx.org/content/col12122/1.4
