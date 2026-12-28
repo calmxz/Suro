@@ -90,6 +90,7 @@ MISSED = """
 One more question after an answer that was on the way
 - For the concepts below, the learner answered a question, and a part of the answer was missing or not right. Each entry gives that question, its mastery criterion, and the reason of the judge, which says what the learner showed and what was missing.
 - Write the question so that the learner must give the part that was missing. If more than one part was missing, ask for each one. Do not ask again for what the learner already showed.
+- If the reason says that the answer copied the material, and names no other missing part, the learner has not shown the idea yet. Ask for the whole core idea in a new way, so that the learner must use their own words.
 - Say in the question what kind of thing you ask for, such as a place, a cause, or the other case, so that the learner knows what to answer.
 - Never state the missing part in the question, and never give a detail, a name, or a number that tells it.
 - Here you can ask for the same fact as the earlier question. Ask for it in a new way.
@@ -98,6 +99,9 @@ One more question after an answer that was on the way
 The answers that were on the way, as JSON:
 {answers}
 """
+
+# The rule for the criterion asks for one claim, and it comes after the text above.
+MISSED_CRITERION = " For a concept with an answer that was on the way, the criterion holds each missing part instead of one claim."
 
 
 @dataclass(frozen=True)
@@ -170,7 +174,7 @@ def request(objective: Objective, concepts: Sequence[ToWrite]) -> AiRequest:
         if answers
         else "",
         objective=objective.title,
-        criterion_rule=CRITERION_RULE,
+        criterion_rule=CRITERION_RULE + (MISSED_CRITERION if answers else ""),
         concepts=json.dumps(listed, ensure_ascii=False, indent=1),
         already=json.dumps(objective.already, ensure_ascii=False, indent=1),
         told=json.dumps(objective.told, ensure_ascii=False, indent=1),
