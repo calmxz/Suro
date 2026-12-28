@@ -73,6 +73,9 @@ async def page_images(data: bytes, numbers: list[int]) -> list[bytes]:
 
 def _page_images(data: bytes, numbers: list[int]) -> list[bytes]:
     with _one_at_a_time, pypdfium2.PdfDocument(data) as document:
+        # PDFium draws the filled fields of a form only after this. A broken form does not stop it.
+        with contextlib.suppress(pypdfium2.PdfiumError):
+            document.init_forms()
         return [_jpeg(document, number) for number in numbers]
 
 
