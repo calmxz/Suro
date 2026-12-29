@@ -26,7 +26,7 @@
      - A ticket without a run is still covered by the learner run before each deployment: see `docs/deployment.md`.
      - In the report, say in one sentence why you ran it or not. When you are not sure, do not run it, and ask the owner in the report.
    - **Paid run,** when the ticket adds or changes a paid call that the learner run does not reach: ask the owner for one.
-   - **Test set of the judge,** when the ticket changes the judge, its prompt, its model, its effort level, or what it reads: propose a paid run of it to the owner. See `server/judge_set/README.md`.
+   - **Test set of the judge:** see "Propose a run of the test set of the judge" in `docs/agents/checks.md`.
    - Check each fault that the learner reports against the saved reply and the code. Handle a fault of the code as a finding of step 1. List a fault in the text of a model for the owner, with the number of tries. After a fix, run the learner again only on the step that failed, and only with what is left of the $0.50.
 5. After the last review and its check, run `uv run ticket_rows.py add <ticket>` in `server/`, with the proven findings of each review, also `--finding learner-run=N` after a learner run, and the corrections of the owner. When a fault shows up after the merge, run it again with `--after-merge`. For its options, run it with `--help`.
 6. When the owner says that the pull request is merged:

@@ -14,17 +14,13 @@ A flaky test is a bug. When a test fails, and then passes with no change that ex
 
 When a change deletes an existing test, or changes what it expects, the report and the pull request name the test and the reason.
 
-## Packages
+## Packages, migrations, and outside services
 
 Add a Python package with `uv add` in `server/`, and an npm package with `npm install` in `web/`. Never edit a dependency in `pyproject.toml`, `package.json`, or a lockfile by hand.
 
-## Migrations
-
 To make a migration, follow "Change the structure of the database" in `docs/development.md`.
 
-## Calls of an outside service or of the clock
-
-Before you add one, read ADR 0010 and ADR 0011.
+Before you add a call of an outside service or of the clock, read ADR 0010 and ADR 0011.
 
 ## Limits and slow waits
 

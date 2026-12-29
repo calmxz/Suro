@@ -2,7 +2,9 @@
 
 ## Quick checks on this computer
 
-Before a push, run the test files that the change touched: `uv run pytest <files>` in `server/` or `ocr/`, and `npm run test:browser -- <file>` in `web/`. If they take more than about a minute, run the ones that cover the change best, and leave the others to CI. The local commit hook runs `uv run check.py --part quick` when code is staged. When these pass, you can push the feature branch.
+Before a push, run the test files that the change touched: `uv run pytest <files>` in `server/` or `ocr/`, and `npm run test:browser -- <file>` in `web/`. If they take more than about a minute, run the ones that cover the change best, and leave the others to CI. When these pass, you can push the feature branch.
+
+After a test passes, run it again only when the code changed. Benchmark or compare old and new code only when the ticket asks for it. For a bug that is hard to reproduce, or a risky change such as a migration, check as much as the risk needs.
 
 When a change has no test, such as a setting or a script, try it for real, and make it fail once on purpose. In the report, say what you did not verify.
 
@@ -16,7 +18,11 @@ When a ticket changes a screen, look at it before the review:
 
 ## Go through it as the learner
 
-When a fix or a feature changes what a learner can do, also go through it in the browser as the learner, after the last fix: the steps that failed before, then one step further. Follow "Click through the app" in the skill `run-suro`. Report what you saw.
+When a fix or a feature changes what a learner can do, also go through it in the browser as the learner, after the last fix: the steps that failed before, then one step further. Follow "Click through the app" in the skill `run-suro`.
+
+## Propose a run of the test set of the judge
+
+After a change to the judge, its prompt, its model, its effort level, or what it reads, propose a paid run of its test set to the owner. See `server/judge_set/README.md`.
 
 ## The full check
 
