@@ -185,6 +185,18 @@ async def test_after_probes_on_two_questions_the_note_asks_for_each_missing_part
     assert "that missing part" not in note
 
 
+@pytest.mark.parametrize("name", ["Concept C1", "Concept C2"])
+async def test_the_note_of_a_new_try_asks_for_another_kind_of_case(
+    client: httpx.AsyncClient, ai: ScriptedAi, name: str
+) -> None:
+    material_id = await in_work(client, ai, name)
+    ai.scripts["tutor"] = [tried()]
+
+    await explain(client, material_id, None)
+
+    assert "a different kind of case than the earlier questions" in note_of(tutor_requests(ai)[-1])
+
+
 async def test_the_note_of_one_open_question_does_not_speak_of_several_parts(
     client: httpx.AsyncClient, ai: ScriptedAi
 ) -> None:

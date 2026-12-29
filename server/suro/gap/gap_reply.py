@@ -30,6 +30,11 @@ NO_RATING = 'Set rating to "none" and asks_practice_question to false.'
 # try. The scripted tutor of the browser tests reads them.
 NEW_QUESTION = "Then write one new question"
 ASKS_NO_QUESTION = "Ask no question"
+# A learner can copy the answer to an earlier question with the same case.
+ANOTHER_CASE = (
+    "Use a different kind of case than the earlier questions on the concept, when the material "
+    "allows it."
+)
 # How to fill the fields of the reply for that question.
 NEW_TRY_FIELDS = (
     "Put the question in new_try_question and not in message, with its short_answer, and a "
@@ -91,7 +96,7 @@ def try_note(concept: GapConcept, try_number: int, *, said: bool) -> str:
         f"The {over} is over, and the learner works again on the concept "
         f"{tutor.quoted(concept.name)}. This is try {try_number} of {TRIES} on it. {learner}\n"
         f"The answers on it that did not show the idea yet:\n{_verdicts(concept)}\n{parts}"
-        f"{job(concept.name, several=several)} "
+        f"{job(concept.name, several=several)} {ANOTHER_CASE} "
         f"{NEW_TRY_FIELDS}"
     )
 
