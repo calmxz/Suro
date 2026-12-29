@@ -12,9 +12,10 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Literal
 
-from sqlalchemy import select
+from sqlalchemy import exists, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from suro.assessment.assessment_models import AssessmentQuestion
 from suro.assessment.assessment_rules import Assessment, NewTry, Slot, assessments_of
 from suro.gap.gap_models import TryQuestion
 from suro.judge.judge import TRIES
@@ -443,3 +444,29 @@ async def gap_concept(
 async def concept_in_work(db: AsyncSession, conversation: TutorConversation) -> GapConcept:
     """The concept that the learner works on, in the states that start with "gap_"."""
     return await gap_concept(db, conversation, conversation.gap_concept_id)
+
+
+async def earlier_questions(db: AsyncSession, concept_id: int) -> list[str]:
+    """Each question on the concept that the learner got: of the quiz, the checks, and new tries.
+
+    After a pause, the conversation that the tutor gets can lack them.
+    """
+    answered = exists().where(QuizAnswer.quiz_question_id == QuizQuestion.id)
+    of_quiz = (
+        select(QuizQuestion.question)
+        .where(QuizQuestion.concept_id == concept_id, answered)
+        .order_by(QuizQuestion.position)
+    )
+    of_checks = (
+        select(AssessmentQuestion.question)
+        .where(
+            AssessmentQuestion.concept_id == concept_id, AssessmentQuestion.asked_at.is_not(None)
+        )
+        .order_by(AssessmentQuestion.id)
+    )
+    of_tries = (
+        select(TryQuestion.question)
+        .where(TryQuestion.concept_id == concept_id)
+        .order_by(TryQuestion.id)
+    )
+    return [text for query in (of_quiz, of_checks, of_tries) for text in await db.scalars(query)]

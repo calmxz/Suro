@@ -12,7 +12,7 @@ from sqlalchemy import exists, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from suro.gap.gap_models import TryQuestion
-from suro.gap.gap_rules import GapConcept, concept_in_work
+from suro.gap.gap_rules import GapConcept, concept_in_work, earlier_questions
 from suro.judge.judge import TRIES
 from suro.material.materials import Claim
 from suro.material.split import CRITERION_RULE
@@ -34,6 +34,10 @@ ASKS_NO_QUESTION = "Ask no question"
 ANOTHER_CASE = (
     "Use a different kind of case than the earlier questions on the concept, when the material "
     "allows it."
+)
+OTHER_QUESTIONS = (
+    "The other earlier questions on the concept. They are here only so that you use a different "
+    "kind of case, and they never add a part to the new question:"
 )
 # How to fill the fields of the reply for that question.
 NEW_TRY_FIELDS = (
@@ -74,12 +78,20 @@ def _verdicts(concept: GapConcept) -> str:
     return "\n".join(dict.fromkeys(lines))
 
 
-def try_note(concept: GapConcept, try_number: int, *, said: bool) -> str:
+def _others(concept: GapConcept, earlier: Sequence[str]) -> str:
+    """The earlier questions that are not among the open ones of the note."""
+    open_ones = {a.asked for a in concept.not_shown}
+    lines = [f"- {tutor.quoted(q)}\n" for q in dict.fromkeys(earlier) if q not in open_ones]
+    return f"{OTHER_QUESTIONS}\n{''.join(lines)}" if lines else ""
+
+
+def try_note(concept: GapConcept, try_number: int, *, said: bool, earlier: Sequence[str]) -> str:
     """Code's note for the explanation before the question of a new try.
 
     After probes only, the learner gets a short explanation and a question on the missing part.
     After a reteach, the concept again in a different way, and a new question. The new question
-    covers each question of the concept that is still open: see ADR 0034.
+    covers each question of the concept that is still open: see ADR 0034. The earlier questions are
+    all those on the concept, so that the tutor can avoid their cases.
     """
     learner = (
         "The learner's message above says what is unclear to them. Use it for the explanation "
@@ -96,6 +108,7 @@ def try_note(concept: GapConcept, try_number: int, *, said: bool) -> str:
         f"The {over} is over, and the learner works again on the concept "
         f"{tutor.quoted(concept.name)}. This is try {try_number} of {TRIES} on it. {learner}\n"
         f"The answers on it that did not show the idea yet:\n{_verdicts(concept)}\n{parts}"
+        f"{_others(concept, earlier)}"
         f"{job(concept.name, several=several)} {ANOTHER_CASE} "
         f"{NEW_TRY_FIELDS}"
     )
@@ -202,6 +215,7 @@ async def explain(replies: TutorReplies, claim: Claim, text: str | None, emit: E
             raise RuntimeError(f"The material {claim.material_id} has no conversation.")
         history, quotes = await read_history(db, conversation, claim)
         concept = await concept_in_work(db, conversation)
+        earlier = await earlier_questions(db, concept.id)
         if quotes and text is not None:
             # The quotes call themselves the latest texts.
             quotes = f" The learner's message above is newer than the texts below.{quotes}"
@@ -214,7 +228,7 @@ async def explain(replies: TutorReplies, claim: Claim, text: str | None, emit: E
     elif not question_ids:
         raise RuntimeError(f"The concept {concept.id} has no question for a new try.")
     else:
-        note = try_note(concept, try_number, said=text is not None)
+        note = try_note(concept, try_number, said=text is not None, earlier=earlier)
     said = [] if text is None else [tutor.learner_said(text)]
     asked = {"role": "user", "content": [*said, tutor.note(note + quotes)]}
     reply, fields = await replies.call(

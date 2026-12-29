@@ -53,8 +53,8 @@ async def test_the_note_of_a_new_try_names_the_question_that_the_latest_answer_a
     await explain(client, material_id, "Why food?")
 
     note = note_of(tutor_requests(ai)[asked])
-    assert json.dumps(TRY_QUESTION) in note
-    assert "Question 1 on C1?" not in note
+    assert f"- Question: {json.dumps(TRY_QUESTION)}. Latest verdict: probe." in note
+    assert '- Question: "Question 1 on C1?"' not in note
 
 
 async def test_after_a_pause_the_handoff_quotes_every_new_explanation_of_the_concept(

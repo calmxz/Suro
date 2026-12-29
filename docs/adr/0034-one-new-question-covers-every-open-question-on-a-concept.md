@@ -20,7 +20,7 @@ This replaces the rule in point 3 of [ADR 0017](0017-a-new-try-is-one-question-o
 6. **A new question after a refused or cut-off verdict covers the same questions as the one that it replaces.**
 7. **`TryQuestion` keeps its first question where it was, and `also_counts_for` lists the IDs of the others.** The list is empty for each question from before this decision, so those still count for one.
 
-8. **The note asks for a different kind of case than the earlier questions, when the material allows it.** The owner decided this on 2026-12-29, after the paid test. It holds for each new try, also with one open question.
+8. **The note asks for a different kind of case than the earlier questions, when the material allows it.** The owner decided this on 2026-12-29, after the paid test. It holds for each new try, also with one open question. The note lists the other questions that the learner got on the concept, from the saved records, because the conversation after a pause can lack them. The note says that these questions never add a part to the new one.
 
 ## The result
 
@@ -36,5 +36,5 @@ The paid test ran on 2026-12-29 and cost $0.54. On 10 saved concepts with two op
 
 - One lenient verdict now closes two questions. Before, it closed one. The final assessment asks about the concept again after the quiz, and nothing does after the final assessment.
 - One question can now ask for two or more things, so it is longer, and an answer can miss one of them. A probe then leaves both questions open.
-- When the tutor leaves a part out of the new question, a move on closes a question whose part nobody checked. No code can see this.
+- When the tutor leaves a part out of the new question, a move on closes a question whose part nobody checked. No code can see this. After a probe or a reteach, the third try builds on the same question, so the part stays out of that one too. The owner accepted this for now on 2026-12-29.
 - If the migration goes back, each new try counts for its first question only. The saved verdicts on quiz questions and the state of each concept stay. After the final assessment, code works out the verdicts from the tries, so a concept can then be explained while one of its questions counts as open. A new upgrade does not bring the links back.
