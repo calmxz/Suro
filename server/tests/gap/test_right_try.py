@@ -1,4 +1,7 @@
-"""A right answer to a new try, while another question of the concept is still open."""
+"""A right answer to a new try, while another question of the concept is still open.
+
+That needs a new question from before ADR 0034, or a question that Suro never checked.
+"""
 
 from datetime import timedelta
 
@@ -24,25 +27,26 @@ C2_MISSED = [
 
 
 async def test_after_a_right_new_try_the_view_says_so_while_another_question_is_open(
-    client: httpx.AsyncClient, ai: ScriptedAi
+    client: httpx.AsyncClient, empty_database: Database, ai: ScriptedAi
 ) -> None:
     material_id = await quizzed(client, ai, C2_MISSED)
     await work(client, material_id, "Concept C2")
 
-    shown = await new_try(client, ai, material_id, "move_on")
+    shown = await new_try(client, ai, material_id, "move_on", for_one_in=empty_database)
 
     c2 = concept_of(shown, "C2")
     assert (c2["state"], c2["reason"]) == ("not_yet", "The second hint.")
     assert c2["latest_try_right"] is True
+    assert c2["open_question"] == "Question 2 on C2?"
     assert shown["quiz"]["suggestion"] == {"concept_id": c2["id"], "because": "close"}
 
 
 async def test_the_start_of_the_next_try_knows_that_the_latest_answer_was_right(
-    client: httpx.AsyncClient, ai: ScriptedAi
+    client: httpx.AsyncClient, empty_database: Database, ai: ScriptedAi
 ) -> None:
     material_id = await quizzed(client, ai, C2_MISSED)
     await work(client, material_id, "Concept C2")
-    await new_try(client, ai, material_id, "move_on")
+    await new_try(client, ai, material_id, "move_on", for_one_in=empty_database)
 
     shown = (await work(client, material_id, "Concept C2")).json()
 
@@ -66,11 +70,11 @@ async def test_a_new_try_with_no_move_on_is_not_right(
 
 
 async def test_after_a_right_new_try_a_later_one_with_no_move_on_is_the_latest(
-    client: httpx.AsyncClient, ai: ScriptedAi
+    client: httpx.AsyncClient, empty_database: Database, ai: ScriptedAi
 ) -> None:
     material_id = await quizzed(client, ai, C2_MISSED)
     await work(client, material_id, "Concept C2")
-    await new_try(client, ai, material_id, "move_on")
+    await new_try(client, ai, material_id, "move_on", for_one_in=empty_database)
     await work(client, material_id, "Concept C2")
 
     shown = await new_try(client, ai, material_id, "probe")
@@ -103,7 +107,11 @@ async def test_a_concept_that_a_right_try_explains_has_no_open_question(
 
     c1 = concept_of(await new_try(client, ai, material_id, "move_on"), "C1")
 
-    assert (c1["state"], c1["latest_try_right"]) == ("explained", False)
+    assert (c1["state"], c1["latest_try_right"], c1["open_question"]) == (
+        "explained",
+        False,
+        None,
+    )
 
 
 async def test_while_suro_reads_a_newer_answer_the_latest_one_is_not_known_to_be_right(
@@ -114,7 +122,7 @@ async def test_while_suro_reads_a_newer_answer_the_latest_one_is_not_known_to_be
     async with open_client(empty_database, OutsideServices(held, clock, storage)) as client:
         material_id = await quizzed(client, held, C2_MISSED)
         await work(client, material_id, "Concept C2")
-        await new_try(client, held, material_id, "move_on")
+        await new_try(client, held, material_id, "move_on", for_one_in=empty_database)
         await work(client, material_id, "Concept C2")
         held.scripts["tutor"] = [tried()]
         await explain(client, material_id, None)
@@ -131,11 +139,11 @@ async def test_while_suro_reads_a_newer_answer_the_latest_one_is_not_known_to_be
 
 
 async def test_a_newer_answer_that_suro_could_not_check_is_not_known_to_be_right(
-    client: httpx.AsyncClient, ai: ScriptedAi
+    client: httpx.AsyncClient, empty_database: Database, ai: ScriptedAi
 ) -> None:
     material_id = await quizzed(client, ai, C2_MISSED)
     await work(client, material_id, "Concept C2")
-    await new_try(client, ai, material_id, "move_on")
+    await new_try(client, ai, material_id, "move_on", for_one_in=empty_database)
     await work(client, material_id, "Concept C2")
 
     await new_try(client, ai, material_id, REFUSED)
@@ -160,6 +168,7 @@ async def test_an_older_answer_that_suro_reads_later_does_not_become_the_latest(
     before = concept_of(await settled(client, material_id), "C2")
     # The open question has no hint yet.
     assert (before["reason"], before["latest_try_right"]) == (None, True)
+    assert before["open_question"] == "Question 2 on C2?"
 
     clock.time += timedelta(minutes=1)
     ai.scripts["judge"] = [judged("probe", "The late reason.", hint="The late hint.")]
@@ -170,14 +179,14 @@ async def test_an_older_answer_that_suro_reads_later_does_not_become_the_latest(
 
 
 async def test_after_the_final_assessment_the_view_says_when_the_latest_new_try_was_right(
-    client: httpx.AsyncClient, ai: ScriptedAi, clock: FixedClock
+    client: httpx.AsyncClient, empty_database: Database, ai: ScriptedAi, clock: FixedClock
 ) -> None:
     material_id = await quizzed_all(client, ai)
     shown = await assessed(client, ai, clock, material_id, "move_on", "reteach", "reteach")
     assert concept_of(shown, "C2")["latest_try_right"] is False
 
     await work(client, material_id, "Concept C2")
-    shown = await new_try(client, ai, material_id, "move_on")
+    shown = await new_try(client, ai, material_id, "move_on", for_one_in=empty_database)
 
     [c2] = [c for c in shown["assessment"]["results"] if c["name"] == "Concept C2"]
     assert (c2["state"], c2["reason"], c2["latest_try_right"]) == (
@@ -185,6 +194,7 @@ async def test_after_the_final_assessment_the_view_says_when_the_latest_new_try_
         "Hint: reteach.",
         True,
     )
+    assert c2["open_question"] == "New why question 1 on C2?"
     worked = (await work(client, material_id, "Concept C2")).json()
     assert worked["gap"]["latest_try_right"] is True
 
@@ -194,12 +204,12 @@ async def test_after_the_final_assessment_the_view_says_when_the_latest_new_try_
 
 
 async def test_a_right_try_of_the_quiz_does_not_count_after_the_final_assessment(
-    client: httpx.AsyncClient, ai: ScriptedAi, clock: FixedClock
+    client: httpx.AsyncClient, empty_database: Database, ai: ScriptedAi, clock: FixedClock
 ) -> None:
     material_id = await quizzed_all(client, ai, "move_on", "reteach", "reteach")
     clock.time += timedelta(minutes=1)
     await work(client, material_id, "Concept C2")
-    shown = await new_try(client, ai, material_id, "move_on")
+    shown = await new_try(client, ai, material_id, "move_on", for_one_in=empty_database)
     assert concept_of(shown, "C2")["latest_try_right"] is True
 
     shown = await assessed(client, ai, clock, material_id, "move_on", "reteach")

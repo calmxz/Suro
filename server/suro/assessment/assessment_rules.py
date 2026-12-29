@@ -14,16 +14,10 @@ from sqlalchemy import func, select, true
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from suro.assessment.assessment_models import Asks, AssessmentAnswer, AssessmentQuestion
+from suro.gap.gap_models import TryQuestion
 from suro.judge.judging import NEW_QUESTION_AFTER, STUCK_AFTER, being_read, waits_for_verdict
 from suro.judge.mastery import State, record_assessment
-from suro.models import (
-    Concept,
-    MasteryRecord,
-    Objective,
-    QuizAnswer,
-    TryQuestion,
-    TutorConversation,
-)
+from suro.models import Concept, MasteryRecord, Objective, QuizAnswer, TutorConversation
 from suro.quiz.quiz_queries import show_question
 
 # The probes that a question can get. After the first one, the learner gets one more question.
@@ -102,10 +96,12 @@ class Slot:
         ]
         return next(reversed([*self.judged, *tried]), None)
 
-    def unchecked(self, now: datetime) -> bool:
-        """Suro could not check the answer of the newest try, and does not read it now."""
+    def unchecked(self, now: datetime) -> QuizAnswer | None:
+        """The answer of the newest try, if Suro could not check it and does not read it now."""
         last = self.tries[-1].answer if self.tries else None
-        return last is not None and last.verdict is None and not being_read(last, now)
+        if last is None or last.verdict is not None or being_read(last, now):
+            return None
+        return last
 
     def result(self) -> State | None:
         """None while the answers do not decide yet."""
@@ -158,8 +154,11 @@ class AssessedConcept:
         return [Slot(self.concept, asks, [], []) for asks in asks_of(self.concept)]
 
     def not_shown(self) -> list[AssessmentAnswer | QuizAnswer]:
-        """The latest answers that did not show their part of the concept."""
-        latest = [slot.latest[1] for slot in self.decided if slot.latest is not None]
+        """The latest answers that did not show their part of the concept.
+
+        One answer to a new try can be the latest one of two slots. It is here once.
+        """
+        latest = dict.fromkeys(slot.latest[1] for slot in self.decided if slot.latest is not None)
         return [answer for answer in latest if answer.verdict != "move_on"]
 
     def state(self) -> State:
@@ -298,7 +297,7 @@ async def assessments_of(db: AsyncSession, material_id: int) -> dict[int, Assess
         key = question.concept_id, question.check_number, question.asks
         questions[key].append(Asked(question, answer))
         checks[question.concept_id].setdefault(question.check_number, question.created_at)
-    tries: dict[int | None, list[NewTry]] = defaultdict(list)
+    tries: dict[int, list[NewTry]] = defaultdict(list)
     for new, answer in await db.execute(
         select(TryQuestion, QuizAnswer)
         .outerjoin(QuizAnswer, QuizAnswer.try_question_id == TryQuestion.id)
@@ -308,7 +307,8 @@ async def assessments_of(db: AsyncSession, material_id: int) -> dict[int, Assess
         )
         .order_by(TryQuestion.id)
     ):
-        tries[new.assessment_question_id].append(NewTry(new, answer))
+        for id_ in new.assessment_question_ids:
+            tries[id_].append(NewTry(new, answer))
 
     def slots_of(concept: Concept, number: int) -> list[Slot]:
         slots = []

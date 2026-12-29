@@ -64,14 +64,21 @@ export function ConceptLine({
         {inResults ? stateWords[concept.state] : panelState(concept)}
       </span>
       {inResults && concept.latest_try_right && (
-        <p className="reason">
-          Your latest answer was right. One question on this concept is still open.
-          {concept.reason !== null && ' This hint is about your earlier answer to it:'}
-          {neverChecked && ' Suro could not check your answer to it.'}
-          {neverChecked &&
-            concept.can_check &&
-            ' You can ask for a new check in the concept panel.'}
-        </p>
+        <>
+          <p className="reason">
+            Your latest answer was right. One question on this concept is still open
+            {concept.open_question === null ? '.' : `: \u201c${concept.open_question}\u201d`}
+          </p>
+          {concept.reason !== null && (
+            <p className="reason">This hint is about your earlier answer to it:</p>
+          )}
+          {neverChecked && (
+            <p className="reason">
+              Suro could not check your answer to it.
+              {concept.can_check && ' You can ask for a new check in the concept panel.'}
+            </p>
+          )}
+        </>
       )}
       {concept.state === 'not_yet' && concept.reason !== null && (
         <p className="reason">{concept.reason}</p>

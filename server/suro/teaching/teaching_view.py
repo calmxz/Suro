@@ -312,7 +312,9 @@ async def teaching_view(
         and concept_of[a.quiz_question_id] not in hidden
     )
     for c in decided:
-        unchecked[c.concept.id] = sum(slot.unchecked(now) for slot in c.decided)
+        # One answer to a new try can be the newest one of two slots.
+        answers = {slot.unchecked(now) for slot in c.decided}
+        unchecked[c.concept.id] = len(answers - {None})
     # The newest answer on each concept, by the order of the answers. The judge can read two of them
     # at once, so the times of the verdicts do not tell. After the final assessment decided a concept,
     # only the answers of its new tries are here.

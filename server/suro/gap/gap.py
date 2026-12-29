@@ -188,7 +188,7 @@ def add_gap_routes(
             question = concept.pending.question
             words = (
                 f"Suro showed the learner again the question of try {concept.pending.try_number} "
-                f'on "{concept.name}", word for word:\n{question}'
+                f"on {tutor.quoted(concept.name)}, word for word:\n{tutor.quoted(question)}"
             )
             await add_turn(
                 db, conversation.id, [tutor.note(words)], question, now, shown_as="tutor"
@@ -355,8 +355,8 @@ def add_gap_routes(
             if question.id != body.question_id:
                 raise HTTPException(409, OTHER_QUESTION)
             await check_budget(db, now, used_up=JUDGE_USED_UP)
-            # The claim of the judge call, in the transaction of the budget check. It counts for
-            # the question of the try, and one question has one answer.
+            # The claim of the judge call, in the transaction of the budget check. It keeps the
+            # first question that the try counts for, and one question has one answer.
             answer, _ = await save_answer(
                 db,
                 conversation.id,

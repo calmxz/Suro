@@ -3,6 +3,7 @@
 Time alone changes nothing in a record: only a new verdict does.
 """
 
+from collections.abc import Sequence
 from datetime import datetime
 from typing import Literal, cast
 
@@ -27,18 +28,30 @@ def concept_state(verdicts: list[Verdict | None]) -> State | None:
 
 
 async def record_verdict(
-    db: AsyncSession, question: QuizQuestion, answer_id: int, verdict: Verdict, try_number: int
+    db: AsyncSession,
+    concept_id: int,
+    question_ids: Sequence[int],
+    answer_id: int,
+    verdict: Verdict,
+    try_number: int,
 ) -> None:
-    """Records the latest verdict of a quiz question and the state of its concept.
+    """Records the latest verdict of these quiz questions of a concept, and the concept's state.
+
+    One answer to a new try can count for more than one question: see ADR 0034.
 
     It does not change the record of a concept that the final assessment decided: the assessment has
     the last word. It writes in the caller's transaction.
     """
     # Two judges of one concept save one after the other, so each reads the other's verdict.
-    await db.get_one(Concept, question.concept_id, with_for_update=True)
+    await db.get_one(Concept, concept_id, with_for_update=True)
     await db.execute(
         insert(QuestionVerdict)
-        .values(quiz_question_id=question.id, verdict=verdict, answer_id=answer_id)
+        .values(
+            [
+                {"quiz_question_id": id_, "verdict": verdict, "answer_id": answer_id}
+                for id_ in question_ids
+            ]
+        )
         .on_conflict_do_update(
             index_elements=[QuestionVerdict.quiz_question_id],
             set_={"verdict": verdict, "answer_id": answer_id},
@@ -49,7 +62,7 @@ async def record_verdict(
             select(QuestionVerdict.verdict)
             .select_from(QuizQuestion)
             .outerjoin(QuestionVerdict, QuestionVerdict.quiz_question_id == QuizQuestion.id)
-            .where(QuizQuestion.concept_id == question.concept_id)
+            .where(QuizQuestion.concept_id == concept_id)
             .order_by(QuizQuestion.position)
         )
     ).all()
@@ -57,9 +70,9 @@ async def record_verdict(
     state = concept_state(cast("list[Verdict | None]", list(latest)))
     if state is None:
         return
-    record = await db.get(MasteryRecord, question.concept_id, with_for_update=True)
+    record = await db.get(MasteryRecord, concept_id, with_for_update=True)
     if record is None:
-        db.add(MasteryRecord(concept_id=question.concept_id, state=state, tries=try_number))
+        db.add(MasteryRecord(concept_id=concept_id, state=state, tries=try_number))
         return
     if record.assessed_at is None:
         record.state, record.tries = state, max(record.tries, try_number)

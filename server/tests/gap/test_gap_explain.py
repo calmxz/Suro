@@ -94,7 +94,7 @@ async def test_what_the_learner_says_is_unclear_goes_to_the_tutor_as_the_learner
     }
 
 
-async def test_the_new_question_counts_for_the_first_quiz_question_with_no_move_on(
+async def test_the_new_question_counts_for_each_quiz_question_with_no_move_on(
     client: httpx.AsyncClient, empty_database: Database, ai: ScriptedAi
 ) -> None:
     material_id = await in_work(client, ai, "Concept C2")
@@ -104,8 +104,8 @@ async def test_the_new_question_counts_for_the_first_quiz_question_with_no_move_
 
     [saved] = await try_questions(empty_database)
     async with empty_database.transaction() as db:
-        counted = await db.get_one(QuizQuestion, saved.quiz_question_id)
-    assert counted.question == "Question 1 on C2?"
+        counted = [(await db.get_one(QuizQuestion, i)).question for i in saved.quiz_question_ids]
+    assert counted == ["Question 1 on C2?", "Question 2 on C2?"]
     assert (saved.try_number, saved.question) == (2, TRY_QUESTION)
     assert (saved.short_answer, saved.mastery_criterion) == (TRY_ANSWER, TRY_CRITERION)
     shown = await view(client, material_id)

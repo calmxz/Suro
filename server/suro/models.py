@@ -5,7 +5,6 @@ from uuid import UUID
 
 from sqlalchemy import (
     ARRAY,
-    CheckConstraint,
     DateTime,
     ForeignKey,
     Integer,
@@ -355,41 +354,11 @@ class DoubtedStatement(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
 
-class TryQuestion(Base):
-    """The tutor's question for a new try on a concept.
-
-    It counts for one quiz question, or for one question of the final assessment or of a later check
-    when that decided the concept: see ADR 0029. A try whose answer got no verdict can have a second
-    question: see ADR 0026.
-    """
-
-    __tablename__ = "try_questions"
-    __table_args__ = (
-        CheckConstraint(
-            "num_nonnulls(quiz_question_id, assessment_question_id) = 1", name="counts_for_one"
-        ),
-    )
-
-    id: Mapped[int] = mapped_column(primary_key=True)
-    conversation_id: Mapped[int] = mapped_column(ForeignKey("tutor_conversations.id"))
-    concept_id: Mapped[int] = mapped_column(ForeignKey("concepts.id"))
-    quiz_question_id: Mapped[int | None] = mapped_column(ForeignKey("quiz_questions.id"))
-    # The last question that Suro asked for the part of the check that the learner did not show.
-    assessment_question_id: Mapped[int | None] = mapped_column(
-        ForeignKey("assessment_questions.id")
-    )
-    try_number: Mapped[int]
-    question: Mapped[str]
-    short_answer: Mapped[str]
-    mastery_criterion: Mapped[str]
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
-
-
 class QuizAnswer(Base):
     """A learner's answer to a quiz question or to the question of a new try, and its verdict.
 
-    An answer of a new try keeps the quiz question that its try counts for. It has none when the try
-    counts for a question of the final assessment: its TryQuestion names that one.
+    An answer of a new try keeps the first quiz question that its try counts for, and its TryQuestion
+    names each one. It has none when the try counts for questions of the final assessment.
     """
 
     __tablename__ = "quiz_answers"

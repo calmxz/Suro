@@ -157,10 +157,10 @@ async def test_work_on_a_concept_with_no_try_left_opens_the_full_teaching_with_n
     assert len(ai.requests) == asked
 
 
-async def test_after_a_second_try_with_no_move_on_the_third_counts_for_the_same_question(
+async def test_after_a_second_try_with_no_move_on_the_third_counts_for_the_same_questions(
     client: httpx.AsyncClient, empty_database: Database, ai: ScriptedAi
 ) -> None:
-    # C2 has two questions with no move on. The second try counts for the first one.
+    # C2 has two questions with no move on.
     material_id = await at_last(client, ai, "Concept C2")
     await later(client, material_id)
 
@@ -168,9 +168,9 @@ async def test_after_a_second_try_with_no_move_on_the_third_counts_for_the_same_
 
     second, third = await try_questions(empty_database)
     async with empty_database.transaction() as db:
-        counted = {
-            (await db.get_one(QuizQuestion, q.quiz_question_id)).question for q in (second, third)
-        }
-    assert counted == {"Question 1 on C2?"}
-    # The second question gets no new try: only the full teaching.
+        counted = [
+            [(await db.get_one(QuizQuestion, i)).question for i in q.quiz_question_ids]
+            for q in (second, third)
+        ]
+    assert counted == [["Question 1 on C2?", "Question 2 on C2?"]] * 2
     assert worked.json()["state"] == "gap_last"

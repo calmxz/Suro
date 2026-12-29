@@ -15,6 +15,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from suro.assessment.assessment_rules import assessments_of
+from suro.gap.gap_models import TryQuestion
 from suro.gap.gap_rules import NOT_MOVE_ON
 from suro.models import (
     Concept,
@@ -24,7 +25,6 @@ from suro.models import (
     QuestionVerdict,
     QuizAnswer,
     QuizQuestion,
-    TryQuestion,
     TutorConversation,
     TutorTurn,
 )
@@ -148,8 +148,9 @@ async def _records(db: AsyncSession, material_id: int) -> str:
         )
     ).all()
     reasons: dict[int, list[str]] = {}
-    for concept_id, reason in await db.execute(
-        select(QuizQuestion.concept_id, QuizAnswer.reason)
+    given: set[int] = set()
+    for concept_id, answer_id, reason in await db.execute(
+        select(QuizQuestion.concept_id, QuizAnswer.id, QuizAnswer.reason)
         .join(QuestionVerdict, QuestionVerdict.quiz_question_id == QuizQuestion.id)
         .join(QuizAnswer, QuizAnswer.id == QuestionVerdict.answer_id)
         .where(
@@ -158,7 +159,10 @@ async def _records(db: AsyncSession, material_id: int) -> str:
         )
         .order_by(QuizQuestion.position)
     ):
-        reasons.setdefault(concept_id, []).append(reason or "")
+        # One answer to a new try can be the latest one of two questions.
+        if answer_id not in given:
+            given.add(answer_id)
+            reasons.setdefault(concept_id, []).append(reason or "")
     for assessment in (await assessments_of(db, material_id)).values():
         for assessed in assessment.concepts:
             if assessed.decided:

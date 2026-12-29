@@ -76,7 +76,7 @@ The database `suro` holds your materials and the ledger. Make and try each migra
 
 1. Run `uv run migrate.py copy` in `server/`. This command writes a dump of `suro_dev` to `docs/local/backups/`, and then makes it again from `suro`. It keeps the newest 10 of these dumps.
 2. Run `uv run alembic upgrade head`.
-3. Change the models in `server/suro/models.py`, or in `server/suro/assessment/assessment_models.py` for the final assessment.
+3. Change the models in `server/suro/models.py`, in `server/suro/assessment/assessment_models.py` for the final assessment, or in `server/suro/gap/gap_models.py` for the new tries.
 4. Run `uv run alembic revision --autogenerate -m "<what changes>"`.
 5. Read the new file in `server/migrations/versions/`, and correct it.
 6. Run `uv run alembic upgrade head`.

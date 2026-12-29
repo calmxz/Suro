@@ -296,22 +296,32 @@ test('what is unclear about one idea does not go to another idea that a second t
   await expect(unclearBox(page)).toHaveValue('');
 });
 
-const right = 'Your latest answer was right. One question on this concept is still open.';
-const aboutEarlier = ' This hint is about your earlier answer to it:';
-
-test('after a right answer to a new try, Suro says that it was right, and that the hint is about the earlier answer to the open question', async ({
+test('a right answer to the one new question closes both open questions of a concept', async ({
   page,
 }) => {
   await startQuiz(page);
-  // The hint on the first answer differs, so the hint on the open question shows which one it is.
-  const closed = 'Your answer said what cells make. It did not say from what.';
-  await answerAll(page, [fine, 'Suro judges this probe: cells make energy.', close]);
-  await expect(results(page).locator('li').last()).toHaveText(`Concept C2 Not yet${closed}`);
-  await expect(choices(page)).toContainText('because your answer was already close.');
+  await answerAll(page, [fine, wrong, close]);
   await choices(page).getByRole('button', { name: 'Work on Concept C2 now' }).click();
+  await region(page, 'Concept C2').getByRole('button', { name: 'Skip this' }).click();
+
+  await send(page, fine, answerBox(page));
+
+  await expect(results(page).locator('li').last()).toHaveText('Concept C2 Explained');
+  await expect(comeBack(page)).toHaveCount(0);
+});
+
+// The questions of the default material: see support.ts.
+const right =
+  'Your latest answer was right. One question on this concept is still open: \u201cQuestion 2 on C2?\u201d';
+const aboutEarlier = 'This hint is about your earlier answer to it:';
+
+test('after a right answer in place of one that Suro could not check, Suro shows the question that is still open, with the hint on the earlier answer to it', async ({
+  page,
+}) => {
+  await startQuiz(page);
+  await answerAll(page, [fine, 'Suro refuses this judge. Cells make energy.', close]);
+  await choices(page).getByRole('button', { name: 'Get a new question on Concept C2' }).click();
   const c2 = region(page, 'Concept C2');
-  await expect(c2).toContainText(`What was missing: ${closed}`);
-  await c2.getByRole('button', { name: 'Skip this' }).click();
 
   await send(page, fine, answerBox(page));
 

@@ -15,6 +15,7 @@ from tests.gap_support import (
     answer_try,
     at_try_question,
     conversation,
+    count_for_the_first_only,
     explain,
     tried,
     try_questions,
@@ -181,10 +182,11 @@ async def test_after_a_second_try_with_no_move_on_suro_asks_what_is_unclear(
     assert (shown["gap"]["can_skip"], shown["gap"]["missing"]) == (False, "Name the fuel.")
 
 
-async def test_a_second_question_of_a_concept_gets_a_new_try_only_after_the_first_got_a_move_on(
+async def test_after_a_right_try_from_before_adr_0034_the_next_one_counts_for_the_other_question(
     client: httpx.AsyncClient, empty_database: Database, ai: ScriptedAi
 ) -> None:
     material_id = await at_try_question(client, ai, "Concept C2")
+    await count_for_the_first_only(empty_database)
     ai.scripts["judge"] = [judged()]
     await answer_try(client, material_id, "Food.")
     between = await settled(client, material_id)

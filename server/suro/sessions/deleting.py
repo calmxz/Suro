@@ -12,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from suro.assessment.assessment_models import AssessmentAnswer, AssessmentQuestion
 from suro.database import Database
+from suro.gap.gap_models import TryQuestion
 from suro.models import (
     BuildsOn,
     Concept,
@@ -27,7 +28,6 @@ from suro.models import (
     QuestionVerdict,
     QuizAnswer,
     QuizQuestion,
-    TryQuestion,
     TutorConversation,
     TutorTurn,
 )

@@ -53,7 +53,7 @@ async def judge_c2(
 async def later(database: Database, answer_id: int, question_id: int, verdict: Verdict, tries: int):
     async with database.transaction() as db:
         question = await db.get_one(QuizQuestion, question_id)
-        await record_verdict(db, question, answer_id, verdict, tries)
+        await record_verdict(db, question.concept_id, [question.id], answer_id, verdict, tries)
 
 
 async def c2_record(database: Database) -> tuple[str, int]:
