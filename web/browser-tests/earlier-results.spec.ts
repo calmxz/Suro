@@ -1,9 +1,11 @@
 import { expect } from '@playwright/test';
 import {
   answerAll,
+  answerBox,
   answerSecondQuiz,
   button,
   choices,
+  comeBack,
   giveMaterial,
   messageBox,
   region,
@@ -47,10 +49,15 @@ test('after the last quiz, a right new try on an earlier objective shows its res
   page,
 }) => {
   await startQuiz(page);
-  await answerAll(page, [fine, close, close]);
+  // The new question takes the place of the first one on C2, so the second one stays open.
+  await answerAll(page, [fine, 'Suro refuses this judge. Cells make energy.', close]);
   await secondQuiz(page, close);
 
-  await secondTry(page, 'C2', fine);
+  await comeBack(page)
+    .locator('li', { hasText: 'Concept C2' })
+    .getByRole('button', { name: 'Get a new question' })
+    .click();
+  await send(page, fine, answerBox(page));
 
   await expect(results(page).locator('li').first()).toHaveText('Concept C1 Explained');
   const c2 = results(page).locator('li').last();
