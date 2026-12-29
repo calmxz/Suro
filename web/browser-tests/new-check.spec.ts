@@ -168,7 +168,7 @@ test('on a narrow screen, the panel closes when the learner starts something fro
   await expect(answerBox(page)).toBeEditable();
 });
 
-test('the panel hides the hint on the concept of a new check, and shows the newest one after it', async ({
+test('the panel hides the hint on the concept of a new check, and shows a hint again after it', async ({
   page,
 }) => {
   await assessAll(page, reteach);

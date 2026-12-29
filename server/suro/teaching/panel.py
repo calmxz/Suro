@@ -175,7 +175,7 @@ def panel_of(
     rows: PanelRows,
     *,
     hidden: Collection[int],
-    asked: Collection[int],
+    asked_now: Collection[int],
     unchecked: Mapping[int, int],
     workable: Collection[int],
     again: Collection[int],
@@ -186,11 +186,12 @@ def panel_of(
     """The panel, by the ID of the objective.
 
     The others hold IDs of concepts. A quiz that runs asks about the hidden ones, so nothing that a
-    verdict changed shows. The final assessment or a new check asks about the asked ones now, so
-    their hint could help with an answer, and only the hint hides. Unchecked counts the answers of each one that Suro could not check. The
-    learner can start to work on the workable ones, can try the again ones again, and can ask for a
-    new check of the checkable ones. The newest answer on each of the right_tries is a right one to
-    a new try. The final assessment decided the decided ones.
+    verdict changed shows. The final assessment or a new check asks about the asked_now ones, and
+    only their hint hides, because it could help with an answer. Unchecked counts the answers of
+    each one that Suro could not check. The learner can start to work on the workable ones, can try
+    the again ones again, and can ask for a new check of the checkable ones. The newest answer on
+    each of the right_tries is a right one to a new try. The final assessment decided the decided
+    ones.
     """
     panel: dict[int, PanelObjective] = {}
     for objective, concept_id, name, unavailable, record, tries in rows.concepts:
@@ -217,7 +218,7 @@ def panel_of(
             move_ons=sum(v.verdict == "move_on" for v in verdicts) if checked else 0,
             question_count=len(verdicts),
             reason=learner_text(missing.hint, missing.reason, rows.own.get(concept_id, set()))
-            if missing and checked and not mastery and concept_id not in asked
+            if missing and checked and not mastery and concept_id not in asked_now
             else None,
             latest_try_right=False,
             verdict_date=max((v.judged_at for v in verdicts if v.judged_at), default=None)

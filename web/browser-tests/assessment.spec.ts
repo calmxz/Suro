@@ -27,6 +27,7 @@ test.use({ timezoneId: 'UTC' });
 // server/tests/browser_server.py. Any other answer is explained.
 const probe = 'Suro judges this probe: cells make energy.';
 const reteach = 'Suro judges this reteach: cells eat light.';
+const hint = 'Your answer said X. That is not correct, because Y.';
 const refuse = 'Suro refuses this judge. Cells make energy.';
 const fine = 'Cells make energy from food.';
 
@@ -82,7 +83,6 @@ test('the learner takes the final assessment one objective at a time, and the se
 test('the panel hides the hints on the objective in work, and shows the ones on other objectives', async ({
   page,
 }) => {
-  const hint = 'Your answer said X. That is not correct, because Y.';
   await startQuiz(page);
   await answerAll(page, [reteach, fine, fine]);
   await secondQuiz(page, reteach);
@@ -308,7 +308,6 @@ test('after the final assessment, a right answer to a new try says that it was r
   await expect(tutor(page).last()).toHaveText('New use question 1 on Concept C3?');
   // The questions on C3, and then the two on the procedure C4.
   await answerAll(page, [fine, reteach, reteach]);
-  const hint = 'Your answer said X. That is not correct, because Y.';
   await expect(results(page).locator('li').last()).toHaveText(`Concept C4 Not yet${hint}`);
   await comeBack(page).getByRole('button', { name: 'Work on this now' }).click();
   await button(page, 'Skip this').click();
