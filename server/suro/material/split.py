@@ -1,7 +1,8 @@
 """The split: one AI call that turns a material into objectives, concepts, and quiz questions.
 
 The prompt and the schema are form a of the test of 2026-12-03 (issue #32), word for word, but for
-the rule on the language, and the rule for a mastery criterion: see ADR 0021 and ADR 0033.
+the rule on the language, the rule for a mastery criterion, and the rule against a question that
+gives away the answer to another one: see ADR 0021, ADR 0033, and ADR 0015.
 """
 
 import logging
@@ -71,6 +72,7 @@ For each concept, fill the fields in this order.
    - An idea or a procedure_or_calculation gets two questions of two different types.
    - The types are explain, apply, work_a_problem, compare, and choose_and_give_reason.
    - For work_a_problem, put every number that the learner needs in the question. Use only numbers that the material states. If a problem needs a number that the material does not give, choose another type.
+   - No quiz question states a rule, a fact, or a result that another quiz question of the material asks for. This also holds for the questions of two different concepts.
    For each question, fill these fields too.
    - short_answer: a correct answer to this question in 2 or 3 sentences. Use only the material.
    - mastery_criterion: {CRITERION_RULE}

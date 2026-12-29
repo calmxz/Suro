@@ -65,9 +65,13 @@ What each question asks. Write one question for each entry of questions_to_write
 {missed}
 Rules
 - Use only the material for what the learner must know. A case can be invented, with its own names and values. If a question needs a rule, a formula, or a constant, take it from the material. Put every number that the learner needs in the question.
+- Every number in a question must fit the other numbers and the rule that the question states. Work out each number from that rule before you write it. For example, if a question gives several points on one straight line, work out the slope from two of them, and check that each other point fits it.
+- A question needs no step that neither the pages nor the list "what Suro told the learner" below shows, such as a formula that the learner must first derive. Work out the answer yourself, and look for each step. If one is not there, ask another question.
+- Do not use a case that the material calls unclear or disputed, also when another part of the material gives it as an example.
 - Never repeat or reword a question of the list "questions that the learner already got" below.
 - Do not reuse an example or a sentence of the list "what Suro told the learner" below. The learner must not be able to answer from memory of it.
 - Do not give the answer away in the question.
+- No question states a rule, a fact, or a result that another question asks for. The other questions are the ones that you write now, and the ones of the list "questions that the learner already got" below.
 - Write every text in the language of the material, whatever language that is. If the material mixes languages, mix them in the same way.
 
 For each question, fill these fields.
