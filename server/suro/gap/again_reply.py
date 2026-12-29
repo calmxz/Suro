@@ -16,7 +16,7 @@ from suro.gap.gap_reply import (
     read_history,
     try_question,
 )
-from suro.gap.gap_rules import FailedAnswer, GapConcept, gap_concept
+from suro.gap.gap_rules import Answered, GapConcept, gap_concept
 from suro.material.materials import Claim
 from suro.models import Concept, TutorConversation
 from suro.teaching.handoff import History
@@ -46,11 +46,11 @@ def teach_note(name: str) -> str:
     )
 
 
-def question_note(name: str, failed: FailedAnswer) -> str:
+def question_note(name: str, failed: Answered) -> str:
     # The new question covers the same questions as the one that it replaces: see ADR 0034.
     parts = (
         " It must ask for each part that this question asks for."
-        if len(failed.counts_for) > 1
+        if len(failed.question_ids) > 1
         else ""
     )
     return (
@@ -136,8 +136,9 @@ async def ask_again(
                 fields,
                 conversation_id=now.id,
                 concept_id=concept_id,
-                counts_for=failed.counts_for,
-                try_number=failed.try_number,
+                question_ids=failed.question_ids,
+                by_assessment=concept.by_assessment,
+                try_number=failed.answer.try_number,
                 now=replies.outside.clock.now(),
             )
         )

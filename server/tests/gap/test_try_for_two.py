@@ -26,7 +26,17 @@ from tests.gap_support import (
 from tests.quiz_support import REFUSED, judged, settled
 from tests.refusal_support import again, concept_of
 from tests.support import FixedClock, ScriptedAi
-from tests.teaching_support import note_of, tutor_requests
+from tests.teaching_support import handoff, note_of, tutor_requests
+
+
+async def in_work_after_assessment(
+    client: httpx.AsyncClient, ai: ScriptedAi, clock: FixedClock
+) -> int:
+    """A material whose learner works on C2, with both of its questions open."""
+    material_id = await quizzed_all(client, ai)
+    await assessed(client, ai, clock, material_id, "move_on", "reteach", "reteach")
+    await work(client, material_id, "Concept C2")
+    return material_id
 
 
 def shown_on(shown: dict[str, Any], name: str) -> tuple[str, int, int]:
@@ -62,9 +72,7 @@ async def test_a_move_on_at_the_third_try_closes_both_open_quiz_questions(
 async def test_a_move_on_after_the_final_assessment_closes_both_questions_of_a_procedure(
     client: httpx.AsyncClient, ai: ScriptedAi, clock: FixedClock, before: list[str]
 ) -> None:
-    material_id = await quizzed_all(client, ai)
-    await assessed(client, ai, clock, material_id, "move_on", "reteach", "reteach")
-    await work(client, material_id, "Concept C2")
+    material_id = await in_work_after_assessment(client, ai, clock)
     for verdict in before:
         await new_try(client, ai, material_id, verdict)
 
@@ -109,9 +117,7 @@ async def test_a_new_question_after_a_refused_verdict_covers_the_same_two_questi
 async def test_after_the_final_assessment_a_refused_answer_for_two_questions_is_one_answer(
     client: httpx.AsyncClient, empty_database: Database, ai: ScriptedAi, clock: FixedClock
 ) -> None:
-    material_id = await quizzed_all(client, ai)
-    await assessed(client, ai, clock, material_id, "move_on", "reteach", "reteach")
-    await work(client, material_id, "Concept C2")
+    material_id = await in_work_after_assessment(client, ai, clock)
     await new_try(client, ai, material_id, REFUSED)
     left = (await later(client, material_id)).json()
 
@@ -155,10 +161,7 @@ async def test_a_new_question_from_before_the_change_counts_for_its_one_question
 async def test_the_note_asks_for_each_missing_part_of_two_open_questions(
     client: httpx.AsyncClient, ai: ScriptedAi
 ) -> None:
-    material_id = await in_work(client, ai, "Concept C2")
-    ai.scripts["tutor"] = [tried()]
-
-    await explain(client, material_id, None)
+    await at_try_question(client, ai, "Concept C2")
 
     note = note_of(tutor_requests(ai)[-1])
     assert note.count("Question 1 on C2?") == note.count("Question 2 on C2?") == 1
@@ -189,10 +192,7 @@ async def test_after_probes_on_two_questions_the_note_asks_for_each_missing_part
 async def test_the_note_of_a_new_try_asks_for_another_kind_of_case(
     client: httpx.AsyncClient, ai: ScriptedAi, name: str
 ) -> None:
-    material_id = await in_work(client, ai, name)
-    ai.scripts["tutor"] = [tried()]
-
-    await explain(client, material_id, None)
+    await at_try_question(client, ai, name)
 
     assert "a different kind of case than the earlier questions" in note_of(tutor_requests(ai)[-1])
 
@@ -200,10 +200,7 @@ async def test_the_note_of_a_new_try_asks_for_another_kind_of_case(
 async def test_the_note_of_one_open_question_does_not_speak_of_several_parts(
     client: httpx.AsyncClient, ai: ScriptedAi
 ) -> None:
-    material_id = await in_work(client, ai, "Concept C1")
-    ai.scripts["tutor"] = [tried()]
-
-    await explain(client, material_id, None)
+    await at_try_question(client, ai, "Concept C1")
 
     assert "each missing part" not in note_of(tutor_requests(ai)[-1])
 
@@ -212,12 +209,11 @@ async def test_the_note_of_one_open_question_does_not_speak_of_several_parts(
 async def test_the_tutor_gets_the_reason_of_one_answer_for_two_questions_once(
     client: httpx.AsyncClient, ai: ScriptedAi, clock: FixedClock, by_assessment: bool
 ) -> None:
-    if by_assessment:
-        material_id = await quizzed_all(client, ai)
-        await assessed(client, ai, clock, material_id, "move_on", "reteach", "reteach")
-        await work(client, material_id, "Concept C2")
-    else:
-        material_id = await in_work(client, ai, "Concept C2")
+    material_id = await (
+        in_work_after_assessment(client, ai, clock)
+        if by_assessment
+        else in_work(client, ai, "Concept C2")
+    )
     await new_try(client, ai, material_id, "reteach")
     ai.scripts["tutor"] = [tried()]
 
@@ -230,18 +226,17 @@ async def test_the_tutor_gets_the_reason_of_one_answer_for_two_questions_once(
 async def test_after_a_pause_the_handoff_gives_the_reason_of_one_answer_for_two_questions_once(
     client: httpx.AsyncClient, ai: ScriptedAi, clock: FixedClock, by_assessment: bool
 ) -> None:
-    if by_assessment:
-        material_id = await quizzed_all(client, ai)
-        await assessed(client, ai, clock, material_id, "move_on", "reteach", "reteach")
-        await work(client, material_id, "Concept C2")
-    else:
-        material_id = await in_work(client, ai, "Concept C2")
+    material_id = await (
+        in_work_after_assessment(client, ai, clock)
+        if by_assessment
+        else in_work(client, ai, "Concept C2")
+    )
     await new_try(client, ai, material_id, "reteach")
     clock.time += timedelta(hours=1)
     ai.scripts["tutor"] = [tried()]
 
     await explain(client, material_id, "All of it.")
 
-    handoff = tutor_requests(ai)[-1].messages[0]["content"][-1]["text"]
-    assert "The learner comes back after a pause." in handoff
-    assert handoff.count("The try reason of a reteach.") == 1
+    text = handoff(tutor_requests(ai)[-1])
+    assert "The learner comes back after a pause." in text
+    assert text.count("The try reason of a reteach.") == 1

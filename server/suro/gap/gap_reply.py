@@ -12,7 +12,7 @@ from sqlalchemy import exists, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from suro.gap.gap_models import TryQuestion
-from suro.gap.gap_rules import CountsFor, GapConcept, concept_in_work
+from suro.gap.gap_rules import GapConcept, concept_in_work
 from suro.judge.judge import TRIES
 from suro.material.materials import Claim
 from suro.material.split import CRITERION_RULE
@@ -174,18 +174,18 @@ def try_question(
     *,
     conversation_id: int,
     concept_id: int,
-    counts_for: Sequence[CountsFor],
+    question_ids: Sequence[int],
+    by_assessment: bool,
     try_number: int,
     now: datetime,
 ) -> TryQuestion:
-    # All of them are of the quiz, or all of them are of the final assessment.
-    first, *others = counts_for
+    first, *others = question_ids
     return TryQuestion(
         conversation_id=conversation_id,
         concept_id=concept_id,
-        quiz_question_id=first.quiz_question_id,
-        assessment_question_id=first.assessment_question_id,
-        also_counts_for=[c.quiz_question_id or c.assessment_question_id for c in others],
+        quiz_question_id=None if by_assessment else first,
+        assessment_question_id=first if by_assessment else None,
+        also_counts_for=others,
         try_number=try_number,
         question=fields.new_try_question.strip(),
         short_answer=fields.short_answer,
@@ -206,12 +206,12 @@ async def explain(replies: TutorReplies, claim: Claim, text: str | None, emit: E
             # The quotes call themselves the latest texts.
             quotes = f" The learner's message above is newer than the texts below.{quotes}"
     state = conversation.state
-    counts_for = [q.counts_for for q in concept.not_shown]
+    question_ids = [q.question_id for q in concept.not_shown]
     try_number = concept.tries + 1
     last = state == "gap_last"
     if last:
         note = last_note(concept)
-    elif not counts_for:
+    elif not question_ids:
         raise RuntimeError(f"The concept {concept.id} has no question for a new try.")
     else:
         note = try_note(concept, try_number, said=text is not None)
@@ -250,7 +250,8 @@ async def explain(replies: TutorReplies, claim: Claim, text: str | None, emit: E
                     fields,
                     conversation_id=now.id,
                     concept_id=concept.id,
-                    counts_for=counts_for,
+                    question_ids=question_ids,
+                    by_assessment=concept.by_assessment,
                     try_number=try_number,
                     now=replies.outside.clock.now(),
                 )

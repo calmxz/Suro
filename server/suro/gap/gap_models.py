@@ -12,9 +12,9 @@ class TryQuestion(Base):
     """The tutor's question for a new try on a concept.
 
     It counts for each quiz question of the concept that was open when the tutor wrote it: see ADR
-    0034. A question in place of one whose answer got no verdict covers the same ones. After the final assessment or a later check decided the concept, it counts for the
+    0034. After the final assessment or a later check decided the concept, it counts for the
     questions of that one: see ADR 0029. A try whose answer got no verdict can have a second
-    question: see ADR 0026.
+    question, which covers the same ones: see ADR 0026.
     """
 
     __tablename__ = "try_questions"

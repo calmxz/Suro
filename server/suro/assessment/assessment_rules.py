@@ -153,6 +153,16 @@ class AssessedConcept:
         """The slots of a check that did not start: see AssessedConcept.slots."""
         return [Slot(self.concept, asks, [], []) for asks in asks_of(self.concept)]
 
+    @property
+    def tries(self) -> list[NewTry]:
+        """The new tries after the result, in order. A try for two slots is here once."""
+        tries = {t for slot in self.decided for t in slot.tries}
+        return sorted(tries, key=lambda t: t.question.id)
+
+    def unchecked(self, now: datetime) -> int:
+        """The newest answers that Suro could not check. An answer for two slots counts once."""
+        return len({slot.unchecked(now) for slot in self.decided} - {None})
+
     def not_shown(self) -> list[AssessmentAnswer | QuizAnswer]:
         """The latest answers that did not show their part of the concept.
 
