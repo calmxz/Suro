@@ -37,4 +37,4 @@ The paid test ran on 2026-12-29 and cost $0.54. On 10 saved concepts with two op
 - One lenient verdict now closes two questions. Before, it closed one. The final assessment asks about the concept again after the quiz, and nothing does after the final assessment.
 - One question can now ask for two or more things, so it is longer, and an answer can miss one of them. A probe then leaves both questions open.
 - When the tutor leaves a part out of the new question, a move on closes a question whose part nobody checked. No code can see this.
-- If the migration goes back, each new try counts for its first question only.
+- If the migration goes back, each new try counts for its first question only. The saved verdicts on quiz questions and the state of each concept stay. After the final assessment, code works out the verdicts from the tries, so a concept can then be explained while one of its questions counts as open. A new upgrade does not bring the links back.

@@ -27,5 +27,8 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    """Downgrade schema. A new try then counts for its first question only."""
+    """Downgrade schema. A new try then counts for its first question only.
+
+    Saved verdicts and mastery records stay, and a new upgrade does not bring the links back.
+    """
     op.drop_column("try_questions", "also_counts_for")
