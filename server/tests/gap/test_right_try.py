@@ -178,6 +178,28 @@ async def test_an_older_answer_that_suro_reads_later_does_not_become_the_latest(
     assert (c2["reason"], c2["latest_try_right"]) == ("The late hint.", True)
 
 
+async def test_the_open_question_has_the_words_that_the_learner_answered_last(
+    client: httpx.AsyncClient, ai: ScriptedAi
+) -> None:
+    # Suro could not check either answer on C2, and each one brings a new question.
+    material_id = await quizzed(client, ai, [judged(), REFUSED, REFUSED, *[judged()] * 4])
+    ai.scripts["tutor"] = [tried(question="In place of question 1?")]
+    await again(client, material_id, "C2")
+    ai.scripts["judge"] = [ai_reply("", stop_reason=BROKEN_OFF)]
+    await answer_try(client, material_id, "My answer.")
+    await settled(client, material_id)
+    await later(client, material_id)
+    ai.scripts["tutor"] = [tried(question="In place of question 2?")]
+    await again(client, material_id, "C2")
+
+    ai.scripts["judge"] = [judged()]
+    await answer_try(client, material_id, "My answer.")
+
+    c2 = concept_of(await settled(client, material_id), "C2")
+    assert (c2["state"], c2["latest_try_right"]) == ("not_yet", True)
+    assert c2["open_question"] == "In place of question 1?"
+
+
 async def test_after_the_final_assessment_the_view_says_when_the_latest_new_try_was_right(
     client: httpx.AsyncClient, empty_database: Database, ai: ScriptedAi, clock: FixedClock
 ) -> None:

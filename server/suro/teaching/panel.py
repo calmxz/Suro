@@ -12,6 +12,7 @@ from typing import Literal
 from pydantic import BaseModel
 from sqlalchemy import Nullable, Row, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import aliased
 
 from suro.assessment.assessment_rules import Assessment, Slot
 from suro.gap.gap_models import TryQuestion
@@ -40,8 +41,9 @@ class PanelConcept(BaseModel):
     # is one, is then about an earlier answer to another question. While a new check runs, this is
     # about the answers before it.
     latest_try_right: bool
-    # When latest_try_right: the question that is still open, in the words that got its
-    # latest verdict. The reason, if there is one, is about the answer to it. None when Suro never asked it.
+    # When latest_try_right: the question that is still open, in the words that the learner
+    # answered: those of its latest verdict, or of the newest answer when it has no verdict. The
+    # reason, if there is one, is about the answer to it. None when Suro never asked it.
     open_question: str | None
     # For explained: the date of its latest verdict.
     verdict_date: datetime | None
@@ -136,11 +138,22 @@ async def panel_rows(
             .order_by(Objective.position, Concept.position)
         )
     ).all()
+    # A question with no verdict can have a new question in its place, with an answer that Suro could
+    # not check.
+    tried, its_answer = aliased(TryQuestion), aliased(QuizAnswer)
+    answered_last = (
+        select(tried.question)
+        .join(its_answer, its_answer.try_question_id == tried.id)
+        .where(its_answer.quiz_question_id == QuizQuestion.id, QuestionVerdict.verdict.is_(None))
+        .order_by(its_answer.id.desc())
+        .limit(1)
+        .scalar_subquery()
+    )
     questions = (
         await db.execute(
             select(
                 QuizQuestion.concept_id,
-                func.coalesce(TryQuestion.question, QuizQuestion.question),
+                func.coalesce(TryQuestion.question, answered_last, QuizQuestion.question),
                 QuestionVerdict.verdict,
                 QuizAnswer.reason,
                 QuizAnswer.hint,
