@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Any
 
 import ticket_rows
+from claude_logs import Problem
 
 BRANCH = "7-a-ticket"
 
@@ -66,6 +67,8 @@ class Computer:
     def __init__(self, folder: Path) -> None:
         self.root = folder / "repo"
         self.projects = folder / "projects"
+        # Whether each full check in CI passed, for each branch. None: GitHub does not answer.
+        self.ci: dict[str, list[bool]] | None = {}
         self.logs = self.projects / re.sub(r"[^A-Za-z0-9]", "-", str(self.root))
         self.root.mkdir()
         self.logs.mkdir(parents=True)
@@ -89,8 +92,19 @@ class Computer:
         file.write_text("".join(f"{text}\n" for text in lines), encoding="utf-8")
         return file
 
+    def checks_in_ci(self, root: Path, branch: str) -> list[bool]:
+        assert root == self.root
+        if self.ci is None:
+            raise Problem("GitHub does not answer.")
+        return self.ci.get(branch, [])
+
     def run(self, *arguments: str) -> int:
-        return ticket_rows.main(list(arguments), root=self.root, projects=self.projects)
+        return ticket_rows.main(
+            list(arguments),
+            root=self.root,
+            projects=self.projects,
+            checks_in_ci=self.checks_in_ci,
+        )
 
     @property
     def rows(self) -> dict[str, Any]:

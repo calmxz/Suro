@@ -14,8 +14,8 @@ that it replaces, and its --sessions, unless it gives them again. When a log of 
 values from the logs stay as they were.
 
 The rows are in docs/local/ticket-rows.json, which Git ignores. The script only reads the session
-logs of Claude Code, in ~/.claude/projects, and Git. Claude Code deletes old logs, after 30 days
-by default.
+logs of Claude Code, in ~/.claude/projects, Git, and the runs of CI on GitHub. Claude Code deletes
+old logs, after 30 days by default.
 
 What the values mean:
 - A session counts whole, also the part on another branch. The script names these branches.
@@ -24,6 +24,9 @@ What the values mean:
 - The agent works while the main agent, a subagent, or a command in the background does. The waits
   for the next message and for the answer to a question do not count. A wait for the owner to allow
   a command counts as work.
+- The checks are the full ones: those on this computer, and the runs of CI on a pull request whose
+  branch holds the number. A run that a newer push stopped does not count, and a run that somebody
+  started again counts once, with its last result.
 - A suggestion that the owner accepted is no message that the owner typed.
 - The lines come from the commits on main whose subject names the ticket as (#N), or whose body closes
   it, as in "Closes #N". Before the merge, they come from the branch, when it is checked out and its
@@ -36,6 +39,7 @@ import os
 import re
 import subprocess
 import sys
+from collections.abc import Callable
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -72,6 +76,23 @@ def git(root: Path, *arguments: str) -> str:
         ["git", *arguments], check=True, cwd=root, capture_output=True, encoding="utf-8"
     )
     return done.stdout
+
+
+def checks_in_ci(root: Path, branch: str) -> list[bool]:
+    """For each full check in CI on the pull request of this branch, whether it passed."""
+    command = ["gh", "run", "list", "--workflow", "check.yml", "--branch", branch]
+    command += ["--event", "pull_request", "--limit", "100", "--json", "conclusion"]
+    try:
+        done = subprocess.run(command, check=True, cwd=root, capture_output=True, encoding="utf-8")
+    except (OSError, subprocess.CalledProcessError) as error:
+        raise Problem(f"GitHub did not list the checks of {branch}.") from error
+    # A cancelled run has no result: a newer push stopped it.
+    results = {"success": True, "failure": False, "timed_out": False}
+    runs = [run["conclusion"] for run in json.loads(done.stdout)]
+    return [results[run] for run in runs if run in results]
+
+
+type ChecksInCi = Callable[[Path, str], list[bool]]
 
 
 def holds_number(branch: str, ticket: str) -> bool:
@@ -173,7 +194,36 @@ def lines_of(ticket: str, root: Path) -> tuple[Record, list[str]]:
     return {"added": added, "removed": removed}, notes
 
 
-def add(options: argparse.Namespace, rows: dict[str, Record], root: Path, logs: list[Path]) -> None:
+def with_ci(
+    measured: Record, logs: list[Path], ticket: str, root: Path, checks_in_ci: ChecksInCi
+) -> tuple[Record, list[str]]:
+    """The values from the logs, with the full checks in CI added to those on this computer."""
+    branches = {branch for log in logs for branch in reply_branches(log)}
+    try:
+        checks = [
+            passed
+            for branch in sorted(branches)
+            if holds_number(branch, ticket)
+            for passed in checks_in_ci(root, branch)
+        ]
+    except Problem as problem:
+        known = {k: v for k, v in measured.items() if k not in ("checks", "failed_checks")}
+        return known, [f"{problem} So the row gets no new number of checks. Run add again."]
+    failed = measured["failed_checks"]
+    return {
+        **measured,
+        "checks": measured["checks"] + len(checks),
+        "failed_checks": None if failed is None else failed + checks.count(False),
+    }, []
+
+
+def add(
+    options: argparse.Namespace,
+    rows: dict[str, Record],
+    root: Path,
+    logs: list[Path],
+    checks_in_ci: ChecksInCi,
+) -> None:
     ticket = str(options.ticket)
     old = rows.get(ticket, {})
     named = options.sessions or old.get("named_sessions", [])
@@ -188,6 +238,8 @@ def add(options: argparse.Namespace, rows: dict[str, Record], root: Path, logs: 
                 f"No session of this repo has a branch with the number {ticket}. Give --sessions."
             )
         measured, notes = measured_in_logs(own, ticket)
+        measured, unknown = with_ci(measured, own, ticket, root, checks_in_ci)
+        notes += unknown
         measured["named_sessions"] = measured["sessions"] if named else []
     lines, more = lines_of(ticket, root)
     if not lines and old.get("added") is not None:
@@ -244,7 +296,12 @@ def finding(text: str) -> tuple[str, int]:
     return review, count(number)
 
 
-def main(arguments: list[str], root: Path = ROOT, projects: Path = PROJECTS) -> int:
+def main(
+    arguments: list[str],
+    root: Path = ROOT,
+    projects: Path = PROJECTS,
+    checks_in_ci: ChecksInCi = checks_in_ci,
+) -> int:
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
@@ -267,7 +324,7 @@ def main(arguments: list[str], root: Path = ROOT, projects: Path = PROJECTS) -> 
         print(table(rows) if rows else "There are no rows yet.")
         return 0
     try:
-        add(options, rows, root, session_logs(home, projects))
+        add(options, rows, root, session_logs(home, projects), checks_in_ci)
     except Problem as problem:
         print(problem, file=sys.stderr)
         return 1

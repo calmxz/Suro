@@ -12,7 +12,7 @@ from typing import Any
 import pytest
 
 import ticket_rows
-from tests.claude_log_support import BRANCH, Computer, owner, reply
+from tests.claude_log_support import BRANCH, Computer, call, owner, reply, result
 
 
 def test_the_branch_must_hold_the_whole_number_of_the_ticket(
@@ -249,3 +249,32 @@ def test_add_says_when_the_branch_holds_more_work_than_main(
     computer.run("add", "7")
     assert "Note:" not in capsys.readouterr().out
     assert computer.rows["7"]["added"] == 1
+
+
+def test_the_checks_in_ci_count_with_those_on_this_computer(computer: Computer) -> None:
+    computer.log(
+        "aaaa",
+        reply(1, "m1", call("t1", command="uv run check.py")),
+        result(5, "t1", "[OK] All 9 checks passed."),
+        {**reply(6, "m2"), "gitBranch": "8-the-next"},
+    )
+    computer.ci = {BRANCH: [True, False], "8-the-next": [False]}
+
+    computer.run("add", "7")
+
+    assert (computer.rows["7"]["checks"], computer.rows["7"]["failed_checks"]) == (3, 1)
+
+
+def test_the_checks_stay_when_github_does_not_answer(
+    computer: Computer, capsys: pytest.CaptureFixture[str]
+) -> None:
+    computer.log("aaaa", reply(1, "m1"))
+    computer.ci = {BRANCH: [True, False]}
+    computer.run("add", "7")
+    computer.ci = None
+    capsys.readouterr()
+
+    assert computer.run("add", "7") == 0
+
+    assert "GitHub does not answer." in capsys.readouterr().out
+    assert (computer.rows["7"]["checks"], computer.rows["7"]["failed_checks"]) == (2, 1)
