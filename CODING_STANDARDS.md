@@ -1,6 +1,6 @@
 # Coding standards
 
-The reviewer reads this file. It holds only the rules that need judgement, because `uv run check.py` covers the rest.
+The writer of a change follows this file, and the reviewer checks the change against it. It holds only the rules that need judgement, because `uv run check.py` covers the rest.
 
 The ADRs in `docs/adr/` and the words in `GLOSSARY.md` are standards too. Check the ones that the change touches.
 
@@ -9,6 +9,18 @@ The ADRs in `docs/adr/` and the words in `GLOSSARY.md` are standards too. Check 
 A test fails when the behavior in its name breaks. Name a test after what it checks, and no more.
 
 A browser test that reloads the page during a request first waits until the server has the request, as `startWriting` does. Text that the screen shows at once does not prove that.
+
+A flaky test is a bug. When a test fails, and then passes with no change that explains it, find the cause and fix it before you go on.
+
+When a change deletes an existing test, or changes what it expects, the report and the pull request name the test and the reason.
+
+## Packages, migrations, and outside services
+
+Add a Python package with `uv add` in `server/`, and an npm package with `npm install` in `web/`. Never edit a dependency in `pyproject.toml`, `package.json`, or a lockfile by hand.
+
+To make a migration, follow "Change the structure of the database" in `docs/development.md`.
+
+Before you add a call of an outside service or of the clock, read ADR 0010 and ADR 0011.
 
 ## Limits and slow waits
 

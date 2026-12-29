@@ -34,3 +34,7 @@ Give each picture, video, and chart a caption that says what to look at. Choose 
 1. Run `gh pr checks <number> --watch` in the background, and wait for its result. Do not tell the owner that the pull request is ready before all checks pass. Then mark it as ready with `gh pr ready <number>`.
 2. If a check fails, read its log. Fix a fault of the change. If only the owner can fix the cause, such as a billing limit, say so with the exact step.
 3. Compare the text of the pull request with the last commit: the commit that the full check passed on, the names of the tests, and the pictures.
+
+## Merge
+
+Merge a feature branch into `main` with **Squash and merge**. Use a **merge commit** only for a long-lived branch, or for a branch whose separate commits are deliberate and worth keeping for debugging.

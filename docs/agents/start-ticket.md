@@ -1,0 +1,18 @@
+# Start a ticket
+
+These rules are for a ticket with the label `ready-for-agent`.
+
+## Before the first edit
+
+- Ask the owner every question. If you have none, start.
+- Say where the ticket, the spec, or an ADR has a better approach, with the reason and the extra cost. Leave out matters of taste.
+- The three test places of ADR 0011 are agreed, so a test seam at one of them needs no question.
+
+## After the first edit
+
+Work through step 2 of `docs/agents/finish-ticket.md` without a stop. Stop only in these cases:
+
+- You find a better approach, and the work would be thrown away. For any other better approach, build what the ticket says, and put the better approach first in your report.
+- The next step needs the owner's approval under "Guardrails" in `AGENTS.md`.
+
+When something is unclear, choose the reading that fits the ticket best, and list each choice at the end. A small choice that you list does not stop a commit or a push to the feature branch.
