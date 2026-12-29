@@ -6,7 +6,7 @@ status: accepted
 
 A concept can have two open questions, of the quiz or of the final assessment. A new try counted for only one of them, and there are only two new tries. So one weak answer was enough to leave the concept open, even after a last answer that showed the whole idea. In most saved cases, both questions ask about one idea. [Leave no concept open after a right answer on the last try](https://github.com/calmxz/Suro/issues/213) has the case and the counts.
 
-The owner decided points 1 to 3 on 2026-12-28. The other points are the agent's part.
+The owner decided points 1 to 3 on 2026-12-28. The third case of point 3 and the other points are the agent's part.
 
 This replaces the rule in point 3 of [ADR 0017](0017-a-new-try-is-one-question-of-the-tutor-and-the-judge-writes-the-learners-text.md) on the question that a new try counts for, and a part of point 6 of [ADR 0029](0029-tries-after-the-final-assessment-count-for-its-questions-and-a-new-check-repeats-it-for-one-concept.md). It also replaces a trial rule of [the spec](https://github.com/calmxz/Suro/issues/53): "A question for a new try counts for the quiz question whose last verdict was not move on. If both were not, the first one comes first."
 

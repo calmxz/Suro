@@ -1,6 +1,6 @@
 """A right answer to a new try, while another question of the concept is still open.
 
-That needs a new question from before ADR 0034, or a question that Suro never checked.
+Point 3 of ADR 0034 lists the cases. Most tests here use a new question from before it.
 """
 
 from datetime import timedelta

@@ -356,7 +356,7 @@ def add_gap_routes(
                 raise HTTPException(409, OTHER_QUESTION)
             await check_budget(db, now, used_up=JUDGE_USED_UP)
             # The claim of the judge call, in the transaction of the budget check. It keeps the
-            # first question that the try counts for, and one question has one answer.
+            # first quiz question of the try, if any, and one question has one answer.
             answer, _ = await save_answer(
                 db,
                 conversation.id,

@@ -40,8 +40,8 @@ class PanelConcept(BaseModel):
     # is one, is then about an earlier answer to another question. While a new check runs, this is
     # about the answers before it.
     latest_try_right: bool
-    # When latest_try_right: the question that is still open, in the words that the learner answered
-    # last. The reason, if there is one, is about the answer to it. None when Suro never asked it.
+    # When latest_try_right: the question that is still open, in the words that got its
+    # latest verdict. The reason, if there is one, is about the answer to it. None when Suro never asked it.
     open_question: str | None
     # For explained: the date of its latest verdict.
     verdict_date: datetime | None

@@ -116,8 +116,9 @@ class QuizJudges(Judges):
         if answer is None:
             # The deletion ended while this save waited for its locks.
             return
-        # The quiz questions that the verdict is for. None after the final assessment.
         question: QuizQuestion | TryQuestion
+        # The quiz questions that the verdict is for. Empty for a new try after the final assessment.
+        counts_for: list[int]
         if answer.try_question_id is not None:
             question = await db.get_one(TryQuestion, answer.try_question_id)
             counts_for = question.quiz_question_ids
