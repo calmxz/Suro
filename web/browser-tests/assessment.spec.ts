@@ -11,9 +11,11 @@ import {
   quizAll,
   region,
   results,
+  secondQuiz,
   send,
   session,
   startAssessment,
+  startQuiz,
   toSessions,
   tutor,
 } from './support.ts';
@@ -75,6 +77,33 @@ test('the learner takes the final assessment one objective at a time, and the se
   await expect(page.locator('main')).not.toContainText(/%|score|\bgaps?\b|master/i);
   await toSessions(page);
   await expect(session(page, name)).toContainText('Complete.');
+});
+
+test('the panel hides the hints on the objective in work, and shows the ones on other objectives', async ({
+  page,
+}) => {
+  const hint = 'Your answer said X. That is not correct, because Y.';
+  await startQuiz(page);
+  await answerAll(page, [reteach, fine, fine]);
+  await secondQuiz(page, reteach);
+  const lines = panel(page).locator('.objectives li li');
+  const later = comeBack(page).locator('li');
+  await expect(lines.filter({ hasText: hint })).toHaveCount(2);
+  await expect(later.filter({ hasText: hint })).toHaveCount(2);
+
+  await startAssessment(page);
+  await expect(lines.first()).toHaveText('Concept C1 Not yet');
+  await expect(later.first()).toHaveText('Concept C1');
+  await expect(lines.filter({ hasText: hint })).toContainText(['Concept C3']);
+  await expect(later.filter({ hasText: hint })).toContainText(['Concept C3']);
+
+  await send(page, reteach, answerBox(page));
+  await expect(tutor(page).last()).toHaveText('New use question 1 on Concept C2?');
+  await expect(lines.first()).toHaveText('Concept C1 Not yet');
+  await send(page, fine, answerBox(page));
+  await expect(results(page)).toBeVisible();
+  await expect(lines.first()).toContainText(hint);
+  await expect(later.first()).toContainText(hint);
 });
 
 test('a close answer brings one more question, and an open idea shows by its name in the result', async ({

@@ -328,9 +328,15 @@ async def teaching_view(
         for concept_id, a in newest_on.items()
         if a.try_question_id is not None and a.verdict == "move_on"
     }
+    # The concepts that wait for a result of the final assessment, or of the new check that runs.
+    asked: set[int] = set()
+    if conversation is not None and conversation.state == "assessment":
+        in_work = assessments[conversation.objective_id].concepts
+        asked = {c.concept.id for c in in_work if c.slots}
     panel = panel_of(
         rows,
         hidden=hidden,
+        asked=asked,
         unchecked=unchecked,
         workable=workable,
         again=again,

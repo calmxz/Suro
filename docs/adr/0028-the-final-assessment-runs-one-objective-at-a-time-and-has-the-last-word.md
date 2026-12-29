@@ -26,6 +26,7 @@ The spec decided the rules, in [the comment on the final assessment](https://git
 14. **A concept that becomes available after its objective was done gets its questions later.** The final assessment is over only when no such concept is left.
 15. **A reteach on one question of a procedure wins over two refused verdicts on the other one.** The concept is then a gap and not unavailable. The spec has both rules and does not say which one wins.
 16. **The turn of an answer to a question that Suro showed is marked as `quiz_answer`.** The tutor's rule on the language needs it: see point 4 of ADR 0021. Before, code compared the time and the text of the answer with the saved answers.
+17. **The concept panel hides the hint on each concept that Suro asks about now.** These are the concepts of the objective in work, or the one concept of a new check. The hint is about an earlier answer, and it can help with the new question. The server sends no hint, as point 5 of ADR 0015 does for the verdicts of a quiz. The state stays "Not yet", and the hints on other concepts stay. The hint stays hidden while Suro reads an answer or writes another question. When the questions are over, the panel shows the hint of the newest verdict. The owner decided this on 2026-12-28, in [issue 208](https://github.com/calmxz/Suro/issues/208).
 
 ## Considered options
 
@@ -36,6 +37,7 @@ The spec decided the rules, in [the comment on the final assessment](https://git
 
 ## Consequences
 
+- During the questions, the learner can still scroll up to Suro's explanations, as in a quiz.
 - A learner who does not press "Try again" can complete a session without the concepts that a model refused. The result names them.
 - A gap that the final assessment left closes through new tries or a new check: see ADR 0029.
 - A question that rewords a quiz question passes the check of point 13. Only the instruction forbids it. [Test the questions and verdicts of the final assessment](https://github.com/calmxz/Suro/issues/94) tests the question writer.

@@ -22,6 +22,7 @@ import { test } from './worker.ts';
 // The judge of the browser server reads the words of the answer: see
 // server/tests/browser_server.py. Any other answer is explained.
 const reteach = 'Suro judges this reteach: cells eat light.';
+const hint = 'Your answer said X. That is not correct, because Y.';
 const refuse = 'Suro refuses this judge. Cells make energy.';
 const fine = 'Cells make energy from food.';
 
@@ -165,4 +166,23 @@ test('on a narrow screen, the panel closes when the learner starts something fro
   await expect(panel(page)).toBeHidden();
   await expect(region(page, 'New check on Concept C1')).toBeVisible();
   await expect(answerBox(page)).toBeEditable();
+});
+
+test('the panel hides the hint on the concept of a new check, and shows the newest one after it', async ({
+  page,
+}) => {
+  await assessAll(page, reteach);
+  await spendTries(page, 'C1', reteach);
+  await expect(line(page, 'C1')).toContainText(hint);
+  await expect(comeBack(page)).toContainText(hint);
+
+  await comeBack(page).getByRole('button', { name: 'Check this again' }).click();
+  await expect(tutor(page).last()).toHaveText('New use question 2 on Concept C1?');
+  await expect(line(page, 'C1')).toHaveText('Concept C1 Not yet');
+  await expect(comeBack(page)).toContainText('Concept C1');
+  await expect(panel(page)).not.toContainText(hint);
+  await send(page, reteach, answerBox(page));
+
+  await expect(line(page, 'C1')).toContainText(hint);
+  await expect(comeBack(page)).toContainText(hint);
 });

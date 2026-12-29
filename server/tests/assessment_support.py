@@ -249,9 +249,12 @@ async def new_try(
     return await settled(client, material_id)
 
 
-async def on_c3(client: httpx.AsyncClient, ai: ScriptedAi) -> int:
-    """A material whose first objective is done. C3 is open, and C4 comes after it."""
-    material_id = await quizzed_all(client, ai)
+async def on_c3(client: httpx.AsyncClient, ai: ScriptedAi, *quiz: str | AiReply) -> int:
+    """A material whose first objective is done. C3 is open, and C4 comes after it.
+
+    The quizzes had these verdicts, and then move ons.
+    """
+    material_id = await quizzed_all(client, ai, *quiz)
     await take_part(client, ai, material_id)
     await start(client, material_id)
     return material_id
