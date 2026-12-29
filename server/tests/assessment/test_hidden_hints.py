@@ -86,9 +86,7 @@ async def test_the_hint_stays_hidden_while_suro_reads_the_answer_or_writes_anoth
     ai = HeldAi("nothing")
     async with open_client(empty_database, OutsideServices(ai, clock, storage)) as client:
         material_id = await on_c3(client, ai, *QUIZ)
-        await reply_to(client, material_id)
-        await once_read(client, material_id)
-        # The answer on C3 is on the way, so it brings one more question.
+        # The answer on C3, which has the hint, is on the way, so it brings one more question.
         ai.scripts["judge"] = [PROBE]
         ai.job = "judge"
         await reply_to(client, material_id)
