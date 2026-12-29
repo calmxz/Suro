@@ -51,6 +51,16 @@ async def test_an_unusable_reply_saves_nothing_and_still_writes_a_ledger_line(
     assert line.output_tokens == 1000
 
 
+async def test_the_split_forbids_a_quiz_question_that_gives_away_the_answer_to_another_one(
+    client: httpx.AsyncClient, ai: ScriptedAi
+) -> None:
+    await give_pdf(client)
+
+    [split] = [request for request in ai.requests if request.job == "split"]
+    text = split.messages[0]["content"][-1]["text"]
+    assert "No quiz question states a rule, a fact, or a result that another quiz question" in text
+
+
 BROKEN = [
     (
         [objective(f"O{o}", [concept(f"C{o}.{n}") for n in range(5)]) for o in range(7)],

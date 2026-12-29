@@ -79,6 +79,27 @@ async def test_the_first_call_writes_one_question_of_each_kind_and_names_no_miss
     assert "on the way" not in writer_text(request)
 
 
+RULES = [
+    "Every number in a question must fit the other numbers",
+    "needs no step that neither the pages nor the list",
+    "Do not use a case that the material calls unclear or disputed",
+    "No question states a rule, a fact, or a result that another question asks for",
+]
+
+
+async def test_the_rules_against_faulty_questions_are_in_each_call_of_the_question_writer(
+    client: httpx.AsyncClient, ai: ScriptedAi
+) -> None:
+    material_id = await on_c3(client, ai)
+    await probed(client, ai, material_id)
+
+    first, _, one_more = [writer_text(request) for request in writer_requests(ai)]
+
+    assert ("on the way" in first, "on the way" in one_more) == (False, True)
+    for text in (first, one_more):
+        assert [rule for rule in RULES if rule not in text] == []
+
+
 async def test_a_question_from_before_the_answer_never_comes_after_a_probe(
     client: httpx.AsyncClient, empty_database: Database, ai: ScriptedAi
 ) -> None:
