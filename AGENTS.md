@@ -15,7 +15,7 @@ These locations override any global rule.
 - **Before you write or review code, a test, or a migration, or change a dependency:** `CODING_STANDARDS.md`.
 - **Before the first edit of a screen, before you write or update a pull request, and before you suggest how to merge it:** `docs/agents/pull-request.md`.
 - **When a change is written, before its review and its push:** `docs/agents/checks.md`.
-- **When the code of a ticket is written, and before you start or handle any review:** `docs/agents/finish-ticket.md`. Read its step 6 when the owner says that a pull request is merged, and before you delete a work folder.
+- **When the code of a ticket is written, and before you start or handle a review (`mattpocock-skills:code-review`, `/simplify`, `/security-review`, or `/code-review`):** `docs/agents/finish-ticket.md`. Read its step 6 when the owner says that a pull request is merged, and before you delete a work folder.
 - **Before you write `HANDOFF.md`, and before a session ends:** `docs/agents/write-handoff.md`.
 
 ## Guardrails
