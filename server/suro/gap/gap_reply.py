@@ -84,29 +84,37 @@ def try_note(concept: GapConcept, try_number: int, *, said: bool) -> str:
     )
     over = "final assessment" if concept.by_assessment else "quiz"
     # A right answer closes each open question, so the new one must ask for all that is missing.
-    parts = f"{EACH_PART}\n" if len(concept.not_shown) > 1 else ""
+    several = len(concept.not_shown) > 1
+    parts = f"{EACH_PART}\n" if several else ""
+    job = _close_job if concept.close() else _reteach_job
     return (
         f"The {over} is over, and the learner works again on the concept "
         f"{tutor.quoted(concept.name)}. This is try {try_number} of {TRIES} on it. {learner}\n"
         f"The answers on it that did not show the idea yet:\n{_verdicts(concept)}\n{parts}"
-        f"{_close_job(concept.name) if concept.close() else _reteach_job(concept.name)} "
+        f"{job(concept.name, several=several)} "
         f"{NEW_TRY_FIELDS}"
     )
 
 
-def _close_job(name: str) -> str:
+def _close_job(name: str, *, several: bool) -> str:
+    asks = (
+        "that asks for each of those missing parts, and that asks the learner to apply them"
+        if several
+        else "on that missing part, which asks the learner to apply it"
+    )
     return (
         f"The answers were on the way. Explain only the part of {tutor.quoted(name)} that was "
         "missing, in a few short sentences. Do not explain the whole concept again, and do not "
-        f"repeat the objective. {NEW_QUESTION} on that missing part, which asks the learner to apply it."
+        f"repeat the objective. {NEW_QUESTION} {asks}."
     )
 
 
-def _reteach_job(name: str) -> str:
+def _reteach_job(name: str, *, several: bool) -> str:
+    needs = "each part that is still open" if several else "the part that was missing"
     return (
         f"Explain only {tutor.quoted(name)} again, in a different way than before. Do not "
-        f"repeat the objective. {NEW_QUESTION} that asks the learner to apply the idea, and that needs the "
-        "part that was missing."
+        f"repeat the objective. {NEW_QUESTION} that asks the learner to apply the idea, and that needs "
+        f"{needs}."
     )
 
 

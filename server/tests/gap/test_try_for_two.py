@@ -165,7 +165,24 @@ async def test_the_note_asks_for_each_missing_part_of_two_open_questions(
     assert json.dumps(C2_REASON) in note
     assert json.dumps(C2_SECOND_REASON) in note
     assert "ask for each missing part" in note
-    assert "no other part" not in note
+    # No later sentence of the note speaks of one part only.
+    assert "that missing part" not in note
+    assert "the part that was missing" not in note
+
+
+async def test_after_probes_on_two_questions_the_note_asks_for_each_missing_part(
+    client: httpx.AsyncClient, ai: ScriptedAi
+) -> None:
+    verdicts = [judged(), judged("probe", "One."), judged("probe", "Two."), *[judged()] * 4]
+    material_id = await quizzed(client, ai, verdicts)
+    await work(client, material_id, "Concept C2")
+    ai.scripts["tutor"] = [tried()]
+
+    await explain(client, material_id, None)
+
+    note = note_of(tutor_requests(ai)[-1])
+    assert "one new question that asks for each of those missing parts" in note
+    assert "that missing part" not in note
 
 
 async def test_the_note_of_one_open_question_does_not_speak_of_several_parts(
