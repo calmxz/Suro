@@ -916,6 +916,8 @@ export interface components {
             reason: string | null;
             /** Latest Try Right */
             latest_try_right: boolean;
+            /** Open Question */
+            open_question: string | null;
             /** Verdict Date */
             verdict_date: string | null;
             /** Unchecked Answers */

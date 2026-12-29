@@ -53,8 +53,8 @@ async def test_the_note_of_a_new_try_names_the_question_that_the_latest_answer_a
     await explain(client, material_id, "Why food?")
 
     note = note_of(tutor_requests(ai)[asked])
-    assert json.dumps(TRY_QUESTION) in note
-    assert "Question 1 on C1?" not in note
+    assert f"- Question: {json.dumps(TRY_QUESTION)}. Latest verdict: probe." in note
+    assert '- Question: "Question 1 on C1?"' not in note
 
 
 async def test_after_a_pause_the_handoff_quotes_every_new_explanation_of_the_concept(
@@ -157,10 +157,10 @@ async def test_work_on_a_concept_with_no_try_left_opens_the_full_teaching_with_n
     assert len(ai.requests) == asked
 
 
-async def test_after_a_second_try_with_no_move_on_the_third_counts_for_the_same_question(
+async def test_after_a_second_try_with_no_move_on_the_third_counts_for_the_same_questions(
     client: httpx.AsyncClient, empty_database: Database, ai: ScriptedAi
 ) -> None:
-    # C2 has two questions with no move on. The second try counts for the first one.
+    # C2 has two questions with no move on.
     material_id = await at_last(client, ai, "Concept C2")
     await later(client, material_id)
 
@@ -168,9 +168,9 @@ async def test_after_a_second_try_with_no_move_on_the_third_counts_for_the_same_
 
     second, third = await try_questions(empty_database)
     async with empty_database.transaction() as db:
-        counted = {
-            (await db.get_one(QuizQuestion, q.quiz_question_id)).question for q in (second, third)
-        }
-    assert counted == {"Question 1 on C2?"}
-    # The second question gets no new try: only the full teaching.
+        counted = [
+            [(await db.get_one(QuizQuestion, i)).question for i in q.quiz_question_ids]
+            for q in (second, third)
+        ]
+    assert counted == [["Question 1 on C2?", "Question 2 on C2?"]] * 2
     assert worked.json()["state"] == "gap_last"

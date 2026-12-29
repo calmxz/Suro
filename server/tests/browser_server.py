@@ -55,6 +55,8 @@ NAMED = re.compile(rb"Suro names this ([^.]+)\.")
 REFUSED_CONCEPT = re.compile(rb"Suro refuses to explain (C\d)")
 # Suro refuses to write the first questions of the final assessment. "Try again" works.
 NO_ASSESSMENT = b"Suro refuses the final questions"
+# The question writer leaves out the "why" question of each procedure.
+NO_WHY = b"Suro writes no final why question"
 # Suro refuses to write a new question in place of one whose answer it could not check.
 NO_NEW_QUESTION = b"Suro refuses each new question"
 FIRST_MESSAGE = "Cells make energy from food.\nWhat do cells make?"
@@ -233,7 +235,12 @@ class BrowserAi(ScriptedAi):
             if NO_ASSESSMENT in data and data not in self.refused_writers:
                 self.refused_writers.add(data)
                 return ai_reply("", stop_reason="refusal")
-            return write_asked(request, prefix="")
+            reply = write_asked(request, prefix="")
+            if NO_WHY in data:
+                questions = json.loads(reply.text())["questions"]
+                asked = [q for q in questions if q["asks"] != "why"]
+                return ai_reply(json.dumps({"questions": asked}))
+            return reply
         if request.job == "objective_change":
             await asyncio.sleep(0.3)
             return change_reply(request)

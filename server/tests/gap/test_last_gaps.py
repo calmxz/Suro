@@ -73,14 +73,14 @@ async def test_a_gap_of_the_final_assessment_gets_two_new_tries_also_after_three
     assert "The try reason of a reteach." in note_of(tutor_requests(ai)[-1])
 
 
-async def test_a_procedure_with_two_missing_parts_needs_a_move_on_for_each(
-    client: httpx.AsyncClient, ai: ScriptedAi, clock: FixedClock
+async def test_a_new_question_from_before_adr_0034_closes_one_of_two_parts_of_a_procedure(
+    client: httpx.AsyncClient, empty_database: Database, ai: ScriptedAi, clock: FixedClock
 ) -> None:
     material_id = await quizzed_all(client, ai)
     await assessed(client, ai, clock, material_id, "move_on", "reteach", "reteach")
 
     await work(client, material_id, "Concept C2")
-    shown = await new_try(client, ai, material_id, "move_on")
+    shown = await new_try(client, ai, material_id, "move_on", for_one_in=empty_database)
     c2 = concept_of(shown, "C2")
     assert (c2["state"], c2["move_ons"], shown["assessment"]["complete"]) == ("not_yet", 1, False)
     await work(client, material_id, "Concept C2")

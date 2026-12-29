@@ -296,7 +296,7 @@ test('an answer that arrived although its reply was lost shows once, and the nex
   await expect(page.getByRole('alert')).toHaveCount(0);
 });
 
-test('after the final assessment, a right answer to a new try says that it was right while the other question is open', async ({
+test('after the final assessment, a right answer to one new question closes both questions of a procedure', async ({
   page,
 }) => {
   await quizAll(page);
@@ -314,9 +314,7 @@ test('after the final assessment, a right answer to a new try says that it was r
 
   await send(page, fine, answerBox(page));
 
-  await expect(results(page).locator('li').last()).toHaveText(
-    `Concept C4 Not yetYour latest answer was right. One question on this concept is still open. This hint is about your earlier answer to it:${hint}`,
-  );
+  await expect(results(page).locator('li').last()).toHaveText('Concept C4 Explained');
 });
 
 test('after the final assessment, a right answer to a new try says when Suro could not check the answer to the open question', async ({
@@ -336,7 +334,30 @@ test('after the final assessment, a right answer to a new try says when Suro cou
   await send(page, fine, answerBox(page));
 
   await expect(results(page).locator('li').last()).toHaveText(
-    'Concept C4 Not yetYour latest answer was right. One question on this concept is still open. Suro could not check your answer to it. You can ask for a new check in the concept panel.',
+    'Concept C4 Not yetYour latest answer was right. One question on this concept is still open: \u201cNew why question 1 on Concept C4?\u201dSuro could not check your answer to it. You can ask for a new check in the concept panel.',
   );
   await expect(comeBack(page).getByRole('button', { name: 'Check this again' })).toBeVisible();
+});
+
+test('after a right answer to a new try, Suro does not speak of an answer to a question that it never asked', async ({
+  page,
+}) => {
+  await quizAll(page, fine, 'Suro writes no final why question. Cells make energy from food.');
+  await startAssessment(page);
+  for (const text of [fine, fine]) {
+    await send(page, text, answerBox(page));
+  }
+  await button(page, 'Go on').click();
+  await expect(tutor(page).last()).toHaveText('New use question 1 on Concept C3?');
+  for (const text of [fine, reteach]) {
+    await send(page, text, answerBox(page));
+  }
+  await comeBack(page).getByRole('button', { name: 'Work on this now' }).click();
+  await button(page, 'Skip this').click();
+
+  await send(page, fine, answerBox(page));
+
+  await expect(results(page).locator('li').last()).toHaveText(
+    'Concept C4 Not yetYour latest answer was right. One question on this concept is still open.Suro has not asked it yet. You can ask for a new check in the concept panel.',
+  );
 });

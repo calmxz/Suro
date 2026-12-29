@@ -4,6 +4,7 @@ from sqlalchemy import exists, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from suro.assessment.assessment_rules import assessments_of
+from suro.gap.gap_models import TryQuestion
 from suro.judge import judge
 from suro.judge.judging import (
     JudgeClaim,
@@ -14,14 +15,7 @@ from suro.judge.judging import (
     save_result,
 )
 from suro.judge.mastery import record_new_try, record_verdict
-from suro.models import (
-    Concept,
-    MasteryRecord,
-    QuizAnswer,
-    QuizQuestion,
-    TryQuestion,
-    TutorConversation,
-)
+from suro.models import Concept, MasteryRecord, QuizAnswer, QuizQuestion, TutorConversation
 
 
 def after_try(
@@ -123,10 +117,14 @@ class QuizJudges(Judges):
             # The deletion ended while this save waited for its locks.
             return
         question: QuizQuestion | TryQuestion
-        if answer.quiz_question_id is not None:
-            question = await db.get_one(QuizQuestion, answer.quiz_question_id)
-        else:
+        # The quiz questions that the verdict is for. Empty for a new try after the final assessment.
+        counts_for: list[int]
+        if answer.try_question_id is not None:
             question = await db.get_one(TryQuestion, answer.try_question_id)
+            counts_for = question.quiz_question_ids
+        else:
+            question = await db.get_one(QuizQuestion, answer.quiz_question_id)
+            counts_for = [question.id]
         concept_id = question.concept_id
         if not save_result(answer, claim, result, self.outside.clock.now()):
             return
@@ -149,8 +147,10 @@ class QuizJudges(Judges):
             ):
                 await make_unavailable(db, concept_id, conversation)
             return
-        if isinstance(question, QuizQuestion):
-            await record_verdict(db, question, answer.id, result.verdict, answer.try_number)
+        if counts_for:
+            await record_verdict(
+                db, concept_id, counts_for, answer.id, result.verdict, answer.try_number
+            )
         else:
             await db.flush()
             assessments = await assessments_of(db, claim.material_id)

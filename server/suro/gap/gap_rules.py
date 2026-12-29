@@ -12,10 +12,12 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Literal
 
-from sqlalchemy import select
+from sqlalchemy import exists, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from suro.assessment.assessment_models import AssessmentQuestion
 from suro.assessment.assessment_rules import Assessment, NewTry, Slot, assessments_of
+from suro.gap.gap_models import TryQuestion
 from suro.judge.judge import TRIES
 from suro.judge.judging import NEW_QUESTION_AFTER, being_read
 from suro.models import (
@@ -25,7 +27,6 @@ from suro.models import (
     QuestionVerdict,
     QuizAnswer,
     QuizQuestion,
-    TryQuestion,
     TutorConversation,
 )
 from suro.quiz.quiz_queries import QuizItem, answers_of, next_item, open_item, quiz_order
@@ -50,18 +51,11 @@ NOT_MOVE_ON = ("probe", "reteach")
 
 
 @dataclass(frozen=True)
-class CountsFor:
-    """What a new try counts for: a quiz question, or a question of the final assessment."""
-
-    quiz_question_id: int | None = None
-    assessment_question_id: int | None = None
-
-
-@dataclass(frozen=True)
 class LatestQuestionVerdict:
     """A question that a new try can count for, with its latest verdict and the judge's reason."""
 
-    counts_for: CountsFor
+    # Of the quiz, or of the final assessment: see GapConcept.by_assessment.
+    question_id: int
     # The question that the answer with the latest verdict answered: that one, or the question of a
     # new try.
     asked: str
@@ -70,13 +64,13 @@ class LatestQuestionVerdict:
 
 
 @dataclass(frozen=True)
-class FailedAnswer:
-    """An answer that the judge refused, or that its reply was too long for."""
+class Answered:
+    """An answer on a concept, with the questions that it counts for."""
 
-    # A new question counts for the same one and the same try.
-    counts_for: CountsFor
-    try_number: int
-    # The question that the answer answered.
+    # Of the quiz, or of the final assessment: see GapConcept.by_assessment.
+    question_ids: list[int]
+    answer: QuizAnswer
+    # The question that the learner answered.
     asked: str
 
 
@@ -109,23 +103,23 @@ class GapConcept:
     by_assessment: bool
     # A question on the concept has an answer, so the learner knows the concept.
     answered: bool
-    # The first question whose newest answer needs a new question.
-    failed: FailedAnswer | None
+    # The newest answer of the first question that needs a new one: the judge refused the answer, or
+    # its reply was too long. The new question counts for the same ones and the same try.
+    failed: Answered | None
 
     @property
     def not_shown(self) -> list[LatestQuestionVerdict]:
-        """The questions whose latest answer did not show the idea yet."""
-        return [q for q in self.questions if q.verdict in NOT_MOVE_ON]
+        """The questions whose latest answer did not show the idea yet.
 
-    def counted(self) -> LatestQuestionVerdict | None:
-        """The question that the next try counts for: the first one with no move on."""
-        return next(iter(self.not_shown), None)
+        The next try counts for each of them: see ADR 0034.
+        """
+        return [q for q in self.questions if q.verdict in NOT_MOVE_ON]
 
     def can_try(self) -> bool:
         """A new try can start on the concept, or its open question can show again.
 
-        Each quiz question of the concept needs a verdict first, so that a try counts for the
-        right one. The final assessment can decide with a question that Suro could not check.
+        Each quiz question of the concept needs a verdict first, so that a try counts for each
+        open one. The final assessment can decide with a question that Suro could not check.
         """
         return (
             self.can_ask
@@ -133,7 +127,7 @@ class GapConcept:
             and self.state == "gap"
             and self.tries < TRIES
             and (self.by_assessment or all(q.verdict is not None for q in self.questions))
-            and self.counted() is not None
+            and bool(self.not_shown)
             and self.pending_answer is None
         )
 
@@ -349,7 +343,7 @@ async def gap_concepts(
     for question, tried, verdict, reason in questions:
         results.setdefault(question.concept_id, []).append(
             LatestQuestionVerdict(
-                CountsFor(quiz_question_id=question.id),
+                question.id,
                 tried or question.question,
                 verdict,
                 reason,
@@ -366,13 +360,9 @@ async def gap_concepts(
         if decided:
             # The question writer can leave out one question of a procedure.
             of_concept = [_latest_of(slot) for slot in decided if slot.asked]
-            new = sorted((t for slot in decided for t in slot.tries), key=lambda t: t.question.id)
+            new = assessed[concept_id].tries
             answered = [
-                (
-                    CountsFor(assessment_question_id=t.question.assessment_question_id),
-                    t.answer,
-                    t.question.question,
-                )
+                Answered(t.question.assessment_question_ids, t.answer, t.question.question)
                 for t in new
                 if t.answer is not None
             ]
@@ -380,20 +370,15 @@ async def gap_concepts(
             of_concept = results.get(concept_id, [])
             of_tries = [t for t in try_questions if t.concept_id == concept_id]
             new = [NewTry(t, answer_of_try.get(t.id)) for t in of_tries]
-            text_of_try = {t.id: t.question for t in of_tries}
-            # The answers are in order, so the last one of each quiz question is its newest.
-            answered = [
-                (
-                    CountsFor(quiz_question_id=a.quiz_question_id),
-                    a,
-                    text_of_try.get(
-                        a.try_question_id or 0, asked_in_quiz[a.quiz_question_id].question
-                    ),
-                )
-                for a in answers
-                if a.quiz_question_id in asked_in_quiz
-                and asked_in_quiz[a.quiz_question_id].concept_id == concept_id
-            ]
+            tries_by_id = {t.id: t for t in of_tries}
+            answered = []
+            for a in answers:
+                quizzed = asked_in_quiz.get(a.quiz_question_id or 0)
+                if quizzed is None or quizzed.concept_id != concept_id:
+                    continue
+                tried = tries_by_id.get(a.try_question_id or 0)
+                ids = [quizzed.id] if tried is None else tried.quiz_question_ids
+                answered.append(Answered(ids, a, (tried or quizzed).question))
         newest = new[-1] if new else None
         if newest is not None and newest.answer is not None and newest.answer.verdict is not None:
             newest = None
@@ -412,7 +397,9 @@ async def gap_concepts(
                     and t.answer.verdict in NOT_MOVE_ON
                     for t in new
                 ),
-                waiting=any(a.verdict is None and a.failure is None for _, a, _ in answered),
+                waiting=any(
+                    a.answer.verdict is None and a.answer.failure is None for a in answered
+                ),
                 can_ask=can_ask,
                 unavailable=unavailable,
                 refused_in_assessment=refused_in_assessment,
@@ -426,26 +413,21 @@ async def gap_concepts(
 
 
 def _latest_of(slot: Slot) -> LatestQuestionVerdict:
-    counts_for = CountsFor(assessment_question_id=slot.asked[-1].question.id)
+    question = slot.asked[-1].question
     if slot.latest is None:
-        return LatestQuestionVerdict(counts_for, slot.asked[-1].question.question, None, None)
+        return LatestQuestionVerdict(question.id, question.question, None, None)
     asked, answer = slot.latest
-    return LatestQuestionVerdict(counts_for, asked, answer.verdict, answer.reason)
+    return LatestQuestionVerdict(question.id, asked, answer.verdict, answer.reason)
 
 
-def _failed(
-    questions: list[LatestQuestionVerdict],
-    answered: list[tuple[CountsFor, QuizAnswer, str]],
-) -> FailedAnswer | None:
-    """The answered ones are the answers on the concept in order.
-
-    Each has what it counts for, and the question that it answered.
-    """
-    newest = {counts_for: (a, asked) for counts_for, a, asked in answered}
+def _failed(questions: list[LatestQuestionVerdict], answered: list[Answered]) -> Answered | None:
+    """The answered ones are the answers on the concept in order."""
+    # The last one of each question is its newest.
+    newest = {id_: a for a in answered for id_ in a.question_ids}
     for q in questions:
-        a, asked = newest.get(q.counts_for, (None, ""))
-        if a is not None and a.verdict is None and a.failure in NEW_QUESTION_AFTER:
-            return FailedAnswer(q.counts_for, a.try_number, asked)
+        a = newest.get(q.question_id)
+        if a and a.answer.verdict is None and a.answer.failure in NEW_QUESTION_AFTER:
+            return a
     return None
 
 
@@ -462,3 +444,29 @@ async def gap_concept(
 async def concept_in_work(db: AsyncSession, conversation: TutorConversation) -> GapConcept:
     """The concept that the learner works on, in the states that start with "gap_"."""
     return await gap_concept(db, conversation, conversation.gap_concept_id)
+
+
+async def earlier_questions(db: AsyncSession, concept_id: int) -> list[str]:
+    """Each question on the concept that the learner got: of the quiz, the checks, and new tries.
+
+    After a pause, the conversation that the tutor gets can lack them.
+    """
+    answered = exists().where(QuizAnswer.quiz_question_id == QuizQuestion.id)
+    of_quiz = (
+        select(QuizQuestion.question)
+        .where(QuizQuestion.concept_id == concept_id, answered)
+        .order_by(QuizQuestion.position)
+    )
+    of_checks = (
+        select(AssessmentQuestion.question)
+        .where(
+            AssessmentQuestion.concept_id == concept_id, AssessmentQuestion.asked_at.is_not(None)
+        )
+        .order_by(AssessmentQuestion.id)
+    )
+    of_tries = (
+        select(TryQuestion.question)
+        .where(TryQuestion.concept_id == concept_id)
+        .order_by(TryQuestion.id)
+    )
+    return [text for query in (of_quiz, of_checks, of_tries) for text in await db.scalars(query)]

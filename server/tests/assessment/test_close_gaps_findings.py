@@ -56,6 +56,13 @@ async def test_a_procedure_with_no_usable_why_question_still_shows_its_gap(
     c2 = concept_of(shown, "C2")
     assert (c2["state"], c2["reason"]) == ("not_yet", "Hint: reteach.")
 
+    # After a right new try, no text can show for the question that Suro never asked.
+    clock.time += timedelta(minutes=1)
+    await take_part(client, ai, material_id)
+    await work(client, material_id, "Concept C2")
+    c2 = concept_of(await new_try(client, ai, material_id, "move_on"), "C2")
+    assert (c2["latest_try_right"], c2["open_question"], c2["reason"]) == (True, None, None)
+
 
 async def broken_third_try(client: httpx.AsyncClient, ai: ScriptedAi, clock: FixedClock) -> int:
     """C1 is a gap of the final assessment. The judge call of try 3 broke, and the learner left."""
@@ -97,13 +104,15 @@ async def test_the_note_of_the_full_explanation_names_the_last_try_after_two_new
 
 
 async def test_the_note_after_a_move_on_at_the_last_try_does_not_say_that_the_try_failed(
-    client: httpx.AsyncClient, ai: ScriptedAi, clock: FixedClock
+    client: httpx.AsyncClient, empty_database: Database, ai: ScriptedAi, clock: FixedClock
 ) -> None:
     material_id = await quizzed_all(client, ai)
     await assessed(client, ai, clock, material_id, "move_on", "reteach", "reteach")
     await work(client, material_id, "Concept C2")
     await new_try(client, ai, material_id, "reteach")
-    shown = await new_try(client, ai, material_id, "move_on", "All of it.")
+    shown = await new_try(
+        client, ai, material_id, "move_on", "All of it.", for_one_in=empty_database
+    )
     c2 = concept_of(shown, "C2")
     assert (c2["state"], c2["move_ons"], c2["tries"]) == ("not_yet", 1, 3)
     assert (await work(client, material_id, "Concept C2")).json()["state"] == "gap_last"
@@ -117,7 +126,7 @@ async def test_the_note_after_a_move_on_at_the_last_try_does_not_say_that_the_tr
     assert "New use question 1 on C2?" not in note
 
 
-async def test_the_note_of_a_new_try_tells_which_of_two_missing_parts_the_question_covers(
+async def test_the_note_of_a_new_try_names_both_missing_parts_of_a_procedure(
     client: httpx.AsyncClient, ai: ScriptedAi, clock: FixedClock
 ) -> None:
     material_id = await quizzed_all(client, ai)
@@ -127,9 +136,8 @@ async def test_the_note_of_a_new_try_tells_which_of_two_missing_parts_the_questi
     await explain(client, material_id, None)
 
     note = note_of(tutor_requests(ai)[-1])
-    # The try counts for "use". The note names that question alone, or once more than the other one.
-    use, why = (note.count(f"New {asks} question 1 on C2?") for asks in ("use", "why"))
-    assert use > why, note
+    assert [note.count(f"New {asks} question 1 on C2?") for asks in ("use", "why")] == [1, 1], note
+    assert "ask for each missing part" in note
 
 
 async def test_a_quiz_answer_is_not_read_again_after_the_final_assessment_decided_its_concept(

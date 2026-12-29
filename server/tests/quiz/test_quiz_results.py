@@ -45,6 +45,7 @@ def not_asked(concept: dict, name: str, count: int) -> dict:
         question_count=count,
         reason=None,
         latest_try_right=False,
+        open_question=None,
         verdict_date=None,
         unchecked_answers=0,
         tries=0,

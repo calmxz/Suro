@@ -54,7 +54,7 @@ export function ConceptLine({
   nameId?: string;
 }) {
   // With no hint and no answer in the count, the open question is one of the final assessment whose
-  // answer Suro never checked. No new try counts for it: see point 9 of ADR 0029. The server also
+  // answer Suro never checked, or one that Suro could not write and never asked. No new try counts for it: see point 9 of ADR 0029. The server also
   // hides the hint while Suro asks about the concept, but no results show then.
   const neverChecked = concept.reason === null && concept.unchecked_answers === 0;
   return (
@@ -64,14 +64,23 @@ export function ConceptLine({
         {inResults ? stateWords[concept.state] : panelState(concept)}
       </span>
       {inResults && concept.latest_try_right && (
-        <p className="reason">
-          Your latest answer was right. One question on this concept is still open.
-          {concept.reason !== null && ' This hint is about your earlier answer to it:'}
-          {neverChecked && ' Suro could not check your answer to it.'}
-          {neverChecked &&
-            concept.can_check &&
-            ' You can ask for a new check in the concept panel.'}
-        </p>
+        <>
+          <p className="reason">
+            Your latest answer was right. One question on this concept is still open
+            {concept.open_question === null ? '.' : `: \u201c${concept.open_question}\u201d`}
+          </p>
+          {concept.reason !== null && (
+            <p className="reason">This hint is about your earlier answer to it:</p>
+          )}
+          {neverChecked && (
+            <p className="reason">
+              {concept.open_question === null
+                ? 'Suro has not asked it yet.'
+                : 'Suro could not check your answer to it.'}
+              {concept.can_check && ' You can ask for a new check in the concept panel.'}
+            </p>
+          )}
+        </>
       )}
       {concept.state === 'not_yet' && concept.reason !== null && (
         <p className="reason">{concept.reason}</p>

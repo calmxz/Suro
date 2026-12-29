@@ -179,14 +179,14 @@ async def test_on_a_break_a_new_try_shows_the_results_of_its_objective(
 
 
 async def test_after_the_last_quiz_a_right_try_with_another_open_question_shows_its_words_and_hint(
-    client: httpx.AsyncClient, ai: ScriptedAi
+    client: httpx.AsyncClient, empty_database: Database, ai: ScriptedAi
 ) -> None:
     # C2 of the first objective has two questions, and the learner missed both.
     missed = judged("probe", "The reason.", hint="The hint.")
     material_id = await quizzed_all(client, ai, "move_on", missed, missed)
     await work(client, material_id, "Concept C2")
 
-    shown = await new_try(client, ai, material_id, "move_on")
+    shown = await new_try(client, ai, material_id, "move_on", for_one_in=empty_database)
 
     assert (shown["state"], shown["every_objective_done"]) == ("results", True)
     assert results(shown) == ["Concept C1", "Concept C2"]

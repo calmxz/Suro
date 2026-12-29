@@ -3,10 +3,11 @@
 from typing import Any
 
 import httpx
-from sqlalchemy import select
+from sqlalchemy import select, update
 
 from suro.database import Database
-from suro.models import TryQuestion, TutorConversation
+from suro.gap.gap_models import TryQuestion
+from suro.models import TutorConversation
 from suro.outside import AiReply
 from tests.quiz_support import answer, in_quiz, judged, settled, view
 from tests.support import ScriptedAi
@@ -125,3 +126,9 @@ async def conversation(database: Database) -> TutorConversation:
 async def try_questions(database: Database) -> list[TryQuestion]:
     async with database.transaction() as db:
         return list((await db.scalars(select(TryQuestion).order_by(TryQuestion.id))).all())
+
+
+async def count_for_the_first_only(database: Database) -> None:
+    """Each saved question of a new try counts for one question, as before ADR 0034."""
+    async with database.transaction() as db:
+        await db.execute(update(TryQuestion).values(also_counts_for=[]))

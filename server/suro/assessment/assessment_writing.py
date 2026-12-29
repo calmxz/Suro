@@ -21,10 +21,11 @@ from suro.assessment.assessment_models import Asks, AssessmentAnswer, Assessment
 from suro.assessment.assessment_rules import Assessment, Slot, assessments_of, go_on
 from suro.assessment.question_writer import Missed, Objective, Question, ToWrite
 from suro.database import Database
+from suro.gap.gap_models import TryQuestion
 from suro.judge.judging import make_unavailable
 from suro.ledger import ask
 from suro.material.materials import Claim, budget_used_up
-from suro.models import Concept, Material, QuizQuestion, TryQuestion, TutorConversation, TutorTurn
+from suro.models import Concept, Material, QuizQuestion, TutorConversation, TutorTurn
 from suro.outside import OutsideServices
 from suro.replies import ReadFailure
 from suro.saving import Lost, save

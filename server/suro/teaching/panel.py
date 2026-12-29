@@ -10,21 +10,16 @@ from datetime import datetime
 from typing import Literal
 
 from pydantic import BaseModel
-from sqlalchemy import Nullable, Row, select
+from sqlalchemy import Nullable, Row, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import aliased
 
 from suro.assessment.assessment_rules import Assessment, Slot
+from suro.gap.gap_models import TryQuestion
 from suro.gap.gap_rules import NOT_MOVE_ON
 from suro.judge.judge import PLAIN_HINT, hidden_words, holds_hidden_word, own_words
 from suro.judge.judging import passage_of
-from suro.models import (
-    Concept,
-    MasteryRecord,
-    Objective,
-    QuestionVerdict,
-    QuizAnswer,
-    QuizQuestion,
-)
+from suro.models import Concept, MasteryRecord, Objective, QuestionVerdict, QuizAnswer, QuizQuestion
 
 # The web app owns the words: "Explained", "Not yet", "Not asked yet", "Skipped", and "Unavailable".
 ConceptState = Literal["explained", "not_yet", "not_asked", "skipped", "unavailable"]
@@ -46,6 +41,10 @@ class PanelConcept(BaseModel):
     # is one, is then about an earlier answer to another question. While a new check runs, this is
     # about the answers before it.
     latest_try_right: bool
+    # When latest_try_right: the question that is still open, in the words that the learner
+    # answered: those of its latest verdict, or of the newest answer when it has no verdict. The
+    # reason, if there is one, is about the answer to it. None when Suro never asked it.
+    open_question: str | None
     # For explained: the date of its latest verdict.
     verdict_date: datetime | None
     # The answers on these questions with no verdict that Suro does not read now: the judge call
@@ -78,6 +77,9 @@ class PanelObjective(BaseModel):
 class LatestVerdict:
     """The latest verdict of a question with its reason and date, if it has one."""
 
+    # The question that the answer with this verdict answered: that one, or the question of a new
+    # try. None: Suro never asked one.
+    asked: str | None
     verdict: str | None
     reason: str | None
     hint: str | None
@@ -109,9 +111,12 @@ class PanelRows:
 def _assessed(slot: Slot) -> LatestVerdict:
     """The latest verdict on a question of the final assessment, or on a new try for it."""
     if slot.latest is None:
-        return LatestVerdict(None, None, None, None)
-    _, a = slot.latest
-    return LatestVerdict(a.verdict, a.reason, a.hint, a.judged_at)
+        last = slot.last
+        return LatestVerdict(
+            None if last is None else last.question.question, None, None, None, None
+        )
+    asked, a = slot.latest
+    return LatestVerdict(asked, a.verdict, a.reason, a.hint, a.judged_at)
 
 
 async def panel_rows(
@@ -133,10 +138,22 @@ async def panel_rows(
             .order_by(Objective.position, Concept.position)
         )
     ).all()
+    # A question with no verdict can have a new question in its place, with an answer that Suro could
+    # not check.
+    tried, its_answer = aliased(TryQuestion), aliased(QuizAnswer)
+    answered_last = (
+        select(tried.question)
+        .join(its_answer, its_answer.try_question_id == tried.id)
+        .where(its_answer.quiz_question_id == QuizQuestion.id, QuestionVerdict.verdict.is_(None))
+        .order_by(its_answer.id.desc())
+        .limit(1)
+        .scalar_subquery()
+    )
     questions = (
         await db.execute(
             select(
                 QuizQuestion.concept_id,
+                func.coalesce(TryQuestion.question, answered_last, QuizQuestion.question),
                 QuestionVerdict.verdict,
                 QuizAnswer.reason,
                 QuizAnswer.hint,
@@ -146,13 +163,14 @@ async def panel_rows(
             .join(Objective, Objective.id == Concept.objective_id)
             .outerjoin(QuestionVerdict, QuestionVerdict.quiz_question_id == QuizQuestion.id)
             .outerjoin(QuizAnswer, QuizAnswer.id == QuestionVerdict.answer_id)
+            .outerjoin(TryQuestion, TryQuestion.id == QuizAnswer.try_question_id)
             .where(Objective.material_id == material_id)
             .order_by(QuizQuestion.concept_id, QuizQuestion.position)
         )
     ).all()
     verdicts: dict[int, list[LatestVerdict]] = defaultdict(list)
-    for concept_id, verdict, reason, hint, judged_at in questions:
-        verdicts[concept_id].append(LatestVerdict(verdict, reason, hint, judged_at))
+    for concept_id, asked, verdict, reason, hint, judged_at in questions:
+        verdicts[concept_id].append(LatestVerdict(asked, verdict, reason, hint, judged_at))
     # The final assessment has the last word, and the new tries after it count for its questions.
     for concept in (c for a in assessments.values() for c in a.concepts):
         if concept.decided:
@@ -221,6 +239,7 @@ def panel_of(
             if missing and checked and not mastery and concept_id not in asked_now
             else None,
             latest_try_right=False,
+            open_question=None,
             verdict_date=max((v.judged_at for v in verdicts if v.judged_at), default=None)
             if mastery
             else None,
@@ -236,6 +255,9 @@ def panel_of(
         elif unavailable:
             concept.state, concept.reason = "unavailable", None
         concept.latest_try_right = concept.state == "not_yet" and concept_id in right_tries
+        if concept.latest_try_right:
+            still_open = missing or next((v for v in verdicts if v.verdict is None), None)
+            concept.open_question = None if still_open is None else still_open.asked
         shown.concepts.append(concept)
         shown.explained += concept.state == "explained"
         shown.concept_count += concept.state != "unavailable"

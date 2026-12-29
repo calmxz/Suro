@@ -9,7 +9,7 @@ import httpx
 from suro.database import Database
 from suro.models import MasteryRecord
 from suro.outside import AiReply, AiRequest
-from tests.gap_support import answer_try, explain, tried
+from tests.gap_support import answer_try, count_for_the_first_only, explain, tried
 from tests.objective_support import know, take_quiz
 from tests.quiz_support import judged, settled, view, view_once
 from tests.refusal_support import concept_of, concepts_with
@@ -234,11 +234,18 @@ async def new_try(
     material_id: int,
     verdict: str | AiReply,
     text: str | None = None,
+    *,
+    for_one_in: Database | None = None,
 ) -> dict[str, Any]:
-    """The learner gets the question of a new try on the concept in work, and answers it."""
+    """The learner gets the question of a new try on the concept in work, and answers it.
+
+    With a database, the question counts for one question only, as one from before ADR 0034.
+    """
     ai.scripts["tutor"] = [tried()]
     replied = (await explain(client, material_id, text))[-1]
     assert replied["type"] == "replied"
+    if for_one_in is not None:
+        await count_for_the_first_only(for_one_in)
     ai.scripts["judge"] = [
         judged(verdict, f"The try reason of a {verdict}.", hint=f"Try hint: {verdict}.")
         if isinstance(verdict, str)

@@ -8,7 +8,8 @@ from sqlalchemy import select
 
 from suro.database import Database
 from suro.gap import gap_reply
-from suro.models import Learner, TryQuestion, TutorConversation
+from suro.gap.gap_models import TryQuestion
+from suro.models import Learner, TutorConversation
 from suro.outside import BROKEN_OFF, Attempt, CancelledWithReply, OutsideServices
 from suro.outside.storage import LocalStorage
 from suro.teaching import teaching

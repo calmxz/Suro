@@ -16,7 +16,7 @@ from suro.gap.gap_reply import (
     read_history,
     try_question,
 )
-from suro.gap.gap_rules import GapConcept, gap_concept
+from suro.gap.gap_rules import Answered, GapConcept, gap_concept
 from suro.material.materials import Claim
 from suro.models import Concept, TutorConversation
 from suro.teaching.handoff import History
@@ -39,20 +39,27 @@ def again_failure(failure: Failure, *, teaches: bool) -> str:
 
 def teach_note(name: str) -> str:
     return (
-        f'Suro could not explain the concept "{name}" before, and {ASKED_AGAIN}. '
-        f'Explain "{name}" now, and ask a practice question on it. Explain no other concept. '
+        f"Suro could not explain the concept {tutor.quoted(name)} before, and {ASKED_AGAIN}. "
+        f"Explain {tutor.quoted(name)} now, and ask a practice question on it. Explain "
+        "no other concept. "
         'Set rating to "none".'
     )
 
 
-def question_note(name: str, asked: str) -> str:
+def question_note(name: str, failed: Answered) -> str:
+    # The new question covers the same questions as the one that it replaces: see ADR 0034.
+    parts = (
+        " It must ask for each part that this question asks for."
+        if len(failed.question_ids) > 1
+        else ""
+    )
     return (
-        f'The learner answered this question on the concept "{name}": '
-        f"{tutor.quoted(asked)}. {NOT_CHECKED}, and nobody "
+        f"The learner answered this question on the concept {tutor.quoted(name)}: "
+        f"{tutor.quoted(failed.asked)}. {NOT_CHECKED}, and nobody "
         "knows whether it was right. In message, tell the learner in one sentence that Suro could "
         "not check the answer, that this is no fault of theirs, and that a new question comes. Do "
         f"not explain the concept. {NEW_QUESTION} on the same idea, in other words and with "
-        f"another example. {NEW_TRY_FIELDS}"
+        f"another example.{parts} {NEW_TRY_FIELDS}"
     )
 
 
@@ -109,7 +116,7 @@ async def ask_again(
     failed = concept.failed
     if failed is None:
         raise RuntimeError(f"The concept {concept_id} has no answer that needs a new question.")
-    note = question_note(concept.name, failed.asked)
+    note = question_note(concept.name, failed)
     asked = {"role": "user", "content": [tutor.note(note + quotes)]}
     reply, fields = await replies.call(
         claim,
@@ -129,8 +136,9 @@ async def ask_again(
                 fields,
                 conversation_id=now.id,
                 concept_id=concept_id,
-                counts_for=failed.counts_for,
-                try_number=failed.try_number,
+                question_ids=failed.question_ids,
+                by_assessment=concept.by_assessment,
+                try_number=failed.answer.try_number,
                 now=replies.outside.clock.now(),
             )
         )
