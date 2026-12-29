@@ -2,6 +2,21 @@
 
 A paid run sends a real material through the final code, with the real key. The tests cannot show what the real AI does, so the run is the only proof of a paid call.
 
+## Keep the cost low
+
+Use the first of these that can answer the question:
+
+1. **Free proof.** For a fault in the code, write a test with scripted replies. For a fault in a text of the AI, such as a wrong language or a repeated question, first count it in the replies that `suro_dev` holds.
+2. **One saved call, sent again.** To find out whether an instruction causes a fault, or whether a new one helps, send the same saved call with the old and the new instruction. A call of the tutor costs about $0.01 on a short material.
+3. **A run through the app,** as described below.
+
+For each of them:
+
+- Start with 3 calls for each version. Stop when the result is clear, and send more only when it is mixed. Three calls can miss a rare fault, so a test that measures how often something happens needs more, and its proposal says how many.
+- Use a saved session on a short material. On the long materials of #61, a reply of the tutor cost about three times as much. A new material also costs money before the first message.
+- Send the calls directly, and not with the Batch API. A batch costs half, but it can take hours, and the work waits for it. The test set of the judge still uses a batch: see ADR 0027.
+- Send calls with the same start one after the other within 5 minutes, so that they reuse the stored text. Then stop as soon as the answer is there.
+
 ## Do a paid run
 
 1. Estimate the cost of the run from earlier calls of the same jobs in the ledger. Then propose the number of runs and a spending ceiling with a margin, and wait for the owner's answer. A learner run of up to $0.50 needs no answer.
