@@ -56,6 +56,13 @@ async def test_a_procedure_with_no_usable_why_question_still_shows_its_gap(
     c2 = concept_of(shown, "C2")
     assert (c2["state"], c2["reason"]) == ("not_yet", "Hint: reteach.")
 
+    # After a right new try, no text can show for the question that Suro never asked.
+    clock.time += timedelta(minutes=1)
+    await take_part(client, ai, material_id)
+    await work(client, material_id, "Concept C2")
+    c2 = concept_of(await new_try(client, ai, material_id, "move_on"), "C2")
+    assert (c2["latest_try_right"], c2["open_question"], c2["reason"]) == (True, None, None)
+
 
 async def broken_third_try(client: httpx.AsyncClient, ai: ScriptedAi, clock: FixedClock) -> int:
     """C1 is a gap of the final assessment. The judge call of try 3 broke, and the learner left."""

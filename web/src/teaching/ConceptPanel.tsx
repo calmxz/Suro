@@ -54,7 +54,7 @@ export function ConceptLine({
   nameId?: string;
 }) {
   // With no hint and no answer in the count, the open question is one of the final assessment whose
-  // answer Suro never checked. No new try counts for it: see point 9 of ADR 0029. The server also
+  // answer Suro never checked, or one that Suro could not write and never asked. No new try counts for it: see point 9 of ADR 0029. The server also
   // hides the hint while Suro asks about the concept, but no results show then.
   const neverChecked = concept.reason === null && concept.unchecked_answers === 0;
   return (
@@ -74,7 +74,9 @@ export function ConceptLine({
           )}
           {neverChecked && (
             <p className="reason">
-              Suro could not check your answer to it.
+              {concept.open_question === null
+                ? 'Suro has not asked it yet.'
+                : 'Suro could not check your answer to it.'}
               {concept.can_check && ' You can ask for a new check in the concept panel.'}
             </p>
           )}
