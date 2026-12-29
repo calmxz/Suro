@@ -27,6 +27,11 @@ These locations override any global rule.
 - Before you add a call of an outside service or of the clock, read ADR 0010 and ADR 0011.
 - Before you create or change an online service, such as a bucket, a database, or a scheduled job, tell the owner three things: what it deletes for good, what it can cost at most and which limit stops it, and which data has no backup.
 
+## Commands
+
+- When you send several commands at once, start each one with `cd` to the full path of its folder. They share one shell, so a command without `cd` can run in the folder of another one.
+- When the output of a command is cut off, read the rest before you draw a conclusion from it.
+
 ## Start a ticket
 
 These rules are for a ticket with the label `ready-for-agent`.
@@ -39,7 +44,7 @@ These rules are for a ticket with the label `ready-for-agent`.
 
 ## Finish a ticket
 
-Read `docs/agents/finish-ticket.md` when the code of a ticket is written, and before you start or handle a review: `mattpocock-skills:code-review`, `/simplify`, `/security-review`, or `/code-review`. It has the order of the reviews, the rules on which findings to prove and fix, the handoff, the paid run, and the ticket row.
+Read `docs/agents/finish-ticket.md` when the code of a ticket is written, and before you start or handle a review: `mattpocock-skills:code-review`, `/simplify`, `/security-review`, or `/code-review`. It has the order of the reviews, the rules on which findings to prove and fix, the handoff, the paid run, the ticket row, and the steps after the merge. Read its step 6 when the owner says that a pull request is merged, and before you delete a work folder.
 
 ## Pull requests
 

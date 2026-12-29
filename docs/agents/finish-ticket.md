@@ -28,3 +28,9 @@
    - **Paid run,** when the ticket adds or changes a paid call that the learner run does not reach: ask the owner for one.
    - Check each fault that the learner reports against the saved reply and the code. Handle a fault of the code as a finding of step 1. List a fault in the text of a model for the owner, with the number of tries. After a fix, run the learner again only on the step that failed, and only with what is left of the $0.50.
 5. After the last review and its check, run `uv run ticket_rows.py add <ticket>` in `server/`, with the proven findings of each review, also `--finding learner-run=N` after a learner run, and the corrections of the owner. When a fault shows up after the merge, run it again with `--after-merge`. For its options, run it with `--help`.
+6. When the owner says that the pull request is merged:
+   - Confirm it with `gh pr view <number> --json state,mergeCommit`. Then switch to `main` and pull.
+   - If the ticket has a migration, run `uv run migrate.py apply suro` in `server/`. It writes a dump first. Compare the number of rows before and after.
+   - Delete the local branch and the branch on GitHub, when the last commit of the branch is the one that was merged. Keep each branch that a document names.
+   - Before you delete a work folder, search the open issues and their comments for the number of the ticket: `gh search issues "<number>" --repo calmxz/Suro --state open --match body,comments`. Read each hit. When an issue needs a file of the folder, move the file to `docs/local/`, and name its new place on the issue. When you ask the owner to approve the deletion, name what the folder holds that exists nowhere else, and which open issue needs it.
+   - Update `HANDOFF.md` for the next ticket.
