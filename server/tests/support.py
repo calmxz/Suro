@@ -18,14 +18,14 @@ import httpx
 from alembic import command
 from alembic.config import Config
 from pypdf import PdfReader
-from sqlalchemy import make_url, select, text
+from sqlalchemy import TextClause, make_url, select, text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 
 from suro.app import create_app
 from suro.database import Database, refuse_inside_a_transaction
 from suro.doubt import doubt_check
-from suro.models import Learner, LedgerLine, Page
+from suro.models import Base, Learner, LedgerLine, Page
 from suro.outside import AiReply, AiRequest, Attempt, OutsideServices
 from suro.settings import database_url
 from suro.tutor.tutor import TutorForm
@@ -289,6 +289,20 @@ async def give_pdf(client: httpx.AsyncClient, pages: int | list[str | bytes] | b
 
 async def give_text(client: httpx.AsyncClient, text: str = "Cells.") -> int:
     return (await client.post("/api/materials/text", json={"text": text})).json()["id"]
+
+
+def delete_all() -> TextClause:
+    """One statement, because each one waits for the database, and each test runs this."""
+    deletes = "; ".join(f"DELETE FROM {t.name}" for t in reversed(Base.metadata.sorted_tables))
+    return text(f"DO $$ BEGIN {deletes}; END $$")
+
+
+async def empty(database: Database) -> None:
+    """Leaves only what each migrated database has: the owner's learner."""
+    async with database.transaction() as db:
+        await db.execute(delete_all())
+        # The migration adds the owner's learner, so each test starts with it too.
+        db.add(Learner(spends_owner_budget=True))
 
 
 async def saved_pages(database: Database) -> list[Page]:
