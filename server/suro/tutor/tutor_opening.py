@@ -3,7 +3,7 @@
 import asyncio
 import json
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, LiteralString
 
 from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -15,6 +15,7 @@ from suro.material.material_reading import FILE_TYPES
 from suro.material.materials import Claim
 from suro.models import Concept, Material, Page, TutorConversation, TutorTurn
 from suro.outside import OutsideServices
+from suro.prompt_text import as_json
 from suro.tutor import tutor
 from suro.tutor.tutor_events import TurnFailed
 from suro.tutor.tutor_queries import ObjectiveConcepts, index_of, objectives_of, scans_of
@@ -140,7 +141,7 @@ async def _upload(
     return await outside.ai.upload(name, data, media_type)
 
 
-async def language_quotes(db: AsyncSession, material_id: int) -> str:
+async def language_quotes(db: AsyncSession, material_id: int) -> LiteralString:
     """Quotes for the learner's language, from all objectives: the end of a first message.
 
     The note of a gap ends with them too, when another objective started: see gap_reply.
@@ -177,7 +178,7 @@ async def language_quotes(db: AsyncSession, material_id: int) -> str:
     reply = await db.scalar(newest_first.where(TutorTurn.role == "assistant").limit(1))
     if reply is not None:
         messages.append({"tutor_message": reply[: tutor.SAMPLE_LENGTH]})
-    lines = (json.dumps(message, ensure_ascii=False) for message in messages)
+    lines = (as_json(message) for message in messages)
     return tutor.WROTE_BEFORE.format(messages="\n".join(lines))
 
 

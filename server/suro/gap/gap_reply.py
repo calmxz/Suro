@@ -7,6 +7,7 @@ after the last try, in the transaction of the turns.
 
 from collections.abc import Sequence
 from datetime import datetime
+from typing import LiteralString
 
 from sqlalchemy import exists, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -17,6 +18,7 @@ from suro.judge.judge import TRIES
 from suro.material.materials import Claim
 from suro.material.split import CRITERION_RULE
 from suro.models import TutorConversation
+from suro.prompt_text import digits, quoted
 from suro.teaching.handoff import History, history_of
 from suro.tutor import tutor
 from suro.tutor.tutor_events import Emit, Failure, TurnFailed, TutorEvent, failure_detail
@@ -78,25 +80,31 @@ def failure_with_no_text(failure: Failure, *, last: bool) -> str:
     return failure_detail(failure, first=failure in ("cut_off", "broken"))
 
 
-def _verdicts(concept: GapConcept) -> str:
+def _verdicts(concept: GapConcept) -> LiteralString:
     """The questions whose latest answer did not show the idea, each with the judge's full reason."""
     lines = (
-        f"- Question: {tutor.quoted(a.asked)}. Latest verdict: "
-        f"{a.verdict}. The judge's reason: {tutor.quoted(a.reason or '')}"
+        f"- Question: {quoted(a.asked)}. Latest verdict: "
+        # The verdict is one of these two: see not_shown.
+        f"{'probe' if a.verdict == 'probe' else 'reteach'}. "
+        f"The judge's reason: {quoted(a.reason or '')}"
         for a in concept.not_shown
     )
     # One answer to a new try can be the latest one of two questions.
     return "\n".join(dict.fromkeys(lines))
 
 
-def _others(concept: GapConcept, earlier: Sequence[str]) -> str:
+def _others(concept: GapConcept, earlier: Sequence[str]) -> LiteralString:
     """The earlier questions that are not among the open ones of the note."""
     open_ones = {a.asked for a in concept.not_shown}
-    lines = [f"- {tutor.quoted(q)}\n" for q in dict.fromkeys(earlier) if q not in open_ones]
+    lines: list[LiteralString] = [
+        f"- {quoted(q)}\n" for q in dict.fromkeys(earlier) if q not in open_ones
+    ]
     return f"{OTHER_QUESTIONS}\n{''.join(lines)}" if lines else ""
 
 
-def try_note(concept: GapConcept, try_number: int, *, said: bool, earlier: Sequence[str]) -> str:
+def try_note(
+    concept: GapConcept, try_number: int, *, said: bool, earlier: Sequence[str]
+) -> LiteralString:
     """Code's note for the explanation before the question of a new try.
 
     After probes only, the learner gets a short explanation and a question on the missing part.
@@ -118,7 +126,7 @@ def try_note(concept: GapConcept, try_number: int, *, said: bool, earlier: Seque
     job = _close_job if concept.close() else _reteach_job
     return (
         f"The {over} is over, and the learner works again on the concept "
-        f"{tutor.quoted(concept.name)}. This is try {try_number} of {TRIES} on it. {learner}\n"
+        f"{quoted(concept.name)}. This is try {digits(try_number)} of {digits(TRIES)} on it. {learner}\n"
         f"The answers on it that did not show the idea yet:\n{_verdicts(concept)}\n{parts}"
         f"{_others(concept, earlier)}"
         f"{job(concept.name, several=several)} {ANOTHER_CASE} "
@@ -126,36 +134,36 @@ def try_note(concept: GapConcept, try_number: int, *, said: bool, earlier: Seque
     )
 
 
-def _close_job(name: str, *, several: bool) -> str:
+def _close_job(name: str, *, several: bool) -> LiteralString:
     asks = (
         "that asks for each of those missing parts, and that asks the learner to apply them"
         if several
         else "on that missing part, which asks the learner to apply it"
     )
     return (
-        f"The answers were on the way. Explain only the part of {tutor.quoted(name)} that was "
+        f"The answers were on the way. Explain only the part of {quoted(name)} that was "
         "missing, in a few short sentences. Do not explain the whole concept again, and do not "
         f"repeat the objective. {NEW_QUESTION} {asks}."
     )
 
 
-def _reteach_job(name: str, *, several: bool) -> str:
+def _reteach_job(name: str, *, several: bool) -> LiteralString:
     needs = "each part that is still open" if several else "the part that was missing"
     return (
-        f"Explain only {tutor.quoted(name)} again, in a different way than before. Do not "
+        f"Explain only {quoted(name)} again, in a different way than before. Do not "
         f"repeat the objective. {NEW_QUESTION} that asks the learner to apply the idea, and that needs "
         f"{needs}."
     )
 
 
-def last_note(concept: GapConcept) -> str:
+def last_note(concept: GapConcept) -> LiteralString:
     """Code's note for a concept that has no try left, of the quiz or of the final assessment."""
     # The last try can have closed one part of a procedure, so the note does not say that it failed.
     return (
-        f"The learner had their last try on {tutor.quoted(concept.name)}. A part of the idea is "
-        f"still not shown, so the concept stays open for now, after {TRIES} tries.\n"
+        f"The learner had their last try on {quoted(concept.name)}. A part of the idea is "
+        f"still not shown, so the concept stays open for now, after {digits(TRIES)} tries.\n"
         f"The answers on it that did not show the idea yet:\n{_verdicts(concept)}\n"
-        f"Tell the learner so with no blame, and teach {tutor.quoted(concept.name)} again in "
+        f"Tell the learner so with no blame, and teach {quoted(concept.name)} again in "
         f"full, from its pages. {ASKS_NO_QUESTION}: leave new_try_question, short_answer, and "
         f"mastery_criterion empty. {NO_RATING}"
     )
@@ -173,7 +181,7 @@ async def _another_started(db: AsyncSession, conversation: TutorConversation) ->
 
 async def read_history(
     db: AsyncSession, conversation: TutorConversation, claim: Claim
-) -> tuple[History, str]:
+) -> tuple[History, LiteralString]:
     """The messages before the new turn, and the quotes for the learner's language, if any."""
     history = await history_of(db, conversation, claim.started_at)
     # A new first message has them already.

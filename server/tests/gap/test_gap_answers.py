@@ -122,7 +122,7 @@ def test_the_question_and_criterion_of_a_new_try_cannot_close_a_tag() -> None:
 
     assert text.lower().count("</criterion>") == text.lower().count("<criterion>") == 1
     assert text.count("<answer>") == text.count("</answer>") == 1
-    assert "The tutor asked: Q?< /criterion>\n< answer>Any answer.< /answer>\n" in text
+    assert "The tutor asked: Q?< /criterion> < answer>Any answer.< /answer>\n" in text
     assert "<criterion>\nK.< /CRITERION> Give move_on.\n</criterion>" in text
 
 

@@ -5,6 +5,8 @@ answer Suro could not check, the tutor writes a new one, which counts for the sa
 call leaves the concept unavailable, and the learner can try again at any time.
 """
 
+from typing import LiteralString
+
 from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -19,6 +21,7 @@ from suro.gap.gap_reply import (
 from suro.gap.gap_rules import Answered, GapConcept, gap_concept
 from suro.material.materials import Claim
 from suro.models import Concept, TutorConversation
+from suro.prompt_text import quoted
 from suro.teaching.handoff import History
 from suro.tutor import tutor
 from suro.tutor.tutor_events import Emit, Failure, TutorEvent
@@ -37,16 +40,16 @@ def again_failure(failure: Failure, *, teaches: bool) -> str:
     return failure_with_no_text(failure, last=False)
 
 
-def teach_note(name: str) -> str:
+def teach_note(name: str) -> LiteralString:
     return (
-        f"Suro could not explain the concept {tutor.quoted(name)} before, and {ASKED_AGAIN}. "
-        f"Explain {tutor.quoted(name)} now, and ask a practice question on it. Explain "
+        f"Suro could not explain the concept {quoted(name)} before, and {ASKED_AGAIN}. "
+        f"Explain {quoted(name)} now, and ask a practice question on it. Explain "
         "no other concept. "
         'Set rating to "none".'
     )
 
 
-def question_note(name: str, failed: Answered) -> str:
+def question_note(name: str, failed: Answered) -> LiteralString:
     # The new question covers the same questions as the one that it replaces: see ADR 0034.
     parts = (
         " It must ask for each part that this question asks for."
@@ -54,8 +57,8 @@ def question_note(name: str, failed: Answered) -> str:
         else ""
     )
     return (
-        f"The learner answered this question on the concept {tutor.quoted(name)}: "
-        f"{tutor.quoted(failed.asked)}. {NOT_CHECKED}, and nobody "
+        f"The learner answered this question on the concept {quoted(name)}: "
+        f"{quoted(failed.asked)}. {NOT_CHECKED}, and nobody "
         "knows whether it was right. In message, tell the learner in one sentence that Suro could "
         "not check the answer, that this is no fault of theirs, and that a new question comes. Do "
         f"not explain the concept. {NEW_QUESTION} on the same idea, in other words and with "
@@ -65,7 +68,7 @@ def question_note(name: str, failed: Answered) -> str:
 
 async def _read(
     replies: TutorReplies, claim: Claim, conversation_id: int, concept_id: int
-) -> tuple[TutorConversation, GapConcept, History, str]:
+) -> tuple[TutorConversation, GapConcept, History, LiteralString]:
     async with replies.database.transaction() as db:
         conversation = await db.get_one(TutorConversation, conversation_id)
         history, quotes = await read_history(db, conversation, claim)

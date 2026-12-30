@@ -196,7 +196,7 @@ async def test_each_saved_question_shows_word_for_word_one_concept_at_a_time(
     assert json.loads(question_turn.content) == [
         tutor.note(
             'Suro showed the learner this quiz question on "Concept C4", word for word:\n'
-            + QUESTIONS[-1]
+            '"Question 2 on C4?"'
         )
     ]
     assert (question_turn.role, question_turn.shown_as) == ("user", "tutor")
