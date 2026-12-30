@@ -6,7 +6,7 @@ The settings of Suro online are in [Development](development.md#settings).
 
 The server runs on Google Cloud Run, the learner app on Cloudflare Pages, and the database at Supabase: see ADR 0030. The service, its settings, the bucket, the scheduled job, and the Pages project exist already, and a new version keeps them. You need Docker, `gcloud`, and a sign-in with `gcloud auth login` and `npx wrangler login`. `.env` holds the address of the database online, as `SURO_ONLINE_DATABASE_URL=postgresql+asyncpg://...:5432/postgres?ssl=require`. It is the session pooler of Supabase.
 
-Before you deploy, do one learner run, for about $0.10 and at most $0.50, on the commit that goes online: see "Do a learner run" in [Paid run](agents/paid-run.md). It covers all tickets since the last version online, also the ones that had no run of their own, because it can find faults that no ticket looks for. Handle each fault that it finds, or let the owner accept it, before step 1.
+Before you deploy, do one learner run, for about $0.10 and at most $0.50, on the commit that goes online: see "Do a learner run" in [Paid run](agents/paid-run.md). It covers all tickets since the last version online, also the ones that had no run of their own, because it can find faults that no ticket looks for. Most tickets have no run of their own, so list the steps of the session that changed since that version, and choose a saved session that reaches as many of them as possible. Tell the owner which steps the run did not reach. Handle each fault that it finds, or let the owner accept it, before step 1.
 
 Do not deploy while Suro reads a material or writes a reply. The old server stops, and the work is lost.
 
