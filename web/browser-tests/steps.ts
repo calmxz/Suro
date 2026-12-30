@@ -148,6 +148,10 @@ export function randomSteps(replayPath?: string) {
 /** Runs these steps on a new session, and checks the rules: see order.ts. */
 export async function runOrder(page: Page, serverUrl: string, given: Iterable<Step>) {
   const order = await Order.start(page, serverUrl);
-  await asyncModelRun(() => ({ model: order, real: null }), given);
-  await order.finish();
+  try {
+    await asyncModelRun(() => ({ model: order, real: null }), given);
+    await order.finish();
+  } finally {
+    await order.endCuts();
+  }
 }

@@ -98,6 +98,8 @@ export class Order {
   readonly messages: Array<Held> = [];
   readonly polls: Array<Held & { response: APIResponse }> = [];
   private readonly running = new Set<Request>();
+  /** The cut messages. The page has given up on them, and they can still be on their way. */
+  private readonly cuts: Array<Promise<unknown>> = [];
   private readonly name: string;
   private readonly teaching: string;
   private readonly serverUrl: string;
@@ -180,7 +182,7 @@ export class Order {
       if (end === 'unanswered') {
         await route.fetch();
       } else if (end === 'cut') {
-        void route.fetch().catch(() => null);
+        this.cuts.push(route.fetch().catch(() => null));
       }
       await route.abort();
     }
@@ -347,6 +349,11 @@ export class Order {
     return view.turns.filter(({ role }) => role === 'learner').map(({ text }) => text);
   }
 
+  /** Waits until Suro has answered each cut message. A late one would disturb the next order. */
+  async endCuts() {
+    await Promise.all(this.cuts);
+  }
+
   /** Ends each request that the order still holds, in the open session, and checks every rule. */
   async finish() {
     if (this.isInSession) {
@@ -364,6 +371,7 @@ export class Order {
     await this.settle();
     await this.check();
     // Suro can still write a reply whose connection broke.
+    await this.endCuts();
     await endSteps(this.serverUrl);
     const saved = await this.saved();
     for (const text of saved) {
