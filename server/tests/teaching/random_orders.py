@@ -1,8 +1,7 @@
 """Random orders of requests of the teaching, some of them at the same moment.
 
-Run it by hand: uv run pytest tests/teaching/random_orders.py -rP. Its name keeps it out of the
-other tests. Each part looks for ORDERS_SECONDS seconds, and the parts run at the same time. A
-failure prints the shortest order that it found, and the command that repeats it.
+Run it by hand: see docs/development.md. Its name keeps it out of the other tests. Each part
+looks for ORDERS_SECONDS seconds, and the parts run at the same time on 4 workers or more. A failure prints the shortest order that it found, and the command that repeats it.
 """
 
 import os
@@ -23,10 +22,9 @@ from tests.order_support import (
     At,
     CountingDatabase,
     End,
+    Move,
     Order,
     Orders,
-    RuleBroken,
-    Step,
 )
 from tests.support import prepare_test_database
 
@@ -36,11 +34,13 @@ SHRINK_SECONDS = 60
 # The order that a failure printed.
 AGAIN = os.environ.get("ORDERS_AGAIN")
 TRIES_AGAIN = 50
+# An order that never ends takes long to fail, so the tries also stop after this time.
+SECONDS_AGAIN = 60
 
 # Most requests are a message or a repeat. A deletion ends what the order can still find.
-asks = st.sampled_from([*["message"] * 6, *["repeat"] * 3, *get_args(Ask)])
-steps = st.builds(
-    Step,
+asks = st.sampled_from([*["message"] * 6, *["repeat"] * 2, *get_args(Ask)])
+moves = st.builds(
+    Move,
     when=st.sampled_from(["after", "during", 0, 1, 2, 3, 4]),
     asks=st.lists(asks, min_size=1, max_size=3).map(tuple),
 )
@@ -50,14 +50,14 @@ def with_a_start(order: Order) -> Order:
     """Before the teaching starts, Suro refuses everything but a start and a deletion."""
     if order.at != "new":
         return order
-    first, *later = order.steps
-    return replace(order, steps=(Step(first.when, ("start", *first.asks)), *later))
+    first, *later = order.moves
+    return replace(order, moves=(Move(first.when, ("start", *first.asks)), *later))
 
 
 orders = st.builds(
     Order,
     at=st.sampled_from(get_args(At)),
-    steps=st.lists(steps, min_size=1, max_size=8).map(tuple),
+    moves=st.lists(moves, min_size=1, max_size=8).map(tuple),
     ends=st.lists(st.sampled_from(get_args(End)), max_size=6).map(tuple),
     slow_check=st.booleans(),
 ).map(with_a_start)
@@ -97,7 +97,7 @@ class Search:
         return time.monotonic() > self.failed_at + SHRINK_SECONDS
 
 
-@pytest.fixture(scope="module")
+@pytest.fixture(scope="module", params=[1, 2, 3, 4], ids="part {}".format)
 def search() -> Iterator[Search]:
     search = Search()
     yield search
@@ -105,8 +105,26 @@ def search() -> Iterator[Search]:
     print(f"{search.orders} orders in {seconds:.0f} s, first failure: {search.orders_to_failure}")
 
 
+# Before the search, because pytest shows the count of the last part only with a test that ran.
+@pytest.mark.skipif(AGAIN is None, reason="Only with ORDERS_AGAIN")
+async def test_the_given_order_keeps_the_rules(runner: Orders) -> None:
+    order = eval(str(AGAIN), {"Order": Order, "Move": Move})
+    failures: list[Exception] = []
+    start, tries = time.monotonic(), 0
+    while tries < TRIES_AGAIN and time.monotonic() < start + SECONDS_AGAIN:
+        tries += 1
+        try:
+            await runner.run(order)
+        except Exception as error:  # noqa: BLE001 -- It is raised below.
+            failures.append(error)
+    count = f"The order fails in {len(failures)} of {tries} tries."
+    print(count)
+    if failures:
+        failures[0].add_note(count)
+        raise failures[0]
+
+
 @pytest.mark.skipif(AGAIN is not None, reason="ORDERS_AGAIN repeats one order")
-@pytest.mark.parametrize("part", [1, 2, 3, 4])
 # CI would turn the random orders off with its own profile of Hypothesis.
 @settings(
     # More than fit in the time.
@@ -119,7 +137,7 @@ def search() -> Iterator[Search]:
 )
 @given(order=orders)
 async def test_random_orders_of_requests_keep_the_rules(
-    runner: Orders, search: Search, part: int, order: Order
+    runner: Orders, search: Search, order: Order
 ) -> None:
     # After its time, each order passes at once, but for the one that Hypothesis reports.
     if search.is_over() and order != search.last_failed:
@@ -137,20 +155,6 @@ async def test_random_orders_of_requests_keep_the_rules(
             f"This order fails:\n{again}\n"
             "Two requests at once do not always meet in the same way. To see how often it fails, "
             f"run this in server/:\nORDERS_AGAIN='{again}' uv run pytest "
-            "tests/teaching/random_orders.py -n 0"
+            "tests/teaching/random_orders.py -n 0 -rP --show-capture=stdout"
         )
         raise
-
-
-@pytest.mark.skipif(AGAIN is None, reason="Only with ORDERS_AGAIN")
-async def test_the_order_again(runner: Orders) -> None:
-    order = eval(str(AGAIN), {"Order": Order, "Step": Step})
-    failures = []
-    for _ in range(TRIES_AGAIN):
-        try:
-            await runner.run(order)
-        except RuleBroken as error:
-            failures.append(error)
-    if failures:
-        failures[0].add_note(f"The order fails in {len(failures)} of {TRIES_AGAIN} tries.")
-        raise failures[0]

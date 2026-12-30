@@ -291,8 +291,8 @@ async def give_text(client: httpx.AsyncClient, text: str = "Cells.") -> int:
     return (await client.post("/api/materials/text", json={"text": text})).json()["id"]
 
 
-def delete_all() -> TextClause:
-    """One statement, because each one waits for the database, and each test runs this."""
+def deletion_of_all_rows() -> TextClause:
+    """The statement that empties each table. Only one, because each one waits for the database."""
     deletes = "; ".join(f"DELETE FROM {t.name}" for t in reversed(Base.metadata.sorted_tables))
     return text(f"DO $$ BEGIN {deletes}; END $$")
 
@@ -300,7 +300,7 @@ def delete_all() -> TextClause:
 async def empty(database: Database) -> None:
     """Leaves only what each migrated database has: the owner's learner."""
     async with database.transaction() as db:
-        await db.execute(delete_all())
+        await db.execute(deletion_of_all_rows())
         # The migration adds the owner's learner, so each test starts with it too.
         db.add(Learner(spends_owner_budget=True))
 

@@ -2,11 +2,14 @@
 
 The order decides when each request arrives and how each AI call ends. These must hold after it:
 
-1. Suro makes at most one paid call of each kind for a message ID that it saved. The calls of a try
-   whose reply failed do not count, because the same message then runs again: see ADR 0025.
-2. No work is lost that Suro confirmed as saved, unless the learner deleted it.
-3. No step of the learner is held when no request and no background work runs.
-4. No request ends with a server error.
+1. Suro makes at most one paid call of each kind for a message ID that it saved, and none once it
+   confirmed the message. The calls of an earlier try whose reply failed do not count, because the
+   same message then runs again: see ADR 0025. An objective gets one check for doubted statements.
+2. No work is lost that Suro confirmed as saved, unless the learner deleted it. The teaching also
+   never goes back to an earlier concept or state.
+3. No step of the learner is held when no request and no background work runs, and each of those ends.
+4. No request ends with a server error. Only the stream of a reply can break off, when the learner
+   deleted the session before its view.
 """
 
 import asyncio
@@ -27,6 +30,7 @@ from suro.database import Database
 from suro.models import Base, Learner
 from suro.outside import BROKEN_OFF, AiReply, AiRequest, OutsideServices
 from suro.outside.storage import LocalStorage
+from suro.tutor.tutor_queries import conversation_of
 from tests.quiz_support import QUIZ_START
 from tests.support import (
     FixedClock,
@@ -38,7 +42,7 @@ from tests.support import (
     check_reply,
     check_tasks,
     concept,
-    delete_all,
+    deletion_of_all_rows,
     empty,
     give_text,
     objective,
@@ -50,11 +54,18 @@ from tests.teaching_support import MESSAGES, OFFER, START, TEACHING, events, sai
 # Two strong answers bring the offer of the quiz, and a third one ends the teaching.
 SPLIT = split_json([objective("O1", [concept("C1"), concept("C2"), concept("C3")])])
 
-# "repeat" sends the newest start or message again, with its ID.
+# "repeat" sends the newest start or message again, with its ID, and "repeat older" the one before.
 Ask = Literal[
-    "message", "repeat", "start", "take the quiz", "go on learning", "start the quiz", "delete"
+    "message",
+    "repeat",
+    "repeat older",
+    "start",
+    "take the quiz",
+    "go on learning",
+    "start the quiz",
+    "delete",
 ]
-# Where the session is before the first step.
+# Where the session is before the first move.
 At = Literal["new", "teaching", "offer", "ended"]
 # How a call of the tutor ends. A call that rates no answer takes "weak" as "strong".
 End = Literal["strong", "weak", "refused", "broken off", "no connection"]
@@ -62,13 +73,15 @@ End = Literal["strong", "weak", "refused", "broken off", "no connection"]
 # call that waits, and Suro then ends this many transactions, or waits for its next call.
 When = Literal["after", "during"] | int
 
+# The states of the teaching in the order in which the learner reaches them.
+PLACES = {"teaching": 1, "offer_open": 1, "ended": 2, "quiz": 3}
 GOOD_ENDS = ("strong", "weak")
-# Seconds. A step that waits longer waits forever.
+# Seconds. A move that waits longer waits forever.
 LONGEST_WAIT = 10
 
 
 @dataclass(frozen=True)
-class Step:
+class Move:
     when: When
     # They are sent at the same moment.
     asks: tuple[Ask, ...]
@@ -77,10 +90,10 @@ class Step:
 @dataclass(frozen=True)
 class Order:
     at: At
-    steps: tuple[Step, ...]
+    moves: tuple[Move, ...]
     # Of each call of the tutor, in order. Each later one ends with "strong".
     ends: tuple[End, ...] = ()
-    # The check for doubted statements ends only after the last step.
+    # The check for doubted statements ends only after the last move.
     slow_check: bool = False
 
 
@@ -103,7 +116,7 @@ class CountingDatabase(Database):
 
 
 class TickingClock(FixedClock):
-    """No two steps start at the same time, because a step ends only the one that has its time."""
+    """No two steps of the learner start at the same time, because a step ends only the one that has its time."""
 
     def now(self) -> datetime:
         self.time += timedelta(milliseconds=1)
@@ -117,11 +130,13 @@ class Try:
     ask: str
     message_id: str | None = None
     text: str | None = None
+    # Suro had confirmed the message before this request.
+    was_confirmed: bool = False
     calls: list[tuple[str, End]] = field(default_factory=list)
 
     @property
     def paid(self) -> list[str]:
-        """The jobs that gave a usable reply, unless the whole try failed."""
+        """The jobs that gave a usable reply, unless the whole try failed: see rule 1."""
         if not self.calls or self.calls[-1][1] not in GOOD_ENDS:
             return []
         return [job for job, end in self.calls if end in GOOD_ENDS]
@@ -205,6 +220,8 @@ class Run:
         self.quiz_started = False
         self.went_on = False
         self.deleted = False
+        # The place of the state, and the position of the concept, when nothing ran the last time.
+        self.progress = (0, 0)
         self.errors: list[tuple[str, str, BaseException | None]] = []
 
     def broken(self, rule: int, problem: str, cause: BaseException | None = None) -> RuleBroken:
@@ -216,16 +233,19 @@ class Run:
     def ask(self, ask: Ask) -> None:
         """Sends the request, and does not wait for its answer."""
         new = Try(ask)
-        if ask == "repeat":
-            last = next((t for t in reversed(self.tries) if t.message_id), None)
-            if last is None:
+        if ask in ("repeat", "repeat older"):
+            sent = list({t.message_id: t for t in self.tries if t.message_id}.values())
+            place = 1 if ask == "repeat" else 2
+            if len(sent) < place:
                 return
-            new = Try(ask, last.message_id, last.text)
+            earlier = sent[-place]
+            is_confirmed = earlier.message_id in self.confirmed
+            new = Try(ask, earlier.message_id, earlier.text, is_confirmed)
         elif ask in ("start", "message"):
             new.message_id = str(uuid.uuid4())
             new.text = f"Message {len(self.tries)}." if ask == "message" else None
         self.tries.append(new)
-        self.requests.append(asyncio.create_task(self._send(new)))
+        self.requests.append(asyncio.create_task(self._send(new), name=ask))
 
     async def _send(self, new: Try) -> None:
         _current.set(new)
@@ -280,7 +300,8 @@ class Run:
                 while not condition() and not self.is_idle():  # noqa: ASYNC110
                     await asyncio.sleep(0)
         except TimeoutError:
-            running = [task.get_coro() for task in app_tasks() or self.requests]
+            running = [task.get_name() for task in self.requests if not task.done()]
+            running += [getattr(task.get_coro(), "__qualname__", "") for task in app_tasks()]
             raise self.broken(3, f"After {LONGEST_WAIT} s, this still runs: {running}") from None
 
     async def end_replies(self) -> None:
@@ -290,23 +311,31 @@ class Run:
         async with self.database.transaction() as db:
             if await db.scalar(select(Learner.step_started_at)) is not None:
                 raise self.broken(3, "A step of the learner is held, and nothing runs.")
+            conversation = await conversation_of(db, self.material_id)
+        if conversation is not None:
+            place = PLACES[conversation.state]
+            progress = (place, conversation.concept_position)
+            if min(progress[0] - self.progress[0], progress[1] - self.progress[1]) < 0:
+                raise self.broken(2, f"The teaching went back from {self.progress} to {progress}.")
+            self.progress = progress
 
-    async def take(self, step: Step) -> None:
-        if step.when == "after":
+    async def take(self, move: Move) -> None:
+        if move.when == "after":
             await self.end_replies()
         else:
             await self.until(lambda: bool(self.ai.held))
-            if step.when != "during":
-                goal = self.database.ended + step.when
+            if move.when != "during":
+                goal = self.database.ended + move.when
                 self.ai.end_first()
                 await self.until(lambda: bool(self.ai.held) or self.database.ended >= goal)
-        for ask in step.asks:
+        for ask in move.asks:
             self.ask(ask)
 
     async def run(self) -> None:
+        await self.end_replies()
         self.ai.holds = True
-        for step in self.order.steps:
-            await self.take(step)
+        for move in self.order.moves:
+            await self.take(move)
         await self.end_replies()
         self.ai.check_ends.set()
         await self.end_replies()
@@ -318,14 +347,22 @@ class Run:
                 raise self.broken(4, f"The request {ask!r} ended with {problem}", error)
         saved = set(self.confirmed)
         if not self.deleted:
-            view = (await self.client.get(TEACHING.format(self.material_id))).json()
+            try:
+                response = await self.client.get(TEACHING.format(self.material_id))
+            except Exception as error:
+                raise self.broken(4, f"The view ended with {error!r}", error) from error
+            if response.status_code != 200:
+                raise self.broken(2, f"The session is gone: {response.text}")
+            view = response.json()
             saved |= set(view["message_ids"])
             self.check_saved(view)
         for message_id in saved:
             tries = [t for t in self.tries if t.message_id == message_id]
             paid = Counter(job for t in tries for job in t.paid)
-            if any(count > 1 for count in paid.values()):
-                raise self.broken(1, f"Suro paid twice for {message_id}: {dict(paid)}")
+            if any(count > 1 for count in paid.values()) or any(
+                t.calls for t in tries if t.was_confirmed
+            ):
+                raise self.broken(1, f"Suro paid again for {message_id}.")
             # Each saved message has a call. Without a count, rule 1 could not fail.
             if not any(t.calls for t in tries):
                 raise RuntimeError(f"The order counted no call for {message_id}.")
@@ -368,11 +405,11 @@ async def opened(
             yield run
         finally:
             # A failed order must leave no task that saves into the next one.
-            ai.holds = False
-            ai.check_ends.set()
-            while ai.held:
-                ai.end_first()
-            await asyncio.gather(*run.requests, return_exceptions=True)
+            left = [t for t in (*run.requests, *app_tasks()) if not t.done()]
+            for task in left:
+                # Not a wait for its end: a task that never ends would hide the failure.
+                task.cancel()
+            await asyncio.gather(*left, return_exceptions=True)
 
 
 class Orders:
@@ -412,7 +449,7 @@ class Orders:
         """Runs the order from its start. It raises RuleBroken when a rule does not hold."""
         start = self.starts[order.at]
         async with self.database.transaction() as db:
-            await db.execute(delete_all())
+            await db.execute(deletion_of_all_rows())
             for table, rows in start.rows:
                 if rows:
                     await db.execute(insert(table), rows)
