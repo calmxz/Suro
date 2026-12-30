@@ -162,17 +162,41 @@ async def test_a_run_stops_when_every_request_is_turned_down_after_the_first_rep
 ) -> None:
     class LaterTurnedDown(ScriptedJudge):
         async def next_reply(self, request: AiRequest) -> Scripted:
+            early = len(self.requests) < 4
             reply = await super().next_reply(request)
-            return reply if len(self.requests) <= 4 else turned_down(400, "Not valid.")
+            return reply if early else turned_down(400, "Not valid.")
 
     add_questions(folder, 9)
     ai = LaterTurnedDown()
-    with pytest.raises(SystemExit, match="calls are left"):
+    with pytest.raises(SystemExit, match=r"26 of 30 calls are left.*--keep-turned-down"):
         await run(folder, ai, "run", "--ceiling", "1")
-
-    # At most four calls in a row have such a line, and three others were in progress.
-    assert sum(line["stop_reason"] == command.TURNED_DOWN for line in calls(folder)) <= 4
+    # After four in a row, only the calls in progress still end.
     assert len(ai.requests) <= 12
+
+    # The fault is gone, so each answer gets its verdict.
+    await run(folder, ScriptedJudge(), "continue")
+    assert "30 calls, 0 with no verdict" in report(folder)
+
+
+async def test_a_run_in_which_only_requests_that_are_turned_down_are_left_can_end(
+    folder: Path,
+) -> None:
+    class AllTurnedDown(ScriptedJudge):
+        async def next_reply(self, request: AiRequest) -> Scripted:
+            reply = await super().next_reply(request)
+            if question_in(request) != "Question 2?":
+                return reply
+            # The other question ends first.
+            await asyncio.sleep(0.05)
+            return turned_down(400, "Not valid.")
+
+    add_questions(folder, 1)
+    ai = AllTurnedDown()
+    with pytest.raises(SystemExit, match="continue --keep-turned-down"):
+        await run(folder, ai, "run", "--ceiling", "1", "--repeats", "5")
+    await run(folder, ai, "continue", "--keep-turned-down")
+
+    assert "30 calls, 15 with no verdict" in report(folder)
 
 
 async def test_four_questions_with_a_request_turned_down_do_not_keep_the_run_from_its_report(
@@ -318,6 +342,28 @@ class BreaksOff(ScriptedJudge):
         except asyncio.CancelledError as error:
             raise CancelledWithReply(replace(verdict("move_on"), stop_reason=BROKEN_OFF)) from error
         raise AssertionError
+
+
+def test_ctrl_c_while_another_program_still_has_the_file_does_not_lose_the_paid_reply(
+    folder: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    write = command.write_lines
+    failures = [PermissionError("Another program has the file.") for _ in range(3)]
+
+    def fail_often(*arguments: Any) -> None:
+        if not failures:
+            return write(*arguments)
+        if len(failures) == 3:
+            asyncio.get_running_loop().call_later(0.05, signal.raise_signal, signal.SIGINT)
+        raise failures.pop()
+
+    monkeypatch.setattr(saving, "RETRY_WAITS", (0.2, 0.2, 0.2))
+    monkeypatch.setattr(command, "write_lines", fail_often)
+    ai = ScriptedJudge()
+    with pytest.raises(KeyboardInterrupt):
+        asyncio.run(run(folder, ai, "run", "--ceiling", "1"))
+
+    assert len(ai.requests) == len(calls(folder)) == 1
 
 
 @pytest.mark.parametrize("reply", ["finished", "broken off by a first Ctrl+C"])

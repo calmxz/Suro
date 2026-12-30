@@ -4,6 +4,7 @@ Run it in server/: uv run --env-file ../.env python -m judge_set <action> ...
   estimate [--repeats N]               shows the likely cost and the worst cost, and sends nothing
   run --ceiling DOLLARS [--repeats N]  [paid] sends the set, and writes the report. It stops at the ceiling
   continue [--ceiling DOLLARS]         [paid] sends what is left of a run that stopped
+    --keep-turned-down                 also keeps each request that is turned down as "no verdict"
   compare                              prints a table of all runs with a report
 To test another judge than the server's, give estimate and run --model NAME or --effort LEVEL.
 For another model or effort level than the measured one, estimate also needs --output-tokens N, the
@@ -178,7 +179,7 @@ async def start(ai: Ai, clock: Clock, folder: Path, given: argparse.Namespace) -
     await send_and_report(ai, run, lines, requests, given.ceiling)
 
 
-async def go_on(ai: Ai, folder: Path, ceiling: Decimal | None) -> None:
+async def go_on(ai: Ai, folder: Path, ceiling: Decimal | None, keep_turned_down: bool) -> None:
     """Sends what is left of the run that stopped."""
     if not (run := open_run(folder / "runs")):
         sys.exit("No run waits to continue.")
@@ -192,7 +193,8 @@ async def go_on(ai: Ai, folder: Path, ceiling: Decimal | None) -> None:
         )
     if ceiling:
         write_json(run / START, started | {"ceiling": str(ceiling)})
-    await send_and_report(ai, run, lines, requests, ceiling or Decimal(started["ceiling"]))
+    ceiling = ceiling or Decimal(started["ceiling"])
+    await send_and_report(ai, run, lines, requests, ceiling, keep_turned_down)
 
 
 def calls_of(folder: Path, asked: dict[str, Any]) -> tuple[list[Call], dict[str, AiRequest]]:
@@ -209,10 +211,15 @@ def fingerprint(lines: list[Call], requests: dict[str, AiRequest]) -> str:
 
 
 async def send_and_report(
-    ai: Ai, run: Path, lines: list[Call], requests: dict[str, AiRequest], ceiling: Decimal
+    ai: Ai,
+    run: Path,
+    lines: list[Call],
+    requests: dict[str, AiRequest],
+    ceiling: Decimal,
+    keep_turned_down: bool = False,
 ) -> None:
     """Sends each call with no saved line. When all have one, it writes the report."""
-    error = await send_rest(ai, run, lines, requests, ceiling)
+    error = await send_rest(ai, run, lines, requests, ceiling, keep_turned_down)
     saved = {call["id"]: call for call in read_lines(run / CALLS)}
     left = len(lines) - len(saved)
     if left:
@@ -224,9 +231,15 @@ async def send_and_report(
             else f"The run {run.name} reached its ceiling of ${ceiling}."
         )
         higher = "" if spent < ceiling else " --ceiling <a higher ceiling, for the whole run>"
+        only_these = (
+            " If only these requests are at fault, and not the judge or the account, end the run "
+            "without their verdicts: continue --keep-turned-down"
+            if error and turned_down(error)
+            else ""
+        )
         sys.exit(
             f"{why} It cost ${spent:.4f} so far, and {left} of {len(lines)} calls are left. To "
-            f"continue it: uv run --env-file ../.env python -m judge_set continue{higher}"
+            f"continue it: uv run --env-file ../.env python -m judge_set continue{higher}{only_these}"
         )
     # The calls ended in any order, and the report has them in the order of the set.
     written = report(run.name, [saved[line["id"]] for line in lines], ceiling)
@@ -235,7 +248,12 @@ async def send_and_report(
 
 
 async def send_rest(
-    ai: Ai, run: Path, lines: list[Call], requests: dict[str, AiRequest], ceiling: Decimal
+    ai: Ai,
+    run: Path,
+    lines: list[Call],
+    requests: dict[str, AiRequest],
+    ceiling: Decimal,
+    keep_turned_down: bool,
 ) -> Exception | None:
     """Sends the calls until none is left, the ceiling is reached, or one fails.
 
@@ -260,22 +278,23 @@ async def send_rest(
         except Exception as error:
             # With no reply to any of the last calls, the fault can be in all of them.
             replied = any(call["stop_reason"] != TURNED_DOWN for call in saved[-AT_ONCE:])
-            if not (replied and turned_down(error)):
+            if not (turned_down(error) and (replied or keep_turned_down)):
                 raise
             none = result_of(AiReply([], TURNED_DOWN, None, None, None, []))
             return none | {"failure": f"Anthropic turned down the request: {error}"}
 
+    async def save_all() -> Lost | None:
+        return await save(
+            write,
+            log,
+            retry="The run could not save its replies. It tries again in %d s.",
+            lost="The run could not save its last replies.",
+        )
+
     async def keep(line: Call, ended: Call) -> None:
         # Each write has all replies, so the next one also saves a reply whose own write failed.
         saved.append(line | ended)
-        kept = await save(
-            write,
-            log,
-            retry="The run could not save a reply. It tries again in %d s.",
-            lost="The run could not save the reply of the call %s.",
-            lost_args=(line["id"],),
-        )
-        if isinstance(kept, Lost):
+        if isinstance(await save_all(), Lost):
             raise OSError("The run could not save a paid reply")
 
     async def work() -> None:
@@ -300,9 +319,15 @@ async def send_rest(
         ends = await asyncio.gather(*(work() for _ in range(AT_ONCE)), return_exceptions=True)
     except asyncio.CancelledError:
         # Ctrl+C also ends the wait of a save that tries again, so its reply can have no line yet.
-        write_lines(run / CALLS, saved)
+        await save_all()
         raise
-    return next((end for end in ends if isinstance(end, Exception)), None)
+    error = next((end for end in ends if isinstance(end, Exception)), None)
+    if error and saved and saved[-1]["stop_reason"] == TURNED_DOWN:
+        # No reply came after these calls, so their fault can be a general one. They go out again.
+        while saved and saved[-1]["stop_reason"] == TURNED_DOWN:
+            saved.pop()
+        await save_all()
+    return error
 
 
 def sent_lines(
@@ -403,7 +428,9 @@ async def main(arguments: list[str], ai: Ai, clock: Clock, folder: Path) -> None
         action.add_argument("--effort", choices=get_args(Effort))
     actions.choices["estimate"].add_argument("--output-tokens", type=tokens)
     actions.choices["run"].add_argument("--ceiling", type=dollars, required=True)
-    actions.add_parser("continue").add_argument("--ceiling", type=dollars)
+    go_on_with = actions.add_parser("continue")
+    go_on_with.add_argument("--ceiling", type=dollars)
+    go_on_with.add_argument("--keep-turned-down", action="store_true")
     actions.add_parser("compare")
     given = parser.parse_args(arguments)
 
@@ -417,7 +444,7 @@ async def main(arguments: list[str], ai: Ai, clock: Clock, folder: Path) -> None
             if given.action == "run":
                 await start(ai, clock, folder, given)
             else:
-                await go_on(ai, folder, given.ceiling)
+                await go_on(ai, folder, given.ceiling, given.keep_turned_down)
 
 
 if __name__ == "__main__":
