@@ -310,3 +310,17 @@ test('an archived session leaves the list, also when the list then does not load
   await expect(session(page, name)).toBeHidden();
   await expect(sessions(page).getByRole('listitem')).toHaveCount(count);
 });
+
+test('a list that loads again takes away the message that it could not load', async ({ page }) => {
+  const { name, given, archived } = await archiveDuringGive(page);
+  const count = await sessions(page).getByRole('listitem').count();
+  await page.route('**/api/materials', (route) => route.abort(), { times: 1 });
+  await given.continue();
+  await expect(page.getByRole('alert')).toContainText('Suro could not show your sessions.');
+
+  await archived.continue();
+
+  await expect(session(page, name)).toBeHidden();
+  await expect(sessions(page).getByRole('listitem')).toHaveCount(count);
+  await expect(page.getByRole('alert')).toHaveCount(0);
+});

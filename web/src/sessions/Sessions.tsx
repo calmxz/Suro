@@ -102,6 +102,7 @@ export function Sessions({
         setLoading(false);
         if (answer.ok) {
           setSessions(answer.value);
+          setAlert((now) => (now?.id === null ? null : now));
         } else {
           setAlert({ id: null, message: answer.message });
         }
