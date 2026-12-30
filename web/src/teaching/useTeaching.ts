@@ -97,12 +97,13 @@ export function useTeaching(materialId: number, start: boolean, drafts: Drafts) 
 
   // Whatever brought the view: a text that Suro saved leaves the box. The learner can have written
   // another one after it, or sent the same words as something else: a side question is no answer.
+  // So the text in the box is that of the last request with these words.
   const saved = unended.filter(({ id }) => teaching !== null && isSaved(teaching, id));
   if (saved.length > 0) {
-    const left = unended.filter((request) => !saved.includes(request));
-    setUnended(left);
+    const last = unended.findLast(({ said }) => said === text);
+    setUnended(unended.filter((request) => !saved.includes(request)));
     setSent((now) => (saved.some(({ id }) => id === now?.id) ? null : now));
-    if (saved.some(({ said }) => said === text) && !left.some(({ said }) => said === text)) {
+    if (last !== undefined && saved.includes(last)) {
       setText('');
     }
   }

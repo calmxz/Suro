@@ -11,6 +11,7 @@ import {
   newTry,
   openIdea,
   region,
+  sendUntilWriting,
   sessions,
   startTeaching,
   toSessions,
@@ -172,3 +173,25 @@ for (const [width, height] of [
     await page.screenshot({ path: test.info().outputPath('reply.png') });
   });
 }
+
+test('after Suro refused an answer, the same words as a side question leave the box when Suro replies', async ({
+  page,
+  context,
+}) => {
+  await newTry(page);
+  const other = await context.newPage();
+  await other.goto(page.url());
+  const words = 'What does fuel mean?';
+  await answerBox(other).fill(words);
+  const teaching = await sendUntilWriting(page, answerBox(page), slow, 'Ask Suro first');
+  await button(other, 'Send').click();
+  await expect(other.getByRole('alert')).toHaveText(refusal);
+  await isWriting(page, teaching, false);
+
+  await button(other, 'Ask Suro first').click();
+
+  await expect(tutor(other).last()).toHaveText(
+    `This is only about your question. You asked: ${words}`,
+  );
+  await expect(answerBox(other)).toHaveValue('');
+});
