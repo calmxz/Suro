@@ -11,6 +11,7 @@ import threading
 from collections import Counter
 from collections.abc import Callable
 from datetime import datetime, timedelta
+from decimal import Decimal
 from pathlib import Path
 
 import uvicorn
@@ -21,6 +22,7 @@ from suro.app import create_app
 from suro.database import Database, refuse_inside_a_transaction
 from suro.gap.again_reply import ASKED_AGAIN, NOT_CHECKED
 from suro.gap.gap_reply import ASKS_NO_QUESTION, NEW_QUESTION
+from suro.material import materials
 from suro.models import Learner
 from suro.outside import BROKEN_OFF, TOO_LONG, AiReply, AiRequest, OcrPage, OutsideServices
 from suro.outside.storage import LocalStorage
@@ -216,9 +218,14 @@ class BrowserAi(ScriptedAi):
         self.stopped_splits: set[bytes] = set()
         # The pages whose first questions of the final assessment were refused.
         self.refused_writers: set[bytes] = set()
+        # The calls on each message of the learner, by the words of the message and the job.
+        self.message_calls: Counter[tuple[str, str]] = Counter()
 
     async def next_reply(self, request: AiRequest) -> Scripted:
         if request.job.startswith("tutor"):
+            said = request.messages[-1]["content"][0].get("text", "")
+            if said.startswith('{"learner_message"'):
+                self.message_calls[learner_words(request), request.job] += 1
             data, _ = self.document(request)
             if len(request.messages) == 1 and b"Suro breaks the first start" in data:
                 await asyncio.sleep(2 if b"first start slowly" in data else 0)
@@ -345,6 +352,8 @@ async def main() -> None:
     # the database of the other one. create_server sets SO_REUSEADDR only where it is safe: on
     # Windows, it would let two servers share the port.
     with socket.create_server((host, port)) as port_socket, tempfile.TemporaryDirectory() as folder:
+        # A long run of the random orders would use up the budget of a month.
+        materials.OWNER_BUDGET = Decimal(1_000_000)
         ai = BrowserAi()
         outside = OutsideServices(
             ai=ai,
@@ -371,9 +380,9 @@ async def main() -> None:
         @app.get("/test/tutor-calls")
         async def tutor_calls(message: str) -> dict[str, int]:
             """The tutor's calls about the learner's message with exactly these words, by job."""
-            # The first call of an objective has one message, and none of the learner.
-            calls = [r for r in ai.requests if r.job.startswith("tutor") and len(r.messages) > 1]
-            return Counter(call.job for call in calls if learner_words(call) == message)
+            return {
+                job: count for (words, job), count in ai.message_calls.items() if words == message
+            }
 
         # A test can end while a reply still streams, so the stop does not wait for it.
         config = uvicorn.Config(app, timeout_graceful_shutdown=1)

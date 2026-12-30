@@ -1,9 +1,11 @@
 import { expect } from '@playwright/test';
 import type { APIRequestContext, APIResponse, Page, Request, Route } from '@playwright/test';
 import { named, newName, session } from './support.ts';
+import { endSteps } from './worker.ts';
 
 // One order of clicks and answers on the teaching screen: see steps.ts. The order decides when each
-// request arrives, and what the page gets back. After each step, it checks the rules:
+// request arrives, and what the page gets back. It checks rules 1 and 2 after each step, rule 3
+// each time the screen settles, and rule 4 at the end:
 //
 // 1. No text that the learner typed is gone, unless Suro saved it.
 // 2. A late answer never replaces something newer on the screen.
@@ -53,9 +55,11 @@ type View = { turns: Array<{ role: string; text: string }> };
 /** A request that waits for the order, and the visit of the session that sent it. */
 type Held = { route: Route; visit: number };
 
-// A screen that stays busy for so long without a request stays busy forever. A normal wait ends
-// in less than a second.
-const busyFor = 8000;
+// A screen that stays busy for so long without a request stays busy forever. Between two polls, it
+// waits only 100 ms.
+const busyFor = 5000;
+// A slow computer needs seconds for a request. After this, the order fails with no rule.
+const requestFor = 30_000;
 
 function broken(rule: number, problem: string, details: object): Error {
   return new Error(`Rule ${rule}: ${problem}\n${JSON.stringify(details, null, 2)}`);
@@ -67,9 +71,11 @@ async function newSession(
   serverUrl: string,
   name: string,
 ): Promise<number> {
-  const { id } = await read<{ id: number }>(
-    request.post(`${serverUrl}/api/materials/text`, { data: { text: named(name) } }),
-  );
+  const given = await request.post(`${serverUrl}/api/materials/text`, {
+    data: { text: named(name) },
+  });
+  expect(given.ok(), await given.text()).toBe(true);
+  const { id } = await read<{ id: number }>(Promise.resolve(given));
   const material = `${serverUrl}/api/materials/${id}`;
   await expect
     .poll(async () => (await read<{ state: string }>(request.get(material))).state, {
@@ -102,8 +108,10 @@ export class Order {
   private isLoaded = false;
   /** The saved turns that the learner has seen. */
   private seen: Array<string> = [];
-  /** The last message has its reply on the screen, and the learner sent nothing since. */
-  private isAnswered = false;
+  /** The learner sent a message in this visit. An older request must not touch the alert then. */
+  private hasSent = false;
+  /** The alert when the last message of this visit ended. Undefined until then. */
+  private lastAlert: string | null | undefined;
   private end: End | 'held' = 'delivered';
   private poll: { how: Poll; skip: number } = { how: 'on time', skip: 0 };
   private arrived = 0;
@@ -117,6 +125,8 @@ export class Order {
   }
 
   static async start(page: Page, serverUrl: string): Promise<Order> {
+    // A button that never comes must fail the order, and not hold it until the test ends.
+    page.setDefaultTimeout(10_000);
     const name = newName();
     const id = await newSession(page.request, serverUrl, name);
     const order = new Order(page, serverUrl, id, name);
@@ -179,16 +189,14 @@ export class Order {
   /** Types a new text over what is in the box. The words after it choose what the tutor does. */
   async type(words: string) {
     this.count += 1;
-    const text = `Message ${this.count}. ${words}`.trim();
-    const isTyped = await this.page
+    // With the name of the session, because the server counts the calls by the words.
+    const text = `Message ${this.count} on ${this.name}. ${words}`.trim();
+    // A reply that Suro still writes can take the box from the learner just before this.
+    await this.page
       .getByLabel('Your message')
       .fill(text, { timeout: 1000 })
-      .then(
-        () => true,
-        () => false,
-      );
-    // A reply that Suro still writes can take the box from the learner just before this.
-    if (isTyped) {
+      .catch(() => null);
+    if ((await this.look()).box === text) {
       this.typed = text;
     }
   }
@@ -196,7 +204,8 @@ export class Order {
   async send(end: End | 'held', isTwice: boolean) {
     this.end = end;
     const before = this.arrived;
-    this.isAnswered = false;
+    this.hasSent = true;
+    this.lastAlert = undefined;
     // An event, because a click of Playwright waits until the button holds still. A button that is
     // off ignores both.
     const button = this.page.getByRole('button', { name: 'Send' });
@@ -228,7 +237,8 @@ export class Order {
   async leave() {
     await this.page.getByRole('button', { name: 'Your sessions' }).dispatchEvent('click');
     this.isInSession = false;
-    this.isAnswered = false;
+    this.hasSent = false;
+    this.lastAlert = undefined;
   }
 
   async comeBack(poll: Poll, skip: number) {
@@ -262,21 +272,25 @@ export class Order {
    * screen is free then. It can stay busy while the order holds a request of this visit.
    */
   async settle() {
-    const end = Date.now() + busyFor;
+    const start = Date.now();
+    let lastRequest = start;
     for (;;) {
       await this.tick();
-      if (this.running.size === 0) {
-        const now = await this.look();
-        const isWaiting = [...this.messages, ...this.polls].some(
-          ({ visit }) => visit === this.visit,
-        );
-        if (!this.isInSession || now.isFree || isWaiting) {
-          return;
+      if (this.running.size > 0) {
+        lastRequest = Date.now();
+        if (lastRequest > start + requestFor) {
+          const urls = [...this.running].map((request) => request.url());
+          throw new Error(`These requests take too long: ${urls.join(', ')}`);
         }
+        continue;
       }
-      if (Date.now() > end) {
-        const urls = [...this.running].map((request) => request.url());
-        throw broken(3, 'The screen stays busy.', { ...(await this.look()), running: urls });
+      const now = await this.look();
+      const isWaiting = [...this.messages, ...this.polls].some(({ visit }) => visit === this.visit);
+      if (!this.isInSession || now.isFree || isWaiting) {
+        return;
+      }
+      if (Date.now() > lastRequest + busyFor) {
+        throw broken(3, 'The screen stays busy, and no request runs.', now);
       }
     }
   }
@@ -306,7 +320,6 @@ export class Order {
         });
       }
       this.typed = '';
-      this.isAnswered = now.isFree && now.alert === null;
     }
     if (this.seen.some((turn, index) => now.turns[index] !== turn)) {
       throw broken(2, 'The screen went back to an older conversation.', {
@@ -314,10 +327,17 @@ export class Order {
         ...now,
       });
     }
-    if (this.isAnswered && now.alert !== null) {
-      throw broken(2, 'An alert about something older took the place of the reply.', now);
+    if (this.lastAlert !== undefined && this.lastAlert !== now.alert) {
+      const { lastAlert } = this;
+      throw broken(2, 'Something older changed the alert of the last message.', {
+        lastAlert,
+        ...now,
+      });
     }
     if (now.isFree) {
+      if (this.hasSent) {
+        this.lastAlert = now.alert;
+      }
       this.seen = now.turns;
     }
   }
@@ -327,9 +347,13 @@ export class Order {
     return view.turns.filter(({ role }) => role === 'learner').map(({ text }) => text);
   }
 
-  /** Ends each request that the order still holds, and checks every rule. */
+  /** Ends each request that the order still holds, in the open session, and checks every rule. */
   async finish() {
-    this.planPoll('on time');
+    if (this.isInSession) {
+      this.planPoll('on time');
+    } else {
+      await this.comeBack('on time', 0);
+    }
     while (this.polls.length > 0) {
       await this.endPoll(0);
     }
@@ -339,6 +363,8 @@ export class Order {
     }
     await this.settle();
     await this.check();
+    // Suro can still write a reply whose connection broke.
+    await endSteps(this.serverUrl);
     const saved = await this.saved();
     for (const text of saved) {
       const address = `${this.serverUrl}/test/tutor-calls?message=${encodeURIComponent(text)}`;

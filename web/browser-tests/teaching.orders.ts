@@ -2,7 +2,7 @@ import { assert, property } from 'fast-check';
 import type { RunDetails } from 'fast-check';
 import { randomSteps, runOrder } from './steps.ts';
 import type { Step } from './steps.ts';
-import { endSteps, serverUrlOf, test } from './worker.ts';
+import { endRequests, endSteps, serverUrlOf, test } from './worker.ts';
 
 // Random orders of clicks and answers: npm run test:orders. Each test looks for ORDERS_SECONDS
 // seconds, and the tests run at the same time. A failure prints the shortest order that still
@@ -32,10 +32,9 @@ function messageOf({
 }
 
 for (const part of again === undefined ? [1, 2, 3, 4] : [1]) {
-  test(`random orders of clicks and answers keep the rules, part ${part}`, async ({
-    context,
-    appUrl: _appUrl,
-  }, { parallelIndex }) => {
+  test(`random orders of clicks and answers keep the rules, part ${part}`, async ({ context }, {
+    parallelIndex,
+  }) => {
     test.setTimeout((seconds + shrinkSeconds + 60) * 1000);
     const serverUrl = serverUrlOf(parallelIndex);
     const start = Date.now();
@@ -58,9 +57,7 @@ for (const part of again === undefined ? [1, 2, 3, 4] : [1]) {
         failedAt ??= Date.now();
         throw error;
       } finally {
-        // Offline, so that no request that the order still holds reaches the next one.
-        await context.setOffline(true);
-        await page.unrouteAll({ behavior: 'ignoreErrors' });
+        await endRequests(context);
         await page.close();
         await context.setOffline(false);
         await endSteps(serverUrl);

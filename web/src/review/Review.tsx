@@ -229,7 +229,7 @@ export function Review({
     return () => {
       current = false;
     };
-    // Each new view starts the wait again: an old one can come in the same instant as the last answer.
+    // Each view starts the wait again: an old one can come in the instant of the last answer.
   }, [running, material]);
 
   /** Shows the objectives, and says whether they can change: not while Suro changes them. */

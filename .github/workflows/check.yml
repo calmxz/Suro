@@ -14,7 +14,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # A change of only documents skips the server and browser tests, because no test reads them.
+  # A change of only documents skips the server and browser tests and the random orders, because no
+  # test reads them.
   changes:
     runs-on: ubuntu-latest
     timeout-minutes: 5

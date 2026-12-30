@@ -113,6 +113,7 @@ export const comeBack = (poll: Poll = 'on time', skip = 0) =>
 const ends = constantFrom<End>('delivered', 'refused', 'lost', 'unanswered', 'cut');
 const polls = constantFrom<Poll>('on time', 'late', 'lost');
 const place = nat({ max: 2 });
+const skips = nat({ max: 2 });
 
 const kinds = constantFrom<Kind>('at once', 'at once', 'for a moment', 'broken');
 const texts = oneof(kinds, constant('as it is' as const));
@@ -131,7 +132,7 @@ const weighted: Array<[number, Arbitrary<Step>]> = [
   [4, tuple(ends, polls, nat({ max: 1 }), place).map((given) => endMessage(...given))],
   [3, place.map(endPoll)],
   [1, constant(leave())],
-  [7, tuple(polls, place).map((given) => comeBack(...given))],
+  [7, tuple(polls, skips).map((given) => comeBack(...given))],
 ];
 
 /**
@@ -144,7 +145,7 @@ export function randomSteps(replayPath?: string) {
   return noBias(commands(all, { maxCommands: 60, size: 'max', replayPath }));
 }
 
-/** Runs these steps on a new session, and checks the rules after each one. */
+/** Runs these steps on a new session, and checks the rules: see order.ts. */
 export async function runOrder(page: Page, serverUrl: string, given: Iterable<Step>) {
   const order = await Order.start(page, serverUrl);
   await asyncModelRun(() => ({ model: order, real: null }), given);
