@@ -28,7 +28,7 @@ from suro.outside import BROKEN_OFF, OutsideServices
 from suro.outside.storage import LocalStorage
 from suro.sessions import deleting, sessions
 from suro.teaching import teaching
-from suro.tutor.tutor_reply import TutorReplies
+from suro.tutor.tutor_reply import Said, TutorReplies
 from tests.gap_support import at_try_question
 from tests.quiz_support import answer, in_quiz, judged, saved_answers, view
 from tests.review_support import CHANGE, change_json, in_review, kept
@@ -405,9 +405,9 @@ async def test_a_deletion_forgets_the_failed_message_of_its_session_only(
             ai.scripts["tutor_rating"] = [ai_reply("", stop_reason=BROKEN_OFF)]
             await client.post(MESSAGES.format(ids[-1]), json={"text": text})
         [replies] = kept_replies
-        before = {i: failed.claim.text for i, failed in replies.failed.items()}
+        before = {i: failed.said for i, failed in replies.failed.items()}
 
-        await client.delete(f"/api/materials/{ids[0]}")
+        await client.delete(SESSION.format(ids[0]))
 
-    assert before == {ids[0]: "My first words.", ids[1]: "My other words."}
+    assert before == {ids[0]: Said("My first words."), ids[1]: Said("My other words.")}
     assert list(replies.failed) == [ids[1]]

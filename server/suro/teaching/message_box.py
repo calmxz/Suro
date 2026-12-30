@@ -1,19 +1,19 @@
 """Which text the box on the screen of the teaching takes: a message, or what is unclear."""
 
-from suro.material.materials import Claim
 from suro.models import ConversationState, TutorConversation
+from suro.tutor.tutor_reply import Said
 
 # The states that take a message to the tutor.
 MESSAGE_STATES: tuple[ConversationState, ...] = ("teaching", "offer_open", "ended")
 
 
-def can_send_again(conversation: TutorConversation | None, claim: Claim) -> bool:
-    """The box on the screen is the one that the learner sent the text of this request from."""
+def can_send_again(conversation: TutorConversation | None, said: Said) -> bool:
+    """The box on the screen is the one that the learner sent this text from."""
     if conversation is None:
         return False
-    if claim.unclear_concept_id is None:
+    if said.unclear_concept_id is None:
         return conversation.state in MESSAGE_STATES
-    return (conversation.state, conversation.gap_concept_id) == (
-        "gap_unclear",
-        claim.unclear_concept_id,
+    return (
+        conversation.state == "gap_unclear"
+        and conversation.gap_concept_id == said.unclear_concept_id
     )

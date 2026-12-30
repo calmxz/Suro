@@ -27,6 +27,10 @@ export function messageBox(page: Page) {
   return page.getByLabel('Your message');
 }
 
+export function unclearBox(page: Page) {
+  return page.getByLabel('What is unclear to you');
+}
+
 export function answerBox(page: Page) {
   return page.getByLabel('Your answer', { exact: true });
 }
@@ -153,7 +157,7 @@ export async function secondTry(page: Page, name: string, text: string) {
  */
 export async function spendTries(page: Page, name: string, text: string) {
   await secondTry(page, name, text);
-  await send(page, 'All of it.', page.getByLabel('What is unclear to you'));
+  await send(page, 'All of it.', unclearBox(page));
   await expect(tutor(page).last()).toContainText('Try 3');
   await send(page, text, answerBox(page));
   await button(page, 'Come back to this later').click();
@@ -255,13 +259,20 @@ export async function openSession(page: Page, name: string) {
   await session(page, name).getByRole('button', { name: 'Open' }).click();
 }
 
+/** Sends the text, and waits until the server writes. It gives the teaching's URL. */
+export async function sendUntilWriting(page: Page, box: Locator, text: string): Promise<string> {
+  const path = /\/(teaching\/messages|gap\/explain)$/;
+  const request = page.waitForRequest(path);
+  await box.fill(text);
+  await page.getByRole('button', { name: 'Send' }).click();
+  const teaching = (await request).url().replace(path, '/teaching');
+  await isWriting(page, teaching, true);
+  return teaching;
+}
+
 /** Sends a message, and goes to the list while the server writes. It gives the teaching's URL. */
 export async function leaveWhileSuroWrites(page: Page, message: string): Promise<string> {
-  const request = page.waitForRequest('**/teaching/messages');
-  await messageBox(page).fill(message);
-  await page.getByRole('button', { name: 'Send' }).click();
-  const teaching = (await request).url().replace(/\/messages$/, '');
-  await isWriting(page, teaching, true);
+  const teaching = await sendUntilWriting(page, messageBox(page), message);
   await toSessions(page);
   return teaching;
 }

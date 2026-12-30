@@ -13,6 +13,7 @@ import {
   send,
   startQuiz,
   tutor,
+  unclearBox,
 } from './support.ts';
 import { test } from './worker.ts';
 
@@ -30,10 +31,6 @@ const tryQuestion = (number: number) =>
 
 function idea(page: Page) {
   return page.getByRole('region', { name: 'Concept C1', exact: true });
-}
-
-function unclearBox(page: Page) {
-  return page.getByLabel('What is unclear to you');
 }
 
 /** Ends the quiz of the default material with this answer on C1. C2 is explained. */

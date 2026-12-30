@@ -156,9 +156,7 @@ def add_teaching_routes(
                 raise HTTPException(409, NO_MESSAGE_NOW[state])
             await claim_step(db, learner, now, used_up=USED_UP, busy=BUSY)
         return teaching_reply.answer(
-            replies,
-            Claim(learner.id, material_id, now, message_id, text=message.text),
-            message.text,
+            replies, Claim(learner.id, material_id, now, message_id), message.text
         )
 
     async def view(material_id: int) -> TeachingView:

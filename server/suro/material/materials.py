@@ -75,11 +75,6 @@ class Claim:
     started_at: datetime
     # The ID that the screen gave the request.
     message_id: UUID | None = None
-    # The learner's text that the reply answers. None: the request has no text.
-    text: str | None = None
-    # The concept in work, whose unclear part the text names. None: the text is a message to the
-    # tutor.
-    unclear_concept_id: int | None = None
 
 
 async def lock_learner(db: AsyncSession) -> Learner:

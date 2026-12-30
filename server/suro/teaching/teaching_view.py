@@ -236,7 +236,7 @@ async def teaching_view(
     # Before the turns. A reply ends after it saved its turns and ended its step. The
     # service runs as one copy, so this process holds every reply: see ADR 0002.
     writing = next(
-        (r.claim for r in replies.running.values() if r.claim.material_id == material_id), None
+        (r for r in replies.running.values() if r.claim.material_id == material_id), None
     )
     failure = replies.failed.get(material_id)
     now = clock.now()
@@ -426,12 +426,16 @@ async def teaching_view(
         turns=turns,
         objectives=list(panel.values()),
         writing=writing is not None,
-        writing_message=None if writing is None else writing.text,
-        writing_message_id=None if writing is None or writing.text is None else writing.message_id,
+        writing_message=None if writing is None or writing.said is None else writing.said.text,
+        writing_message_id=None
+        if writing is None or writing.said is None
+        else writing.claim.message_id,
         failure=None if failure is None else failure.detail,
-        failed_message_id=None if failure is None else failure.claim.message_id,
-        failed_message=failure.claim.text
-        if failure is not None and can_send_again(conversation, failure.claim)
+        failed_message_id=None if failure is None else failure.message_id,
+        failed_message=failure.said.text
+        if failure is not None
+        and failure.said is not None
+        and can_send_again(conversation, failure.said)
         else None,
         message_ids=message_ids,
         quiz=quiz,
