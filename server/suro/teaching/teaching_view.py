@@ -238,9 +238,7 @@ async def teaching_view(
 ) -> TeachingView:
     # Before the turns. A reply ends after it saved its turns and ended its step. The
     # service runs as one copy, so this process holds every reply: see ADR 0002.
-    writing = next(
-        (r for r in replies.running.values() if r.claim.material_id == material_id), None
-    )
+    writing = replies.running_on(material_id)
     failure = replies.failed.get(material_id)
     now = clock.now()
     # One snapshot: a verdict that commits between two reads moves the state too.

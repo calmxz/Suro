@@ -1,18 +1,17 @@
 import { expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import {
-  answerAll,
   answerBox,
-  apiOf,
-  breakAnswers,
   button,
   comeBack,
   isWriting,
   learner,
+  newTry,
   quizAll,
   region,
   results,
   send,
+  sendUntilWriting,
   startAssessment,
   startQuiz,
   tutor,
@@ -22,7 +21,6 @@ import { test } from './worker.ts';
 // "Ask Suro first": a question of the learner while the question of a new try is open. The tutor
 // of the browser server repeats it: see server/tests/browser_server.py.
 
-const wrong = 'Suro judges this reteach. Cells eat light.';
 const fine = 'Cells make energy from food.';
 const side = 'What does fuel mean?';
 const replyTo = (text: string) => `This is only about your question. You asked: ${text}`;
@@ -33,27 +31,9 @@ function open(page: Page) {
   return region(page, 'New question on Concept C1');
 }
 
-/** Gets the question of the second try on C1. */
-async function newTry(page: Page) {
-  await startQuiz(page);
-  await answerAll(page, [wrong, fine, fine]);
-  await button(page, 'Work on Concept C1 now').click();
-  await button(page, 'Skip this').click();
-  await expect(tutor(page).last()).toContainText(tryQuestion);
-}
-
 async function askFirst(page: Page, text: string) {
   await answerBox(page).fill(text);
   await button(page, 'Ask Suro first').click();
-}
-
-/** Asks, and waits until the server writes. It gives the teaching's URL. */
-async function askUntilWriting(page: Page, text: string): Promise<string> {
-  const request = page.waitForRequest('**/gap/ask');
-  await askFirst(page, text);
-  const teaching = (await request).url().replace(/\/gap\/ask$/, '/teaching');
-  await isWriting(page, teaching, true);
-  return teaching;
 }
 
 for (const width of [390, 1280]) {
@@ -123,7 +103,7 @@ test('a side question shows once after a reload while Suro replies, and the box 
 }) => {
   const slow = 'Suro writes this slowly.';
   await newTry(page);
-  await askUntilWriting(page, slow);
+  await sendUntilWriting(page, answerBox(page), slow, 'Ask Suro first');
 
   await page.reload();
 
@@ -151,29 +131,6 @@ test('the words of a side question whose reply failed can still be the answer, a
   await expect(results(page).locator('li').first()).toHaveText('Concept C1 Explained');
 });
 
-test('a side question that the learner asks again after a broken connection gets one reply, and is not taken as the answer', async ({
-  page,
-}) => {
-  const slow = 'Suro writes this slowly.';
-  await newTry(page);
-  const api = await apiOf(page);
-  await expect(answerBox(page)).toBeVisible();
-  await breakAnswers(page, '**/gap/ask');
-  await page.route('**/teaching', (route) => route.abort());
-  await askFirst(page, slow);
-  await expect(page.getByRole('alert')).toHaveText('Suro did not answer. Reload the page later.');
-  await page.unroute('**/teaching');
-  await page.unroute('**/gap/ask');
-  await isWriting(page, `${api}/teaching`, true);
-
-  await button(page, 'Ask Suro first').click();
-
-  await expect(tutor(page).last()).toHaveText(replyTo(slow));
-  await expect(learner(page).filter({ hasText: slow })).toHaveCount(1);
-  await expect(answerBox(page)).toHaveValue('');
-  await expect(open(page)).toContainText('Try 2 of 3');
-});
-
 test('an answer from a second tab during a reply is refused with its text kept, and counts after the reply', async ({
   page,
   context,
@@ -182,7 +139,8 @@ test('an answer from a second tab during a reply is refused with its text kept, 
   const other = await context.newPage();
   await other.goto(page.url());
   await answerBox(other).fill(fine);
-  const teaching = await askUntilWriting(page, 'Suro writes this slowly.');
+  const slow = 'Suro writes this slowly.';
+  const teaching = await sendUntilWriting(page, answerBox(page), slow, 'Ask Suro first');
 
   await button(other, 'Send').click();
 
@@ -191,7 +149,7 @@ test('an answer from a second tab during a reply is refused with its text kept, 
   );
   await expect(answerBox(other)).toHaveValue(fine);
   await isWriting(page, teaching, false);
-  await expect(tutor(page).last()).toHaveText(replyTo('Suro writes this slowly.'));
+  await expect(tutor(page).last()).toHaveText(replyTo(slow));
   await button(other, 'Send').click();
   await expect(results(other).locator('li').first()).toHaveText('Concept C1 Explained');
 

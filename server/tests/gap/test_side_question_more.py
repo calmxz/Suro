@@ -18,6 +18,8 @@ from suro.models import Concept
 from suro.outside import TOO_LONG, OutsideServices
 from suro.outside.storage import LocalStorage
 from tests.gap_support import (
+    SIDE,
+    SIDE_REPLY,
     answer_try,
     ask_first,
     ask_side,
@@ -31,9 +33,6 @@ from tests.objective_support import know, quizzed_known, take_quiz
 from tests.quiz_support import settled, view
 from tests.support import FixedClock, HeldAi, ScriptedAi, ai_reply, open_client
 from tests.teaching_support import note_of, sample, tutor_requests
-
-SIDE = "What does fuel mean here?"
-SIDE_REPLY = "Fuel is what a cell uses up."
 
 
 async def test_the_reply_to_a_side_question_streams_in_pieces(

@@ -17,8 +17,9 @@ from suro.teaching import teaching
 from tests.assessment_support import quizzed_all, take_part
 from tests.gap_support import (
     ASK,
-    GAP_ANSWERS,
     LATER,
+    SIDE,
+    SIDE_REPLY,
     TRY_CRITERION,
     TRY_QUESTION,
     answer_try,
@@ -53,9 +54,6 @@ from tests.teaching_support import (
     tutor_json,
     tutor_requests,
 )
-
-SIDE = "What does fuel mean here?"
-SIDE_REPLY = "Fuel is what a cell uses up."
 
 
 def standing(shown: dict[str, Any]) -> dict[str, Any]:
@@ -353,15 +351,13 @@ async def test_an_answer_and_a_side_question_at_once_never_lose_a_paid_reply(
     client: httpx.AsyncClient, ai: ScriptedAi
 ) -> None:
     material_id = await at_try_question(client, ai)
-    question_id = (await view(client, material_id))["gap"]["question_id"]
+    before = await view(client, material_id)
     ai.scripts["tutor"] = [side_reply(SIDE_REPLY)]
     asked = len(ai.requests)
 
     side, answered = await asyncio.gather(
-        client.post(ASK.format(material_id), json={"question_id": question_id, "text": SIDE}),
-        client.post(
-            GAP_ANSWERS.format(material_id), json={"question_id": question_id, "text": "Less."}
-        ),
+        ask_side(client, material_id, SIDE, before),
+        answer_try(client, material_id, "Less.", before),
     )
     shown = await settled(client, material_id)
 

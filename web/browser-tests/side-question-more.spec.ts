@@ -1,7 +1,6 @@
 import { expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import {
-  answerAll,
   answerBox,
   apiOf,
   breakAnswers,
@@ -9,18 +8,18 @@ import {
   hold,
   isWriting,
   learner,
+  newTry,
+  openIdea,
   region,
-  startQuiz,
+  sessions,
   startTeaching,
+  toSessions,
   tutor,
-  unclearBox,
 } from './support.ts';
 import { test } from './worker.ts';
 
 // More on "Ask Suro first": see side-question.spec.ts.
 
-const wrong = 'Suro judges this reteach. Cells eat light.';
-const fine = 'Cells make energy from food.';
 const slow = 'Suro writes this slowly.';
 const tryQuestion = 'Try 2: a cell has no food for a day. What happens to its energy?';
 const longQuestion =
@@ -29,21 +28,6 @@ const longQuestion =
   'slower. Say where the energy of her muscles comes from at the start, say what changes in her ' +
   'cells during the run, and explain why a small meal one hour before the run would make a ' +
   'difference to it.';
-
-/** Goes to the box for what is unclear about C1. */
-async function atUnclear(page: Page) {
-  await startQuiz(page);
-  await answerAll(page, [wrong, fine, fine]);
-  await button(page, 'Work on Concept C1 now').click();
-  await expect(unclearBox(page)).toBeVisible();
-}
-
-/** Gets the question of the second try on C1. */
-async function newTry(page: Page) {
-  await atUnclear(page);
-  await button(page, 'Skip this').click();
-  await expect(tutor(page).last()).toContainText('Try 2');
-}
 
 test('at 390 px, an open question of 370 characters shows in full near the box after a side question', async ({
   page,
@@ -80,7 +64,7 @@ test('the normal teaching and the box for what is unclear offer no side question
   await expect(button(page, 'Send')).toBeVisible();
   await expect(button(page, 'Ask Suro first')).toHaveCount(0);
 
-  await atUnclear(page);
+  await openIdea(page);
 
   await expect(button(page, 'Send')).toBeVisible();
   await expect(button(page, 'Ask Suro first')).toHaveCount(0);
@@ -104,6 +88,21 @@ async function askWithBrokenConnection(page: Page): Promise<string> {
   await isWriting(page, teaching, true);
   return teaching;
 }
+
+test('a side question that the learner asks again after a broken connection gets one reply, and is not taken as the answer', async ({
+  page,
+}) => {
+  await askWithBrokenConnection(page);
+
+  await button(page, 'Ask Suro first').click();
+
+  await expect(tutor(page).last()).toHaveText(
+    `This is only about your question. You asked: ${slow}`,
+  );
+  await expect(learner(page).filter({ hasText: slow })).toHaveCount(1);
+  await expect(answerBox(page)).toHaveValue('');
+  await expect(region(page, 'New question on Concept C1')).toContainText('Try 2 of 3');
+});
 
 const refusal = 'Suro is still writing a reply. Wait until it is done, then send your answer.';
 
@@ -134,8 +133,8 @@ test('a refused answer with the words of a side question is still in the box aft
   await expect(answerBox(page)).toHaveValue(slow);
   await isWriting(page, teaching, false);
 
-  await button(page, 'Your sessions').click();
-  await region(page, 'Your sessions').getByRole('button', { name: 'Open' }).first().click();
+  await toSessions(page);
+  await sessions(page).getByRole('button', { name: 'Open' }).first().click();
 
   await expect(learner(page).filter({ hasText: slow })).toHaveCount(1);
   await expect(answerBox(page)).toHaveValue(slow);

@@ -19,12 +19,11 @@ from suro.tutor.tutor_reply import Turn, TutorReplies, assistant
 
 # Words of the note. The scripted tutor of the browser tests reads them.
 SIDE_QUESTION = "The learner's message above is a side question"
-# "Send" gives an answer here, so no words may tell the learner to send the question again.
-ASK_AGAIN = "Ask it again with \u201cAsk Suro first\u201d."
 
 
 def side_failure(failure: Failure) -> str:
     """Words of a failed reply. The question of the try is still open, and no try is used."""
+    # "Send" gives an answer here, so no words may tell the learner to send the question again.
     if failure == "refused":
         return (
             "Suro cannot reply to this question. Ask it in other words with \u201cAsk Suro "
@@ -41,7 +40,7 @@ def side_failure(failure: Failure) -> str:
             "This conversation is too long for Suro to reply. You can still answer the question of "
             "this try."
         )
-    return f"Suro's reply broke off. {ASK_AGAIN}"
+    return "Suro's reply broke off. Ask it again with \u201cAsk Suro first\u201d."
 
 
 def side_note(name: str, question: TryQuestion) -> LiteralString:

@@ -121,6 +121,10 @@ class TutorReplies:
         # The last reply on each material, if it failed.
         self.failed: dict[int, FailedReply] = {}
 
+    def running_on(self, material_id: int) -> RunningReply | None:
+        """The reply that Suro writes on the material now, if any."""
+        return next((r for r in self.running.values() if r.claim.material_id == material_id), None)
+
     async def earlier(
         self, db: AsyncSession, material_id: int, message_id: UUID | None
     ) -> Events | None:

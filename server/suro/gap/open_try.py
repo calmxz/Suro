@@ -144,9 +144,7 @@ def add_open_try_routes(
             question = await open_question(db, conversation, body.question_id, OTHER_QUESTION)
             # The answer would take the place in the conversation of the reply that runs, and Suro
             # could not save that paid reply. A step alone does not tell: it can be of another material.
-            if material_id in asking or any(
-                reply.claim.material_id == material_id for reply in replies.running.values()
-            ):
+            if material_id in asking or replies.running_on(material_id) is not None:
                 raise HTTPException(409, STILL_REPLYING)
             await check_budget(db, now, used_up=JUDGE_USED_UP)
             # The claim of the judge call, in the transaction of the budget check. It keeps the
