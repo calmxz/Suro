@@ -270,6 +270,7 @@ test('the screen says that the quiz opens while the learner waits for it', async
 });
 
 test('a late answer about a change does not erase the next request', async ({ page }) => {
+  await page.clock.install();
   await giveMaterial(page);
   const held: Array<() => void> = [];
   await page.route(/\/api\/materials\/\d+$/, async (route) => {
@@ -283,6 +284,9 @@ test('a late answer about a change does not erase the next request', async ({ pa
     await route.fulfill({ response });
   });
   await ask(page, 'Suro joins them, please.');
+  await expect.poll(() => held.length).toBe(1);
+  // The screen gives up on the first answer, and asks again.
+  await page.clock.fastForward('00:31');
   await expect(titles(page)).toHaveText(['Everything about cells']);
   await page.getByLabel('Ask Suro for a change').fill('Another request.');
 
