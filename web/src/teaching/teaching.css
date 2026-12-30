@@ -150,7 +150,7 @@
 
 /* As the conversation shows it. A long one scrolls, so that the conversation keeps its room. */
 .offer .open-question {
-  max-height: 9rem;
+  max-height: 30vh;
   overflow-y: auto;
   white-space: pre-wrap;
   overflow-wrap: anywhere;

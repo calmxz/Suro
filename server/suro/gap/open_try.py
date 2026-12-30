@@ -57,11 +57,11 @@ class SideQuestion(BaseModel):
 
 
 async def open_question(
-    db: AsyncSession, conversation: TutorConversation, question_id: int, other: str
+    db: AsyncSession, conversation: TutorConversation, question_id: int, refusal: str
 ) -> TryQuestion:
     """The question of the try that has no answer yet. It refuses when it is not this one.
 
-    Other is the words of the 409 when another question is open.
+    The refusal is the words of the 409 when another question is open.
     """
     if conversation.state != "gap_question":
         raise HTTPException(409, NO_OPEN_QUESTION)
@@ -70,7 +70,7 @@ async def open_question(
     if question is None or concept.pending_answer is not None:
         raise HTTPException(409, NO_OPEN_QUESTION)
     if question.id != question_id:
-        raise HTTPException(409, other)
+        raise HTTPException(409, refusal)
     return question
 
 

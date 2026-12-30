@@ -177,13 +177,13 @@ export function Teaching({
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- As above.
     [materialId, teaching, isWide],
   );
-  // The box is the answer of a quiz question, of one of the final assessment, or of a try, what is
-  // unclear, or a message.
+  // The box is the answer of a quiz question, of one of the final assessment, or of a try, a side
+  // question, what is unclear, or a message.
   const answering = question !== null || assessed !== null || state === 'gap_question';
   const askingUnclear = state === 'gap_unclear';
   // The question of a try that has no answer yet: only here, the learner can ask something first.
   const tryId = gap?.answered === false ? gap.question_id : null;
-  const counts =
+  const sendMeaning =
     tryId !== null
       ? '“Send” counts as your answer. “Ask Suro first” uses no try.'
       : question !== null || assessed !== null
@@ -329,7 +329,7 @@ export function Teaching({
             askingUnclear ||
             tryId !== null) && (
             <form className="composer" onSubmit={send}>
-              {counts !== null && <p id="counts">{counts}</p>}
+              {sendMeaning !== null && <p id="send-meaning">{sendMeaning}</p>}
               <label htmlFor="message" className="visually-hidden">
                 {answering
                   ? 'Your answer'
@@ -342,7 +342,7 @@ export function Teaching({
                 rows={3}
                 value={text}
                 readOnly={busy}
-                aria-describedby={counts === null ? undefined : 'counts'}
+                aria-describedby={sendMeaning === null ? undefined : 'send-meaning'}
                 onChange={(event) => setText(event.target.value)}
                 onKeyDown={sendOnEnter}
               />

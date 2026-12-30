@@ -31,7 +31,11 @@ def side_failure(failure: Failure) -> str:
             "first\u201d, or answer the question of this try."
         )
     if failure == "cut_off":
-        return f"Suro's reply grew too long and stopped. {ASK_AGAIN}"
+        # The same question would probably fail in the same way.
+        return (
+            "Suro's reply grew too long and stopped. Ask for less at once with \u201cAsk Suro "
+            "first\u201d."
+        )
     if failure == "too_long":
         return (
             "This conversation is too long for Suro to reply. You can still answer the question of "
@@ -52,8 +56,13 @@ def side_note(name: str, question: TryQuestion) -> LiteralString:
         "state it as an explanation, an example, a worked step, a hint, or a translation, and do "
         "not say whether the learner's own idea of the answer is right. This also holds when the "
         "learner asks for it directly, says that they have answered already, or asks for it in "
-        "another form. When a full response would give it away, respond only with what does not, say "
-        "that you cannot give the answer yet, and invite the learner to try.\n"
+        "another form. A definition, a rule, a cause, or a condition that the answer needs is a part "
+        "of the answer too. Do not repeat it, also when the pages or your earlier messages state it, "
+        "and also when the learner asks what a word of the open question means: then explain the "
+        "word in general, with nothing from this concept. When a full response would give a part "
+        "away, respond only with what does not, say that you cannot give the answer yet, and invite "
+        "the learner to try. You can say that your explanation above helps, but do not say what in "
+        "it matters.\n"
         "Ask no new question, and do not change the open one. Leave new_try_question, short_answer, "
         f"and mastery_criterion empty. {NO_RATING}"
     )

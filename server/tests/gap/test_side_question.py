@@ -175,7 +175,10 @@ FAILURES = {
     ),
     "cut off": (
         ai_reply(tutor_json()[:20], stop_reason="max_tokens"),
-        "Suro's reply grew too long and stopped. Ask it again with \u201cAsk Suro first\u201d.",
+        (
+            "Suro's reply grew too long and stopped. Ask for less at once with \u201cAsk Suro "
+            "first\u201d."
+        ),
     ),
 }
 
@@ -315,7 +318,7 @@ async def test_after_a_pause_the_side_question_still_shows_and_the_tutor_knows_t
     assert replied[-1]["teaching"]["gap"] == shown["gap"]
 
 
-async def test_an_answer_and_a_leave_wait_until_suro_has_replied_to_the_side_question(
+async def test_an_answer_and_a_leave_are_refused_while_suro_replies_to_a_side_question(
     empty_database: Database, clock: FixedClock, storage: LocalStorage
 ) -> None:
     held = HeldAi()
