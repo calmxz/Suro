@@ -9,7 +9,9 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
+import httpx2
 import pytest
+from anthropic import APIStatusError
 
 from judge_set import __main__ as command
 from suro import saving
@@ -22,6 +24,7 @@ from tests.judge_set_support import (
     answer_in,
     calls,
     make_set,
+    question_in,
     report,
     run,
     verdict,
@@ -100,6 +103,97 @@ async def test_a_run_that_an_error_stopped_continues_with_the_answers_that_are_l
     assert [line["kind"] for line in calls(folder)] == ["full", "flawed", "side_error"]
     assert "3 calls, 0 with no verdict" in report(folder)
     assert "| flawed | 1 | 0 | 1 | 0 | **fail** |" in report(folder)
+
+
+def turned_down(status: int, message: str) -> APIStatusError:
+    response = httpx2.Response(status, request=httpx2.Request("POST", "https://api.anthropic.com"))
+    body = {"type": "error", "error": {"type": "invalid_request_error", "message": message}}
+    return APIStatusError(message, response=response, body=body)
+
+
+@pytest.mark.parametrize("status", [400, 413, 422])
+async def test_a_request_that_is_turned_down_has_no_verdict_and_the_run_goes_on(
+    folder: Path, status: int
+) -> None:
+    ai = ScriptedJudge(flawed=turned_down(status, "This request\nis not valid."))
+    await run(folder, ai, "run", "--ceiling", "1")
+
+    assert len(ai.requests) == 3
+    line = calls(folder)[1]
+    assert (line["kind"], line["verdict"], Decimal(line["cost"])) == ("flawed", None, 0)
+    assert "3 calls, 1 with no verdict. The run cost $0.0100" in report(folder)
+    assert "Anthropic turned down the request: This request is not valid." in report(folder)
+    assert "| flawed | 1 | 1 | 0 | 0 | not enough verdicts |" in report(folder)
+
+
+@pytest.mark.parametrize(
+    "error",
+    [
+        turned_down(400, "Your credit balance is too low to access the Anthropic API."),
+        turned_down(400, "You have reached your specified API usage limits."),
+        turned_down(400, "You have reached your workspace spend limit."),
+        turned_down(401, "The key is not valid."),
+        turned_down(404, "No such model."),
+        turned_down(429, "Too many requests."),
+        turned_down(529, "Overloaded."),
+    ],
+    ids=str,
+)
+async def test_an_error_that_is_not_about_one_request_stops_the_run_with_no_line(
+    folder: Path, error: APIStatusError
+) -> None:
+    ai = ScriptedJudge(flawed=error)
+    with pytest.raises(SystemExit, match="2 of 3 calls are left"):
+        await run(folder, ai, "run", "--ceiling", "1")
+
+    assert [line["kind"] for line in calls(folder)] == ["full"]
+
+
+async def test_a_run_whose_first_request_is_turned_down_stops_with_no_line(folder: Path) -> None:
+    ai = ScriptedJudge(full=turned_down(400, "Not valid."))
+    with pytest.raises(SystemExit, match="3 of 3 calls are left"):
+        await run(folder, ai, "run", "--ceiling", "1")
+
+    assert len(ai.requests) == 1
+
+
+async def test_a_run_stops_when_every_request_is_turned_down_after_the_first_replies(
+    folder: Path,
+) -> None:
+    class LaterTurnedDown(ScriptedJudge):
+        async def next_reply(self, request: AiRequest) -> Scripted:
+            reply = await super().next_reply(request)
+            return reply if len(self.requests) <= 4 else turned_down(400, "Not valid.")
+
+    add_questions(folder, 9)
+    ai = LaterTurnedDown()
+    with pytest.raises(SystemExit, match="calls are left"):
+        await run(folder, ai, "run", "--ceiling", "1")
+
+    # At most four calls in a row have such a line, and three others were in progress.
+    assert sum(line["stop_reason"] == command.TURNED_DOWN for line in calls(folder)) <= 4
+    assert len(ai.requests) <= 12
+
+
+async def test_four_questions_with_a_request_turned_down_do_not_keep_the_run_from_its_report(
+    folder: Path,
+) -> None:
+    class FlawedTurnedDown(ScriptedJudge):
+        async def next_reply(self, request: AiRequest) -> Scripted:
+            reply = await super().next_reply(request)
+            flawed = answer_in(request) == ANSWERS["flawed"][0]
+            return (
+                turned_down(400, "Not valid.")
+                if flawed and question_in(request) not in ("Question 5?", "Question 6?")
+                else reply
+            )
+
+    add_questions(folder, 5)
+    ai = FlawedTurnedDown()
+    await run(folder, ai, "run", "--ceiling", "1")
+
+    assert len(ai.requests) == 18
+    assert "18 calls, 4 with no verdict" in report(folder)
 
 
 class FirstFails(ScriptedJudge):

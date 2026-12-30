@@ -39,7 +39,7 @@ from suro.outside import (
     Effort,
     SystemClock,
 )
-from suro.outside.anthropic import AnthropicAi, message_params
+from suro.outside.anthropic import AnthropicAi, message_params, turned_down
 from suro.saving import Lost, save
 from suro.sessions.session_name import one_line
 
@@ -52,6 +52,8 @@ CALLS = "calls.gen.jsonl"
 LOCK = "running.lock"
 # The calls in progress at the same time. A run can go over its ceiling by their cost.
 AT_ONCE = 4
+# The stop reason of a call that Anthropic turned down, so it has no reply and no cost.
+TURNED_DOWN = "suro:turned_down"
 # For the estimate, measured in the runs of 2026-12-28 on this model and effort level only. The
 # output tokens are for each call on average, and the worst ones are chosen with a margin.
 CHARACTERS_PER_TOKEN = 3
@@ -252,9 +254,20 @@ async def send_rest(
     async def write() -> None:
         write_lines(run / CALLS, saved)
 
-    async def keep(line: Call, reply: AiReply) -> None:
+    async def result(line: Call) -> Call:
+        try:
+            return result_of(await ai.send(requests[line["id"]]))
+        except Exception as error:
+            # With no reply to any of the last calls, the fault can be in all of them.
+            replied = any(call["stop_reason"] != TURNED_DOWN for call in saved[-AT_ONCE:])
+            if not (replied and turned_down(error)):
+                raise
+            none = result_of(AiReply([], TURNED_DOWN, None, None, None, []))
+            return none | {"failure": f"Anthropic turned down the request: {error}"}
+
+    async def keep(line: Call, ended: Call) -> None:
         # Each write has all replies, so the next one also saves a reply whose own write failed.
-        saved.append(line | result_of(reply))
+        saved.append(line | ended)
         kept = await save(
             write,
             log,
@@ -272,10 +285,10 @@ async def send_rest(
                 if failed or spent_on(saved) >= ceiling:
                     return
                 try:
-                    await keep(line, await ai.send(requests[line["id"]]))
+                    await keep(line, await result(line))
                 except CancelledWithReply as cancelled:
                     # Someone stopped the command. The reply so far is paid.
-                    await keep(line, cancelled.reply)
+                    await keep(line, result_of(cancelled.reply))
                     raise
                 except Exception:
                     failed = True

@@ -186,6 +186,18 @@ def too_long(error: APIStatusError) -> bool:
     return error.type == "invalid_request_error" and "prompt is too long" in message
 
 
+def turned_down(error: Exception) -> bool:
+    """Whether Anthropic found a fault in this one request, so that another request can still work.
+
+    A spend limit and an empty balance also give a 400, and only their message tells them apart: see
+    the errors page of the docs.
+    """
+    if not isinstance(error, APIStatusError) or error.status_code not in (400, 413, 422):
+        return False
+    message = (error.api_message or "").lower()
+    return not any(words in message for words in ("credit balance", "usage limit", "spend limit"))
+
+
 def broken_off(stream: BetaAsyncMessageStream[Any], request: AiRequest) -> AiReply:
     """The reply so far of a stream whose reply started."""
     snapshot = stream.current_message_snapshot
