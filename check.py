@@ -1,12 +1,12 @@
 # /// script
 # requires-python = ">=3.15"
 # ///
-"""Runs every check and every test: uv run check.py
+"""Runs every check and every test but the random orders: uv run check.py
 
-CI runs six parts at the same time, each on its own computer: --part server-1-of-2 runs one half of
-the behavior tests, --part browser-1-of-3 one third of the browser tests, and --part rest everything
-else. --part quick runs only the format, lint, and type checks, in a few seconds. The
-local commit hook runs it.
+CI runs seven parts at the same time, each on its own computer: --part server-1-of-2 runs one half
+of the behavior tests, --part browser-1-of-3 one third of the browser tests, --part orders a minute
+of random orders of clicks and answers, and --part rest everything else. --part quick runs only the
+format, lint, and type checks, in a few seconds. The local commit hook runs it.
 """
 
 import argparse
@@ -29,6 +29,8 @@ BEHAVIOR = ("Behavior tests", SERVER, "uv run pytest")
 # With no trace, because Playwright records one of each test, also of a test that passes. To get
 # the trace of a test that failed, run its file alone.
 BROWSER = ("Browser tests", WEB, "npm run test:browser -- --trace=off")
+# Only CI runs them each time: they need a minute of their own, and the ports of the browser tests.
+ORDERS = ("Random orders", WEB, "npm run test:orders")
 WORKFLOW = ROOT / ".github" / "workflows" / "check.yml"
 SHARD = re.compile(r"(server|browser)-(\d+)-of-(\d+)")
 # Git ignores .claude, so CI and a new copy of the repo do not have this test.
@@ -96,19 +98,22 @@ def files_near_limit() -> list[tuple[int, str]]:
 
 def missing_parts() -> list[str]:
     """The parts that CI must run and does not. Without this check, their tests run nowhere."""
-    parts = set(re.findall(r"[\w-]+-of-\d+", WORKFLOW.read_text(encoding="utf-8")))
+    workflow = WORKFLOW.read_text(encoding="utf-8")
+    parts = set(re.findall(r"[\w-]+-of-\d+", workflow))
     counts = {(m[1], int(m[3])) for part in parts if (m := SHARD.fullmatch(part))}
     kinds = [kind for kind, _ in counts]
     missing = [f"{kind}-1-of-1" for kind in ("server", "browser") if kinds.count(kind) != 1]
+    if '"orders"' not in workflow:
+        missing.append("orders")
     needed = {f"{kind}-{n}-of-{count}" for kind, count in counts for n in range(1, count + 1)}
     return [*missing, *sorted(needed - parts)]
 
 
 def part_name(text: str) -> str:
     match = SHARD.fullmatch(text)
-    if text in ("quick", "rest") or (match and 1 <= int(match[2]) <= int(match[3])):
+    if text in ("quick", "rest", "orders") or (match and 1 <= int(match[2]) <= int(match[3])):
         return text
-    raise argparse.ArgumentTypeError("use quick, rest, server-1-of-2, or browser-1-of-3")
+    raise argparse.ArgumentTypeError("use quick, rest, orders, server-1-of-2, or browser-1-of-3")
 
 
 def run_step(folder: Path, command: str, *, quiet: bool) -> tuple[bool, bytes, float]:
@@ -151,6 +156,8 @@ def main() -> int:
         steps, tests = QUICK, []
     elif part == "rest":
         steps, tests = [step for step in STEPS if step is not DATABASE], []
+    elif part == "orders":
+        steps, tests = [DATABASE, ORDERS], []
     elif part is not None and (match := SHARD.fullmatch(part)):
         steps = [DATABASE]
         name, folder, command = BEHAVIOR if match[1] == "server" else BROWSER
@@ -171,7 +178,7 @@ def main() -> int:
         return 1
     # The quick steps come first, so a failure costs seconds and not the time of the tests.
     times = []
-    for name, folder, command in steps:
+    for place, (name, folder, command) in enumerate(steps, 1):
         print(f"\n== {name}", flush=True)
         passed, output, seconds = run_step(folder, command, quiet=False)
         write(output)
@@ -179,7 +186,8 @@ def main() -> int:
         if not passed:
             if name in REPAIRS:
                 print(f"To repair it, run {REPAIRS[name]}")
-            return finish(start, times, f"{name}. The later steps did not run")
+            later = ". The later steps did not run" if tests or place < len(steps) else ""
+            return finish(start, times, f"{name}{later}")
 
     if not tests:
         return finish(start, times, "")

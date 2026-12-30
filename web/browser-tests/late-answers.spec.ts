@@ -2,6 +2,7 @@ import { expect } from '@playwright/test';
 import type { Page, Route } from '@playwright/test';
 import {
   answerBox,
+  changeBox,
   give,
   giveFailing,
   giveMaterial,
@@ -10,6 +11,7 @@ import {
   messageBox,
   named,
   newName,
+  openSession,
   sendDeletion,
   session,
   sessions,
@@ -322,5 +324,96 @@ test('a list that loads again takes away the message that it could not load', as
 
   await expect(session(page, name)).toBeHidden();
   await expect(sessions(page).getByRole('listitem')).toHaveCount(count);
+  await expect(page.getByRole('alert')).toHaveCount(0);
+});
+
+test('an old answer in the same instant as a newer one does not leave the review waiting', async ({
+  page,
+}) => {
+  // The page holds each answer about the material, so that two can arrive in one instant.
+  await page.addInitScript(`
+    window.held = [];
+    const ask = window.fetch;
+    window.fetch = async (url, init) => {
+      const answer = await ask(url, init);
+      if (!window.isHolding || !/materials\\/\\d+$/.test(String(url))) return answer;
+      const body = await answer.json();
+      await new Promise((release) => window.held.push({ state: body.change.state, release }));
+      return { ok: true, status: 200, type: 'cors', json: async () => body };
+    };
+  `);
+  const states = async () => page.evaluate<Array<string>>('held.map(({ state }) => state)');
+  const waiting = page.getByText('Suro is changing the objectives.');
+  const name = newName();
+  await giveMaterial(page, named(name));
+  const heldRequest = await hold(page, '**/objectives/change');
+  await changeBox(page).fill('Suro joins them, please.');
+  await page.getByRole('button', { name: 'Ask for this change' }).click();
+  const change = await heldRequest();
+  await toSessions(page);
+  // Suro takes the request while the learner is away, and works on it until isDone.
+  let isDone = false;
+  await page.route(/\/api\/materials\/\d+$/, async (route) => {
+    const response = await route.fetch();
+    const body = (await response.text()).replace(/"state":"changed"/, () =>
+      isDone ? '"state":"changed"' : '"state":"running"',
+    );
+    await route.fulfill({ response, body });
+  });
+  const taken = await change.fetch();
+  await openSession(page, name);
+  await expect(waiting).toBeVisible();
+  await page.evaluate('isHolding = true');
+  // The screen polls, and it also asks once when it learns how the earlier request ended.
+  await expect.poll(states).toEqual(['running']);
+  await change.fulfill({ response: taken });
+  await expect.poll(states).toEqual(['running', 'running']);
+  isDone = true;
+  // The poll asks again.
+  await page.evaluate('held.shift().release()');
+  await expect.poll(states).toEqual(['running', 'changed']);
+
+  await page.evaluate('isHolding = false; held[1].release(); held[0].release()');
+
+  await expect(page.getByText('Suro changed the objectives.')).toBeVisible();
+  await expect(waiting).toHaveCount(0);
+});
+
+test('the review takes away the message that Suro did not answer when the change then comes', async ({
+  page,
+}) => {
+  const name = newName();
+  await giveMaterial(page, named(name));
+  const heldRequest = await hold(page, '**/objectives/change');
+  await changeBox(page).fill('Suro joins them, please.');
+  await page.getByRole('button', { name: 'Ask for this change' }).click();
+  const change = await heldRequest();
+  await toSessions(page);
+  // Suro takes the request while the learner is away, and works on it until isDone.
+  let isDone = false;
+  let isLost = false;
+  await page.route(/\/api\/materials\/\d+$/, async (route) => {
+    if (isLost) {
+      await route.abort();
+      return;
+    }
+    const response = await route.fetch();
+    const body = (await response.text()).replace(/"state":"changed"/, () =>
+      isDone ? '"state":"changed"' : '"state":"running"',
+    );
+    await route.fulfill({ response, body });
+  });
+  await change.fetch();
+  await openSession(page, name);
+  await expect(page.getByText('Suro is changing the objectives.')).toBeVisible();
+  isLost = true;
+  await expect(page.getByRole('alert')).toHaveText('Suro did not answer. Reload the page later.');
+  isLost = false;
+  // The screen asks once more when it learns that the earlier request got no answer.
+  const answered = page.waitForResponse(/\/api\/materials\/\d+$/);
+  await change.abort();
+  await answered;
+  isDone = true;
+  await expect(page.getByText('Suro changed the objectives.')).toBeVisible();
   await expect(page.getByRole('alert')).toHaveCount(0);
 });

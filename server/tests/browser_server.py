@@ -8,8 +8,10 @@ import re
 import socket
 import tempfile
 import threading
+from collections import Counter
 from collections.abc import Callable
 from datetime import datetime, timedelta
+from decimal import Decimal
 from pathlib import Path
 
 import uvicorn
@@ -20,6 +22,7 @@ from suro.app import create_app
 from suro.database import Database, refuse_inside_a_transaction
 from suro.gap.again_reply import ASKED_AGAIN, NOT_CHECKED
 from suro.gap.gap_reply import ASKS_NO_QUESTION, NEW_QUESTION
+from suro.material import materials
 from suro.models import Learner
 from suro.outside import BROKEN_OFF, TOO_LONG, AiReply, AiRequest, OcrPage, OutsideServices
 from suro.outside.storage import LocalStorage
@@ -106,7 +109,8 @@ def tutor_reply(request: AiRequest) -> Scripted:
 
     "Suro rates this strong" and "Suro rates this weak" rate a practice answer. "Suro breaks
     this reply" breaks the reply off after its first words, and "Suro writes this slowly" waits a
-    second between the pieces of the reply, or two seconds before it breaks off.
+    second between the pieces of the reply, or two seconds before it breaks off. "Suro writes this
+    for a moment" waits a tenth of a second between the pieces.
     """
     if len(request.messages) == 1:
         return Streamed(in_pieces(tutor_json(FIRST_MESSAGE)), ai_reply(tutor_json(FIRST_MESSAGE)))
@@ -126,7 +130,7 @@ def tutor_reply(request: AiRequest) -> Scripted:
         broken = ai_reply("", stop_reason=BROKEN_OFF)
         return Streamed(['{"message": "' + PARTIAL], broken, 2 if slowly else 0)
     reply = tutor_json(f"You wrote: {words}\nWhat do cells make from food?")
-    pause = 1 if slowly else 0
+    pause = 1 if slowly else 0.1 if "Suro writes this for a moment" in words else 0
     return Streamed(in_pieces(reply, 4), ai_reply(reply), pause)
 
 
@@ -214,9 +218,14 @@ class BrowserAi(ScriptedAi):
         self.stopped_splits: set[bytes] = set()
         # The pages whose first questions of the final assessment were refused.
         self.refused_writers: set[bytes] = set()
+        # The calls on each message of the learner, by the words of the message and the job.
+        self.message_calls: Counter[tuple[str, str]] = Counter()
 
     async def next_reply(self, request: AiRequest) -> Scripted:
         if request.job.startswith("tutor"):
+            said = request.messages[-1]["content"][0].get("text", "")
+            if said.startswith('{"learner_message"'):
+                self.message_calls[learner_words(request), request.job] += 1
             data, _ = self.document(request)
             if len(request.messages) == 1 and b"Suro breaks the first start" in data:
                 await asyncio.sleep(2 if b"first start slowly" in data else 0)
@@ -343,8 +352,11 @@ async def main() -> None:
     # the database of the other one. create_server sets SO_REUSEADDR only where it is safe: on
     # Windows, it would let two servers share the port.
     with socket.create_server((host, port)) as port_socket, tempfile.TemporaryDirectory() as folder:
+        # A long run of the random orders would use up the budget of a month.
+        materials.OWNER_BUDGET = Decimal(1_000_000)
+        ai = BrowserAi()
         outside = OutsideServices(
-            ai=BrowserAi(),
+            ai=ai,
             clock=RunningClock(),
             storage=LocalStorage(Path(folder)),
             ocr=BrowserOcr(),
@@ -364,6 +376,13 @@ async def main() -> None:
             async with database.transaction() as db:
                 steps = await db.scalars(select(Learner.step_started_at))
                 return any(step is not None for step in steps)
+
+        @app.get("/test/tutor-calls")
+        async def tutor_calls(message: str) -> dict[str, int]:
+            """The tutor's calls about the learner's message with exactly these words, by job."""
+            return {
+                job: count for (words, job), count in ai.message_calls.items() if words == message
+            }
 
         # A test can end while a reply still streams, so the stop does not wait for it.
         config = uvicorn.Config(app, timeout_graceful_shutdown=1)

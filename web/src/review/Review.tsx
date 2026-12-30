@@ -220,6 +220,8 @@ export function Review({
       (answer) => {
         if (answer?.ok === true) {
           show(answer.value);
+          // An earlier wait can have given up. Any other alert is about something else, and stays.
+          setAlert((now) => (now === unreachable ? null : now));
         } else if (answer !== undefined) {
           setAlert(answer.message);
         }
@@ -229,7 +231,8 @@ export function Review({
     return () => {
       current = false;
     };
-  }, [running, material.id]);
+    // Each view starts the wait again: an old one can come in the instant of the last answer.
+  }, [running, material]);
 
   /** Shows the objectives, and says whether they can change: not while Suro changes them. */
   function show(now: Material): boolean {
