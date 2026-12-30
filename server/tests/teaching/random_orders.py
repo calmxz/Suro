@@ -105,8 +105,6 @@ def search() -> Iterator[Search]:
     print(f"{search.orders} orders in {seconds:.0f} s, first failure: {search.orders_to_failure}")
 
 
-# Before the search, because pytest shows the count of the last part only with a test that ran.
-@pytest.mark.skipif(AGAIN is None, reason="Only with ORDERS_AGAIN")
 async def test_the_given_order_keeps_the_rules(runner: Orders) -> None:
     order = eval(str(AGAIN), {"Order": Order, "Move": Move})
     failures: list[Exception] = []
@@ -124,7 +122,6 @@ async def test_the_given_order_keeps_the_rules(runner: Orders) -> None:
         raise failures[0]
 
 
-@pytest.mark.skipif(AGAIN is not None, reason="ORDERS_AGAIN repeats one order")
 # In CI, Hypothesis would try the same orders in each run.
 @settings(
     # More than fit in the time.
@@ -158,3 +155,10 @@ async def test_random_orders_of_requests_keep_the_rules(
             "tests/teaching/random_orders.py -n 0 -rP --show-capture=stdout"
         )
         raise
+
+
+# A run has only one of the two. A skipped test would take a worker from a part of the search.
+if AGAIN is None:
+    del test_the_given_order_keeps_the_rules
+else:
+    del test_random_orders_of_requests_keep_the_rules
