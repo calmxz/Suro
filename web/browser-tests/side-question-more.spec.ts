@@ -29,15 +29,20 @@ const longQuestion =
   'cells during the run, and explain why a small meal one hour before the run would make a ' +
   'difference to it.';
 
-test('at 390 px, an open question of 370 characters shows in full near the box after a side question', async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 390, height: 844 });
+/** The scripted tutor asks the long question in place of its short one. */
+async function askLongQuestion(page: Page) {
   await page.route(/\/api\/materials\/\d+\/(teaching|gap\/.+|quiz\/.+)$/, async (route) => {
     const response = await route.fetch();
     const body = (await response.text()).replaceAll(tryQuestion, longQuestion);
     await route.fulfill({ response, body });
   });
+}
+
+test('at 390 px, an open question of 370 characters shows in full near the box after a side question', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await askLongQuestion(page);
   await newTry(page);
   await answerBox(page).fill('What does fuel mean?');
   await button(page, 'Ask Suro first').click();
@@ -139,3 +144,31 @@ test('a refused answer with the words of a side question is still in the box aft
   await expect(learner(page).filter({ hasText: slow })).toHaveCount(1);
   await expect(answerBox(page)).toHaveValue(slow);
 });
+
+for (const [width, height] of [
+  [844, 390],
+  [640, 360],
+  [375, 667],
+] as const) {
+  test(`at ${width} x ${height} px, the learner can reach both buttons and read the reply to a side question above a long open question`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await askLongQuestion(page);
+    await newTry(page);
+    await answerBox(page).fill('What does fuel mean?');
+    await button(page, 'Ask Suro first').click();
+    await expect(tutor(page).last()).toContainText('This is only about your question.');
+    await expect(answerBox(page)).toHaveValue('');
+
+    for (const name of ['Send', 'Ask Suro first']) {
+      await button(page, name).scrollIntoViewIfNeeded();
+      // A scroll can stop at a part of a pixel.
+      await expect(button(page, name)).toBeInViewport({ ratio: 0.95 });
+    }
+    await page.screenshot({ path: test.info().outputPath('buttons.png') });
+    await tutor(page).last().scrollIntoViewIfNeeded();
+    await expect(tutor(page).last()).toBeInViewport({ ratio: 1 });
+    await page.screenshot({ path: test.info().outputPath('reply.png') });
+  });
+}
