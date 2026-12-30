@@ -27,7 +27,7 @@ These locations override any global rule.
 
 ## Commands
 
-- Start each command with `cd` to the full path of its folder when you send several at once, because they share one shell.
+- When you send several commands at once, put each one in parentheses with the full path of its folder: `(cd <full path> && <command>)`. They share one shell, and a bare `cd` moves it for the others, so auto mode sends them back.
 - When output is cut off, read the rest before you draw a conclusion.
 
 ## Agent skills
