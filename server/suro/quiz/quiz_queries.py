@@ -3,7 +3,7 @@
 import json
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Any
+from typing import Any, LiteralString
 from uuid import UUID
 
 from sqlalchemy import func, select
@@ -18,6 +18,7 @@ from suro.models import (
     TutorConversation,
     TutorTurn,
 )
+from suro.prompt_text import quoted
 from suro.tutor import tutor
 
 
@@ -206,12 +207,12 @@ async def show_question(
     question: str,
     now: datetime,
     *,
-    what: str = "quiz question",
+    what: LiteralString = "quiz question",
     position: int | None = None,
     message_id: UUID | None = None,
 ) -> None:
     """Code shows a saved question word for word, as the tutor's, in the conversation."""
-    words = f'Suro showed the learner this {what} on "{concept}", word for word:\n{question}'
+    words = f"Suro showed the learner this {what} on {quoted(concept)}, word for word:\n{quoted(question)}"
     await add_turn(
         db,
         conversation_id,

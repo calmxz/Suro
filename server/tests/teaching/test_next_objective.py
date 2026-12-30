@@ -447,7 +447,7 @@ async def test_the_first_objective_has_no_sample_of_the_learners_language(
 
     [request] = tutor_requests(ai)
     ending = request.messages[0]["content"][-1]["text"]
-    assert ending.endswith(tutor.START_NOW.format(first="Concept C1"))
+    assert ending.endswith(tutor.START_NOW.format(first='"Concept C1"'))
 
 
 async def test_a_start_during_work_on_an_open_idea_says_what_to_finish(

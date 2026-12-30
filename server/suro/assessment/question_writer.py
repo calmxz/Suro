@@ -17,6 +17,7 @@ from suro import replies
 from suro.assessment.assessment_models import Asks
 from suro.material.split import CRITERION_RULE
 from suro.outside import AiReply, AiRequest, Effort
+from suro.prompt_text import quoted
 from suro.replies import ReadFailure, Text, lowercase
 
 # The settings of the split, because it does the same work: see ADR 0004.
@@ -54,7 +55,7 @@ SCHEMA = {
     "additionalProperties": False,
 }
 
-INSTRUCTIONS = """A learner has worked through the objective "{objective}" of this material. Write new questions on its concepts for the final assessment. Suro shows each question word for word. The learner answers in their own words, without the material, and a judge checks the answer against the mastery criterion of that one question.
+INSTRUCTIONS = """A learner has worked through the objective {objective} of this material. Write new questions on its concepts for the final assessment. Suro shows each question word for word. The learner answers in their own words, without the material, and a judge checks the answer against the mastery criterion of that one question.
 
 The concepts, as JSON, with the questions to write for each one:
 {concepts}
@@ -174,7 +175,7 @@ def request(objective: Objective, concepts: Sequence[ToWrite]) -> AiRequest:
         missed=MISSED.format(answers=json.dumps(answers, ensure_ascii=False, indent=1))
         if answers
         else "",
-        objective=objective.title,
+        objective=quoted(objective.title),
         criterion_rule=CRITERION_RULE,
         concepts=json.dumps(listed, ensure_ascii=False, indent=1),
         already=json.dumps(objective.already, ensure_ascii=False, indent=1),

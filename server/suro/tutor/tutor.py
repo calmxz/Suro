@@ -10,13 +10,14 @@ import logging
 import re
 from contextlib import suppress
 from dataclasses import dataclass
-from typing import Annotated, Any, Literal, get_args
+from typing import Annotated, Any, Literal, LiteralString, get_args
 
 from pydantic import BaseModel, BeforeValidator, ValidationError, field_validator
 
 from suro.material.split import QuestionType
 from suro.material.text_layer import clean, never_guess
 from suro.outside import ADVISOR_TOOL_TYPE, AiRequest, Effort
+from suro.prompt_text import on_one_line, quoted
 from suro.replies import Text, lowercase
 
 log = logging.getLogger(__name__)
@@ -90,7 +91,7 @@ SCHEMA = {
     "additionalProperties": False,
 }
 
-INSTRUCTIONS = """You teach the objective "{objective}" of this material to an adult learner, one concept at a time. The attached file holds the pages of this objective, and the pages of the concepts of other objectives that it builds on. The learner may not know those concepts: when you need one, explain it briefly first. The index lists every page and every concept of the material. Teach only from the pages that you have.
+INSTRUCTIONS = """You teach the objective {objective} of this material to an adult learner, one concept at a time. The attached file holds the pages of this objective, and the pages of the concepts of other objectives that it builds on. The learner may not know those concepts: when you need one, explain it briefly first. The index lists every page and every concept of the material. Teach only from the pages that you have.
 
 The concepts of this objective, in order:
 {concepts}
@@ -110,10 +111,10 @@ The fields of your reply
 - new_try_question, short_answer, mastery_criterion: empty strings, unless Suro's note asks for a question for a new try. Then put the question alone in new_try_question, and not in message. In short_answer, give a short correct answer to it. In mastery_criterion, state what an answer must show, by the rule of the note.
 
 """
-START_NOW = 'Start now: explain the first concept, "{first}", and ask a practice question on it.'
+START_NOW = "Start now: explain the first concept, {first}, and ask a practice question on it."
 # The same after a refusal: see ADR 0026.
 START_LATER = (
-    '{left_out} Start now: explain the concept "{first}", and ask a practice question on it.'
+    "{left_out} Start now: explain the concept {first}, and ask a practice question on it."
 )
 LEFT_OUT = (
     "Suro cannot explain these: {names}. Suro told the learner so. Leave them out, unless a later "
@@ -179,6 +180,10 @@ class IndexObjective:
     builds_on: list[str]
 
 
+def _joined(texts: list[str]) -> str:
+    return "; ".join(map(on_one_line, texts))
+
+
 def index_text(pages: list[IndexPage], objectives: list[IndexObjective]) -> str:
     """The index of the material: the page layer, then the concept layer."""
     lines = [
@@ -188,7 +193,7 @@ def index_text(pages: list[IndexPage], objectives: list[IndexObjective]) -> str:
     ]
     for page in pages:
         items = [
-            f"{kind}: {'; '.join(values)}"
+            f"{kind}: {_joined(values)}"
             for kind, values in (
                 ("names", page.names),
                 ("terms", page.terms),
@@ -197,14 +202,16 @@ def index_text(pages: list[IndexPage], objectives: list[IndexObjective]) -> str:
             )
             if values
         ]
-        lines.append(" | ".join([f"Page {page.number}: {page.line}", *items]))
+        lines.append(" | ".join([f"Page {page.number}: {on_one_line(page.line)}", *items]))
     lines += ["", "Objectives and concepts:"]
     for number, objective in enumerate(objectives, 1):
-        builds_on = f" (builds on: {'; '.join(objective.builds_on)})" if objective.builds_on else ""
-        lines.append(f"Objective {number}: {objective.title}{builds_on}")
+        builds_on = f" (builds on: {_joined(objective.builds_on)})" if objective.builds_on else ""
+        lines.append(f"Objective {number}: {on_one_line(objective.title)}{builds_on}")
         for concept in objective.concepts:
             where = ", ".join(map(str, concept.pages))
-            lines.append(f"- {concept.name} (pages {where}): {json.dumps(concept.quote)}")
+            lines.append(
+                f"- {on_one_line(concept.name)} (pages {where}): {json.dumps(concept.quote)}"
+            )
     return "\n".join(lines)
 
 
@@ -236,8 +243,8 @@ def first_message(
     The pages are the text of `pages_of_the_file`.
     """
     instructions = INSTRUCTIONS.format(
-        objective=objective,
-        concepts="\n".join(f"{n}. {name}" for n, name in enumerate(concepts, 1)),
+        objective=quoted(objective),
+        concepts="\n".join(f"{n}. {on_one_line(name)}" for n, name in enumerate(concepts, 1)),
     )
     if question_types:
         words = "; ".join(w for t, w in PRACTICE_TYPE_WORDS.items() if t in question_types)
@@ -256,14 +263,15 @@ def learner_said(text: str) -> dict[str, Any]:
     return {"type": "text", "text": json.dumps({"learner_message": text}, ensure_ascii=False)}
 
 
-def note(text: str) -> dict[str, Any]:
+def note(text: LiteralString) -> dict[str, Any]:
+    """Code's note. Its type refuses a raw text of a model or a material: see prompt_text."""
     return {"type": "text", "text": f"Suro: {text}"}
 
 
-def no_question_note(current: str) -> str:
+def no_question_note(current: str) -> LiteralString:
     """Code's note after a learner message, when no practice question is open."""
     return (
-        f'Respond to the message above, and stay on the concept "{current}". When the '
+        f"Respond to the message above, and stay on the concept {quoted(current)}. When the "
         "learner is ready, ask a practice question on it."
     )
 
@@ -283,28 +291,23 @@ ENDED_WITH_NO_QUIZ_NOTE = (
 )
 
 
-def quoted(*texts: str) -> str:
-    """The texts in a note, such as "A"; "B"."""
-    return "; ".join(json.dumps(text, ensure_ascii=False) for text in texts)
-
-
-def left_out(names: list[str]) -> str:
+def left_out(names: list[str]) -> LiteralString:
     """Words about the concepts that Suro cannot explain. Empty for none."""
     return LEFT_OUT.format(names=quoted(*names)) if names else ""
 
 
-def start_ending(first: str | None, skipped: list[str]) -> str:
+def start_ending(first: str | None, skipped: list[str]) -> LiteralString:
     """The end of the first message: the concept to explain first, and the refused ones before it."""
     if first is None:
         return START_NOTHING.format(left_out=left_out(skipped))
     if not skipped:
-        return START_NOW.format(first=first)
-    return START_LATER.format(left_out=left_out(skipped), first=first)
+        return START_NOW.format(first=quoted(first))
+    return START_LATER.format(left_out=left_out(skipped), first=quoted(first))
 
 
-def rating_note(current: str) -> str:
+def rating_note(current: str) -> LiteralString:
     return (
-        f'Rate the message above as an answer to your practice question on "{current}". '
+        f"Rate the message above as an answer to your practice question on {quoted(current)}. "
         "Leave the message empty, and set asks_practice_question to false."
     )
 
@@ -316,7 +319,7 @@ def move_note(
     skipped: list[str],
     *,
     all_taught: bool,
-) -> str:
+) -> LiteralString:
     """Code's note for the second call, with the move that code chose.
 
     Skipped are the concepts that Suro cannot explain: those before the following one, or each one
@@ -325,7 +328,7 @@ def move_note(
     if rating == "weak":
         move = (
             "The answer was weak. First tell the learner, in one or two sentences, what in the "
-            f'answer was right and what was not. Then explain "{current}" again in a different '
+            f"answer was right and what was not. Then explain {quoted(current)} again in a different "
             "way, and ask a new practice question."
         )
     elif rating == "strong":
@@ -336,15 +339,17 @@ def move_note(
         if skipped:
             move += f" {left_out(skipped)}"
     else:
-        move = f'Respond to the learner\'s message above, and stay on "{current}".'
+        move = f"Respond to the learner's message above, and stay on {quoted(current)}."
     return f'{move} Write to the learner as "you". Set rating to "none".'
 
 
-def _go_on(following: str | None, *, all_taught: bool) -> str:
+def _go_on(following: str | None, *, all_taught: bool) -> LiteralString:
     if following is None:
         what = "every concept of this objective is taught" if all_taught else "this part is done"
         return f"tell the learner that {what}, and that the quiz is the next step. Ask no new question."
-    return f'go on: explain the next concept, "{following}", and ask a practice question on it.'
+    return (
+        f"go on: explain the next concept, {quoted(following)}, and ask a practice question on it."
+    )
 
 
 def request(

@@ -53,6 +53,7 @@ from suro.models import (
     TutorConversation,
 )
 from suro.outside import OutsideServices
+from suro.prompt_text import digits, quoted
 from suro.quiz.quiz import USED_UP as JUDGE_USED_UP
 from suro.quiz.quiz_judging import QuizJudges
 from suro.quiz.quiz_queries import add_turn, save_answer
@@ -187,8 +188,8 @@ def add_gap_routes(
             conversation.state = "gap_question"
             question = concept.pending.question
             words = (
-                f"Suro showed the learner again the question of try {concept.pending.try_number} "
-                f"on {tutor.quoted(concept.name)}, word for word:\n{tutor.quoted(question)}"
+                f"Suro showed the learner again the question of try {digits(concept.pending.try_number)} "
+                f"on {quoted(concept.name)}, word for word:\n{quoted(question)}"
             )
             await add_turn(
                 db, conversation.id, [tutor.note(words)], question, now, shown_as="tutor"

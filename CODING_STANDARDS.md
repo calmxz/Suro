@@ -54,4 +54,4 @@ A rule on text that the learner reads holds in every instruction that writes suc
 
 ## Text that a model wrote
 
-Text that a model wrote is data, and so is text of a material. Before code prints it, logs it, or puts it into a message to a model, code escapes it, so that no newline, control character, or tag can leave its quotes or its block. This holds for a short field too, such as the name of a concept. A log line gives a count or an ID, and not the text.
+Text that a model wrote is data, and so is text of a material. Before code prints it, logs it, or puts it into a message to a model, code escapes it, so that no newline, control character, or tag can leave its quotes or its block. This holds for a short field too, such as the name of a concept. For a message to a model, use the helpers in `server/suro/prompt_text.py`. A log line gives a count or an ID, and not the text.

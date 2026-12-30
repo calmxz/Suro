@@ -29,7 +29,8 @@ from suro.models import (
     TutorTurn,
 )
 from suro.outside import text_of
-from suro.tutor.tutor import left_out, quoted
+from suro.prompt_text import quoted
+from suro.tutor.tutor import left_out
 from suro.tutor.tutor_opening import reading_of
 from suro.tutor.tutor_queries import concept_taught, objectives_of
 
