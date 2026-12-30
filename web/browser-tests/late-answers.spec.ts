@@ -242,3 +242,34 @@ test('an answer about a session does not take the cursor out of the next materia
   await expect(session(page, name)).toBeHidden();
   await expect(page.getByLabel('Or paste the text')).toBeFocused();
 });
+
+test('a late answer about a session does not take a new material out of the list', async ({
+  page,
+}) => {
+  const [first, second] = [newName(), newName()];
+  await giveMaterial(page, named(first));
+  const givenRequest = await hold(page, '**/api/materials/text');
+  await give(page, named(second));
+  const given = await givenRequest();
+  await page.getByRole('button', { name: 'Start learning' }).click();
+  await expect(messageBox(page)).toBeVisible();
+  await toSessions(page);
+  const heldRequest = await hold(page, '**/archived');
+  await session(page, first).getByRole('button', { name: 'Archive' }).click();
+  const held = await heldRequest();
+  // The server answers before it has the new material, and the answer is slow on its way.
+  const old = await held.fetch();
+  await expect(sessions(page).getByRole('listitem').first()).toBeVisible();
+  const count = await sessions(page).getByRole('listitem').count();
+  await given.continue();
+  // The new material is in the list, and the archived session is not.
+  await expect(session(page, first)).toBeHidden();
+  await expect(sessions(page).getByRole('listitem')).toHaveCount(count);
+
+  const answered = page.waitForResponse('**/archived');
+  await held.fulfill({ response: old });
+  await settled(page, answered);
+
+  await expect(sessions(page).getByRole('listitem')).toHaveCount(count);
+  await expect(session(page, first)).toBeHidden();
+});

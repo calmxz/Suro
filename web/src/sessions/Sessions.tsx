@@ -81,6 +81,9 @@ export function Sessions({
   const heading = useRef<HTMLHeadingElement>(null);
   // The acts that ended. A list from before one of them is out of date.
   const acts = useRef(0);
+  // The times that the whole list was asked for.
+  const loads = useRef(0);
+  const [reloads, setReloads] = useState(0);
   const busy = disabled || sending;
   const [asked, setAsked] = useState(toDelete);
   if (toDelete !== asked) {
@@ -93,6 +96,7 @@ export function Sessions({
 
   useEffect(() => {
     const before = acts.current;
+    loads.current += 1;
     let current = true;
     const isNeeded = () => current && before === acts.current;
     // Only the first list waits for a server that sleeps. Later, the learner must read a failure.
@@ -118,8 +122,8 @@ export function Sessions({
     return () => {
       current = false;
     };
-    // oxlint-disable-next-line react-hooks/exhaustive-deps -- Only a new age loads the list again.
-  }, [age]);
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- Only a new age or an old answer loads the list again.
+  }, [age, reloads]);
 
   useEffect(() => {
     // The button that the learner used is gone. A learner who moved on keeps their place.
@@ -135,11 +139,17 @@ export function Sessions({
   async function act(id: number, request: () => Promise<Answer<Array<Session>>>) {
     setSending(true);
     setAlert(null);
+    const before = loads.current;
     try {
       const answer = await request();
       if (answer.ok) {
         acts.current += 1;
-        setSessions(answer.value);
+        if (loads.current === before) {
+          setSessions(answer.value);
+        } else {
+          // The list was asked for during the act, so this one can miss a new material.
+          setReloads((count) => count + 1);
+        }
         setOpen((now) => (now?.id === id ? null : now));
         return true;
       }
