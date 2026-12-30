@@ -269,7 +269,7 @@ test('the screen says that the quiz opens while the learner waits for it', async
   await expect(tutor(page)).toHaveText(['Question 1 on C3?']);
 });
 
-test('a late answer about a change does not erase the next request', async ({ page }) => {
+test('a change shows when the first answer about it takes too long', async ({ page }) => {
   await page.clock.install();
   await giveMaterial(page);
   const held: Array<() => void> = [];
