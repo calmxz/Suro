@@ -1,13 +1,6 @@
 import type { components, operations, paths } from './api.gen.ts';
 
 const serverUrl = import.meta.env.VITE_API_URL ?? 'http://localhost:8000';
-// The milliseconds between two requests while the app waits for the server's work. An empty value
-// or a value that is not a number gives 2 seconds too, because 0 would ask without a pause.
-export const askEvery = Number(import.meta.env.VITE_ASK_EVERY_MS) || 2000;
-// Asking stops after this many failed requests in a row.
-export const askFailures = 3;
-// The same when a page or a session opens, because the server can sleep and wakes in seconds.
-export const wakeFailures = 30;
 export const noAnswer = 'Suro did not answer. Try again.';
 // Not "Try again": the work can still run on the server, and a second request with no ID would pay
 // twice.
@@ -169,28 +162,6 @@ function postOf(value: object, messageId?: string): RequestInit {
 
 async function post<T>(path: Path, value: object, messageId?: string): Promise<Answer<T>> {
   return send(path, postOf(value, messageId));
-}
-
-/** Sends a request again until the server answers. It throws after this many failures in a row. */
-export async function whenAwake<T>(
-  request: () => Promise<T>,
-  isNeeded: () => boolean,
-  limit = wakeFailures,
-): Promise<T> {
-  try {
-    return await request();
-  } catch (error) {
-    if (limit <= 1) {
-      throw error;
-    }
-    await new Promise((resolve) => {
-      setTimeout(resolve, askEvery);
-    });
-    if (!isNeeded()) {
-      throw error;
-    }
-  }
-  return whenAwake(request, isNeeded, limit - 1);
 }
 
 /** The learner's sessions, the newest first. */

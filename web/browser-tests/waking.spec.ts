@@ -232,3 +232,45 @@ test('when the sign-in ends while Suro changes the objectives, the page says so 
   await expect(page.getByRole('alert')).toHaveText(signInEnded);
   expect(requests()).toBe(1);
 });
+
+/** The first request to this address never gets an answer. The result waits for that request. */
+async function loseFirst(page: Page, url: string | RegExp) {
+  let requests = 0;
+  await page.route(url, (route) => {
+    requests += 1;
+    return requests === 1 ? undefined : route.continue();
+  });
+  return () => expect.poll(() => requests).toBe(1);
+}
+
+test('a request that never gets an answer does not hold the reading of a material', async ({
+  page,
+}) => {
+  await page.clock.install();
+  await page.goto('/');
+  const isLost = await loseFirst(page, /\/api\/materials\/\d+$/);
+  await give(page, named(newName()));
+  await isLost();
+
+  await page.clock.fastForward('00:31');
+
+  await expect(page.getByRole('button', { name: 'Start learning' })).toBeVisible();
+});
+
+test('a request that never gets an answer does not hold the wait for a reply', async ({ page }) => {
+  await page.clock.install();
+  await startTeaching(page);
+  await page.route('**/teaching/messages', async (route) => {
+    await route.fetch();
+    await route.abort();
+  });
+  const isLost = await loseFirst(page, '**/teaching');
+  await messageBox(page).fill('Cells make energy.');
+  await page.getByRole('button', { name: 'Send' }).click();
+  await isLost();
+
+  await page.clock.fastForward('00:31');
+
+  await expect(learner(page)).toHaveText(['Cells make energy.']);
+  await expect(messageBox(page)).toHaveValue('');
+});
