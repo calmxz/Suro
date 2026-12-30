@@ -381,6 +381,10 @@ export class Order {
       if (isTwice || Object.values(calls).some((number) => number > 1)) {
         throw broken(4, 'Suro paid twice for one message.', { text, calls, saved });
       }
+      // Each saved message has a call. Without a count, rule 4 could not fail.
+      if (Object.keys(calls).length === 0) {
+        throw new Error(`The test server counted no call for this message: ${text}`);
+      }
     }
   }
 }
