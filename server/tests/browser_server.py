@@ -8,6 +8,7 @@ import re
 import socket
 import tempfile
 import threading
+from collections import Counter
 from collections.abc import Callable
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -106,7 +107,8 @@ def tutor_reply(request: AiRequest) -> Scripted:
 
     "Suro rates this strong" and "Suro rates this weak" rate a practice answer. "Suro breaks
     this reply" breaks the reply off after its first words, and "Suro writes this slowly" waits a
-    second between the pieces of the reply, or two seconds before it breaks off.
+    second between the pieces of the reply, or two seconds before it breaks off. "Suro writes this
+    for a moment" waits a tenth of a second between the pieces.
     """
     if len(request.messages) == 1:
         return Streamed(in_pieces(tutor_json(FIRST_MESSAGE)), ai_reply(tutor_json(FIRST_MESSAGE)))
@@ -126,7 +128,7 @@ def tutor_reply(request: AiRequest) -> Scripted:
         broken = ai_reply("", stop_reason=BROKEN_OFF)
         return Streamed(['{"message": "' + PARTIAL], broken, 2 if slowly else 0)
     reply = tutor_json(f"You wrote: {words}\nWhat do cells make from food?")
-    pause = 1 if slowly else 0
+    pause = 1 if slowly else 0.1 if "Suro writes this for a moment" in words else 0
     return Streamed(in_pieces(reply, 4), ai_reply(reply), pause)
 
 
@@ -343,8 +345,9 @@ async def main() -> None:
     # the database of the other one. create_server sets SO_REUSEADDR only where it is safe: on
     # Windows, it would let two servers share the port.
     with socket.create_server((host, port)) as port_socket, tempfile.TemporaryDirectory() as folder:
+        ai = BrowserAi()
         outside = OutsideServices(
-            ai=BrowserAi(),
+            ai=ai,
             clock=RunningClock(),
             storage=LocalStorage(Path(folder)),
             ocr=BrowserOcr(),
@@ -364,6 +367,13 @@ async def main() -> None:
             async with database.transaction() as db:
                 steps = await db.scalars(select(Learner.step_started_at))
                 return any(step is not None for step in steps)
+
+        @app.get("/test/tutor-calls")
+        async def tutor_calls(message: str) -> dict[str, int]:
+            """The tutor's calls about the learner's message with exactly these words, by job."""
+            # The first call of an objective has one message, and none of the learner.
+            calls = [r for r in ai.requests if r.job.startswith("tutor") and len(r.messages) > 1]
+            return Counter(call.job for call in calls if learner_words(call) == message)
 
         # A test can end while a reply still streams, so the stop does not wait for it.
         config = uvicorn.Config(app, timeout_graceful_shutdown=1)

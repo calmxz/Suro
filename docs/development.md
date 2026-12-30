@@ -64,11 +64,17 @@ The server uses the owner's budget of $20 a month, which starts again on the 11t
 1. Start Docker.
 2. Run `uv run check.py` in the repo root.
 
-This command runs the formatters, the linters, the type checkers, the behavior tests, and the browser tests. It takes about 4 minutes. On each pull request, CI runs the same checks in six jobs at the same time, in about 2 minutes. When a pull request changes only documents, CI skips the behavior tests and the browser tests. A pull request can be merged when its check "all checks" is green.
+This command runs the formatters, the linters, the type checkers, the behavior tests, and the browser tests. It takes about 4 minutes. On each pull request, CI runs the same checks in seven jobs at the same time, in about 2 minutes. The seventh job runs the random orders below, which this command leaves out. When a pull request changes only documents, CI skips the behavior tests, the browser tests, and the random orders. A pull request can be merged when its check "all checks" is green.
 
 The learner app has no unit test runner. A browser test checks each function of the learner app: see ADR 0011.
 
 The tests delete and make their own databases, whose names end with `_test`. They do not touch the database of a normal start. The tests replace the AI with a scripted one, and they get no API key, so they make no paid call.
+
+### Look for faults with random orders
+
+`npm run test:orders`, in `web/`, makes up orders of clicks and answers on the teaching screen, and checks four rules after each step. The rules are at the top of `web/browser-tests/order.ts`, and the steps are in `web/browser-tests/steps.ts`. CI runs new orders for 60 seconds each time. To look for longer, set `ORDERS_SECONDS`, such as `ORDERS_SECONDS=600 npm run test:orders`. It uses the ports of the browser tests, so the two cannot run at the same time.
+
+A failure prints the shortest order that it found, the rule that the order breaks, and a command with `ORDERS_AGAIN` that repeats it. The command works only until `steps.ts` changes. When you fix the fault, add the order as a normal test, so that it always runs: `runOrder` in `web/browser-tests/steps.ts` takes the steps as they are printed.
 
 ## Change the structure of the database
 
