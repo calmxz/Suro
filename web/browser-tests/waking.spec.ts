@@ -6,6 +6,7 @@ import {
   giveMaterial,
   hold,
   learner,
+  loseFirst,
   messageBox,
   named,
   newName,
@@ -232,16 +233,6 @@ test('when the sign-in ends while Suro changes the objectives, the page says so 
   await expect(page.getByRole('alert')).toHaveText(signInEnded);
   expect(requests()).toBe(1);
 });
-
-/** The first request to this address never gets an answer. The result waits for that request. */
-async function loseFirst(page: Page, url: string | RegExp) {
-  let requests = 0;
-  await page.route(url, (route) => {
-    requests += 1;
-    return requests === 1 ? undefined : route.continue();
-  });
-  return () => expect.poll(() => requests).toBe(1);
-}
 
 test('a request that never gets an answer does not hold the reading of a material', async ({
   page,

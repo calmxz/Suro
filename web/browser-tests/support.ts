@@ -279,6 +279,16 @@ export async function loseAnswers(page: Page, url: string) {
   });
 }
 
+/** The first request to this address never gets an answer. The result waits for that request. */
+export async function loseFirst(page: Page, url: string | RegExp) {
+  let requests = 0;
+  await page.route(url, (route) => {
+    requests += 1;
+    return requests === 1 ? undefined : route.continue();
+  });
+  return () => expect.poll(() => requests).toBe(1);
+}
+
 /** Sends each request to the server, and breaks the connection of the page. */
 export async function breakAnswers(page: Page, url: string) {
   await page.route(url, async (route) => {

@@ -6,6 +6,7 @@ import {
   giveFailing,
   giveMaterial,
   hold,
+  loseFirst,
   messageBox,
   named,
   newName,
@@ -243,37 +244,6 @@ test('an answer about a session does not take the cursor out of the next materia
   await expect(page.getByLabel('Or paste the text')).toBeFocused();
 });
 
-test('a late answer about a session does not take a new material out of the list', async ({
-  page,
-}) => {
-  const [first, second] = [newName(), newName()];
-  await giveMaterial(page, named(first));
-  const givenRequest = await hold(page, '**/api/materials/text');
-  await give(page, named(second));
-  const given = await givenRequest();
-  await page.getByRole('button', { name: 'Start learning' }).click();
-  await expect(messageBox(page)).toBeVisible();
-  await toSessions(page);
-  const heldRequest = await hold(page, '**/archived');
-  await session(page, first).getByRole('button', { name: 'Archive' }).click();
-  const held = await heldRequest();
-  // The server answers before it has the new material, and the answer is slow on its way.
-  const old = await held.fetch();
-  await expect(sessions(page).getByRole('listitem').first()).toBeVisible();
-  const count = await sessions(page).getByRole('listitem').count();
-  await given.continue();
-  // The new material is in the list, and the archived session is not.
-  await expect(session(page, first)).toBeHidden();
-  await expect(sessions(page).getByRole('listitem')).toHaveCount(count);
-
-  const answered = page.waitForResponse('**/archived');
-  await held.fulfill({ response: old });
-  await settled(page, answered);
-
-  await expect(sessions(page).getByRole('listitem')).toHaveCount(count);
-  await expect(session(page, first)).toBeHidden();
-});
-
 /** Archives a session while Suro takes a new material, and holds both requests. */
 async function archiveDuringGive(page: Page) {
   const name = newName();
@@ -289,20 +259,35 @@ async function archiveDuringGive(page: Page) {
   return { name, given, archived: await heldRequest() };
 }
 
+test('a late answer about a session does not take a new material out of the list', async ({
+  page,
+}) => {
+  const { name, given, archived } = await archiveDuringGive(page);
+  // The server answers before it has the new material, and the answer is slow on its way.
+  const old = await archived.fetch();
+  const count = await sessions(page).getByRole('listitem').count();
+  await given.continue();
+  // The new material is in the list, and the archived session is not.
+  await expect(session(page, name)).toBeHidden();
+  await expect(sessions(page).getByRole('listitem')).toHaveCount(count);
+
+  const answered = page.waitForResponse('**/archived');
+  await archived.fulfill({ response: old });
+  await settled(page, answered);
+
+  await expect(sessions(page).getByRole('listitem')).toHaveCount(count);
+  await expect(session(page, name)).toBeHidden();
+});
+
 test('a new material shows when the list was on its way while a late answer came', async ({
   page,
 }) => {
   const { name, given, archived } = await archiveDuringGive(page);
   const old = await archived.fetch();
   const count = await sessions(page).getByRole('listitem').count();
-  let lists = 0;
-  await page.route('**/api/materials', (route) => {
-    lists += 1;
-    // The first list stays on its way.
-    return lists === 1 ? undefined : route.continue();
-  });
+  const firstList = await loseFirst(page, '**/api/materials');
   await given.continue();
-  await expect.poll(() => lists).toBe(1);
+  await firstList();
 
   await archived.fulfill({ response: old });
 
