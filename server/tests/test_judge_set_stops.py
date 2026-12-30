@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+import signal
 from collections import Counter
 from dataclasses import replace
 from decimal import Decimal
@@ -18,6 +19,7 @@ from tests.judge_set_support import (
     ANSWERS,
     ScriptedJudge,
     add_questions,
+    answer_in,
     calls,
     make_set,
     report,
@@ -210,6 +212,54 @@ async def test_the_replies_that_the_owner_stopped_keep_their_cost_and_are_not_se
     assert [(line["verdict"], Decimal(line["cost"])) for line in lines] == [
         (None, Decimal("0.005"))
     ] * 2
+
+
+class BreaksOff(ScriptedJudge):
+    """Each reply has started when its call is cancelled."""
+
+    async def next_reply(self, request: AiRequest) -> Scripted:
+        self.requests.append(request)
+        try:
+            await asyncio.Event().wait()
+        except asyncio.CancelledError as error:
+            raise CancelledWithReply(replace(verdict("move_on"), stop_reason=BROKEN_OFF)) from error
+        raise AssertionError
+
+
+@pytest.mark.parametrize("reply", ["finished", "broken off by a first Ctrl+C"])
+def test_ctrl_c_while_a_save_waits_for_its_next_try_does_not_lose_the_paid_reply(
+    folder: Path, monkeypatch: pytest.MonkeyPatch, reply: str
+) -> None:
+    def press_soon() -> None:
+        asyncio.get_running_loop().call_later(0.05, signal.raise_signal, signal.SIGINT)
+
+    write = command.write_lines
+    failures = [PermissionError("Another program has the file.")]
+
+    def fail_once(*arguments: Any) -> None:
+        if failures:
+            press_soon()
+            raise failures.pop()
+        write(*arguments)
+
+    # Only the key ends a wait this long.
+    monkeypatch.setattr(saving, "RETRY_WAITS", (30,))
+    monkeypatch.setattr(command, "write_lines", fail_once)
+
+    async def start(ai: ScriptedJudge) -> None:
+        if reply != "finished":
+            press_soon()
+        await run(folder, ai, "run", "--ceiling", "1")
+
+    stopped = ScriptedJudge() if reply == "finished" else BreaksOff()
+    with pytest.raises(KeyboardInterrupt):
+        asyncio.run(start(stopped))
+    ai = ScriptedJudge()
+    asyncio.run(run(folder, ai, "continue"))
+
+    # Three answers, and each one is paid once.
+    sent = [answer_in(request) for request in stopped.requests + ai.requests]
+    assert sent == [text for text, _ in ANSWERS.values()]
 
 
 @pytest.mark.parametrize("change", ["judge", "answer", "correct verdict"])

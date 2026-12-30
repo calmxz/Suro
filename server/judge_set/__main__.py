@@ -283,7 +283,12 @@ async def send_rest(
             print(f"{len(saved)} of {len(lines)} calls, ${spent_on(saved):.4f} so far.", flush=True)
 
     # A task group would cancel the other calls after an error, and break off their paid replies.
-    ends = await asyncio.gather(*(work() for _ in range(AT_ONCE)), return_exceptions=True)
+    try:
+        ends = await asyncio.gather(*(work() for _ in range(AT_ONCE)), return_exceptions=True)
+    except asyncio.CancelledError:
+        # Ctrl+C also ends the wait of a save that tries again, so its reply can have no line yet.
+        write_lines(run / CALLS, saved)
+        raise
     return next((end for end in ends if isinstance(end, Exception)), None)
 
 
