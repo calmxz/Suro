@@ -35,7 +35,9 @@ for (const part of again === undefined ? [1, 2, 3, 4] : [1]) {
   test(`random orders of clicks and answers keep the rules, part ${part}`, async ({ context }, {
     parallelIndex,
   }) => {
-    test.setTimeout((seconds + shrinkSeconds + 60) * 1000);
+    // The last order of the search and the last one of the cutting down can each start just before
+    // its time ends, and then hang: see requestFor in order.ts. A timeout would print no order.
+    test.setTimeout((seconds + shrinkSeconds + 120) * 1000);
     const serverUrl = serverUrlOf(parallelIndex);
     const start = Date.now();
     let failedAt: number | null = null;
