@@ -220,6 +220,8 @@ export function Review({
       (answer) => {
         if (answer?.ok === true) {
           show(answer.value);
+          // An earlier wait can have given up. Any other alert is about something else, and stays.
+          setAlert((now) => (now === unreachable ? null : now));
         } else if (answer !== undefined) {
           setAlert(answer.message);
         }
