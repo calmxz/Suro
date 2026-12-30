@@ -1,7 +1,9 @@
 """Random orders of requests of the teaching, some of them at the same moment.
 
 Run it by hand: see docs/development.md. Its name keeps it out of the other tests. Each part
-looks for ORDERS_SECONDS seconds, and the parts run at the same time on 4 workers or more. A failure prints the shortest order that it found, and the command that repeats it.
+looks for ORDERS_SECONDS seconds, and the parts run at the same time on 4 workers or more. A
+failure prints the order, and the command that repeats it. For a race, the order is often not
+cut down.
 """
 
 import os
@@ -17,15 +19,8 @@ from hypothesis import strategies as st
 from suro import saving
 from suro.outside.storage import LocalStorage
 from tests.conftest import TEST_DATABASE
-from tests.order_support import (
-    Ask,
-    At,
-    CountingDatabase,
-    End,
-    Move,
-    Order,
-    Orders,
-)
+from tests.order_starts import Orders
+from tests.order_support import Ask, At, CountingDatabase, End, Move, Order
 from tests.support import prepare_test_database
 
 SECONDS = float(os.environ.get("ORDERS_SECONDS", "60"))

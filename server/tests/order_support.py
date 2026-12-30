@@ -8,8 +8,8 @@ The order decides when each request arrives and how each AI call ends. These mus
 2. No work is lost that Suro confirmed as saved, unless the learner deleted it. The teaching also
    never goes back to an earlier concept or state.
 3. No step of the learner is held when no request and no background work runs, and each of those ends.
-4. No request ends with a server error. Only the stream of a reply can break off, when the learner
-   deleted the session before its view.
+4. No request ends with a server error, or with an answer that nobody can read. Only the stream of
+   a reply can break off, when the learner deleted the session before its view.
 5. No reply is lost that Suro paid for, and that arrived whole.
 """
 
@@ -24,13 +24,12 @@ from datetime import datetime, timedelta
 from typing import Any, Literal
 
 import httpx
-from sqlalchemy import Table, insert, select
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from suro.database import Database
-from suro.models import Base, Learner
-from suro.outside import BROKEN_OFF, AiReply, AiRequest, OutsideServices
-from suro.outside.storage import LocalStorage
+from suro.models import Learner
+from suro.outside import BROKEN_OFF, AiReply, AiRequest
 from suro.tutor.tutor_queries import conversation_of
 from tests.quiz_support import QUIZ_START
 from tests.support import (
@@ -39,15 +38,10 @@ from tests.support import (
     ScriptedAi,
     ai_reply,
     app_tasks,
-    app_tasks_ended,
     check_reply,
     check_tasks,
     concept,
-    deletion_of_all_rows,
-    empty,
-    give_text,
     objective,
-    open_client,
     split_json,
 )
 from tests.teaching_support import MESSAGES, OFFER, START, TEACHING, events, said
@@ -193,18 +187,6 @@ class OrderedAi(ScriptedAi):
             self.held.pop(0).set()
 
 
-@dataclass(frozen=True)
-class Start:
-    """A session where an order can start: its rows, and the requests that made them."""
-
-    material_id: int
-    tries: list[Try]
-    confirmed: dict[str, str | None]
-    rows: list[tuple[Table, list[dict[str, Any]]]]
-    # The clock of an order goes on from here.
-    time: datetime
-
-
 class Run:
     def __init__(self, order: Order, database: CountingDatabase, ai: OrderedAi) -> None:
         self.order = order
@@ -218,6 +200,8 @@ class Run:
         # What Suro confirmed: the turns of each view, the messages, and the choices.
         self.views: list[list[dict[str, str]]] = []
         self.confirmed: dict[str, str | None] = {}
+        # The checks for doubted statements that Suro paid for before the order.
+        self.earlier_checks = 0
         self.quiz_started = False
         self.went_on = False
         self.deleted = False
@@ -265,13 +249,13 @@ class Run:
         headers = {} if new.message_id is None else {"Message-Id": new.message_id}
         try:
             response = await self.client.request(method, path, json=body, headers=headers)
-        except Exception as error:  # noqa: BLE001 -- Any one of them is a server error.
+            if response.status_code == 200:
+                self._note_answer(new, response)
+        except Exception as error:  # noqa: BLE001 -- A server error, or an answer that nobody can read.
             self.errors.append((new.ask, repr(error), error))
             return
         if response.status_code >= 500:
             self.errors.append((new.ask, f"{response.status_code} {response.text}", None))
-        elif response.status_code == 200:
-            self._note_answer(new, response)
 
     def _note_answer(self, new: Try, response: httpx.Response) -> None:
         if new.ask == "delete":
@@ -373,7 +357,7 @@ class Run:
             # Each saved message has a call. Without a count, rule 1 could not fail.
             if not any(t.calls for t in tries):
                 raise RuntimeError(f"The order counted no call for {message_id}.")
-        if self.ai.jobs().count("doubt_check") > 1:
+        if self.earlier_checks + self.ai.jobs().count("doubt_check") > 1:
             raise self.broken(1, "Suro checked the same objective twice.")
 
     def check_saved(self, view: dict[str, Any]) -> None:
@@ -398,70 +382,3 @@ def _is_gone(error: BaseException) -> bool:
     if getattr(error, "status_code", None) == 404:
         return True
     return error.__cause__ is not None and _is_gone(error.__cause__)
-
-
-@asynccontextmanager
-async def opened(
-    order: Order, database: CountingDatabase, storage: LocalStorage
-) -> AsyncGenerator[Run]:
-    ai = OrderedAi(order)
-    run = Run(order, database, ai)
-    outside = OutsideServices(ai=ai, clock=run.clock, storage=storage, ocr=None)
-    async with open_client(database, outside) as run.client:
-        try:
-            yield run
-        finally:
-            # A failed order must leave no task that saves into the next one.
-            left = [t for t in (*run.requests, *app_tasks()) if not t.done()]
-            for task in left:
-                # Not a wait for its end: a task that never ends would hide the failure.
-                task.cancel()
-            await asyncio.gather(*left, return_exceptions=True)
-
-
-class Orders:
-    """Runs orders on a database that no other test uses meanwhile."""
-
-    def __init__(self, database: CountingDatabase, storage: LocalStorage) -> None:
-        self.database = database
-        self.storage = storage
-        self.starts: dict[At, Start] = {}
-
-    async def make_starts(self) -> None:
-        """Makes each start once, because the requests to get there take longer than most orders."""
-        asks: dict[At, tuple[Ask, ...]] = {
-            "new": (),
-            "teaching": ("start",),
-            "offer": ("message", "message"),
-            "ended": ("go on learning", "message"),
-        }
-        await empty(self.database)
-        async with opened(Order("new", ()), self.database, self.storage) as run:
-            run.material_id = await give_text(run.client)
-            for at, more in asks.items():
-                for ask in more:
-                    run.ask(ask)
-                    await run.requests[-1]
-                await app_tasks_ended()
-                async with self.database.transaction() as db:
-                    rows = [
-                        (table, [dict(row) for row in (await db.execute(select(table))).mappings()])
-                        for table in Base.metadata.sorted_tables
-                    ]
-                self.starts[at] = Start(
-                    run.material_id, list(run.tries), dict(run.confirmed), rows, run.clock.time
-                )
-
-    async def run(self, order: Order) -> Run:
-        """Runs the order from its start. It raises RuleBroken when a rule does not hold."""
-        start = self.starts[order.at]
-        async with self.database.transaction() as db:
-            await db.execute(deletion_of_all_rows())
-            for table, rows in start.rows:
-                if rows:
-                    await db.execute(insert(table), rows)
-        async with opened(order, self.database, self.storage) as run:
-            run.material_id, run.tries = start.material_id, list(start.tries)
-            run.confirmed, run.clock.time = dict(start.confirmed), start.time
-            await run.run()
-        return run
