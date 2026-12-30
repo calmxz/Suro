@@ -82,8 +82,20 @@ type Rules = Callable[[AsyncSession, TutorConversation], Awaitable[None]]
 
 
 @dataclass(frozen=True)
+class Said:
+    """The learner's text that a reply answers."""
+
+    text: str
+    # The concept in work, whose unclear part the text names. None: the text is a message to the
+    # tutor.
+    unclear_concept_id: int | None = None
+
+
+@dataclass(frozen=True)
 class RunningReply:
     claim: Claim
+    # None: the request has no text.
+    said: Said | None
     # Each request that waits for the end of the reply: the first one, and the same one again.
     listeners: list[Events]
 
@@ -92,6 +104,7 @@ class RunningReply:
 class FailedReply:
     detail: str
     message_id: UUID | None
+    said: Said | None
 
 
 class TutorReplies:
@@ -132,13 +145,14 @@ class TutorReplies:
         work: Callable[[Emit], Awaitable[TutorEvent]],
         *,
         words: Callable[[Failure], str],
+        said: Said | None = None,
     ) -> Events:
         """Starts a tutor reply in its own task, and returns the queue of its events.
 
-        Words give the words of a failure.
+        Words give the words of a failure. Said is the learner's text, if the request has one.
         """
         events: Events = asyncio.Queue()
-        running = RunningReply(claim, [events])
+        running = RunningReply(claim, said, [events])
 
         async def reply() -> None:
             event: TutorEvent = Failed(detail=words("broken"))
@@ -161,7 +175,9 @@ class TutorReplies:
                     lost="The step of a tutor reply did not end. It expires by itself.",
                 )
                 if isinstance(event, Failed):
-                    self.failed[claim.material_id] = FailedReply(event.detail, claim.message_id)
+                    self.failed[claim.material_id] = FailedReply(
+                        event.detail, claim.message_id, said
+                    )
                 # The view that goes with the last event must not say that Suro still writes.
                 self.running.pop(task, None)
                 # The last event comes after the save and the end of the step.

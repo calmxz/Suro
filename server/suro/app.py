@@ -60,7 +60,7 @@ def create_app(
     add_quiz_routes(app, database, outside, replies)
     add_gap_routes(app, database, outside, replies)
     add_assessment_routes(app, database, outside, replies)
-    add_session_routes(app, database, outside)
+    add_session_routes(app, database, outside, replies)
 
     @app.post(AWAKE_PATH, status_code=204, include_in_schema=False)
     async def keep_awake() -> None:

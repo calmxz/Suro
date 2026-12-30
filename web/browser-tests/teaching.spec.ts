@@ -311,6 +311,7 @@ test('a reload while Suro writes shows the reply when Suro is done', async ({ pa
 
   // The text shows for a short time. If this fails on a slow machine, hold a request here.
   await expect(page.getByText('Suro is writing.')).toBeVisible();
+  await expect(learner(page)).toHaveText(['Suro writes this slowly.']);
   await expect(page.getByRole('button', { name: 'Send' })).toBeDisabled();
   await expect(tutor(page).nth(1)).toHaveText(
     'You wrote: Suro writes this slowly. What do cells make from food?',
@@ -320,7 +321,9 @@ test('a reload while Suro writes shows the reply when Suro is done', async ({ pa
   await expect(page.getByRole('alert')).toHaveCount(0);
 });
 
-test('a reload while Suro writes a reply that then breaks shows no alert', async ({ page }) => {
+test('a reload while Suro writes a reply that then breaks gives the message back with the reason', async ({
+  page,
+}) => {
   await startTeaching(page);
   await messageBox(page).fill('Suro breaks this reply. Suro writes this slowly.');
   await page.getByRole('button', { name: 'Send' }).click();
@@ -329,9 +332,11 @@ test('a reload while Suro writes a reply that then breaks shows no alert', async
   await page.reload();
 
   await expect(page.getByText('Suro is writing.')).toBeVisible();
+  await expect(learner(page)).toHaveText(['Suro breaks this reply. Suro writes this slowly.']);
   await expect(page.getByText('Suro is writing.')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Send' })).toBeEnabled();
-  await expect(page.getByRole('alert')).toHaveCount(0);
+  await expect(page.getByRole('alert')).toContainText('broke off');
+  await expect(messageBox(page)).toHaveValue('Suro breaks this reply. Suro writes this slowly.');
   await expect(learner(page)).toHaveCount(0);
   await expect(tutor(page)).toHaveCount(1);
 });

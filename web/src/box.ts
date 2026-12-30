@@ -73,7 +73,41 @@ export type Draft = {
   unended: Array<Request>;
 };
 
-/** The draft of each session, by the ID of its material. A reload of the page loses them. */
+/**
+ * The draft that a reload of the page lost, as far as the server still has it: the message that
+ * Suro answers now, or else the one whose reply failed. The connection of the request went with
+ * the page, so only the server can tell how it ended.
+ */
+export function draftOf(view: Teaching): Draft | null {
+  const [id, said] = view.writing
+    ? [view.writing_message_id, view.writing_message]
+    : [view.failed_message_id, view.failed_message];
+  if (id === null || said === null) {
+    return null;
+  }
+  const about: Request = { id, said, target: '', isRepeat: false };
+  return {
+    box: boxFor(view),
+    text: said,
+    sent: { ...about, ended: Promise.resolve(noAnswer), isRefused: false, told: false },
+    unended: [about],
+  };
+}
+
+/**
+ * The draft of the last visit, if it is for the box of this view and holds something. An empty one
+ * says nothing about a message that another tab sent. One with a request does, also with no text:
+ * the learner can have deleted the text of a failed message.
+ */
+export function keptOf(draft: Draft | undefined, view: Teaching): Draft | null {
+  if (draft?.box !== boxFor(view)) {
+    return null;
+  }
+  const isEmpty = draft.text === '' && draft.sent === null && draft.unended.length === 0;
+  return isEmpty ? null : draft;
+}
+
+/** The draft of each session, by the ID of its material. A reload of the page loses them: see draftOf. */
 export type Drafts = Map<number, Draft>;
 
 /**

@@ -1075,10 +1075,16 @@ export interface components {
             objectives: components["schemas"]["PanelObjective"][];
             /** Writing */
             writing: boolean;
+            /** Writing Message */
+            writing_message: string | null;
+            /** Writing Message Id */
+            writing_message_id: string | null;
             /** Failure */
             failure: string | null;
             /** Failed Message Id */
             failed_message_id: string | null;
+            /** Failed Message */
+            failed_message: string | null;
             /** Message Ids */
             message_ids: string[];
             quiz: components["schemas"]["QuizView"] | null;

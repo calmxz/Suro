@@ -19,6 +19,7 @@ from suro.sessions.deleting import delete_files, delete_session
 from suro.sessions.session_name import NAME_LIMIT, one_line
 from suro.teaching.teaching import BUSY
 from suro.teaching.teaching_view import owned_material
+from suro.tutor.tutor_reply import TutorReplies
 
 log = logging.getLogger(__name__)
 
@@ -72,7 +73,9 @@ async def sessions_of(db: AsyncSession, now: datetime) -> list[SessionView]:
     ]
 
 
-def add_session_routes(app: FastAPI, database: Database, outside: OutsideServices) -> None:
+def add_session_routes(
+    app: FastAPI, database: Database, outside: OutsideServices, replies: TutorReplies
+) -> None:
     """Each route replies with the whole list, so that the screen asks for nothing more."""
 
     @app.get("/api/materials", operation_id="listSessions")
@@ -118,6 +121,7 @@ def add_session_routes(app: FastAPI, database: Database, outside: OutsideService
     async def remove_session(material_id: int, tasks: BackgroundTasks) -> list[SessionView]:
         """Deletes the session. One that is gone already gives the same reply."""
         now = outside.clock.now()
+        is_deleted = False
         try:
             async with database.transaction() as db:
                 learner = await lock_learner(db)
@@ -127,10 +131,14 @@ def add_session_routes(app: FastAPI, database: Database, outside: OutsideService
                     if step_held(learner, now):
                         raise HTTPException(409, BUSY)
                     await delete_session(db, material)
+                    is_deleted = True
                 shown = await sessions_of(db, now)
         except SQLAlchemyError, OSError:
             # An OSError is a database that does not answer.
             log.exception("Suro could not delete the session %d.", material_id)
             raise HTTPException(503, NOT_DELETED) from None
+        if is_deleted:
+            # It can hold the learner's words. After the commit: a session that stays keeps them.
+            replies.failed.pop(material_id, None)
         tasks.add_task(delete_files, database, outside)
         return shown

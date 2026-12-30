@@ -36,7 +36,15 @@ from suro.tutor.tutor_events import (
 )
 from suro.tutor.tutor_opening import open_conversation
 from suro.tutor.tutor_queries import concept_taught, conversation_of
-from suro.tutor.tutor_reply import Rules, Turn, TutorReplies, assistant, notice, unavailable_words
+from suro.tutor.tutor_reply import (
+    Rules,
+    Said,
+    Turn,
+    TutorReplies,
+    assistant,
+    notice,
+    unavailable_words,
+)
 
 # Strong practice answers in a row that bring the early offer of the quiz, once for each
 # objective. A trial rule: see the owner's decisions on #58.
@@ -177,6 +185,7 @@ def answer(replies: TutorReplies, claim: Claim, text: str) -> Events:
         claim,
         lambda emit: _answer(replies, claim, text, emit),
         words=partial(failure_detail, first=False),
+        said=Said(text),
     )
 
 

@@ -35,6 +35,7 @@ from suro.material.split import QuestionType
 from suro.models import Learner, Material, TutorConversation, TutorTurn
 from suro.outside import Clock
 from suro.quiz.quiz_queries import open_item
+from suro.teaching.message_box import can_send_again
 from suro.teaching.next_objective import NextObjective, next_objective
 from suro.teaching.panel import PanelConcept, PanelObjective, panel_of, panel_rows
 from suro.teaching.suggestion import Suggestion, suggestion
@@ -110,10 +111,16 @@ class TeachingView(BaseModel):
     objectives: list[PanelObjective]
     # Suro is still writing a reply on this material, also after the connection broke.
     writing: bool
+    # The learner's text that this reply answers, and the ID of its request. None: Suro writes no
+    # reply, or the request has no text. Shortly before the reply ends, the turns have it too.
+    writing_message: str | None
+    writing_message_id: UUID | None
     # The words of the last reply on this material if it failed, until the next reply starts.
     failure: str | None
     # The ID of the message that this failure is about. None: the request had no ID.
     failed_message_id: UUID | None
+    # The text of that message, while the learner can send it again in the box that it came from.
+    failed_message: str | None
     # The ID of each request that Suro saved, so that the screen can look for a lost one.
     message_ids: list[UUID]
     # None before the quiz of the current objective starts. When that objective is over with no quiz,
@@ -228,7 +235,9 @@ async def teaching_view(
 ) -> TeachingView:
     # Before the turns. A reply ends after it saved its turns and ended its step. The
     # service runs as one copy, so this process holds every reply: see ADR 0002.
-    writing = any(r.claim.material_id == material_id for r in replies.running.values())
+    writing = next(
+        (r for r in replies.running.values() if r.claim.material_id == material_id), None
+    )
     failure = replies.failed.get(material_id)
     now = clock.now()
     # One snapshot: a verdict that commits between two reads moves the state too.
@@ -416,9 +425,18 @@ async def teaching_view(
         state=state,
         turns=turns,
         objectives=list(panel.values()),
-        writing=writing,
+        writing=writing is not None,
+        writing_message=None if writing is None or writing.said is None else writing.said.text,
+        writing_message_id=None
+        if writing is None or writing.said is None
+        else writing.claim.message_id,
         failure=None if failure is None else failure.detail,
         failed_message_id=None if failure is None else failure.message_id,
+        failed_message=failure.said.text
+        if failure is not None
+        and failure.said is not None
+        and can_send_again(conversation, failure.said)
+        else None,
         message_ids=message_ids,
         quiz=quiz,
         gap=gap,

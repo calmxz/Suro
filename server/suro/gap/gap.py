@@ -63,7 +63,7 @@ from suro.teaching.teaching_view import TeachingView, owned_material, teaching_v
 from suro.tutor import tutor
 from suro.tutor.tutor_events import Events, failure_detail
 from suro.tutor.tutor_queries import conversation_of, has_message
-from suro.tutor.tutor_reply import TutorReplies
+from suro.tutor.tutor_reply import Said, TutorReplies
 
 NOT_OVER = "The quiz of this objective is not over yet."
 CHOSEN = "You are on a break already, or you work on a concept now."
@@ -274,7 +274,10 @@ def add_gap_routes(
         )
         # After the transaction: the task of the reply must not start inside it.
         return replies.run(
-            claim, lambda emit: explain(replies, claim, body.text, emit), words=words
+            claim,
+            lambda emit: explain(replies, claim, body.text, emit),
+            words=words,
+            said=None if body.text is None else Said(body.text, body.concept_id),
         )
 
     @app.post(

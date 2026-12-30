@@ -21,6 +21,7 @@ from suro.outside import OutsideServices
 from suro.quiz.quiz_queries import begin_quiz
 from suro.replies import Text
 from suro.teaching import teaching_reply
+from suro.teaching.message_box import MESSAGE_STATES
 from suro.teaching.teaching_view import TeachingView, owned_material, teaching_view
 from suro.tutor.tutor_events import Events, Failed, Replied, Restarted, TextPiece, TutorEvent
 from suro.tutor.tutor_queries import conversation_of, next_of, objectives_of
@@ -40,8 +41,6 @@ IN_A_TRY = "You work on an open idea now. Finish it, or come back to it later."
 NO_NEXT = "You went through every objective of this material, so Suro has no next one."
 NOT_STARTED = "The teaching of this material has not started yet."
 QUIZ_STARTED = "The quiz of this objective has started. Answer the question of the quiz."
-# The states that take a message to the tutor.
-MESSAGE_STATES: tuple[ConversationState, ...] = ("teaching", "offer_open", "ended")
 # The words that refuse a message to the tutor in each other state.
 NO_MESSAGE_NOW: dict[ConversationState, str] = {
     "not_started": NOT_STARTED,

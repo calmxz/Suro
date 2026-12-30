@@ -231,7 +231,8 @@ async def test_a_refused_reply_to_a_message_stays_in_place_and_makes_nothing_una
 
     assert failed[-1]["type"] == "failed"
     assert "cannot reply to this message" in failed[-1]["detail"]
-    assert after == before | {"failure": failed[-1]["detail"]}
+    kept = {"failure": failed[-1]["detail"], "failed_message": "Weak."}
+    assert after == before | kept
     [line] = await ledger_lines(empty_database, "tutor_move")
     assert line.after_refusal == "stayed"
 
