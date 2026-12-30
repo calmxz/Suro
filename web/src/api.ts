@@ -1,13 +1,7 @@
 import type { components, operations, paths } from './api.gen.ts';
+import { inTime } from './asking.ts';
 
 const serverUrl = import.meta.env.VITE_API_URL ?? 'http://localhost:8000';
-// The milliseconds between two requests while the app waits for the server's work. An empty value
-// or a value that is not a number gives 2 seconds too, because 0 would ask without a pause.
-export const askEvery = Number(import.meta.env.VITE_ASK_EVERY_MS) || 2000;
-// Asking stops after this many failed requests in a row.
-export const askFailures = 3;
-// The same when a page or a session opens, because the server can sleep and wakes in seconds.
-export const wakeFailures = 30;
 export const noAnswer = 'Suro did not answer. Try again.';
 // Not "Try again": the work can still run on the server, and a second request with no ID would pay
 // twice.
@@ -75,6 +69,11 @@ async function send<T>(path: Path, init?: RequestInit): Promise<Answer<T>> {
   const body: unknown = await response.json();
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- The type comes from the server's own schema.
   return { ok: true, value: body as T };
+}
+
+/** Reads from the server. It throws when no answer comes in time, so no screen waits forever. */
+async function read<T>(path: Path): Promise<Answer<T>> {
+  return inTime(send<T>(path));
 }
 
 /**
@@ -157,7 +156,7 @@ export async function splitAgain(id: number): Promise<Answer<Started>> {
 }
 
 export async function getMaterial(id: number): Promise<Answer<Material>> {
-  return send(`/api/materials/${id}`);
+  return read(`/api/materials/${id}`);
 }
 
 /** A POST with a JSON body, and with the ID of a request that can get lost. */
@@ -171,31 +170,9 @@ async function post<T>(path: Path, value: object, messageId?: string): Promise<A
   return send(path, postOf(value, messageId));
 }
 
-/** Sends a request again until the server answers. It throws after this many failures in a row. */
-export async function whenAwake<T>(
-  request: () => Promise<T>,
-  isNeeded: () => boolean,
-  limit = wakeFailures,
-): Promise<T> {
-  try {
-    return await request();
-  } catch (error) {
-    if (limit <= 1) {
-      throw error;
-    }
-    await new Promise((resolve) => {
-      setTimeout(resolve, askEvery);
-    });
-    if (!isNeeded()) {
-      throw error;
-    }
-  }
-  return whenAwake(request, isNeeded, limit - 1);
-}
-
 /** The learner's sessions, the newest first. */
 export async function listSessions(): Promise<Answer<Array<Session>>> {
-  return send('/api/materials');
+  return read('/api/materials');
 }
 
 /** Names a session. The reply is the new list, as for each act on a session. */
@@ -263,7 +240,7 @@ export async function knowObjective(id: number, objectiveId: number): Promise<An
 }
 
 export async function getTeaching(id: number): Promise<Answer<Teaching>> {
-  return send(`/api/materials/${id}/teaching`);
+  return read(`/api/materials/${id}/teaching`);
 }
 
 /** Starts the first objective, or the next one after a quiz. Streams the tutor's first reply. */

@@ -6,6 +6,7 @@ import {
   giveMaterial,
   hold,
   learner,
+  loseFirst,
   messageBox,
   named,
   newName,
@@ -13,6 +14,7 @@ import {
   session,
   startTeaching,
   toSessions,
+  unique,
 } from './support.ts';
 import { test } from './worker.ts';
 
@@ -231,4 +233,94 @@ test('when the sign-in ends while Suro changes the objectives, the page says so 
 
   await expect(page.getByRole('alert')).toHaveText(signInEnded);
   expect(requests()).toBe(1);
+});
+
+test('a request that never gets an answer does not hold the reading of a material', async ({
+  page,
+}) => {
+  await page.clock.install();
+  await page.goto('/');
+  const firstRequest = await loseFirst(page, /\/api\/materials\/\d+$/);
+  await give(page, named(newName()));
+  await firstRequest();
+
+  await page.clock.fastForward('00:31');
+
+  await expect(page.getByRole('button', { name: 'Start learning' })).toBeVisible();
+});
+
+test('a request that never gets an answer does not hold the wait for a reply', async ({ page }) => {
+  await page.clock.install();
+  await startTeaching(page);
+  await page.route('**/teaching/messages', async (route) => {
+    await route.fetch();
+    await route.abort();
+  });
+  const firstRequest = await loseFirst(page, '**/teaching');
+  await messageBox(page).fill('Cells make energy.');
+  await page.getByRole('button', { name: 'Send' }).click();
+  await firstRequest();
+
+  await page.clock.fastForward('00:31');
+
+  await expect(learner(page)).toHaveText(['Cells make energy.']);
+  await expect(messageBox(page)).toHaveValue('');
+});
+
+test('a request that never gets an answer does not hold the teaching after a refusal', async ({
+  page,
+}) => {
+  await page.clock.install();
+  await startTeaching(page);
+  await page.route('**/teaching/messages', (route) =>
+    route.fulfill({ status: 409, json: { detail: 'Suro is busy.' } }),
+  );
+  const firstRequest = await loseFirst(page, '**/teaching');
+  await messageBox(page).fill('Cells make energy.');
+  await page.getByRole('button', { name: 'Send' }).click();
+  await firstRequest();
+
+  await page.clock.fastForward('00:31');
+
+  await expect(page.getByRole('alert')).toHaveText('Suro is busy.');
+  await expect(page.getByRole('button', { name: 'Send' })).toBeEnabled();
+});
+
+test('requests that never get an answer do not hold the review after a refusal', async ({
+  page,
+}) => {
+  await page.clock.install();
+  await giveMaterial(page);
+  await page.route('**/objectives/removed', (route) =>
+    route.fulfill({ status: 409, json: { detail: 'Suro is busy.' } }),
+  );
+  const teachingRequest = await loseFirst(page, '**/teaching');
+  const materialRequest = await loseFirst(page, /\/api\/materials\/\d+$/);
+  await page.getByRole('button', { name: 'Remove' }).first().click();
+  await teachingRequest();
+
+  await page.clock.fastForward('00:31');
+  await materialRequest();
+  await page.clock.fastForward('00:31');
+
+  await expect(page.getByRole('alert')).toHaveText('Suro is busy.');
+});
+
+test('a request that never gets an answer does not hold a refused split', async ({ page }) => {
+  await page.clock.install();
+  await page.goto('/');
+  await give(page, unique('Suro refuses this split. Cells make energy from food.'));
+  const tryAgain = page.getByRole('button', { name: 'Try again' });
+  await expect(tryAgain).toBeVisible();
+  await page.route('**/split-again', (route) =>
+    route.fulfill({ status: 409, json: { detail: 'Suro is busy.' } }),
+  );
+  const firstRequest = await loseFirst(page, /\/api\/materials\/\d+$/);
+  await tryAgain.click();
+  await firstRequest();
+
+  await page.clock.fastForward('00:31');
+
+  await expect(page.getByRole('alert')).toHaveText('Suro did not answer. Try again.');
+  await expect(tryAgain).toBeEnabled();
 });

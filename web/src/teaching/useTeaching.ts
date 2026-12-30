@@ -1,7 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  askEvery,
-  askFailures,
   checkAgain,
   explainGap,
   getTeaching,
@@ -11,9 +9,9 @@ import {
   startTeaching,
   tryAgain,
   unreachable,
-  whenAwake,
 } from '../api.ts';
 import type { Answer, ReplyEnd, Teaching as TeachingView } from '../api.ts';
+import { askServer, wakeFailures } from '../asking.ts';
 import { boxFor, requestFor, sentOf, withRequest } from '../box.ts';
 import type { Drafts, Request, Sent } from '../box.ts';
 import { isAfterQuiz, isBetween } from './progress.ts';
@@ -24,7 +22,7 @@ const stillReading =
 const stillWritingQuestion =
   'Suro is still writing another question. Reload the page later to see it.';
 // While Suro writes a reply that the screen did not get, or reads the answers of a quiz, the
-// screen asks the server every askEvery milliseconds. It stops asking after askFor milliseconds.
+// screen asks the server again and again. It stops asking after askFor milliseconds.
 const askFor = 10 * 60 * 1000;
 /** A reply that streams: the learner's message that it answers, and the tutor's text so far. */
 type Pending = { said: string | null; text: string };
@@ -124,12 +122,13 @@ export function useTeaching(materialId: number, start: boolean, drafts: Drafts) 
     let current = true;
     const before = acts.current;
     // The server can sleep when the learner opens the session or starts after a long review.
-    whenAwake(
+    askServer(
       () => getTeaching(materialId),
       () => current,
+      { failures: wakeFailures },
     ).then(
       (answer) => {
-        if (!current) {
+        if (answer === undefined) {
           return;
         }
         if (!answer.ok) {
@@ -176,7 +175,7 @@ export function useTeaching(materialId: number, start: boolean, drafts: Drafts) 
           void reply(null);
         }
       },
-      () => current && setAlert(unreachable),
+      () => setAlert(unreachable),
     );
     return () => {
       current = false;
@@ -239,8 +238,10 @@ export function useTeaching(materialId: number, start: boolean, drafts: Drafts) 
     isWaiting: boolean,
     isNeeded: () => boolean,
   ) {
-    const now = isNeeded() ? await getTeaching(materialId).catch(() => null) : null;
-    if (!isNeeded()) {
+    const now = await askServer(() => getTeaching(materialId), isNeeded, { failures: 1 }).catch(
+      () => null,
+    );
+    if (now === undefined) {
       return;
     }
     if (left.isRefused) {
@@ -413,48 +414,38 @@ export function useTeaching(materialId: number, start: boolean, drafts: Drafts) 
     isNeeded = () => true,
   ): Promise<TeachingView | 'unreachable' | 'timeout' | undefined> {
     const end = Date.now() + askFor;
-    let failures = 0;
     // The last view that the screen got from this wait. Only a changed view draws the screen again.
     let shown = '';
-    for (;;) {
-      const before = acts.current;
-      const answer = await getTeaching(materialId).catch(() => null);
-      if (closed.current || !isNeeded()) {
-        return undefined;
-      }
-      if (before !== acts.current) {
-        continue;
-      }
-      if (answer?.ok === false) {
-        setAlert(answer.message);
-        return undefined;
-      }
-      // A failed request says nothing about the work.
-      if (answer === null) {
-        failures += 1;
-        if (failures >= askFailures) {
-          return 'unreachable';
-        }
-      } else {
-        failures = 0;
-        const now = answer.value;
-        if (done(now)) {
-          show(now);
-          return now;
-        }
-        const view = JSON.stringify(now);
-        if (view !== shown) {
-          shown = view;
-          setTeaching(now);
-        }
-      }
-      if (Date.now() >= end) {
-        return 'timeout';
-      }
-      await new Promise((resolve) => {
-        setTimeout(resolve, askEvery);
-      });
+    const answer = await askServer(
+      () => getTeaching(materialId),
+      () => !closed.current && isNeeded(),
+      {
+        isLast: (next) => {
+          if (!next.ok || done(next.value)) {
+            return true;
+          }
+          const view = JSON.stringify(next.value);
+          if (view !== shown) {
+            shown = view;
+            setTeaching(next.value);
+          }
+          return Date.now() >= end;
+        },
+        acts: () => acts.current,
+      },
+    ).catch(() => 'unreachable' as const);
+    if (answer === undefined || answer === 'unreachable') {
+      return answer;
     }
+    if (!answer.ok) {
+      setAlert(answer.message);
+      return undefined;
+    }
+    if (!done(answer.value)) {
+      return 'timeout';
+    }
+    show(answer.value);
+    return answer.value;
   }
 
   /**

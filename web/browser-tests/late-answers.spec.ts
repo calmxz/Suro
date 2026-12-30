@@ -1,11 +1,12 @@
 import { expect } from '@playwright/test';
-import type { Route } from '@playwright/test';
+import type { Page, Route } from '@playwright/test';
 import {
   answerBox,
   give,
   giveFailing,
   giveMaterial,
   hold,
+  loseFirst,
   messageBox,
   named,
   newName,
@@ -241,4 +242,85 @@ test('an answer about a session does not take the cursor out of the next materia
 
   await expect(session(page, name)).toBeHidden();
   await expect(page.getByLabel('Or paste the text')).toBeFocused();
+});
+
+/** Archives a session while Suro takes a new material, and holds both requests. */
+async function archiveDuringGive(page: Page) {
+  const name = newName();
+  await giveMaterial(page, named(name));
+  const givenRequest = await hold(page, '**/api/materials/text');
+  await give(page, unique('Cells make energy from food.'));
+  const given = await givenRequest();
+  await page.getByRole('button', { name: 'Start learning' }).click();
+  await expect(messageBox(page)).toBeVisible();
+  await toSessions(page);
+  const heldRequest = await hold(page, '**/archived');
+  await session(page, name).getByRole('button', { name: 'Archive' }).click();
+  return { name, given, archived: await heldRequest() };
+}
+
+test('a late answer about a session does not take a new material out of the list', async ({
+  page,
+}) => {
+  const { name, given, archived } = await archiveDuringGive(page);
+  // The server answers before it has the new material, and the answer is slow on its way.
+  const old = await archived.fetch();
+  const count = await sessions(page).getByRole('listitem').count();
+  await given.continue();
+  // The new material is in the list, and the archived session is not.
+  await expect(session(page, name)).toBeHidden();
+  await expect(sessions(page).getByRole('listitem')).toHaveCount(count);
+
+  const answered = page.waitForResponse('**/archived');
+  await archived.fulfill({ response: old });
+  await settled(page, answered);
+
+  await expect(sessions(page).getByRole('listitem')).toHaveCount(count);
+  await expect(session(page, name)).toBeHidden();
+});
+
+test('a new material shows when the list was on its way while a late answer came', async ({
+  page,
+}) => {
+  const { name, given, archived } = await archiveDuringGive(page);
+  const old = await archived.fetch();
+  const count = await sessions(page).getByRole('listitem').count();
+  const firstList = await loseFirst(page, '**/api/materials');
+  await given.continue();
+  await firstList();
+
+  await archived.fulfill({ response: old });
+
+  await expect(session(page, name)).toBeHidden();
+  await expect(sessions(page).getByRole('listitem')).toHaveCount(count);
+});
+
+test('an archived session leaves the list, also when the list then does not load again', async ({
+  page,
+}) => {
+  const { name, given, archived } = await archiveDuringGive(page);
+  const count = await sessions(page).getByRole('listitem').count();
+  await given.continue();
+  await expect(sessions(page).getByRole('listitem')).toHaveCount(count + 1);
+  await page.route('**/api/materials', (route) => route.abort());
+
+  await archived.continue();
+
+  await expect(page.getByRole('alert')).toContainText('Suro could not show your sessions.');
+  await expect(session(page, name)).toBeHidden();
+  await expect(sessions(page).getByRole('listitem')).toHaveCount(count);
+});
+
+test('a list that loads again takes away the message that it could not load', async ({ page }) => {
+  const { name, given, archived } = await archiveDuringGive(page);
+  const count = await sessions(page).getByRole('listitem').count();
+  await page.route('**/api/materials', (route) => route.abort(), { times: 1 });
+  await given.continue();
+  await expect(page.getByRole('alert')).toContainText('Suro could not show your sessions.');
+
+  await archived.continue();
+
+  await expect(session(page, name)).toBeHidden();
+  await expect(sessions(page).getByRole('listitem')).toHaveCount(count);
+  await expect(page.getByRole('alert')).toHaveCount(0);
 });

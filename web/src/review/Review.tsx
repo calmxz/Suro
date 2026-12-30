@@ -1,8 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import {
-  askEvery,
-  askFailures,
   changeObjectives,
   getMaterial,
   getTeaching,
@@ -14,6 +12,7 @@ import {
   unreachable,
 } from '../api.ts';
 import type { Answer, Material, PracticeType } from '../api.ts';
+import { askEvery, askServer } from '../asking.ts';
 import { requestFor, sentOf, withRequest } from '../box.ts';
 import type { Drafts, Sent } from '../box.ts';
 import '../base.css';
@@ -170,8 +169,10 @@ export function Review({
     const before = clicks.current;
     const isNeeded = () => current && clicks.current === before;
     void sent.ended.then(async (problem) => {
-      const now = isNeeded() ? await getMaterial(first.id).catch(() => null) : null;
-      if (!isNeeded()) {
+      const now = await askServer(() => getMaterial(first.id), isNeeded, { failures: 1 }).catch(
+        () => null,
+      );
+      if (now === undefined) {
         return;
       }
       if (sent.said === null && problem === null) {
@@ -207,38 +208,26 @@ export function Review({
     if (!running) {
       return undefined;
     }
-    // An answer can arrive after a later one that ended the wait.
     let current = true;
-    let failures = 0;
-    const timer = setInterval(() => {
-      void getMaterial(material.id)
-        .catch(() => null)
-        .then((answer) => {
-          if (!current) {
-            return;
-          }
-          if (answer?.ok === false) {
-            clearInterval(timer);
-            setAlert(answer.message);
-            return;
-          }
-          if (answer === null) {
-            failures += 1;
-            if (failures === askFailures) {
-              clearInterval(timer);
-              setAlert(unreachable);
-            }
-            return;
-          }
-          failures = 0;
-          if (answer.value.change?.state !== 'running') {
-            show(answer.value);
-          }
-        });
-    }, askEvery);
+    askServer(
+      () => getMaterial(material.id),
+      () => current,
+      {
+        wait: askEvery,
+        isLast: (answer) => !answer.ok || answer.value.change?.state !== 'running',
+      },
+    ).then(
+      (answer) => {
+        if (answer?.ok === true) {
+          show(answer.value);
+        } else if (answer !== undefined) {
+          setAlert(answer.message);
+        }
+      },
+      () => setAlert(unreachable),
+    );
     return () => {
       current = false;
-      clearInterval(timer);
     };
   }, [running, material.id]);
 

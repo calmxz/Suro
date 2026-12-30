@@ -1,14 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import {
-  archiveSession,
-  deleteSession,
-  listSessions,
-  noAnswer,
-  renameSession,
-  whenAwake,
-} from '../api.ts';
+import { archiveSession, deleteSession, listSessions, noAnswer, renameSession } from '../api.ts';
 import type { Answer, Session } from '../api.ts';
+import { askServer, wakeFailures } from '../asking.ts';
 import { Skeleton } from '../Skeleton.tsx';
 import '../base.css';
 import './sessions.css';
@@ -81,6 +75,9 @@ export function Sessions({
   const heading = useRef<HTMLHeadingElement>(null);
   // The acts that ended. A list from before one of them is out of date.
   const acts = useRef(0);
+  // The times that the whole list was asked for.
+  const loads = useRef(0);
+  const [reloads, setReloads] = useState(0);
   const busy = disabled || sending;
   const [asked, setAsked] = useState(toDelete);
   if (toDelete !== asked) {
@@ -93,33 +90,33 @@ export function Sessions({
 
   useEffect(() => {
     const before = acts.current;
+    loads.current += 1;
     let current = true;
     const isNeeded = () => current && before === acts.current;
     // Only the first list waits for a server that sleeps. Later, the learner must read a failure.
-    const request = loading ? whenAwake(listSessions, isNeeded) : listSessions();
-    request.then(
+    askServer(listSessions, isNeeded, { failures: loading ? wakeFailures : 1 }).then(
       (answer) => {
-        if (isNeeded()) {
-          setLoading(false);
-          if (answer.ok) {
-            setSessions(answer.value);
-          } else {
-            setAlert({ id: null, message: answer.message });
-          }
+        if (answer === undefined) {
+          return;
+        }
+        setLoading(false);
+        if (answer.ok) {
+          setSessions(answer.value);
+          setAlert((now) => (now?.id === null ? null : now));
+        } else {
+          setAlert({ id: null, message: answer.message });
         }
       },
       () => {
-        if (isNeeded()) {
-          setLoading(false);
-          setAlert({ id: null, message: noList });
-        }
+        setLoading(false);
+        setAlert({ id: null, message: noList });
       },
     );
     return () => {
       current = false;
     };
-    // oxlint-disable-next-line react-hooks/exhaustive-deps -- Only a new age loads the list again.
-  }, [age]);
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- Only a new age or an old answer loads the list again.
+  }, [age, reloads]);
 
   useEffect(() => {
     // The button that the learner used is gone. A learner who moved on keeps their place.
@@ -135,11 +132,22 @@ export function Sessions({
   async function act(id: number, request: () => Promise<Answer<Array<Session>>>) {
     setSending(true);
     setAlert(null);
+    const before = loads.current;
     try {
       const answer = await request();
       if (answer.ok) {
         acts.current += 1;
-        setSessions(answer.value);
+        if (loads.current === before) {
+          setSessions(answer.value);
+        } else {
+          // The list was asked for during the act, so the answer of the act can miss a new material.
+          // It is sure only about its own session.
+          const mine = answer.value.filter((session) => session.id === id);
+          setSessions(
+            (now) => now?.flatMap((session) => (session.id === id ? mine : session)) ?? null,
+          );
+          setReloads((count) => count + 1);
+        }
         setOpen((now) => (now?.id === id ? null : now));
         return true;
       }
