@@ -178,7 +178,7 @@ async def language_quotes(db: AsyncSession, material_id: int) -> LiteralString:
     reply = await db.scalar(newest_first.where(TutorTurn.role == "assistant").limit(1))
     if reply is not None:
         messages.append({"tutor_message": reply[: tutor.SAMPLE_LENGTH]})
-    lines = [as_json(message) for message in messages]
+    lines = (as_json(message) for message in messages)
     return tutor.WROTE_BEFORE.format(messages="\n".join(lines))
 
 

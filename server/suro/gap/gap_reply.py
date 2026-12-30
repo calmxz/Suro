@@ -82,13 +82,13 @@ def failure_with_no_text(failure: Failure, *, last: bool) -> str:
 
 def _verdicts(concept: GapConcept) -> LiteralString:
     """The questions whose latest answer did not show the idea, each with the judge's full reason."""
-    lines: list[LiteralString] = [
+    lines = (
         f"- Question: {quoted(a.asked)}. Latest verdict: "
         # The verdict is one of these two: see not_shown.
         f"{'probe' if a.verdict == 'probe' else 'reteach'}. "
         f"The judge's reason: {quoted(a.reason or '')}"
         for a in concept.not_shown
-    ]
+    )
     # One answer to a new try can be the latest one of two questions.
     return "\n".join(dict.fromkeys(lines))
 
