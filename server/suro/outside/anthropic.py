@@ -15,6 +15,7 @@ lazy from anthropic import (
     AsyncAnthropic,
     NotFoundError,
     WorkloadIdentityCredentials,
+    omit,
 )
 lazy from anthropic.lib.streaming import BetaAsyncMessageStream
 lazy from anthropic.types.beta import (
@@ -109,7 +110,7 @@ class AnthropicAi:
         self, request: AiRequest, on_text: Callable[[str], None] | None = None
     ) -> AiReply:
         refuse_inside_a_transaction()
-        betas = ["server-side-fallback-2026-07-01"]
+        betas = ["server-side-fallback-2026-07-01"] if request.fallback else []
         if any(tool.get("type") == ADVISOR_TOOL_TYPE for tool in request.tools):
             betas.append("advisor-tool-2026-03-01")
         time_limit = CALL_TIME_LIMIT if request.time_limit is None else request.time_limit
@@ -121,8 +122,8 @@ class AnthropicAi:
                 asyncio.timeout(time_limit.total_seconds()),
                 client.beta.messages.stream(
                     **message_params(request),
-                    fallbacks="default",
-                    betas=betas,
+                    fallbacks="default" if request.fallback else omit,
+                    betas=betas or omit,
                 ) as stream,
             ):
                 async for event in stream:
@@ -155,7 +156,7 @@ class AnthropicAi:
 
 
 def message_params(request: AiRequest) -> dict[str, Any]:
-    """What a direct call and an item of a batch both send."""
+    """The body of a call, without its fallback."""
     output_config: BetaOutputConfigParam = {"effort": request.effort}
     if request.output_schema is not None:
         output_config["format"] = {"type": "json_schema", "schema": request.output_schema}
@@ -183,6 +184,18 @@ def too_long(error: APIStatusError) -> bool:
     # The docs give only the message text for this one: see the context windows page.
     message = (error.api_message or "").lower()
     return error.type == "invalid_request_error" and "prompt is too long" in message
+
+
+def turned_down(error: Exception) -> bool:
+    """Whether Anthropic found a fault in this one request, so that another request can still work.
+
+    A spend limit and an empty balance also give a 400, and only their message tells them apart: see
+    the errors page of the docs.
+    """
+    if not isinstance(error, APIStatusError) or error.status_code not in (400, 413, 422):
+        return False
+    message = (error.api_message or "").lower()
+    return not any(words in message for words in ("credit balance", "usage limit", "spend limit"))
 
 
 def broken_off(stream: BetaAsyncMessageStream[Any], request: AiRequest) -> AiReply:

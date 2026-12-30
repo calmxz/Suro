@@ -26,5 +26,8 @@ web/openapi.json
 # Suro's own copy of each material, on this computer
 server/materials/
 
+# The lock of a run of the test set of the judge
+server/judge_set/runs/running.lock
+
 # Local state of the Cloudflare tool
 .wrangler/
