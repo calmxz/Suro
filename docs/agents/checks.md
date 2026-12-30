@@ -18,7 +18,7 @@ When a ticket changes a screen, look at it before the review:
 
 ## Go through it as the learner
 
-When a fix or a feature changes what a learner can do, also go through it in the browser as the learner, after the last fix: the steps that failed before, then one step further. Follow "Click through the app" in the skill `run-suro`.
+When a fix or a feature changes what the running app does, also on the server, go through it in the browser as the learner, after the last fix: the steps that failed before, then one step further. Follow "Click through the app" in the skill `run-suro`.
 
 ## Propose a run of the test set of the judge
 

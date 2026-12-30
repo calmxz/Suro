@@ -6,7 +6,7 @@ Read this when five or more findings of one review need a test. Step 1 of `docs/
 2. Give each verifier its claims, with the location and the failure scenario. Leave out the reasoning of the reviewer and your opinion.
 3. Give it the rules below.
 4. Until every verifier has sent its final report, edit nothing and run no test.
-5. Apply the rules of step 1 on which proven faults to fix. List the other proven ones for the owner. An UNCERTAIN finding is not proven, so only count it.
+5. Apply the rules of step 1 on which proven faults to fix. List the other proven ones for the owner. An UNCERTAIN finding is not proven, so list it under "Unproven" with what the verifier tried.
 
 ## Rules for a verifier
 

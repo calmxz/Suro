@@ -12,6 +12,7 @@ These locations override any global rule.
 ## Read at the moment
 
 - **Before you ask about or edit a ticket with the label `ready-for-agent`:** `docs/agents/start-ticket.md`.
+- **Before you build a ticket or fix a proven finding:** `docs/agents/choose-approach.md`. It says which choices are yours. It overrides the global rule to ask before you commit a choice that the owner has not made.
 - **Before you write or review code, a test, or a migration, or change a dependency:** `CODING_STANDARDS.md`.
 - **Before the first edit of a screen, before you write or update a pull request, and before you suggest how to merge it:** `docs/agents/pull-request.md`.
 - **When a change is written, before its review and its push:** `docs/agents/checks.md`.

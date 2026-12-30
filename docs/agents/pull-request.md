@@ -6,7 +6,8 @@ Keep the text short, so that the owner can review it in a few minutes:
 
 - **Summary:** one diagram and at most 100 words. Describe the final change, and leave out its history, such as what a review found and the hashes of commits.
 - **Whole text:** at most 300 words that show, without the diagrams and the collapsed block.
-- **Collapsed block:** put the table of the ticket and the details of changed tests in one `<details>` block at the end of "Evidence", with the summary line "Acceptance criteria and changed tests". Leave an empty line after the `<summary>` line, because GitHub does not show the table without it.
+- **Approach:** give the risk level, the chosen approach, and the reason in one or two sentences, as `docs/agents/choose-approach.md` describes.
+- **Collapsed block:** put the table of the ticket, the table of the approaches if you compared some, and the details of changed tests in one `<details>` block at the end of "Evidence", with the summary line "Acceptance criteria and changed tests". Leave an empty line after the `<summary>` line, because GitHub does not show the table without it.
 - **Always visible:** the pictures, "Try it yourself", and "Not verified". Name a criterion that is not verified there too, and not only in the collapsed block.
 
 Show the proof that fits the change:
