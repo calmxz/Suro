@@ -414,41 +414,38 @@ export function useTeaching(materialId: number, start: boolean, drafts: Drafts) 
     isNeeded = () => true,
   ): Promise<TeachingView | 'unreachable' | 'timeout' | undefined> {
     const end = Date.now() + askFor;
-    let result: TeachingView | 'timeout' | undefined;
     // The last view that the screen got from this wait. Only a changed view draws the screen again.
     let shown = '';
-    const isLast = (answer: Answer<TeachingView>) => {
-      if (!answer.ok) {
-        setAlert(answer.message);
-        return true;
-      }
-      const now = answer.value;
-      if (done(now)) {
-        show(now);
-        result = now;
-        return true;
-      }
-      const view = JSON.stringify(now);
-      if (view !== shown) {
-        shown = view;
-        setTeaching(now);
-      }
-      if (Date.now() < end) {
-        return false;
-      }
-      result = 'timeout';
-      return true;
-    };
-    try {
-      await askServer(
-        () => getTeaching(materialId),
-        () => !closed.current && isNeeded(),
-        { isLast, acts: () => acts.current },
-      );
-    } catch {
-      return 'unreachable';
+    const answer = await askServer(
+      () => getTeaching(materialId),
+      () => !closed.current && isNeeded(),
+      {
+        isLast: (next) => {
+          if (!next.ok || done(next.value)) {
+            return true;
+          }
+          const view = JSON.stringify(next.value);
+          if (view !== shown) {
+            shown = view;
+            setTeaching(next.value);
+          }
+          return Date.now() >= end;
+        },
+        acts: () => acts.current,
+      },
+    ).catch(() => 'unreachable' as const);
+    if (answer === undefined || answer === 'unreachable') {
+      return answer;
     }
-    return result;
+    if (!answer.ok) {
+      setAlert(answer.message);
+      return undefined;
+    }
+    if (!done(answer.value)) {
+      return 'timeout';
+    }
+    show(answer.value);
+    return answer.value;
   }
 
   /**
