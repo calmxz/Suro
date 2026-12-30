@@ -22,6 +22,7 @@ from suro.app import create_app
 from suro.database import Database, refuse_inside_a_transaction
 from suro.gap.again_reply import ASKED_AGAIN, NOT_CHECKED
 from suro.gap.gap_reply import ASKS_NO_QUESTION, NEW_QUESTION
+from suro.gap.side_question import SIDE_QUESTION
 from suro.material import materials
 from suro.models import Learner
 from suro.outside import BROKEN_OFF, TOO_LONG, AiReply, AiRequest, OcrPage, OutsideServices
@@ -86,11 +87,14 @@ def gap_reply(request: AiRequest, note: str) -> Scripted | None:
     """The tutor's reply on a concept after the quiz, or None for any other call.
 
     It explains again and writes the question of the try, with the learner's words if any, which
-    also pace the reply. After the last try, it teaches the concept in full and asks nothing.
+    also pace the reply. After the last try, it teaches the concept in full and asks nothing. It
+    repeats a side question.
     """
     said = request.messages[-1]["content"]
     words = f" You asked: {learner_words(request)}" if len(said) > 1 else ""
-    if ASKED_AGAIN in note:
+    if SIDE_QUESTION in note:
+        reply = tutor_json(f"This is only about your question.{words}", asks=False)
+    elif ASKED_AGAIN in note:
         reply = tutor_json("Now Suro can explain it: cells make energy. From what?")
     elif NOT_CHECKED in note:
         reply = tutor_json(

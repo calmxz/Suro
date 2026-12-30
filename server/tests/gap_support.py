@@ -17,6 +17,7 @@ BREAK = "/api/materials/{}/quiz/break"
 WORK = "/api/materials/{}/gap/work"
 EXPLAIN = "/api/materials/{}/gap/explain"
 GAP_ANSWERS = "/api/materials/{}/gap/answers"
+ASK = "/api/materials/{}/gap/ask"
 LATER = "/api/materials/{}/gap/later"
 
 C1_REASON = (
@@ -107,6 +108,23 @@ async def answer_try(
     question_id = ((shown or await view(client, material_id))["gap"] or {}).get("question_id") or 0
     body = {"question_id": question_id, "text": text}
     return await client.post(GAP_ANSWERS.format(material_id), json=body)
+
+
+async def ask_side(
+    client: httpx.AsyncClient, material_id: int, text: str, shown: dict[str, Any] | None = None
+) -> httpx.Response:
+    """Asks Suro something at the open question of the try, or at no question when there is none."""
+    question_id = ((shown or await view(client, material_id))["gap"] or {}).get("question_id") or 0
+    body = {"question_id": question_id, "text": text}
+    return await client.post(ASK.format(material_id), json=body)
+
+
+async def ask_first(client: httpx.AsyncClient, material_id: int, text: str) -> list[Any]:
+    return events(await ask_side(client, material_id, text))
+
+
+def side_reply(message: str = "Fuel is what a cell uses up.") -> AiReply:
+    return said(message, asks=False)
 
 
 async def at_try_question(client: httpx.AsyncClient, ai: ScriptedAi, name: str = "Concept C1"):

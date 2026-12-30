@@ -5,7 +5,7 @@ import pytest
 from sqlalchemy import select
 
 from suro.database import Database
-from suro.gap import gap
+from suro.gap import gap, open_try
 from suro.models import ConversationState, Learner
 from suro.quiz import quiz
 from suro.teaching import teaching
@@ -94,6 +94,7 @@ async def test_work_on_a_gap_shows_what_was_missing_and_makes_no_ai_call(
         "latest_try_right": False,
         "can_skip": True,
         "question_id": None,
+        "question": None,
         "answered": False,
         "reading": False,
         "read_again_at": None,
@@ -314,5 +315,5 @@ async def test_an_answer_to_one_question_of_a_try_is_not_taken_for_another(
         json={"question_id": shown_in_the_old_tab, "text": "It makes less."},
     )
 
-    assert (refused.status_code, refused.json()["detail"]) == (409, gap.OTHER_QUESTION)
+    assert (refused.status_code, refused.json()["detail"]) == (409, open_try.OTHER_QUESTION)
     assert [a for a in await saved_answers(empty_database) if a.try_question_id is not None] == []

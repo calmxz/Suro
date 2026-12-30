@@ -148,13 +148,35 @@
   margin-left: 0.5rem;
 }
 
+/* As the conversation shows it. A long one scrolls, so that the conversation keeps its room. */
+.offer .open-question {
+  max-height: 9rem;
+  overflow-y: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 .composer {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-end;
   gap: 0.5rem;
   padding: 0.75rem 1rem;
   border-top: 1px solid var(--line);
   background: #fff;
+}
+
+.composer p {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.composer-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
 }
 
 .composer textarea {

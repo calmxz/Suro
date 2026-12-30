@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import {
+  askFirst,
   checkAgain,
   explainGap,
   getTeaching,
@@ -12,7 +13,7 @@ import {
 } from '../api.ts';
 import type { Answer, ReplyEnd, Teaching as TeachingView } from '../api.ts';
 import { askServer, wakeFailures } from '../asking.ts';
-import { boxFor, draftOf, keptOf, requestFor, sentOf, withRequest } from '../box.ts';
+import { asideOn, boxFor, draftOf, keptOf, requestFor, sentOf, withRequest } from '../box.ts';
 import type { Drafts, Request, Sent } from '../box.ts';
 import { isAfterQuiz } from './progress.ts';
 
@@ -304,6 +305,13 @@ export function useTeaching(materialId: number, start: boolean, drafts: Drafts) 
     });
   }
 
+  /** Streams the reply to a side question, while this question of a try stays open. */
+  function ask(said: string, questionId: number): Promise<void> {
+    return stream(said, asideOn(questionId), (id) =>
+      askFirst(materialId, id, questionId, said, appendText),
+    );
+  }
+
   /** Suro writes the questions of the final assessment that come next. */
   function replyAssessment(): Promise<void> {
     return stream(null, 'assessment', (id) => startAssessment(materialId, id, appendText));
@@ -519,6 +527,7 @@ export function useTeaching(materialId: number, start: boolean, drafts: Drafts) 
     text,
     setText,
     reply,
+    ask,
     replyAgain,
     replyAssessment,
     replyCheck,

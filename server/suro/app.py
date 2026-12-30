@@ -10,6 +10,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from suro.assessment.assessment import add_assessment_routes
 from suro.database import Database
 from suro.gap.gap import add_gap_routes
+from suro.gap.open_try import add_open_try_routes
 from suro.guard import AWAKE_PATH, AccessGuard, RequestGuard
 from suro.material.materials import add_material_routes
 from suro.models import Learner
@@ -59,6 +60,7 @@ def create_app(
     add_teaching_routes(app, database, outside, replies)
     add_quiz_routes(app, database, outside, replies)
     add_gap_routes(app, database, outside, replies)
+    add_open_try_routes(app, database, outside, replies)
     add_assessment_routes(app, database, outside, replies)
     add_session_routes(app, database, outside, replies)
 

@@ -180,14 +180,21 @@ async def _another_started(db: AsyncSession, conversation: TutorConversation) ->
 
 
 async def read_history(
-    db: AsyncSession, conversation: TutorConversation, claim: Claim
+    db: AsyncSession, conversation: TutorConversation, claim: Claim, *, said: bool
 ) -> tuple[History, LiteralString]:
-    """The messages before the new turn, and the quotes for the learner's language, if any."""
+    """The messages before the new turn, and the quotes for the learner's language, if any.
+
+    Said is true when the new turn has a message of the learner.
+    """
     history = await history_of(db, conversation, claim.started_at)
     # A new first message has them already.
     if history.opens or not await _another_started(db, conversation):
         return history, ""
-    return history, await language_quotes(db, claim.material_id)
+    quotes = await language_quotes(db, claim.material_id)
+    if quotes and said:
+        # The quotes call themselves the latest texts.
+        quotes = f" The learner's message above is newer than the texts below.{quotes}"
+    return history, quotes
 
 
 def message_with_question(fields: tutor.TutorReply) -> str:
@@ -233,12 +240,9 @@ async def explain(replies: TutorReplies, claim: Claim, text: str | None, emit: E
         conversation = await conversation_of(db, claim.material_id)
         if conversation is None:
             raise RuntimeError(f"The material {claim.material_id} has no conversation.")
-        history, quotes = await read_history(db, conversation, claim)
+        history, quotes = await read_history(db, conversation, claim, said=text is not None)
         concept = await concept_in_work(db, conversation)
         earlier = await earlier_questions(db, concept.id)
-        if quotes and text is not None:
-            # The quotes call themselves the latest texts.
-            quotes = f" The learner's message above is newer than the texts below.{quotes}"
     state = conversation.state
     question_ids = [q.question_id for q in concept.not_shown]
     try_number = concept.tries + 1

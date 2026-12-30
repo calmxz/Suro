@@ -16,7 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from suro.database import Database
 from suro.gap.gap_rules import GAP_STATES, objective_over
 from suro.material.materials import Claim, Problem, claim_step, lock_learner, step_held
-from suro.models import ConversationState, Learner, Material, Objective
+from suro.models import ConversationState, Learner, Material, Objective, TutorConversation
 from suro.outside import OutsideServices
 from suro.quiz.quiz_queries import begin_quiz
 from suro.replies import Text
@@ -96,6 +96,21 @@ async def ready_material(db: AsyncSession, material_id: int) -> tuple[Learner, M
     if material.status != "ready":
         raise HTTPException(409, NOT_READY)
     return learner, material
+
+
+async def locked_conversation(
+    db: AsyncSession, material_id: int, refusal: str
+) -> tuple[Learner, Material, TutorConversation]:
+    """The learner's conversation on the material, locked, in the order of the locks.
+
+    The refusal is the words of the 409 when the material has no conversation.
+    """
+    learner = await lock_learner(db)
+    material = await owned_material(db, learner, material_id)
+    conversation = await conversation_of(db, material.id, lock=True)
+    if conversation is None:
+        raise HTTPException(409, refusal)
+    return learner, material, conversation
 
 
 async def objective_to_open(db: AsyncSession, material_id: int, now: datetime) -> Objective:

@@ -74,6 +74,10 @@ test('in a complete session, a new check that leaves an open idea makes the sess
 
   await line(page, 'C1').getByRole('button', { name: 'Check this again' }).click();
   await expect(region(page, 'New check on Concept C1')).toBeVisible();
+  await expect(
+    page.getByText('Everything that you send here counts as your answer.'),
+  ).toBeVisible();
+  await expect(button(page, 'Ask Suro first')).toHaveCount(0);
   await expect(tutor(page).last()).toHaveText('New use question 2 on Concept C1?');
   await expect(panel(page).getByRole('button', { name: 'Check this again' })).toHaveCount(0);
   // The check goes on after the learner comes back.

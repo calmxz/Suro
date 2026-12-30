@@ -22,6 +22,7 @@ Run it in server/: uv run python -m tests.paid_run <action> ...
   gap-work <id> <concept id>             works on a gap
   gap-explain <id> [skip]                sends what is unclear on stdin, or skips it
   gap-answer <id>                        sends the answer of the new try on stdin
+  gap-ask <id>                           asks the side question on stdin, before that answer
   gap-later <id>                         comes back to the gap later
   again <id> <concept id>                tries a concept again after a refusal
   assess <id>                            starts the final assessment on the next objective
@@ -278,6 +279,11 @@ def main() -> None:
             concept_id = client.get(f"{path}/teaching").json()["gap"]["concept_id"]
             body = {"concept_id": concept_id, "text": text}
             stream(client, action, f"{path}/gap/explain", body)
+            return
+        if action == "gap-ask":
+            question_id = client.get(f"{path}/teaching").json()["gap"]["question_id"]
+            body = {"question_id": question_id, "text": sys.stdin.read().strip()}
+            stream(client, action, f"{path}/gap/ask", body)
             return
         if action == "check":
             stream(client, action, f"{path}/assessment/check", {"concept_id": int(sys.argv[3])})

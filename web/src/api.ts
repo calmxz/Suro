@@ -40,7 +40,7 @@ type Path =
   | `/api/materials/${number}/teaching/${'start' | 'messages' | 'offer'}`
   | `/api/materials/${number}/quiz/${'start' | 'answers' | 'read-again' | 'break'}`
   | `/api/materials/${number}/assessment/${'start' | 'check' | 'answers' | 'read-again'}`
-  | `/api/materials/${number}/gap/${'work' | 'explain' | 'again' | 'answers' | 'later'}`;
+  | `/api/materials/${number}/gap/${'work' | 'explain' | 'again' | 'ask' | 'answers' | 'later'}`;
 
 async function ask(path: Path, init?: RequestInit): Promise<Response> {
   return fetch(`${serverUrl}${path}`, { ...init, redirect: 'manual' });
@@ -376,6 +376,18 @@ export async function tryAgain(
 ): Promise<Answer<ReplyEnd | null>> {
   const body = { concept_id: conceptId } satisfies components['schemas']['GapChoice'];
   return stream(`/api/materials/${id}/gap/again`, postOf(body, messageId), onText);
+}
+
+/** Streams the tutor's reply to a side question. The question of the try stays open. */
+export async function askFirst(
+  id: number,
+  messageId: string,
+  questionId: number,
+  text: string,
+  onText: OnText,
+): Promise<Answer<ReplyEnd | null>> {
+  const asked = { question_id: questionId, text } satisfies components['schemas']['SideQuestion'];
+  return stream(`/api/materials/${id}/gap/ask`, postOf(asked, messageId), onText);
 }
 
 /** Saves the answer to the question of the try. Suro reads it after the reply. */

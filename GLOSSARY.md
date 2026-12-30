@@ -92,6 +92,10 @@ _Avoid_: Exam, final test
 New questions on one concept that the learner asks for after the final assessment, with its rules. It is for any concept of a complete session, and for a gap that no new try can close. It has the last word on the concept, as the final assessment does.
 _Avoid_: Retest, second assessment
 
+**Side question**:
+Something that a learner asks Suro while the question of a new try is open, with "Ask Suro first". Suro replies, the open question stays open, and no try is used.
+_Avoid_: Free message, follow-up question
+
 **Verdict**:
 Suro's judgment of one answer in which a learner explains or applies a concept: move on, probe, or reteach.
 _Avoid_: Grade, score, result

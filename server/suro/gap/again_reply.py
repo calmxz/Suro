@@ -71,7 +71,7 @@ async def _read(
 ) -> tuple[TutorConversation, GapConcept, History, LiteralString]:
     async with replies.database.transaction() as db:
         conversation = await db.get_one(TutorConversation, conversation_id)
-        history, quotes = await read_history(db, conversation, claim)
+        history, quotes = await read_history(db, conversation, claim, said=False)
         concept = await gap_concept(db, conversation, concept_id)
     return conversation, concept, history, quotes
 
