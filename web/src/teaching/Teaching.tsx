@@ -86,6 +86,7 @@ export function Teaching({
   const {
     teaching,
     pending,
+    isAnsweredSaved,
     busy,
     alert,
     setAlert,
@@ -201,7 +202,7 @@ export function Teaching({
             {turns.map((turn, index) => (
               <Message key={index} turn={turn} />
             ))}
-            {pending !== null && pending.said !== null && (
+            {pending !== null && pending.said !== null && !isAnsweredSaved && (
               <Message turn={{ role: 'learner', text: pending.said }} />
             )}
             {pending !== null && pending.text !== '' && (

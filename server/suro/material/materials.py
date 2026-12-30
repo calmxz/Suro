@@ -77,7 +77,8 @@ class Claim:
     message_id: UUID | None = None
     # The learner's text that the reply answers. None: the request has no text.
     text: str | None = None
-    # The concept that the text says is unclear. None: the text is a message to the tutor.
+    # The concept in work, whose unclear part the text names. None: the text is a message to the
+    # tutor.
     unclear_concept_id: int | None = None
 
 

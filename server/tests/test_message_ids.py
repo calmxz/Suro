@@ -341,17 +341,24 @@ def shown_messages(shown: dict[str, Any]) -> tuple[str | None, ...]:
 
 
 async def test_a_reply_to_a_request_with_no_text_has_no_message(
-    client: httpx.AsyncClient, ai: ScriptedAi
+    empty_database: Database, clock: FixedClock, storage: LocalStorage
 ) -> None:
-    material_id = await ready_material(client, ai)
-    ai.scripts["tutor"] = [ai_reply("", stop_reason=BROKEN_OFF)]
-    message_id = new_id()
+    held = HeldAi("tutor")
+    held.scripts["tutor"] = [ai_reply("", stop_reason=BROKEN_OFF)]
+    outside = OutsideServices(ai=held, clock=clock, storage=storage)
+    async with open_client(empty_database, outside) as client:
+        material_id, message_id = await ready_material(client, held), new_id()
+        starting = asyncio.create_task(post(client, START.format(material_id), None, message_id))
+        async with asyncio.timeout(5):
+            await held.asked.wait()
+        during = await view(client, material_id)
+        held.release.set()
+        await starting
+        after = await view(client, material_id)
 
-    await post(client, START.format(material_id), None, message_id)
-
-    shown = await view(client, material_id)
-    assert shown["failure"] is not None
-    assert shown_messages(shown) == (None, None, message_id, None)
+    assert (during["writing"], shown_messages(during)) == (True, (None, None, None, None))
+    assert after["failure"] is not None
+    assert shown_messages(after) == (None, None, message_id, None)
 
 
 async def test_what_was_unclear_comes_back_only_for_its_own_concept(

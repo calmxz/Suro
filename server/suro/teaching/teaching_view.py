@@ -35,7 +35,7 @@ from suro.material.split import QuestionType
 from suro.models import Learner, Material, TutorConversation, TutorTurn
 from suro.outside import Clock
 from suro.quiz.quiz_queries import open_item
-from suro.teaching.message_box import takes_again
+from suro.teaching.message_box import can_send_again
 from suro.teaching.next_objective import NextObjective, next_objective
 from suro.teaching.panel import PanelConcept, PanelObjective, panel_of, panel_rows
 from suro.teaching.suggestion import Suggestion, suggestion
@@ -431,7 +431,7 @@ async def teaching_view(
         failure=None if failure is None else failure.detail,
         failed_message_id=None if failure is None else failure.claim.message_id,
         failed_message=failure.claim.text
-        if failure is not None and takes_again(conversation, failure.claim)
+        if failure is not None and can_send_again(conversation, failure.claim)
         else None,
         message_ids=message_ids,
         quiz=quiz,

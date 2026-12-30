@@ -507,11 +507,12 @@ export function useTeaching(materialId: number, start: boolean, drafts: Drafts) 
 
   // Suro saves the message shortly before the reply counts as ended, and the turns then show it.
   const answeredId = pending?.id ?? null;
-  const isShown = teaching !== null && answeredId !== null && isSaved(teaching, answeredId);
+  const isAnsweredSaved = teaching !== null && answeredId !== null && isSaved(teaching, answeredId);
 
   return {
     teaching,
-    pending: pending !== null && isShown ? { ...pending, said: null } : pending,
+    pending,
+    isAnsweredSaved,
     busy,
     alert,
     setAlert,

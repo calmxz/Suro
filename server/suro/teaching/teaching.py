@@ -157,7 +157,7 @@ def add_teaching_routes(
             await claim_step(db, learner, now, used_up=USED_UP, busy=BUSY)
         return teaching_reply.answer(
             replies,
-            Claim(learner.id, material_id, now, message_id, message.text),
+            Claim(learner.id, material_id, now, message_id, text=message.text),
             message.text,
         )
 

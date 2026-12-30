@@ -7,7 +7,7 @@ from suro.models import ConversationState, TutorConversation
 MESSAGE_STATES: tuple[ConversationState, ...] = ("teaching", "offer_open", "ended")
 
 
-def takes_again(conversation: TutorConversation | None, claim: Claim) -> bool:
+def can_send_again(conversation: TutorConversation | None, claim: Claim) -> bool:
     """The box on the screen is the one that the learner sent the text of this request from."""
     if conversation is None:
         return False
