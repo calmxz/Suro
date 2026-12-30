@@ -80,7 +80,7 @@ A failure prints the shortest order that it found, the rule that the order break
 
 `uv run pytest tests/teaching/random_orders.py -rP --show-capture=stdout`, in `server/`, makes up orders of requests of one learner, and sends some of them at the same moment. The rules that it checks are at the top of `server/tests/order_support.py`. It uses the library Hypothesis and a scripted AI, and it needs no browser. CI runs new orders for 60 seconds each time, and `ORDERS_SECONDS` changes that.
 
-A failure prints the shortest order that it found, the rule that the order breaks, and a command with `ORDERS_AGAIN`. Two requests at once do not always meet in the same way, so the command runs the order up to 50 times and says how often it fails. When you fix the fault, add a normal test that sends the same requests.
+A failure prints an order, the rule that the order breaks, and a command with `ORDERS_AGAIN`. When the order fails each time, Hypothesis cuts it down first. When it fails only sometimes, as in a race, Hypothesis often reports `FlakyFailure` and prints the order uncut, so look for a shorter one yourself. Two requests at once do not always meet in the same way, so the command runs the order up to 50 times and says how often it fails. When you fix the fault, add a normal test that sends the same requests.
 
 ## Change the structure of the database
 
