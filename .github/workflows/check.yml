@@ -58,7 +58,8 @@ jobs:
           "browser-1-of-3",
           "browser-2-of-3",
           "browser-3-of-3",
-          "orders"
+          "orders",
+          "server-orders"
           ]') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

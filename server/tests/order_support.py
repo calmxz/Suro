@@ -10,6 +10,7 @@ The order decides when each request arrives and how each AI call ends. These mus
 3. No step of the learner is held when no request and no background work runs, and each of those ends.
 4. No request ends with a server error. Only the stream of a reply can break off, when the learner
    deleted the session before its view.
+5. No reply is lost that Suro paid for, and that arrived whole.
 """
 
 import asyncio
@@ -220,6 +221,8 @@ class Run:
         self.quiz_started = False
         self.went_on = False
         self.deleted = False
+        # The requests whose reply arrived whole, and failed.
+        self.lost: list[Try] = []
         # The place of the state, and the position of the concept, when nothing ran the last time.
         self.progress = (0, 0)
         self.errors: list[tuple[str, str, BaseException | None]] = []
@@ -277,6 +280,8 @@ class Run:
         view = response.json() if new.message_id is None else events(response)[-1].get("teaching")
         if view is None:
             # The reply failed, so Suro confirmed nothing.
+            if new.paid:
+                self.lost.append(new)
             return
         self.views.append(view["turns"])
         if new.message_id is not None:
@@ -345,6 +350,8 @@ class Run:
         for ask, problem, error in self.errors:
             if not (error is not None and self.deleted and _is_gone(error)):
                 raise self.broken(4, f"The request {ask!r} ended with {problem}", error)
+        if self.lost:
+            raise self.broken(5, f"Suro lost the paid reply to {self.lost[0].message_id}.")
         saved = set(self.confirmed)
         if not self.deleted:
             try:

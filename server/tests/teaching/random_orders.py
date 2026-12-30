@@ -125,7 +125,7 @@ async def test_the_given_order_keeps_the_rules(runner: Orders) -> None:
 
 
 @pytest.mark.skipif(AGAIN is not None, reason="ORDERS_AGAIN repeats one order")
-# CI would turn the random orders off with its own profile of Hypothesis.
+# In CI, Hypothesis would try the same orders in each run.
 @settings(
     # More than fit in the time.
     max_examples=max(1, int(SECONDS * 50)),
