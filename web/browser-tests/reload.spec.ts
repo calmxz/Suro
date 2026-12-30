@@ -192,3 +192,41 @@ test('a failed message to the tutor is not in the box of the quiz after a reload
   await expect(answerBox(page)).toHaveValue('');
   await expect(page.getByRole('alert')).toHaveCount(0);
 });
+
+test('a message that fails in another tab is in the empty box of a session that was open before', async ({
+  page,
+  context,
+}) => {
+  const name = newName();
+  await startTeaching(page, named(name));
+  await toSessions(page);
+  const other = await context.newPage();
+  await other.goto('/');
+  await openSession(other, name);
+  await sendUntilWriting(other, messageBox(other), breaks);
+
+  await openSession(page, name);
+
+  await expect(learner(page)).toHaveText([breaks]);
+  await expect(page.getByRole('alert')).toContainText('broke off');
+  await expect(messageBox(page)).toHaveValue(breaks);
+});
+
+test('a message that failed in another tab is in the empty box when the session opens again', async ({
+  page,
+  context,
+}) => {
+  const name = newName();
+  await startTeaching(page, named(name));
+  await toSessions(page);
+  const other = await context.newPage();
+  await other.goto('/');
+  await openSession(other, name);
+  await send(other, breaksAtOnce);
+  await expect(other.getByRole('alert')).toContainText('broke off');
+
+  await openSession(page, name);
+
+  await expect(page.getByRole('alert')).toContainText('broke off');
+  await expect(messageBox(page)).toHaveValue(breaksAtOnce);
+});

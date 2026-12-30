@@ -12,7 +12,7 @@ import {
 } from '../api.ts';
 import type { Answer, ReplyEnd, Teaching as TeachingView } from '../api.ts';
 import { askServer, wakeFailures } from '../asking.ts';
-import { boxFor, draftOf, requestFor, sentOf, withRequest } from '../box.ts';
+import { boxFor, draftOf, keptOf, requestFor, sentOf, withRequest } from '../box.ts';
 import type { Drafts, Request, Sent } from '../box.ts';
 import { isAfterQuiz } from './progress.ts';
 
@@ -138,20 +138,19 @@ export function useTeaching(materialId: number, start: boolean, drafts: Drafts) 
           return;
         }
         setTeaching(answer.value);
-        const kept = drafts.get(materialId);
+        const kept = keptOf(drafts.get(materialId), answer.value);
         const draft = kept ?? draftOf(answer.value);
-        const mine = draft?.box === boxFor(answer.value) ? draft : null;
-        const asked = mine?.sent ?? null;
+        const asked = draft?.sent ?? null;
         const isKnown = asked === null || asked.told || isSaved(answer.value, asked.id);
         const left = isKnown ? null : asked;
         const failure = left === null ? null : failureOf(answer.value, left.id);
-        if (mine !== null) {
-          setTextBox(mine.box);
-          setText(mine.text);
-          setSent(mine.sent);
-          setUnended(mine.unended);
+        if (draft !== null) {
+          setTextBox(draft.box);
+          setText(draft.text);
+          setSent(draft.sent);
+          setUnended(draft.unended);
         }
-        if (left !== null && kept !== undefined) {
+        if (left !== null && kept !== null) {
           // The screen does not wait for this request, because its connection can be dead.
           void left.ended.then((problem) =>
             tellEnd(left, problem, answer.value.writing, () => current && acts.current === before),
