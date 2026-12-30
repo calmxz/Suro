@@ -178,7 +178,7 @@ def main() -> int:
         return 1
     # The quick steps come first, so a failure costs seconds and not the time of the tests.
     times = []
-    for name, folder, command in steps:
+    for place, (name, folder, command) in enumerate(steps, 1):
         print(f"\n== {name}", flush=True)
         passed, output, seconds = run_step(folder, command, quiet=False)
         write(output)
@@ -186,7 +186,8 @@ def main() -> int:
         if not passed:
             if name in REPAIRS:
                 print(f"To repair it, run {REPAIRS[name]}")
-            return finish(start, times, f"{name}. The later steps did not run")
+            later = ". The later steps did not run" if tests or place < len(steps) else ""
+            return finish(start, times, f"{name}{later}")
 
     if not tests:
         return finish(start, times, "")
