@@ -248,9 +248,9 @@ test('a request that never gets an answer does not hold the reading of a materia
 }) => {
   await page.clock.install();
   await page.goto('/');
-  const isLost = await loseFirst(page, /\/api\/materials\/\d+$/);
+  const firstRequest = await loseFirst(page, /\/api\/materials\/\d+$/);
   await give(page, named(newName()));
-  await isLost();
+  await firstRequest();
 
   await page.clock.fastForward('00:31');
 
@@ -264,10 +264,10 @@ test('a request that never gets an answer does not hold the wait for a reply', a
     await route.fetch();
     await route.abort();
   });
-  const isLost = await loseFirst(page, '**/teaching');
+  const firstRequest = await loseFirst(page, '**/teaching');
   await messageBox(page).fill('Cells make energy.');
   await page.getByRole('button', { name: 'Send' }).click();
-  await isLost();
+  await firstRequest();
 
   await page.clock.fastForward('00:31');
 

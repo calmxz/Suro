@@ -24,7 +24,8 @@ async function inTime<T>(answer: Promise<T>): Promise<T> {
 /**
  * Asks the server until an answer is the last one, and gives that answer. It is the one home for
  * timers and for the check of a late answer: when the screen does not need the answer any more, it
- * gives undefined, and the screen changes nothing. It throws after too many failures in a row.
+ * gives undefined, and the screen changes nothing. It throws after too many failures in a row. It
+ * can send a request again while the first one still runs, so the request must be safe to repeat.
  */
 export async function askServer<T>(
   request: () => Promise<T>,

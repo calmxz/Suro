@@ -30,11 +30,11 @@ After the claim commits, the task that ends it starts before any other work that
 
 ## Requests in flight on a screen
 
-Ask for work that the server still does with `askServer` in `web/src/asking.ts`. It waits, counts the failures, and drops a late answer. A lint rule refuses a timer anywhere else in `web/src`.
+Wait for the server with `askServer` in `web/src/asking.ts`. Its `isNeeded` and `acts` must cover each click that makes an answer out of date.
 
-The rule does not see a request that a click sends. While it runs, each other click takes effect or shows why it did not, and its late answer never overwrites what the learner did after it. Typed text survives a refusal, unless the box is for something else by then: a message must not become a quiz answer.
+While a click's own request runs, each other click takes effect or shows why it did not. A late answer never overwrites what the learner did after the request. Typed text survives a refusal, unless the box is for something else by then: a message must not become a quiz answer.
 
-Check two quick clicks, a click right after a refusal, and a refused request from another part of the page.
+Check two quick clicks, a click right after a refusal, a late poll, and a refused request from another part of the page.
 
 ## Fixed text on a screen
 
