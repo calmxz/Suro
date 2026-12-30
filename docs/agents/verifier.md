@@ -6,13 +6,13 @@ Read this when five or more findings of one review need a test. Step 1 of `docs/
 2. Give each verifier its claims, with the location and the failure scenario. Leave out the reasoning of the reviewer and your opinion.
 3. Give it the rules below.
 4. Until every verifier has sent its final report, edit nothing and run no test.
-5. Apply the rules of step 1 on which proven faults to fix. List the rest for the owner, with each UNCERTAIN finding.
+5. Apply the rules of step 1 on which proven faults to fix. List the other proven ones for the owner. An UNCERTAIN finding is not proven, so only count it.
 
 ## Rules for a verifier
 
 - For each finding, it reports CONFIRMED, with the test that fails for the reason in the claim, REJECTED, with the code or the test run that disproves it, or UNCERTAIN, with what it tried.
 - It edits only test files, and leaves each failing test in place. When it breaks the code for a moment to prove a weak test, it puts the code back at once.
-- To prove a weak or missing test, it first searches the tests for the name of the code. Then it breaks the code once, and runs only the test files that reach that line. CI runs the rest.
+- To prove a weak or missing test, it first searches the tests for the name of the code. Then it breaks the code once, and runs only the test files that reach that line, with `timeout 90` before the command, because broken code can make a test hang. CI runs the rest.
 - It checks only the findings that it got.
 
 ## Two verifiers

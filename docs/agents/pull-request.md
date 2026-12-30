@@ -30,13 +30,31 @@ Give each picture, video, and chart a caption that says what to look at. Choose 
 ## Take and attach the pictures
 
 1. Take the before screenshot before the first edit of the screen. If you missed it, take it from a worktree of `main`.
-2. Use the scripted server, as the skill `run-suro` describes. When the saved session of material 19, "How the Greenhouse Effect Works", shows the change with real replies, put its pictures first, because they are easier to follow than "Concept C1". The owner approved this material for public pictures. The repo is public, so a picture of any other material in `suro_dev` needs the approval of the owner: ask for it in your first report.
+2. Show real replies of the AI, as "Pictures with real replies" below describes. Use the scripted server of the skill `run-suro` only for a state that a real call cannot produce on purpose, such as a failed reply or a refusal, and say so in the caption.
 3. For a video, add `test.use({ viewport: { width: 1280, height: 844 }, video: { mode: 'on', size: { width: 1280, height: 844 } } })` to the temporary test `look.spec.ts`. Add `await page.waitForTimeout(1500)` after each step, because the scripted server answers at once. End the test with `await page.close()` and then `await page.video()?.saveAs(<path>.webm)`.
-4. For the marks, add red outlines and labels to the page in `look.spec.ts`, with `page.evaluate`, just before the screenshot. Do not change the app for them.
+4. For the marks, add red outlines and labels to the page in `look.spec.ts`, with `page.evaluate`, just before the screenshot. On a real session, add them in the browser in the same way. Do not change the app for them.
 5. Look at each picture before you attach it. It must show no name, email, or local path.
 6. Write `![what it shows](./before.png)` in the body, and give each file to `gh pr create` or `gh pr edit` with `--attach`. `gh` uploads the file and corrects the link.
 7. Open the pull request, and make sure that each picture, video, and diagram shows.
 8. When a later fix changes a screen in a picture, replace the picture.
+
+### Pictures with real replies
+
+Use material 19, "How the Greenhouse Effect Works". The owner approved it for public pictures. The repo is public, so a picture of any other material in `suro_dev` needs the approval of the owner: ask for it in your first report.
+
+1. If a learner run on material 19 shows the change, use its pictures. Replace scripted pictures that are already in the pull request.
+2. If a saved session shows the change, take the pictures with `npm run look:real`, as the skill `run-suro` describes. This costs nothing.
+3. If no saved session shows it, make the real call on the branch, as "Do a paid run" in `docs/agents/paid-run.md` describes, but without a new copy of `suro_dev`. You can spend up to $0.10 for each ticket without asking, also above the monthly budget of `suro_dev`, with `server_25.py` of `docs/local/kept-files.md`. Report the cost.
+4. Use the same session and the same words of the learner before and after. Take the before picture with the code of `main`, and do not pay for the same reply twice.
+
+If material 19 is past the state that you need, go back to the dump `docs/local/221-learner-run/suro_dev-before.dump`, where one concept is still open:
+
+1. Stop each server that uses `suro_dev`.
+2. Save the present state: `docker compose exec -T database pg_dump -U suro -Fc suro_dev > docs/local/backups/suro_dev-before-pictures-<ticket>.dump`.
+3. Compare it with the older dump. If an open ticket needs a session that only the present state has, stop and ask the owner. The cost lines since the older dump go away too, so add their sum to the budget that you report.
+4. Run `docker compose exec -T database dropdb -U suro suro_dev`, and then the same command with `createdb`.
+5. Run `docker compose exec -T database pg_restore -U suro -d suro_dev --exit-on-error < docs/local/221-learner-run/suro_dev-before.dump`.
+6. Run `uv run alembic upgrade head` in `server/`.
 
 ## Verify after the last push
 

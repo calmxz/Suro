@@ -20,7 +20,7 @@ For each of them:
 
 ## Do a paid run
 
-1. Estimate the cost of the run from earlier calls of the same jobs in the ledger. Then propose the number of runs and a spending ceiling with a margin, and wait for the owner's answer. A learner run of up to $0.50 needs no answer.
+1. Estimate the cost of the run from earlier calls of the same jobs in the ledger. Then propose the number of runs and a spending ceiling with a margin, and wait for the owner's answer. A learner run of up to $0.50 needs no answer, and neither do the picture calls of `docs/agents/pull-request.md`.
 2. Go to the main folder of the repo, with the branch of the ticket checked out. A worktree has no `.env`, and the agent must not open or copy that file.
 3. Run `docker compose up --detach --wait` in the repo root.
 4. Run `uv run migrate.py copy` in `server/`. The run uses the copy `suro_dev`, and never `suro`: see ADR 0023.
@@ -58,7 +58,7 @@ A fresh subagent plays the learner in the browser, with the real AI. It knows no
 2. Bring the session to the state just before the changed step, with `paid_run.py`. These calls count toward the $0.50.
 3. Start the learner app, as in "Use the browser".
 4. Note the `last_id` of the ledger. Then start one fresh subagent with the brief below, and no other information about the ticket.
-5. While it works, read the cost with `cost <last_id>` about once a minute. Stop the subagent at $0.40, because a call that already runs still costs money.
+5. While it works, let a monitor read the cost with `cost <last_id>` about once a minute. It reports only when the cost reaches $0.40 or when it cannot read the cost, because each report wakes you. Stop the subagent at $0.40, because a call that already runs still costs money.
 6. When it has reported, do steps 10 to 16 of "Do a paid run". In the comment on the ticket, name each fault that the tests and the reviews did not find, or say that there was none.
 
 The brief of the learner:
