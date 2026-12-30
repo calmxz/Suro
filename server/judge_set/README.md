@@ -18,16 +18,17 @@ Each run costs money. Agree on a ceiling with the owner first.
 
 The calls go out directly, four at a time. The answers to one question, also their repeats, go one after the other, so that they reuse the stored pages. The system text of the judge and the pages are cached, as in the server, and the ledger of the run shows what a call found there as `cache_read_tokens`. The calls have no fallback, so a refusal is one of the judge that you test.
 
-The likely cost expects that the first call on the same pages stores them, and that each other call finds the stored text. The worst cost expects that no call finds any. Both were measured on Sonnet 5.6 at medium effort. For another model or effort level, `estimate` asks for `--output-tokens <number>`, the output to expect for each call.
+The likely cost expects that the first call on the same pages stores them, and that each other call finds the stored text. The worst cost expects that no call finds any. The numbers come from runs on Sonnet 5.6 at medium effort, and the worst cost has a margin on the output of each call. For another model or effort level, `estimate` asks for `--output-tokens <number>`, the output to expect for each call.
 
 To judge each answer more than once, add `--repeats 3` to steps 2 and 3. The report then also says how many answers always got the same verdict.
 
 ## When a run stops
 
-Each reply is saved with its verdict and its cost as soon as it comes. The action `continue` sends only the answers with no saved line. Until the run has its report, no other run can start.
+Each reply is saved with its verdict and its cost as soon as it comes. The action `continue` sends only the answers with no saved line. Until the run has its report, no other run can start. Only one command can work on a run at a time, and a second one stops and sends nothing.
 
 - **At the ceiling:** when the cost so far reaches the ceiling, the run starts no new call. It can go over the ceiling by the calls in progress, which cost less than about $0.02 each in the runs of 2026-12-28. The ceiling counts the whole run, also the part before a stop.
 - **After an error before a reply starts:** the call has no line, and it goes out again when the run continues.
+- **When a reply cannot be saved:** the command tries the write again for a few seconds, and then the run stops. A reply that it could not save is paid again when the run continues.
 - **After a crash:** the calls in progress go out again, and they can be paid twice, because their replies were lost.
 - **After a refusal, or a reply that broke off:** the run goes on. The call counts as "no verdict", with its cost, and it does not go out again. When you stop the command with Ctrl+C, the replies that had started count as broken off too.
 

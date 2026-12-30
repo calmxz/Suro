@@ -156,7 +156,7 @@ class AnthropicAi:
 
 
 def message_params(request: AiRequest) -> dict[str, Any]:
-    """What a call sends, apart from the fallback."""
+    """The body of a call, without its fallback."""
     output_config: BetaOutputConfigParam = {"effort": request.effort}
     if request.output_schema is not None:
         output_config["format"] = {"type": "json_schema", "schema": request.output_schema}

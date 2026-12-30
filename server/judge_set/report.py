@@ -1,6 +1,7 @@
 """The report of a run, with the wrong verdicts of each kind of answer, and the table of all runs."""
 
 from collections import defaultdict
+from collections.abc import Iterable
 from decimal import Decimal
 from typing import Any
 
@@ -41,9 +42,13 @@ def is_mixed_up(call: Call) -> bool:
     return bool(call["verdict"]) and not is_wrong(call) and call["verdict"] not in call["correct"]
 
 
+def spent_on(calls: Iterable[Call]) -> Decimal:
+    return sum((Decimal(call["cost"]) for call in calls), Decimal(0))
+
+
 def report(name: str, calls: list[Call], ceiling: Decimal) -> str:
     failed = [call for call in calls if not call["verdict"]]
-    spent = sum((Decimal(call["cost"]) for call in calls), Decimal(0))
+    spent = spent_on(calls)
     over = f" That is more than its ceiling of ${ceiling}." if spent > ceiling else ""
     summary = (
         f"{calls[0]['model_asked']} at {calls[0]['effort']} effort. {len(calls)} calls, "

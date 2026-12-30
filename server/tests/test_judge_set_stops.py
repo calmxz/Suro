@@ -6,9 +6,12 @@ from collections import Counter
 from dataclasses import replace
 from decimal import Decimal
 from pathlib import Path
+from typing import Any
 
 import pytest
 
+from judge_set import __main__ as command
+from suro import saving
 from suro.judge import judge
 from suro.outside import BROKEN_OFF, AiRequest, CancelledWithReply
 from tests.judge_set_support import (
@@ -97,21 +100,82 @@ async def test_a_run_that_an_error_stopped_continues_with_the_answers_that_are_l
     assert "| flawed | 1 | 0 | 1 | 0 | **fail** |" in report(folder)
 
 
+class FirstFails(ScriptedJudge):
+    """The first call fails while the three others that went out with it still wait."""
+
+    async def next_reply(self, request: AiRequest) -> Scripted:
+        first = not self.requests
+        reply = await super().next_reply(request)
+        if first:
+            return ConnectionError("No line.")
+        await asyncio.sleep(0.05)
+        return reply
+
+
 async def test_an_error_does_not_lose_the_other_calls_in_progress(folder: Path) -> None:
     add_questions(folder, 3)
-    started = []
-
-    def first_fails(_: AiRequest) -> Scripted:
-        started.append(1)
-        return ConnectionError("No line.") if len(started) == 1 else verdict("move_on")
-
-    ai = ScriptedJudge(full=first_fails)
+    ai = FirstFails()
     with pytest.raises(SystemExit, match="9 of 12 calls are left"):
         await run(folder, ai, "run", "--ceiling", "1")
 
     # Four calls went out at the same time, and none after the error.
     assert len(ai.requests) == 4
     assert len(calls(folder)) == 3
+
+
+async def test_an_error_at_the_ceiling_asks_for_a_higher_ceiling(folder: Path) -> None:
+    add_questions(folder, 3)
+    with pytest.raises(SystemExit, match=r"No line.*continue --ceiling"):
+        await run(folder, FirstFails(), "run", "--ceiling", "0.015")
+
+
+@pytest.mark.parametrize("second", [["continue"], ["run", "--ceiling", "1"]])
+async def test_a_second_command_during_a_run_sends_nothing(folder: Path, second: list[str]) -> None:
+    add_questions(folder, 3)
+    ai, other = ScriptedJudge(), ScriptedJudge()
+    first = asyncio.create_task(run(folder, ai, "run", "--ceiling", "1"))
+    await asyncio.sleep(0)
+    with pytest.raises(SystemExit, match="Another command works on a run"):
+        await run(folder, other, *second)
+    await first
+
+    assert (len(ai.requests), len(other.requests)) == (12, 0)
+    assert len(calls(folder)) == 12
+
+
+async def test_a_paid_reply_is_saved_after_a_write_that_failed(
+    folder: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(saving, "RETRY_WAITS", (0, 0))
+    failures = [PermissionError("Another program has the file.")] * 2
+    write = command.write_lines
+
+    def fail_twice(*arguments: Any) -> None:
+        if failures:
+            raise failures.pop()
+        write(*arguments)
+
+    monkeypatch.setattr(command, "write_lines", fail_twice)
+    ai = ScriptedJudge()
+    await run(folder, ai, "run", "--ceiling", "1")
+
+    assert len(ai.requests) == len(calls(folder)) == 3
+
+
+async def test_a_run_that_cannot_save_its_replies_stops(
+    folder: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(saving, "RETRY_WAITS", (0, 0))
+
+    def fail(*_: Any) -> None:
+        raise PermissionError("Another program has the file.")
+
+    monkeypatch.setattr(command, "write_lines", fail)
+    ai = ScriptedJudge()
+    with pytest.raises(SystemExit, match="could not save"):
+        await run(folder, ai, "run", "--ceiling", "1")
+
+    assert len(ai.requests) == 1
 
 
 async def test_the_replies_that_the_owner_stopped_keep_their_cost_and_are_not_sent_again(
@@ -146,19 +210,6 @@ async def test_the_replies_that_the_owner_stopped_keep_their_cost_and_are_not_se
     assert [(line["verdict"], Decimal(line["cost"])) for line in lines] == [
         (None, Decimal("0.005"))
     ] * 2
-
-
-async def test_a_line_that_a_crash_cut_off_goes_out_again(folder: Path) -> None:
-    ai = ScriptedJudge()
-    with pytest.raises(SystemExit):
-        await run(folder, ai, "run", "--ceiling", "0.01")
-    file = folder / "runs" / "2026-01-01-1" / "calls.gen.jsonl"
-    file.write_bytes(file.read_bytes()[:-9])
-    await run(folder, ai, "continue", "--ceiling", "1")
-
-    counts = Counter(answer for _, answer in ai.answers())
-    assert [counts[text] for text, _ in ANSWERS.values()] == [1, 2, 1]
-    assert len(calls(folder)) == 3
 
 
 @pytest.mark.parametrize("change", ["judge", "answer", "correct verdict"])

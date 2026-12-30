@@ -14,16 +14,19 @@ import argparse
 import asyncio
 import hashlib
 import json
+import logging
+import sqlite3
 import sys
 from collections import defaultdict
-from collections.abc import Iterable
+from collections.abc import Generator
+from contextlib import closing, contextmanager
 from dataclasses import replace
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Any, get_args
 
 from judge_set.answers import SET_FOLDER, SetAnswer, load
-from judge_set.report import Call, comparison, report
+from judge_set.report import Call, comparison, report, spent_on
 from suro import ledger
 from suro.judge import judge
 from suro.outside import (
@@ -37,15 +40,20 @@ from suro.outside import (
     SystemClock,
 )
 from suro.outside.anthropic import AnthropicAi, message_params
+from suro.saving import Lost, save
 from suro.sessions.session_name import one_line
+
+log = logging.getLogger(__name__)
 
 # The files of a run: how it started, and its ledger.
 START = "run.json"
 CALLS = "calls.gen.jsonl"
+# In the folder of all runs.
+LOCK = "running.lock"
 # The calls in progress at the same time. A run can go over its ceiling by their cost.
 AT_ONCE = 4
-# For the estimate, measured in the runs of 2026-12-28 on this model and effort level only. A call
-# had 222 output tokens on average.
+# For the estimate, measured in the runs of 2026-12-28 on this model and effort level only. The
+# output tokens are for each call on average, and the worst ones are chosen with a margin.
 CHARACTERS_PER_TOKEN = 3
 LIKELY_OUTPUT_TOKENS = 222
 WORST_OUTPUT_TOKENS = 400
@@ -114,6 +122,21 @@ def finished(run: Path) -> bool:
     return (run / "report.gen.md").exists()
 
 
+@contextmanager
+def only_command(runs: Path) -> Generator[None]:
+    """Two commands on one run would pay for the same calls twice.
+
+    SQLite locks the file on each system, and the lock ends with the process, also in a crash.
+    """
+    runs.mkdir(exist_ok=True)
+    with closing(sqlite3.connect(runs / LOCK, timeout=0, isolation_level=None)) as lock:
+        try:
+            lock.execute("BEGIN EXCLUSIVE")
+        except sqlite3.OperationalError:
+            sys.exit("Another command works on a run now. Wait until it ends. Nothing was sent.")
+        yield
+
+
 def new_run(runs: Path, clock: Clock) -> Path:
     day = clock.now().date().isoformat()
     number = 1
@@ -148,9 +171,9 @@ async def start(ai: Ai, clock: Clock, folder: Path, given: argparse.Namespace) -
     lines, requests = calls_of(folder, asked)
     run = new_run(runs, clock)
     run.mkdir(parents=True)
-    started = asked | {"ceiling": str(given.ceiling), "sends": fingerprint(lines, requests)}
+    started = asked | {"ceiling": str(given.ceiling), "fingerprint": fingerprint(lines, requests)}
     write_json(run / START, started)
-    await finish(ai, run, lines, requests, given.ceiling)
+    await send_and_report(ai, run, lines, requests, given.ceiling)
 
 
 async def go_on(ai: Ai, folder: Path, ceiling: Decimal | None) -> None:
@@ -159,7 +182,7 @@ async def go_on(ai: Ai, folder: Path, ceiling: Decimal | None) -> None:
         sys.exit("No run waits to continue.")
     started = json.loads((run / START).read_text(encoding="utf-8"))
     lines, requests = calls_of(folder, started)
-    if fingerprint(lines, requests) != started["sends"]:
+    if fingerprint(lines, requests) != started["fingerprint"]:
         sys.exit(
             f"The judge or the set changed since the run {run.name} started, and one run cannot "
             "mix the two. Nothing was sent. Undo the change to continue the run, or delete the "
@@ -167,8 +190,7 @@ async def go_on(ai: Ai, folder: Path, ceiling: Decimal | None) -> None:
         )
     if ceiling:
         write_json(run / START, started | {"ceiling": str(ceiling)})
-    drop_half_a_line(run / CALLS)
-    await finish(ai, run, lines, requests, ceiling or Decimal(started["ceiling"]))
+    await send_and_report(ai, run, lines, requests, ceiling or Decimal(started["ceiling"]))
 
 
 def calls_of(folder: Path, asked: dict[str, Any]) -> tuple[list[Call], dict[str, AiRequest]]:
@@ -184,7 +206,7 @@ def fingerprint(lines: list[Call], requests: dict[str, AiRequest]) -> str:
     return hashlib.sha256(json.dumps(sends).encode()).hexdigest()
 
 
-async def finish(
+async def send_and_report(
     ai: Ai, run: Path, lines: list[Call], requests: dict[str, AiRequest], ceiling: Decimal
 ) -> None:
     """Sends each call with no saved line. When all have one, it writes the report."""
@@ -199,14 +221,14 @@ async def finish(
             if error
             else f"The run {run.name} reached its ceiling of ${ceiling}."
         )
-        higher = "" if error else " --ceiling <a higher ceiling, for the whole run>"
+        higher = "" if spent < ceiling else " --ceiling <a higher ceiling, for the whole run>"
         sys.exit(
             f"{why} It cost ${spent:.4f} so far, and {left} of {len(lines)} calls are left. To "
             f"continue it: uv run --env-file ../.env python -m judge_set continue{higher}"
         )
     # The calls ended in any order, and the report has them in the order of the set.
     written = report(run.name, [saved[line["id"]] for line in lines], ceiling)
-    (run / "report.gen.md").write_text(written, encoding="utf-8", newline="\n")
+    write_whole(run / "report.gen.md", written)
     print(f"The report is in {run / 'report.gen.md'}.")
 
 
@@ -219,7 +241,6 @@ async def send_rest(
     """
     saved = read_lines(run / CALLS)
     done = {call["id"] for call in saved}
-    spent = spent_on(saved)
     failed = False
     # The calls of one question go one after the other, so that they find its stored pages.
     questions: dict[str, list[Call]] = defaultdict(list)
@@ -228,37 +249,42 @@ async def send_rest(
             questions[line["question"]].append(line)
     waiting = list(questions.values())
 
-    def keep(line: Call, reply: AiReply) -> None:
-        nonlocal spent
-        call = line | result_of(reply)
-        add_line(run / CALLS, call)
-        done.add(call["id"])
-        spent += Decimal(call["cost"])
+    async def write() -> None:
+        write_lines(run / CALLS, saved)
+
+    async def keep(line: Call, reply: AiReply) -> None:
+        # Each write has all replies, so the next one also saves a reply whose own write failed.
+        saved.append(line | result_of(reply))
+        kept = await save(
+            write,
+            log,
+            retry="The run could not save a reply. It tries again in %d s.",
+            lost="The run could not save the reply of the call %s.",
+            lost_args=(line["id"],),
+        )
+        if isinstance(kept, Lost):
+            raise OSError("The run could not save a paid reply")
 
     async def work() -> None:
         nonlocal failed
         while waiting:
             for line in waiting.pop(0):
-                if failed or spent >= ceiling:
+                if failed or spent_on(saved) >= ceiling:
                     return
                 try:
-                    keep(line, await ai.send(requests[line["id"]]))
+                    await keep(line, await ai.send(requests[line["id"]]))
                 except CancelledWithReply as cancelled:
                     # Someone stopped the command. The reply so far is paid.
-                    keep(line, cancelled.reply)
+                    await keep(line, cancelled.reply)
                     raise
                 except Exception:
                     failed = True
                     raise
-            print(f"{len(done)} of {len(lines)} calls, ${spent:.4f} so far.", flush=True)
+            print(f"{len(saved)} of {len(lines)} calls, ${spent_on(saved):.4f} so far.", flush=True)
 
     # A task group would cancel the other calls after an error, and break off their paid replies.
     ends = await asyncio.gather(*(work() for _ in range(AT_ONCE)), return_exceptions=True)
     return next((end for end in ends if isinstance(end, Exception)), None)
-
-
-def spent_on(calls: Iterable[Call]) -> Decimal:
-    return sum((Decimal(call["cost"]) for call in calls), Decimal(0))
 
 
 def sent_lines(
@@ -282,12 +308,18 @@ def sent_lines(
 
 
 def write_json(file: Path, value: object) -> None:
-    file.write_text(json.dumps(value) + "\n", encoding="utf-8", newline="\n")
+    write_whole(file, json.dumps(value) + "\n")
 
 
-def add_line(file: Path, call: Call) -> None:
-    with file.open("a", encoding="utf-8", newline="\n") as lines:
-        lines.write(json.dumps(call) + "\n")
+def write_lines(file: Path, lines: list[Call]) -> None:
+    write_whole(file, "".join(json.dumps(line) + "\n" for line in lines))
+
+
+def write_whole(file: Path, text: str) -> None:
+    """Replaces the file in one step, so that a crash never leaves half of it."""
+    part = file.with_name(f"{file.name}.part")
+    part.write_text(text, encoding="utf-8", newline="\n")
+    part.replace(file)
 
 
 def read_lines(file: Path) -> list[Call]:
@@ -295,14 +327,6 @@ def read_lines(file: Path) -> list[Call]:
     if not file.exists():
         return []
     return [json.loads(line) for line in file.read_text(encoding="utf-8").splitlines()]
-
-
-def drop_half_a_line(file: Path) -> None:
-    """After a crash, the last line can be cut off. Its call goes out again."""
-    if file.exists():
-        whole, _, half = file.read_bytes().rpartition(b"\n")
-        if half:
-            file.write_bytes(whole + b"\n" if whole else b"")
 
 
 def result_of(reply: AiReply) -> Call:
@@ -370,10 +394,12 @@ async def main(arguments: list[str], ai: Ai, clock: Clock, folder: Path) -> None
         show_estimate(requests, given.output_tokens)
     elif given.action == "compare":
         compare(folder / "runs")
-    elif given.action == "run":
-        await start(ai, clock, folder, given)
     else:
-        await go_on(ai, folder, given.ceiling)
+        with only_command(folder / "runs"):
+            if given.action == "run":
+                await start(ai, clock, folder, given)
+            else:
+                await go_on(ai, folder, given.ceiling)
 
 
 if __name__ == "__main__":
