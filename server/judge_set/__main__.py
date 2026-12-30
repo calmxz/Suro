@@ -1,43 +1,54 @@
 """Runs the test set of the judge. See README.md in this folder.
 
 Run it in server/: uv run --env-file ../.env python -m judge_set <action> ...
-  estimate [--repeats N]             shows the number of calls and a cautious cost, and sends nothing
-  run --ceiling DOLLARS [--repeats N]  [paid] sends the set in one batch, waits, and writes the report
-  collect                            waits for a run that stopped after it sent its batch
-  compare                            prints a table of all runs with a report
+  estimate [--repeats N]               shows the likely cost and the worst cost, and sends nothing
+  run --ceiling DOLLARS [--repeats N]  [paid] sends the set, and writes the report. It stops at the ceiling
+  continue [--ceiling DOLLARS]         [paid] sends what is left of a run that stopped
+  compare                              prints a table of all runs with a report
 To test another judge than the server's, give estimate and run --model NAME or --effort LEVEL.
-For another model or effort level than the measured one, they also need --output-tokens N, the
+For another model or effort level than the measured one, estimate also needs --output-tokens N, the
 output to expect for each call.
 """
 
 import argparse
 import asyncio
+import hashlib
 import json
-import shutil
 import sys
+from collections import defaultdict
+from collections.abc import Iterable
 from dataclasses import replace
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
-from typing import get_args
+from typing import Any, get_args
 
 from judge_set.answers import SET_FOLDER, SetAnswer, load
 from judge_set.report import Call, comparison, report
 from suro import ledger
 from suro.judge import judge
-from suro.outside import AiReply, AiRequest, Attempt, Batches, Clock, Effort, NotSent, SystemClock
-from suro.outside.batches import AnthropicBatches
+from suro.outside import (
+    Ai,
+    AiReply,
+    AiRequest,
+    Attempt,
+    CancelledWithReply,
+    Clock,
+    Effort,
+    SystemClock,
+)
+from suro.outside.anthropic import AnthropicAi, message_params
+from suro.sessions.session_name import one_line
 
-POLL_SECONDS = 30
-# The files of a run: its claim, what it sent, and its ledger.
-CLAIM = "batch.json"
-SENT = "sent.gen.jsonl"
+# The files of a run: how it started, and its ledger.
+START = "run.json"
 CALLS = "calls.gen.jsonl"
-# A batch costs half the price of direct calls.
-BATCH_SHARE = Decimal("0.5")
-# For the estimate, on the high side: a real call had 213 output tokens on average. That was
-# measured on this model and effort level only.
+# The calls in progress at the same time. A run can go over its ceiling by their cost.
+AT_ONCE = 4
+# For the estimate, measured in the runs of 2026-12-28 on this model and effort level only. A call
+# had 222 output tokens on average.
 CHARACTERS_PER_TOKEN = 3
-OUTPUT_TOKENS = 400
+LIKELY_OUTPUT_TOKENS = 222
+WORST_OUTPUT_TOKENS = 400
 MEASURED = ("claude-sonnet-5-6", "medium")
 
 
@@ -45,43 +56,57 @@ def call_id(answer: SetAnswer, repeat: int) -> str:
     return f"{answer.id}_{repeat}"
 
 
-def item_id(run: Path, call: str) -> str:
-    """The ID of a call in its batch. It names the run, so no other run has the same one."""
-    return f"{run.name}_{call}"
-
-
 def requests_of(
     answers: list[SetAnswer], repeats: int, model: str | None = None, effort: Effort | None = None
 ) -> dict[str, AiRequest]:
-    """The requests of the server's judge, or of one on another model or effort level."""
+    """The requests of the server's judge, or of one on another model or effort level.
+
+    They have no fallback, so that each verdict is one of the model that was asked.
+    """
     return {
         call_id(answer, repeat): replace(
             judge.request(answer.to_judge),
             model=model or judge.MODEL,
             effort=effort or judge.EFFORT,
+            fallback=False,
         )
         for repeat in range(1, repeats + 1)
         for answer in answers
     }
 
 
-def estimate(requests: dict[str, AiRequest], output_tokens: int = OUTPUT_TOKENS) -> Decimal:
+def likely_cost(requests: dict[str, AiRequest], output_tokens: int) -> Decimal:
+    """The first call on the same pages stores them, and each other call finds what is stored."""
     total = Decimal(0)
+    stored = set()
     for request in requests.values():
-        text = json.dumps([request.messages, request.output_schema])
-        tokens = len(text) // CHARACTERS_PER_TOKEN
-        system = len(request.system) // CHARACTERS_PER_TOKEN
-        # In a batch, nobody knows which calls hit the cache. A miss pays for a write, also of the
-        # pages, which are most of the message.
-        attempt = Attempt(request.model, 0, output_tokens, tokens + system, 0)
-        total += ledger.cost(attempt) * BATCH_SHARE
+        pages, rest = (block["text"] for block in request.messages[0]["content"])
+        written = 0 if pages in stored else tokens_in(pages)
+        stored.add(pages)
+        read = tokens_in(request.system) + tokens_in(pages) - written
+        new = tokens_in(rest) + tokens_in(json.dumps(request.output_schema))
+        total += ledger.cost(Attempt(request.model, new, output_tokens, written, read))
     return total
 
 
+def worst_cost(requests: dict[str, AiRequest], output_tokens: int) -> Decimal:
+    """No call finds stored text, and each one pays to store all that it sends."""
+    total = Decimal(0)
+    for request in requests.values():
+        text = json.dumps([request.messages, request.output_schema])
+        written = tokens_in(text) + tokens_in(request.system)
+        total += ledger.cost(Attempt(request.model, 0, output_tokens, written, 0))
+    return total
+
+
+def tokens_in(text: str) -> int:
+    return len(text) // CHARACTERS_PER_TOKEN
+
+
 def open_run(runs: Path) -> Path | None:
-    """A run that sent its batch, or tried to, and has no report."""
+    """A run that started, and has no report."""
     return next(
-        (path.parent for path in runs.glob(f"*/{CLAIM}") if not finished(path.parent)), None
+        (path.parent for path in runs.glob(f"*/{START}") if not finished(path.parent)), None
     )
 
 
@@ -97,46 +122,143 @@ def new_run(runs: Path, clock: Clock) -> Path:
     return runs / f"{day}-{number}"
 
 
-def show_estimate(requests: dict[str, AiRequest], output_tokens: int | None) -> Decimal:
+def show_estimate(requests: dict[str, AiRequest], output_tokens: int | None) -> None:
     asked = next((request.model, request.effort) for request in requests.values())
     if output_tokens is None and asked != MEASURED:
         sys.exit(
             f"This judge runs on {asked[0]} at {asked[1]} effort. The estimate was measured "
             f"on {MEASURED[0]} at {MEASURED[1]} effort, so it can be too low. Give the output "
-            "tokens to expect for each call with --output-tokens. Nothing was sent."
+            "tokens to expect for each call with --output-tokens."
         )
-    expected = estimate(requests, output_tokens or OUTPUT_TOKENS)
+    likely = likely_cost(requests, output_tokens or LIKELY_OUTPUT_TOKENS)
+    worst = worst_cost(requests, output_tokens or WORST_OUTPUT_TOKENS)
     print(
-        f"{len(requests)} calls for about ${expected:.2f}, by a cautious estimate. They go out in "
-        "one batch, at half the price of direct calls."
+        f"{len(requests)} calls.\n"
+        f"Likely cost: ${likely:.2f}. The first call on the same pages stores them, and each other "
+        "call finds the stored text.\n"
+        f"Worst cost: ${worst:.2f}. No call finds stored text."
     )
-    return expected
 
 
-async def send(batches: Batches, clock: Clock, folder: Path, given: argparse.Namespace) -> Path:
+async def start(ai: Ai, clock: Clock, folder: Path, given: argparse.Namespace) -> None:
     runs = folder / "runs"
     if waiting := open_run(runs):
-        read_claim(waiting)
-        sys.exit(f"The run {waiting.name} has no report yet. Use the action collect first.")
-    answers = load(folder)
-    requests = requests_of(answers, given.repeats, given.model, given.effort)
-    if show_estimate(requests, given.output_tokens) > given.ceiling:
-        sys.exit(f"That is over the ceiling of ${given.ceiling}. Nothing was sent.")
+        sys.exit(f"The run {waiting.name} has no report yet. Use the action continue first.")
+    asked = {"repeats": given.repeats, "model": given.model, "effort": given.effort}
+    lines, requests = calls_of(folder, asked)
     run = new_run(runs, clock)
     run.mkdir(parents=True)
-    # The judge or the set can change before the batch ends, so the run keeps what it sent.
-    write_lines(run / SENT, sent_lines(answers, requests, given.repeats))
-    # The claim comes before the paid call. If the answer to the call is lost, the claim stays.
-    claim = {"batch_id": None, "ceiling": str(given.ceiling)}
-    write_json(run / CLAIM, claim)
-    try:
-        batch_id = await batches.send({item_id(run, key): r for key, r in requests.items()})
-    except NotSent as error:
-        shutil.rmtree(run)
-        sys.exit(f"Nothing was sent: {error}")
-    print(f"Sent the batch {batch_id} of the run {run.name}.")
-    write_json(run / CLAIM, claim | {"batch_id": batch_id})
-    return run
+    started = asked | {"ceiling": str(given.ceiling), "sends": fingerprint(lines, requests)}
+    write_json(run / START, started)
+    await finish(ai, run, lines, requests, given.ceiling)
+
+
+async def go_on(ai: Ai, folder: Path, ceiling: Decimal | None) -> None:
+    """Sends what is left of the run that stopped."""
+    if not (run := open_run(folder / "runs")):
+        sys.exit("No run waits to continue.")
+    started = json.loads((run / START).read_text(encoding="utf-8"))
+    lines, requests = calls_of(folder, started)
+    if fingerprint(lines, requests) != started["sends"]:
+        sys.exit(
+            f"The judge or the set changed since the run {run.name} started, and one run cannot "
+            "mix the two. Nothing was sent. Undo the change to continue the run, or delete the "
+            f"folder {run} to give the run up."
+        )
+    if ceiling:
+        write_json(run / START, started | {"ceiling": str(ceiling)})
+    drop_half_a_line(run / CALLS)
+    await finish(ai, run, lines, requests, ceiling or Decimal(started["ceiling"]))
+
+
+def calls_of(folder: Path, asked: dict[str, Any]) -> tuple[list[Call], dict[str, AiRequest]]:
+    """Each call of a run: what its line of the ledger says before the reply, and its request."""
+    answers = load(folder)
+    requests = requests_of(answers, asked["repeats"], asked["model"], asked["effort"])
+    return sent_lines(answers, requests, asked["repeats"]), requests
+
+
+def fingerprint(lines: list[Call], requests: dict[str, AiRequest]) -> str:
+    """It changes with each change to what the run sends, or to a correct verdict."""
+    sends = [lines, [message_params(request) for request in requests.values()]]
+    return hashlib.sha256(json.dumps(sends).encode()).hexdigest()
+
+
+async def finish(
+    ai: Ai, run: Path, lines: list[Call], requests: dict[str, AiRequest], ceiling: Decimal
+) -> None:
+    """Sends each call with no saved line. When all have one, it writes the report."""
+    error = await send_rest(ai, run, lines, requests, ceiling)
+    saved = {call["id"]: call for call in read_lines(run / CALLS)}
+    left = len(lines) - len(saved)
+    if left:
+        spent = spent_on(saved.values())
+        why = (
+            f"The run {run.name} stopped after an error "
+            f"({type(error).__name__}: {one_line(str(error))})."
+            if error
+            else f"The run {run.name} reached its ceiling of ${ceiling}."
+        )
+        higher = "" if error else " --ceiling <a higher ceiling, for the whole run>"
+        sys.exit(
+            f"{why} It cost ${spent:.4f} so far, and {left} of {len(lines)} calls are left. To "
+            f"continue it: uv run --env-file ../.env python -m judge_set continue{higher}"
+        )
+    # The calls ended in any order, and the report has them in the order of the set.
+    written = report(run.name, [saved[line["id"]] for line in lines], ceiling)
+    (run / "report.gen.md").write_text(written, encoding="utf-8", newline="\n")
+    print(f"The report is in {run / 'report.gen.md'}.")
+
+
+async def send_rest(
+    ai: Ai, run: Path, lines: list[Call], requests: dict[str, AiRequest], ceiling: Decimal
+) -> Exception | None:
+    """Sends the calls until none is left, the ceiling is reached, or one fails.
+
+    It returns the first error. The calls in progress always end, and each reply is saved.
+    """
+    saved = read_lines(run / CALLS)
+    done = {call["id"] for call in saved}
+    spent = spent_on(saved)
+    failed = False
+    # The calls of one question go one after the other, so that they find its stored pages.
+    questions: dict[str, list[Call]] = defaultdict(list)
+    for line in lines:
+        if line["id"] not in done:
+            questions[line["question"]].append(line)
+    waiting = list(questions.values())
+
+    def keep(line: Call, reply: AiReply) -> None:
+        nonlocal spent
+        call = line | result_of(reply)
+        add_line(run / CALLS, call)
+        done.add(call["id"])
+        spent += Decimal(call["cost"])
+
+    async def work() -> None:
+        nonlocal failed
+        while waiting:
+            for line in waiting.pop(0):
+                if failed or spent >= ceiling:
+                    return
+                try:
+                    keep(line, await ai.send(requests[line["id"]]))
+                except CancelledWithReply as cancelled:
+                    # Someone stopped the command. The reply so far is paid.
+                    keep(line, cancelled.reply)
+                    raise
+                except Exception:
+                    failed = True
+                    raise
+            print(f"{len(done)} of {len(lines)} calls, ${spent:.4f} so far.", flush=True)
+
+    # A task group would cancel the other calls after an error, and break off their paid replies.
+    ends = await asyncio.gather(*(work() for _ in range(AT_ONCE)), return_exceptions=True)
+    return next((end for end in ends if isinstance(end, Exception)), None)
+
+
+def spent_on(calls: Iterable[Call]) -> Decimal:
+    return sum((Decimal(call["cost"]) for call in calls), Decimal(0))
 
 
 def sent_lines(
@@ -163,68 +285,41 @@ def write_json(file: Path, value: object) -> None:
     file.write_text(json.dumps(value) + "\n", encoding="utf-8", newline="\n")
 
 
-def write_lines(file: Path, lines: list[Call]) -> None:
-    text = "".join(json.dumps(line) + "\n" for line in lines)
-    file.write_text(text, encoding="utf-8", newline="\n")
+def add_line(file: Path, call: Call) -> None:
+    with file.open("a", encoding="utf-8", newline="\n") as lines:
+        lines.write(json.dumps(call) + "\n")
 
 
 def read_lines(file: Path) -> list[Call]:
+    """The saved calls of a run. A run that stopped early has no file."""
+    if not file.exists():
+        return []
     return [json.loads(line) for line in file.read_text(encoding="utf-8").splitlines()]
 
 
-def read_claim(run: Path) -> tuple[str, Decimal]:
-    """The ID of the batch of a run, and its ceiling. It ends the command if the ID is lost."""
-    claim = json.loads((run / CLAIM).read_text(encoding="utf-8"))
-    if claim["batch_id"] is None:
-        sys.exit(
-            f"The run {run.name} does not know whether its batch was sent. Look for the batch in "
-            f"the Claude Console. If it is there, put its ID into {run / CLAIM}. If it is "
-            f"not there, delete the folder {run}."
-        )
-    return claim["batch_id"], Decimal(claim["ceiling"])
+def drop_half_a_line(file: Path) -> None:
+    """After a crash, the last line can be cut off. Its call goes out again."""
+    if file.exists():
+        whole, _, half = file.read_bytes().rpartition(b"\n")
+        if half:
+            file.write_bytes(whole + b"\n" if whole else b"")
 
 
-async def collect(batches: Batches, run: Path, poll_seconds: float) -> None:
-    batch_id, ceiling = read_claim(run)
-    while (replies := await batches.replies(batch_id)) is None:
-        print("The batch is in progress.", flush=True)
-        await asyncio.sleep(poll_seconds)
-    sent = read_lines(run / SENT)
-    if not any(item_id(run, line["id"]) in replies for line in sent):
-        sys.exit(
-            f"The batch {batch_id} is of another run, and not of {run.name}. Put the right ID into "
-            f"{run / CLAIM}."
-        )
-    calls = [
-        line | result_of(replies.get(item_id(run, line["id"]), "missing in the batch"))
-        for line in sent
-    ]
-    write_lines(run / CALLS, calls)
-    written = report(run.name, calls, ceiling)
-    # The report comes after the calls: a run with a report is finished.
-    (run / "report.gen.md").write_text(written, encoding="utf-8", newline="\n")
-    # Each line of it is in the file of the calls now.
-    (run / SENT).unlink()
-    print(f"The report is in {run / 'report.gen.md'}.")
-
-
-def result_of(reply: AiReply | str) -> Call:
+def result_of(reply: AiReply) -> Call:
     """What a call adds to its line of the ledger: the verdict, or why it has none, and the cost."""
-    # An item of the batch with no reply has only its reason, and it costs nothing.
-    served = None if isinstance(reply, str) else reply
-    read = reply if isinstance(reply, str) else judge.read(reply)
-    used = ledger.usage(served.attempts if served else [])
+    read = judge.read(reply)
+    used = ledger.usage(reply.attempts)
     return (
         {"verdict": None, "reason": None, "hint": None, "failure": None}
         | ({"failure": read} if isinstance(read, str) else read.model_dump())
         | {
-            "model_served": served and served.model,
-            "stop_reason": served and served.stop_reason,
-            "refusal_category": served and served.refusal_category,
-            "refusal_explanation": served and served.refusal_explanation,
+            "model_served": reply.model,
+            "stop_reason": reply.stop_reason,
+            "refusal_category": reply.refusal_category,
+            "refusal_explanation": reply.refusal_explanation,
         }
         | used
-        | {"cost": str(used["cost"] * BATCH_SHARE)}
+        | {"cost": str(used["cost"])}
     )
 
 
@@ -254,37 +349,32 @@ def tokens(text: str) -> int:
     return int(text)
 
 
-async def main(
-    arguments: list[str], batches: Batches, clock: Clock, folder: Path, poll_seconds: float
-) -> None:
+async def main(arguments: list[str], ai: Ai, clock: Clock, folder: Path) -> None:
     parser = argparse.ArgumentParser(prog="judge_set", description=__doc__)
     parser.formatter_class = argparse.RawDescriptionHelpFormatter
     actions = parser.add_subparsers(dest="action", required=True)
     for name in ("estimate", "run"):
         action = actions.add_parser(name)
         action.add_argument("--repeats", type=int, choices=range(1, 6), default=1)
-        action.add_argument("--output-tokens", type=tokens)
         # A model with no price would count at the highest prices.
         action.add_argument("--model", choices=list(ledger.PRICES))
         action.add_argument("--effort", choices=get_args(Effort))
+    actions.choices["estimate"].add_argument("--output-tokens", type=tokens)
     actions.choices["run"].add_argument("--ceiling", type=dollars, required=True)
-    actions.add_parser("collect")
+    actions.add_parser("continue").add_argument("--ceiling", type=dollars)
     actions.add_parser("compare")
     given = parser.parse_args(arguments)
 
     if given.action == "estimate":
         requests = requests_of(load(folder), given.repeats, given.model, given.effort)
         show_estimate(requests, given.output_tokens)
-        return
-    if given.action == "compare":
+    elif given.action == "compare":
         compare(folder / "runs")
-        return
-    if given.action == "run":
-        run = await send(batches, clock, folder, given)
-    elif not (run := open_run(folder / "runs")):
-        sys.exit("No run waits for its batch.")
-    await collect(batches, run, poll_seconds)
+    elif given.action == "run":
+        await start(ai, clock, folder, given)
+    else:
+        await go_on(ai, folder, given.ceiling)
 
 
 if __name__ == "__main__":
-    asyncio.run(main(sys.argv[1:], AnthropicBatches(), SystemClock(), SET_FOLDER, POLL_SECONDS))
+    asyncio.run(main(sys.argv[1:], AnthropicAi(), SystemClock(), SET_FOLDER))

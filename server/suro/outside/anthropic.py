@@ -15,6 +15,7 @@ lazy from anthropic import (
     AsyncAnthropic,
     NotFoundError,
     WorkloadIdentityCredentials,
+    omit,
 )
 lazy from anthropic.lib.streaming import BetaAsyncMessageStream
 lazy from anthropic.types.beta import (
@@ -109,7 +110,7 @@ class AnthropicAi:
         self, request: AiRequest, on_text: Callable[[str], None] | None = None
     ) -> AiReply:
         refuse_inside_a_transaction()
-        betas = ["server-side-fallback-2026-07-01"]
+        betas = ["server-side-fallback-2026-07-01"] if request.fallback else []
         if any(tool.get("type") == ADVISOR_TOOL_TYPE for tool in request.tools):
             betas.append("advisor-tool-2026-03-01")
         time_limit = CALL_TIME_LIMIT if request.time_limit is None else request.time_limit
@@ -121,8 +122,8 @@ class AnthropicAi:
                 asyncio.timeout(time_limit.total_seconds()),
                 client.beta.messages.stream(
                     **message_params(request),
-                    fallbacks="default",
-                    betas=betas,
+                    fallbacks="default" if request.fallback else omit,
+                    betas=betas or omit,
                 ) as stream,
             ):
                 async for event in stream:
@@ -155,7 +156,7 @@ class AnthropicAi:
 
 
 def message_params(request: AiRequest) -> dict[str, Any]:
-    """What a direct call and an item of a batch both send."""
+    """What a call sends, apart from the fallback."""
     output_config: BetaOutputConfigParam = {"effort": request.effort}
     if request.output_schema is not None:
         output_config["format"] = {"type": "json_schema", "schema": request.output_schema}

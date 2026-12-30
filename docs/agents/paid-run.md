@@ -14,7 +14,8 @@ For each of them:
 
 - Start with 3 calls for each version. Stop when the result is clear, and send more only when it is mixed. Three calls can miss a rare fault, so a test that measures how often something happens needs more, and its proposal says how many.
 - Use a saved session on a short material. On the long materials of #61, a reply of the tutor cost about three times as much. A new material also costs money before the first message.
-- Send the calls directly, and not with the Batch API. A batch costs half, but it can take hours, and the work waits for it. The test set of the judge still uses a batch: see ADR 0027.
+- Send the calls directly, and not with the Batch API. A batch costs half, but it can take hours, and the work waits for it. The test set of the judge sends direct calls too: see ADR 0027.
+- Set the ceiling of a run of the test set of the judge to its likely cost with a margin. `judge_set estimate` shows the likely cost and the worst cost. A full run probably costs about $1.60, with a ceiling of $2.50. The run stops at its ceiling, and can continue with a higher one.
 - Send calls with the same start one after the other within 5 minutes, so that they reuse the stored text. Then stop as soon as the answer is there.
 
 ## Do a paid run

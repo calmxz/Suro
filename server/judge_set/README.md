@@ -9,20 +9,29 @@ Run it after each change to the judge: its prompt, its model, its effort level, 
 Each run costs money. Agree on a ceiling with the owner first.
 
 1. Go to `server/` in the main folder of the repo. A worktree has no `.env`.
-2. Run `uv run python -m judge_set estimate`. It sends nothing, and it shows a cautious estimate of the cost.
-3. Run `uv run --env-file ../.env python -m judge_set run --ceiling <dollars>`.
-4. If the command stops while it waits, run `uv run --env-file ../.env python -m judge_set collect`. Do not start a new run. The first batch is already paid.
+2. Run `uv run python -m judge_set estimate`. It sends nothing, and it shows the likely cost and the worst cost.
+3. Run `uv run --env-file ../.env python -m judge_set run --ceiling <dollars>`. The ceiling is the likely cost with a margin: $2.50 for a full run on the judge of 2026-12-28.
+4. If the run stops before its report, run `uv run --env-file ../.env python -m judge_set continue`. After a stop at the ceiling, add `--ceiling <dollars>` with a higher ceiling.
 5. Read `report.gen.md` in the new folder of `runs/`.
 6. Put the result on the ticket.
 7. Commit the new folder of `runs/`.
 
-The system text of the judge and the pages of each question are cached, as in the server. The estimate expects no cache hit, because hits in a batch depend on luck. The ledger of the run shows them as `cache_read_tokens`.
+The calls go out directly, four at a time. The answers to one question, also their repeats, go one after the other, so that they reuse the stored pages. The system text of the judge and the pages are cached, as in the server, and the ledger of the run shows what a call found there as `cache_read_tokens`. The calls have no fallback, so a refusal is one of the judge that you test.
 
-The estimate was measured on Sonnet 5.6 at medium effort. If the judge runs on another model or effort level, `estimate` and `run` stop and ask for `--output-tokens <number>`, the output to expect for each call. Choose a high number. A direct call to the new judge shows what is usual.
+The likely cost expects that the first call on the same pages stores them, and that each other call finds the stored text. The worst cost expects that no call finds any. Both were measured on Sonnet 5.6 at medium effort. For another model or effort level, `estimate` asks for `--output-tokens <number>`, the output to expect for each call.
 
-The ceiling stops a run whose estimate is too high. It cannot stop a batch that costs more than its estimate, and then the report says so.
+To judge each answer more than once, add `--repeats 3` to steps 2 and 3. The report then also says how many answers always got the same verdict.
 
-A batch usually ends within an hour, and it can take 24 hours. To judge each answer more than once, add `--repeats 3` to steps 2 and 3. The report then also says how many answers always got the same verdict.
+## When a run stops
+
+Each reply is saved with its verdict and its cost as soon as it comes. The action `continue` sends only the answers with no saved line. Until the run has its report, no other run can start.
+
+- **At the ceiling:** when the cost so far reaches the ceiling, the run starts no new call. It can go over the ceiling by the calls in progress, which cost less than about $0.02 each in the runs of 2026-12-28. The ceiling counts the whole run, also the part before a stop.
+- **After an error before a reply starts:** the call has no line, and it goes out again when the run continues.
+- **After a crash:** the calls in progress go out again, and they can be paid twice, because their replies were lost.
+- **After a refusal, or a reply that broke off:** the run goes on. The call counts as "no verdict", with its cost, and it does not go out again. When you stop the command with Ctrl+C, the replies that had started count as broken off too.
+
+A run tests one judge on one set of answers. If you change the judge or the set before the run has its report, `continue` refuses and sends nothing. Undo the change, or delete the folder of the run to give it up.
 
 ## Compare models and effort levels
 
@@ -34,16 +43,15 @@ Run `uv run python -m judge_set compare` to see all runs that have a report in o
 - **Wrong denials:** the calls that gave no move on to an answer that earned it.
 - **No verdict:** the calls with no verdict. They are in neither count of wrong verdicts, so the real counts can be higher.
 - **Not passed:** the kinds of answer that failed their pass line, or that have too few verdicts to pass it.
-- **Cost of 1,000 verdicts:** what they cost as direct calls that find every marked text in the cache. It is not what the run cost. Since 2026-12-28, the pages are marked too. The server finds them only when an answer on the same pages came less than 5 minutes before, so the real cost is higher. Do not compare this column with that of an older run. A paid call with no verdict, such as a refusal, makes it higher.
+- **Cost of 1,000 verdicts:** what they cost as direct calls that find every marked text in the cache. It is not what the run cost. The runs of 2026-12-24 and 2026-12-28 went out in a batch, at half the price. Since 2026-12-28, the pages are marked too. The server finds them only when an answer on the same pages came less than 5 minutes before, so the real cost is higher. Do not compare this column with that of an older run. A paid call with no verdict, such as a refusal, makes it higher.
 
 A call of the server that misses the cache costs more than the table says, because it writes the cache again. A call misses the pages when no answer on the same pages came in the last 5 minutes. It misses the system text too when it comes more than 5 minutes after the one before it, when it is sent before the reply to that call has started, or when a fallback model takes over after a refusal. The run `2026-12-24-1` was sent with no cache. Its cost has the full price of the system text, so you cannot compare it with the cost of the other runs.
 
 ## What a run writes
 
-- `calls.gen.jsonl` is the ledger of the run: one line for each call, with what was sent, its verdict, reason, stop reason, refusal, tokens, and cost. These costs are not in Suro's database, so the budget that Suro tracks does not include them.
+- `calls.gen.jsonl` is the ledger of the run: one line for each call, with what was sent, its verdict, reason, stop reason, refusal, tokens, and cost. The lines are in the order in which the replies came. These costs are not in Suro's database, so the budget that Suro tracks does not include them.
 - `report.gen.md` has the wrong verdicts of each kind of answer, next to the pass line. A kind passes only when the calls with no verdict cannot change the result. The pass lines are in `report.py`.
-- `batch.json` has the ID of the batch and the ceiling.
-- `sent.gen.jsonl` has what the run sent, until the batch ends. So a later change to the judge or the set does not change the report.
+- `run.json` has the ceiling, the options of the run, and a fingerprint of everything that it sends. The fingerprint shows whether the judge or the set changed. The runs before 2026-12-30 have a `batch.json` in its place, with the ID of their batch.
 
 ## The kinds of answer
 

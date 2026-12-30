@@ -190,7 +190,7 @@ def compared(name: str, calls: list[Call]) -> str:
 
 
 def direct_cost(call: Call) -> Decimal:
-    """The cost of the same call from the server, which is not in a batch, when it hits the cache.
+    """The cost of the same call from the server when it hits the cache.
 
     A call that was sent with no cache keeps its full price.
     """
