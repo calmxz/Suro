@@ -1,8 +1,6 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import {
-  askEvery,
-  askFailures,
   continueMaterial,
   getMaterial,
   getTeaching,
@@ -11,10 +9,9 @@ import {
   giveText,
   noAnswer,
   splitAgain,
-  wakeFailures,
-  whenAwake,
 } from './api.ts';
 import type { Answer, Material } from './api.ts';
+import { askEvery, askServer, wakeFailures } from './asking.ts';
 import type { Drafts } from './box.ts';
 import { isPdfName, problemOfChoice } from './photos/chosen.ts';
 import { isPhotoName, photoTypes } from './photos/photo.ts';
@@ -170,29 +167,26 @@ export function App() {
     }
     // The learner can go to the list of sessions during a request. Its answer then changes nothing.
     let left = false;
-    const timer = setTimeout(() => {
-      whenAwake(
-        async () => afterReading(await getMaterial(view.id)),
-        () => !left,
-        view.opening === true ? wakeFailures : askFailures,
-      ).then(
-        (next) => {
-          if (left) {
-            return;
-          }
-          // The form keeps the material until Suro has read it, so a failure needs no new paste.
-          const isRead = next.name === 'ready' || next.name === 'teaching';
-          if (isRead && inForm.current.session === view.id) {
-            emptyForm();
-          }
-          setView(next);
-        },
-        () => !left && setView({ name: 'unreachable' }),
-      );
-    }, view.wait);
+    askServer(
+      async () => afterReading(await getMaterial(view.id)),
+      () => !left,
+      { wait: view.wait, failures: view.opening === true ? wakeFailures : undefined },
+    ).then(
+      (next) => {
+        if (next === undefined) {
+          return;
+        }
+        // The form keeps the material until Suro has read it, so a failure needs no new paste.
+        const isRead = next.name === 'ready' || next.name === 'teaching';
+        if (isRead && inForm.current.session === view.id) {
+          emptyForm();
+        }
+        setView(next);
+      },
+      () => setView({ name: 'unreachable' }),
+    );
     return () => {
       left = true;
-      clearTimeout(timer);
     };
   }, [view]);
 
