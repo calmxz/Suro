@@ -14,7 +14,34 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # A change of only documents skips the server and browser tests, because no test reads them.
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      only-docs: ${{ steps.files.outputs.only-docs }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # A push can have several commits, and the comparison needs the commit before them.
+          fetch-depth: 0
+      - id: files
+        env:
+          # A pull request is checked out as its merge into main, so its first parent is main.
+          BASE: ${{ github.event_name == 'push' && github.event.before || 'HEAD^1' }}
+        # With --no-renames, code that moves into docs/ still counts as a change of code.
+        run: |
+          files=$(git diff --name-only --no-renames "$BASE" HEAD)
+          echo "$files"
+          only_docs=true
+          if [ -z "$files" ] || grep -qvE '^(docs|prototypes)/|^[^/]+\.md$' <<< "$files"; then
+            only_docs=false
+          fi
+          echo "only-docs=$only_docs" | tee -a "$GITHUB_OUTPUT"
+
   check:
+    needs: changes
     runs-on: ubuntu-latest
     timeout-minutes: 10
     strategy:
@@ -22,13 +49,15 @@ jobs:
       fail-fast: false
       matrix:
         # check.py fails when a part of the tests is missing here.
-        part:
-          - rest
-          - server-1-of-2
-          - server-2-of-2
-          - browser-1-of-3
-          - browser-2-of-3
-          - browser-3-of-3
+        part: >-
+          ${{ fromJSON(needs.changes.outputs.only-docs == 'true' && '["rest"]' || '[
+          "rest",
+          "server-1-of-2",
+          "server-2-of-2",
+          "browser-1-of-3",
+          "browser-2-of-3",
+          "browser-3-of-3"
+          ]') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

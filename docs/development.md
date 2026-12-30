@@ -64,7 +64,7 @@ The server uses the owner's budget of $20 a month, which starts again on the 11t
 1. Start Docker.
 2. Run `uv run check.py` in the repo root.
 
-This command runs the formatters, the linters, the type checkers, the behavior tests, and the browser tests. It takes about 4 minutes. On each pull request, CI runs the same checks in six jobs at the same time, in about 2 minutes. A pull request can be merged when its check "all checks" is green.
+This command runs the formatters, the linters, the type checkers, the behavior tests, and the browser tests. It takes about 4 minutes. On each pull request, CI runs the same checks in six jobs at the same time, in about 2 minutes. When a pull request changes only documents, CI skips the behavior tests and the browser tests. A pull request can be merged when its check "all checks" is green.
 
 The learner app has no unit test runner. A browser test checks each function of the learner app: see ADR 0011.
 
