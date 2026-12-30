@@ -2,6 +2,15 @@
 
 The owner reviews from the pull request, and wants to see what changed without running the app. Use the template of the skill `mattpocock-skills:pr`, and put this proof under "Evidence", before the list of checks.
 
+Keep the text short, so that the owner can review it in a few minutes:
+
+- **Summary:** one diagram and at most 100 words. Describe the final change, and leave out its history, such as what a review found and the hashes of commits.
+- **Whole text:** at most 300 words that show, without the diagrams and the collapsed block.
+- **Collapsed block:** put the table of the ticket and the details of changed tests in one `<details>` block at the end of "Evidence", with the summary line "Acceptance criteria and changed tests". Leave an empty line after the `<summary>` line, because GitHub does not show the table without it.
+- **Always visible:** the pictures, "Try it yourself", and "Not verified". Name a criterion that is not verified there too, and not only in the collapsed block.
+
+Show the proof that fits the change:
+
 - **A changed screen:** a before and an after screenshot of the same state, side by side in a table. Add the narrow width when its layout changed too. Without help, the owner cannot see a small difference, so also give:
   - One sentence above the pictures that says what the learner just did.
   - Numbered marks with short labels in the pictures, at each place that changed and at what the learner just did. Say that the marks are not part of the app.
@@ -12,9 +21,9 @@ The owner reviews from the pull request, and wants to see what changed without r
 - **A change with no screen:** the lines of the test that failed before the change, and the same test passing after it. For a script or a setting, the command and its output.
 - **A change only to tests:** break the code that the test guards, and show the lines of the test that fail. Then restore the code, and show the test passing.
 - **A cleanup that keeps the behavior:** the existing tests that cover the code, passing with no edit. If a test had to change, name it and give the reason.
-- **The ticket:** a table with one row for each acceptance criterion, and its proof: the name of the test, the picture, or the output. Write "not verified", with the reason, for a criterion that has no proof.
+- **The ticket:** in the collapsed block, a table with one row for each acceptance criterion, and its proof: the name of the test, the picture, or the output. Write "not verified", with the reason, for a criterion that has no proof.
 - **Try it yourself:** one to three steps that show the change in the app, when the owner can see it there.
-- **Not verified:** end with one line that names what nobody tried, with the reason, or says that nothing is left.
+- **Not verified:** end the visible text of "Evidence" with one line that names what nobody tried, with the reason, or says that nothing is left.
 
 Give each picture, video, and chart a caption that says what to look at. Choose the few that show the point of the ticket, and not every state.
 
