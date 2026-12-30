@@ -91,7 +91,7 @@ class RunningReply:
 @dataclass(frozen=True)
 class FailedReply:
     detail: str
-    message_id: UUID | None
+    claim: Claim
 
 
 class TutorReplies:
@@ -161,7 +161,7 @@ class TutorReplies:
                     lost="The step of a tutor reply did not end. It expires by itself.",
                 )
                 if isinstance(event, Failed):
-                    self.failed[claim.material_id] = FailedReply(event.detail, claim.message_id)
+                    self.failed[claim.material_id] = FailedReply(event.detail, claim)
                 # The view that goes with the last event must not say that Suro still writes.
                 self.running.pop(task, None)
                 # The last event comes after the save and the end of the step.

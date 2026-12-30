@@ -265,7 +265,7 @@ def add_gap_routes(
                 if concept.no_move_on_at_second_try:
                     raise HTTPException(409, NO_SKIP)
             await claim_step(db, learner, now, used_up=USED_UP, busy=BUSY)
-        claim = Claim(learner.id, material_id, now, message_id)
+        claim = Claim(learner.id, material_id, now, message_id, body.text, body.concept_id)
         last = conversation.state == "gap_last"
         words = (
             partial(failure_detail, first=False)

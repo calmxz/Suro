@@ -8,16 +8,19 @@ import httpx
 import pytest
 
 from suro.database import Database
-from suro.outside import OutsideServices
+from suro.outside import BROKEN_OFF, OutsideServices
 from suro.outside.storage import LocalStorage
 from suro.tutor import tutor_reply
 from tests.gap_support import (
     EXPLAIN,
     GAP_ANSWERS,
     at_try_question,
+    explain,
     in_work,
+    later,
     tried,
     try_questions,
+    work,
 )
 from tests.quiz_support import (
     QUIZ_ANSWERS,
@@ -32,6 +35,7 @@ from tests.review_support import CHANGE, O1, O2, change_json, declined, in_revie
 from tests.support import FixedClock, HeldAi, Scripted, ScriptedAi, ai_reply, open_client, refuse
 from tests.teaching_support import (
     MESSAGES,
+    OFFER,
     START,
     events,
     rated,
@@ -296,3 +300,94 @@ async def test_a_change_that_arrives_again_after_that_of_another_tab_makes_no_ca
     assert again.status_code == 202
     assert ai.jobs().count("objective_change") == 2
     assert again.json()["change"]["state"] == "changed"
+
+
+async def test_the_view_has_the_message_that_suro_answers_and_then_the_one_whose_reply_failed(
+    empty_database: Database, clock: FixedClock, storage: LocalStorage
+) -> None:
+    held = HeldAi("tutor_rating")
+    held.scripts["tutor_rating"] = [ai_reply("", stop_reason="refusal"), *rated("weak")]
+    outside = OutsideServices(ai=held, clock=clock, storage=storage)
+    async with open_client(empty_database, outside) as client:
+        material_id = await started(client, held)
+        path, ids, seen = MESSAGES.format(material_id), [new_id(), new_id()], []
+        for text, message_id in zip(["Energy.", "Food."], ids, strict=True):
+            held.asked.clear()
+            held.release.clear()
+            sending = asyncio.create_task(post(client, path, {"text": text}, message_id))
+            async with asyncio.timeout(5):
+                await held.asked.wait()
+            seen.append(shown_messages(await view(client, material_id)))
+            held.release.set()
+            await sending
+            seen.append(shown_messages(await view(client, material_id)))
+
+    assert seen == [
+        (ids[0], "Energy.", None, None),
+        (None, None, ids[0], "Energy."),
+        # The next reply starts, and the failed message goes.
+        (ids[1], "Food.", None, None),
+        (None, None, None, None),
+    ]
+
+
+def shown_messages(shown: dict[str, Any]) -> tuple[str | None, ...]:
+    return (
+        shown["writing_message_id"],
+        shown["writing_message"],
+        shown["failed_message_id"],
+        shown["failed_message"],
+    )
+
+
+async def test_a_reply_to_a_request_with_no_text_has_no_message(
+    client: httpx.AsyncClient, ai: ScriptedAi
+) -> None:
+    material_id = await ready_material(client, ai)
+    ai.scripts["tutor"] = [ai_reply("", stop_reason=BROKEN_OFF)]
+    message_id = new_id()
+
+    await post(client, START.format(material_id), None, message_id)
+
+    shown = await view(client, material_id)
+    assert shown["failure"] is not None
+    assert shown_messages(shown) == (None, None, message_id, None)
+
+
+async def test_what_was_unclear_comes_back_only_for_its_own_concept(
+    client: httpx.AsyncClient, ai: ScriptedAi
+) -> None:
+    material_id = await in_work(client, ai)
+    ai.scripts["tutor"] = [ai_reply("", stop_reason=BROKEN_OFF)]
+
+    await explain(client, material_id, "Why food?")
+
+    seen = [(await view(client, material_id))["failed_message"]]
+    await later(client, material_id)
+    seen.append((await view(client, material_id))["failed_message"])
+    await work(client, material_id, "Concept C2")
+    seen.append((await view(client, material_id))["failed_message"])
+    await later(client, material_id)
+    await work(client, material_id, "Concept C1")
+    seen.append((await view(client, material_id))["failed_message"])
+    assert seen == ["Why food?", None, None, "Why food?"]
+
+
+async def test_a_failed_message_to_the_tutor_does_not_come_back_in_the_quiz(
+    client: httpx.AsyncClient, ai: ScriptedAi
+) -> None:
+    ai.scripts["tutor_rating"] = [
+        *rated("strong", "strong"),
+        ai_reply("", stop_reason="refusal"),
+    ]
+    material_id = await started(client, ai)
+    path = MESSAGES.format(material_id)
+    for text in ("One.", "Two.", "Three."):
+        await post(client, path, {"text": text}, new_id())
+    before = await view(client, material_id)
+
+    await client.post(OFFER.format(material_id), json={"accept": True})
+
+    after = await view(client, material_id)
+    assert (before["state"], before["failed_message"]) == ("offer_open", "Three.")
+    assert (after["state"], after["failed_message"]) == ("quiz", None)

@@ -72,11 +72,21 @@ HINTS = (
 TRY = re.compile(r"This is try (\d) of")
 
 
+def paced(reply: str, words: str) -> Scripted:
+    """The reply as it streams, or as it breaks off, from the learner's words: see tutor_reply."""
+    slowly = "Suro writes this slowly" in words
+    if "Suro breaks this reply" in words:
+        broken = ai_reply("", stop_reason=BROKEN_OFF)
+        return Streamed(['{"message": "' + PARTIAL], broken, 2 if slowly else 0)
+    pause = 1 if slowly else 0.1 if "Suro writes this for a moment" in words else 0
+    return Streamed(in_pieces(reply, 4), ai_reply(reply), pause)
+
+
 def gap_reply(request: AiRequest, note: str) -> Scripted | None:
     """The tutor's reply on a concept after the quiz, or None for any other call.
 
-    It explains again and writes the question of the try, with the learner's words if any. After
-    the last try, it teaches the concept in full and asks nothing.
+    It explains again and writes the question of the try, with the learner's words if any, which
+    also pace the reply. After the last try, it teaches the concept in full and asks nothing.
     """
     said = request.messages[-1]["content"]
     words = f" You asked: {learner_words(request)}" if len(said) > 1 else ""
@@ -101,7 +111,7 @@ def gap_reply(request: AiRequest, note: str) -> Scripted | None:
         reply = tutor_json("Here is the whole idea again: cells make energy from food.", asks=False)
     else:
         return None
-    return Streamed(in_pieces(reply, 4), ai_reply(reply))
+    return paced(reply, words)
 
 
 def tutor_reply(request: AiRequest) -> Scripted:
@@ -125,13 +135,7 @@ def tutor_reply(request: AiRequest) -> Scripted:
         elif "Suro rates this weak" in words:
             rating = "weak"
         return ai_reply(tutor_json("", rating, asks=False))
-    slowly = "Suro writes this slowly" in words
-    if "Suro breaks this reply" in words:
-        broken = ai_reply("", stop_reason=BROKEN_OFF)
-        return Streamed(['{"message": "' + PARTIAL], broken, 2 if slowly else 0)
-    reply = tutor_json(f"You wrote: {words}\nWhat do cells make from food?")
-    pause = 1 if slowly else 0.1 if "Suro writes this for a moment" in words else 0
-    return Streamed(in_pieces(reply, 4), ai_reply(reply), pause)
+    return paced(tutor_json(f"You wrote: {words}\nWhat do cells make from food?"), words)
 
 
 async def judge_reply(request: AiRequest, broken: set[str]) -> Scripted:
