@@ -3,11 +3,13 @@
 import asyncio
 import contextvars
 from pathlib import Path
+from typing import Any
 
 import httpx
 import pytest
 from sqlalchemy import func, select, update
 
+from suro import app as suro_app
 from suro.app import create_app
 from suro.assessment.assessment_models import AssessmentAnswer, AssessmentQuestion
 from suro.database import Database
@@ -22,10 +24,11 @@ from suro.models import (
     QuestionVerdict,
     QuizAnswer,
 )
-from suro.outside import OutsideServices
+from suro.outside import BROKEN_OFF, OutsideServices
 from suro.outside.storage import LocalStorage
 from suro.sessions import deleting, sessions
 from suro.teaching import teaching
+from suro.tutor.tutor_reply import TutorReplies
 from tests.gap_support import at_try_question
 from tests.quiz_support import answer, in_quiz, judged, saved_answers, view
 from tests.review_support import CHANGE, change_json, in_review, kept
@@ -43,7 +46,7 @@ from tests.support import (
     refuse,
     until_a_request_waits_for,
 )
-from tests.teaching_support import START, ready_material, rows, said
+from tests.teaching_support import MESSAGES, START, ready_material, rows, said, started
 
 SESSION = "/api/materials/{}"
 # What stays after the deletion of a session.
@@ -377,3 +380,34 @@ async def test_a_step_that_was_cut_off_and_expired_does_not_block_a_deletion(
     freed = await client.delete(SESSION.format(material_id))
 
     assert (held.status_code, freed.status_code) == (409, 200)
+
+
+async def test_a_deletion_forgets_the_failed_message_of_its_session_only(
+    empty_database: Database,
+    clock: FixedClock,
+    storage: LocalStorage,
+    ai: ScriptedAi,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    kept_replies: list[TutorReplies] = []
+
+    def noted(*args: Any) -> TutorReplies:
+        kept_replies.append(TutorReplies(*args))
+        return kept_replies[-1]
+
+    monkeypatch.setattr(suro_app, "TutorReplies", noted)
+    outside = OutsideServices(ai=ai, clock=clock, storage=storage)
+    async with open_client(empty_database, outside) as client:
+        ids = []
+        for text in ("My first words.", "My other words."):
+            ai.scripts["tutor"] = [said()]
+            ids.append(await started(client, ai))
+            ai.scripts["tutor_rating"] = [ai_reply("", stop_reason=BROKEN_OFF)]
+            await client.post(MESSAGES.format(ids[-1]), json={"text": text})
+        [replies] = kept_replies
+        before = {i: failed.claim.text for i, failed in replies.failed.items()}
+
+        await client.delete(f"/api/materials/{ids[0]}")
+
+    assert before == {ids[0]: "My first words.", ids[1]: "My other words."}
+    assert list(replies.failed) == [ids[1]]
