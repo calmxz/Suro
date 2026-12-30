@@ -353,7 +353,8 @@ export function Teaching({
                 {tryId !== null && (
                   <button
                     type="button"
-                    disabled={busy}
+                    // Not disabled, which would take the focus of the keyboard away.
+                    aria-disabled={busy}
                     onClick={() => {
                       if (canSend()) {
                         void ask(text, tryId);

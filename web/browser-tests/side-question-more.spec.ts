@@ -195,3 +195,24 @@ test('after Suro refused an answer, the same words as a side question leave the 
   );
   await expect(answerBox(other)).toHaveValue('');
 });
+
+test('a side question from the keyboard keeps the focus on its button, during the reply and after it', async ({
+  page,
+}) => {
+  await newTry(page);
+  await answerBox(page).fill(slow);
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Tab');
+  await expect(button(page, 'Ask Suro first')).toBeFocused();
+
+  await page.keyboard.press('Space');
+
+  await expect(page.getByText('Suro is writing.')).toBeVisible();
+  await expect(button(page, 'Ask Suro first')).toBeFocused();
+  await expect(button(page, 'Ask Suro first')).toBeDisabled();
+  await expect(tutor(page).last()).toContainText('This is only about your question.');
+  await expect(button(page, 'Ask Suro first')).toBeEnabled();
+  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('Shift+Tab');
+  await expect(answerBox(page)).toBeFocused();
+});
