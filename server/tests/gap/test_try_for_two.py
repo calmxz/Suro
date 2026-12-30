@@ -197,7 +197,7 @@ async def test_the_note_of_a_new_try_asks_for_another_kind_of_case(
     assert "a different kind of case than the earlier questions" in note_of(tutor_requests(ai)[-1])
 
 
-async def test_the_note_of_one_open_question_does_not_speak_of_several_parts(
+async def test_the_note_of_one_open_question_does_not_ask_for_each_missing_part(
     client: httpx.AsyncClient, ai: ScriptedAi
 ) -> None:
     await at_try_question(client, ai, "Concept C1")

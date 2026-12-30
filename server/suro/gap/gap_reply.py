@@ -39,8 +39,19 @@ OTHER_QUESTIONS = (
     "The other earlier questions on the concept. They are here only so that you use a different "
     "kind of case, and they never add a part to the new question:"
 )
-# How to fill the fields of the reply for that question.
+# With the rule on the language alone, 4 of 7 questions left out an open part: see ADR 0021.
+STILL_ASKS_ALL = (
+    "The new question still asks for every part that is open, also one that the learner's message "
+    "already gives."
+)
+# The rule on the language in the tutor's instructions does not name this question: see ADR 0021.
+QUESTION_LANGUAGE = (
+    "Write the new question in the language of your message, also when the earlier questions are in "
+    "another language."
+)
+# The language of that question, and how to fill the fields of the reply for it.
 NEW_TRY_FIELDS = (
+    f"{QUESTION_LANGUAGE} "
     "Put the question in new_try_question and not in message, with its short_answer, and a "
     f"mastery_criterion. For the mastery_criterion, {CRITERION_RULE} {NO_RATING}"
 )
@@ -103,6 +114,7 @@ def try_note(concept: GapConcept, try_number: int, *, said: bool, earlier: Seque
     # A right answer closes each open question, so the new one must ask for all that is missing.
     several = len(concept.not_shown) > 1
     parts = f"{EACH_PART}\n" if several else ""
+    still = f"{STILL_ASKS_ALL} " if said else ""
     job = _close_job if concept.close() else _reteach_job
     return (
         f"The {over} is over, and the learner works again on the concept "
@@ -110,7 +122,7 @@ def try_note(concept: GapConcept, try_number: int, *, said: bool, earlier: Seque
         f"The answers on it that did not show the idea yet:\n{_verdicts(concept)}\n{parts}"
         f"{_others(concept, earlier)}"
         f"{job(concept.name, several=several)} {ANOTHER_CASE} "
-        f"{NEW_TRY_FIELDS}"
+        f"{still}{NEW_TRY_FIELDS}"
     )
 
 
