@@ -83,6 +83,31 @@ test('what is unclear is back in its box with the reason when the reply fails af
   await expect(mine).toHaveCount(0);
 });
 
+test('a reply to "Skip this" that fails after a reload shows the reason and no message', async ({
+  page,
+}) => {
+  await openIdea(page);
+  const before = await learner(page).count();
+  const reason = 'Suro cannot reply to this. Write what is unclear to you instead.';
+  let isWritingNow = true;
+  // The scripted server fails no request without a text.
+  await page.route('**/teaching', async (route) => {
+    const answer = await route.fetch();
+    const view = await answer.json();
+    const failed = { failure: reason, failed_message_id: crypto.randomUUID() };
+    const json = { ...view, ...(isWritingNow ? { writing: true } : failed) };
+    await route.fulfill({ response: answer, json });
+  });
+
+  await page.reload();
+
+  await expect(page.getByText('Suro is writing.')).toBeVisible();
+  isWritingNow = false;
+  await expect(page.getByRole('alert')).toHaveText(reason);
+  await expect(learner(page)).toHaveCount(before);
+  await expect(unclearBox(page)).toHaveValue('');
+});
+
 test('a message whose reply failed before the reload is back in the box, and is a new request', async ({
   page,
 }) => {
@@ -123,12 +148,13 @@ test('a failed message that the learner deleted stays deleted after a visit to t
   await startTeaching(page, named(name));
   await sendSlow(page, messageBox(page), breaks);
   await expect(page.getByRole('alert')).toContainText('broke off');
-  await messageBox(page).fill('Other words.');
+  await messageBox(page).fill('');
   await toSessions(page);
 
   await openSession(page, name);
 
-  await expect(messageBox(page)).toHaveValue('Other words.');
+  await expect(tutor(page)).toHaveCount(1);
+  await expect(messageBox(page)).toHaveValue('');
 });
 
 test('a message that Suro saved shows once while the view still says that Suro writes', async ({

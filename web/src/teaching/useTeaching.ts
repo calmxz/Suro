@@ -14,7 +14,7 @@ import type { Answer, ReplyEnd, Teaching as TeachingView } from '../api.ts';
 import { askServer, wakeFailures } from '../asking.ts';
 import { boxFor, draftOf, requestFor, sentOf, withRequest } from '../box.ts';
 import type { Drafts, Request, Sent } from '../box.ts';
-import { isAfterQuiz, isBetween } from './progress.ts';
+import { isAfterQuiz } from './progress.ts';
 
 const stillWriting = 'Suro is still writing its reply. Reload the page later to see it.';
 const stillReading =
@@ -160,15 +160,12 @@ export function useTeaching(materialId: number, start: boolean, drafts: Drafts) 
         if (answer.value.writing && left !== null) {
           void writing(left, () => findLost(left.id, left));
         } else if (answer.value.writing) {
-          // The screen loaded while Suro writes a reply to a request that is not its own.
+          // The screen loaded while Suro writes a reply, and this visit has no open request of it.
           const { writing_message_id: id, writing_message: said } = answer.value;
           void writing({ id, said }, async () => {
             const end = await waitForReply();
-            const { state: before, turns: shown } = answer.value;
-            const isSilent =
-              shown.length === 0 || before === 'assessment' || isBetween(answer.value);
-            if (end !== undefined && isSilent) {
-              // Nothing else on the screen says what failed, such as the start of an objective.
+            if (end !== undefined) {
+              // Nothing else on the screen says what failed.
               setAlert(end.failure);
             }
           });
