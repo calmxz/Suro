@@ -1,4 +1,5 @@
 import type { components, operations, paths } from './api.gen.ts';
+import { inTime } from './asking.ts';
 
 const serverUrl = import.meta.env.VITE_API_URL ?? 'http://localhost:8000';
 export const noAnswer = 'Suro did not answer. Try again.';
@@ -68,6 +69,11 @@ async function send<T>(path: Path, init?: RequestInit): Promise<Answer<T>> {
   const body: unknown = await response.json();
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- The type comes from the server's own schema.
   return { ok: true, value: body as T };
+}
+
+/** Reads from the server. It throws when no answer comes in time, so no screen waits forever. */
+async function read<T>(path: Path): Promise<Answer<T>> {
+  return inTime(send<T>(path));
 }
 
 /**
@@ -150,7 +156,7 @@ export async function splitAgain(id: number): Promise<Answer<Started>> {
 }
 
 export async function getMaterial(id: number): Promise<Answer<Material>> {
-  return send(`/api/materials/${id}`);
+  return read(`/api/materials/${id}`);
 }
 
 /** A POST with a JSON body, and with the ID of a request that can get lost. */
@@ -166,7 +172,7 @@ async function post<T>(path: Path, value: object, messageId?: string): Promise<A
 
 /** The learner's sessions, the newest first. */
 export async function listSessions(): Promise<Answer<Array<Session>>> {
-  return send('/api/materials');
+  return read('/api/materials');
 }
 
 /** Names a session. The reply is the new list, as for each act on a session. */
@@ -234,7 +240,7 @@ export async function knowObjective(id: number, objectiveId: number): Promise<An
 }
 
 export async function getTeaching(id: number): Promise<Answer<Teaching>> {
-  return send(`/api/materials/${id}/teaching`);
+  return read(`/api/materials/${id}/teaching`);
 }
 
 /** Starts the first objective, or the next one after a quiz. Streams the tutor's first reply. */

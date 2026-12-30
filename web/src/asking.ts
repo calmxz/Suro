@@ -9,7 +9,7 @@ export const wakeFailures = 30;
 const answerWithin = 30 * 1000;
 
 /** Gives the answer, or throws when none comes in time. */
-async function inTime<T>(answer: Promise<T>): Promise<T> {
+export async function inTime<T>(answer: Promise<T>): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const late = new Promise<never>((_resolve, reject) => {
     timer = setTimeout(() => reject(new Error('The server did not answer in time.')), answerWithin);
@@ -60,7 +60,7 @@ export async function askServer<T>(
       return undefined;
     }
     const before = acts();
-    const result = await inTime(request()).then(
+    const result = await request().then(
       (answer) => ({ answer }),
       (error: unknown) => ({ error }),
     );
