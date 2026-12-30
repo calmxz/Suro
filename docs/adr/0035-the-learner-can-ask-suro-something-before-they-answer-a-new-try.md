@@ -22,6 +22,10 @@ This replaces a part of point 8 of [ADR 0017](0017-a-new-try-is-one-question-of-
 8. **Suro refuses an answer while it writes a reply on the same material.** The answer would take the place in the conversation that the reply needs, and Suro could not save the paid reply. The text stays in the box. A reply or a reading on another material holds up no answer.
 9. **The screen shows the open question near the box when it is not the last message.** At first, the question is the last message, just above the box, so a second copy would only take room.
 
+## The result
+
+The paid test ran on 2026-12-30, with 26 calls for $0.46, on four saved tries: two in English and two in Filipino. In the first round, no reply of 20 gave the whole answer, and 6 stated a part of it. The tutor refused the answer, and then repeated the definition, the rule, or the condition that the answer needs. The note now forbids this. The same 6 side questions then got 6 replies with no clear part of the answer, and one of them is borderline. The test is small, one agent wrote the note and the side questions and judged the replies, and the 14 other side questions did not run again with the new note.
+
 ## Considered options
 
 - **The judge can say "this is not an answer".** It needs no choice of the learner. The owner did not choose it. It changes the prompt of the judge, so its test set needs a paid run, and a learner could use it to avoid a verdict.
