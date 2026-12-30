@@ -1,7 +1,6 @@
 import { expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import {
-  answerAll,
   answerBox,
   endTeaching,
   isWriting,
@@ -9,10 +8,10 @@ import {
   messageBox,
   named,
   newName,
+  openIdea,
   openSession,
   send,
   sendUntilWriting,
-  startQuiz,
   startTeaching,
   toSessions,
   tutor,
@@ -25,16 +24,7 @@ import { test } from './worker.ts';
 const slow = 'Suro writes this slowly.';
 const breaks = 'Suro breaks this reply. Suro writes this slowly.';
 const breaksAtOnce = 'Suro breaks this reply.';
-const wrong = 'Suro judges this reteach. Cells eat light.';
 const fine = 'Cells make energy from food.';
-
-/** Works on the open idea C1, where Suro asks what is unclear. */
-async function openIdea(page: Page) {
-  await startQuiz(page);
-  await answerAll(page, [wrong, fine, fine]);
-  await page.getByRole('button', { name: 'Work on Concept C1 now' }).click();
-  await expect(unclearBox(page)).toBeVisible();
-}
 
 /** Sends a message, and waits until its reply has ended. It gives the ID of the request. */
 async function sendForId(page: Page, text: string) {

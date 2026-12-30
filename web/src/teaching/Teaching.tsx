@@ -93,6 +93,7 @@ export function Teaching({
     text,
     setText,
     reply,
+    ask,
     replyAgain,
     replyAssessment,
     replyCheck,
@@ -123,16 +124,28 @@ export function Teaching({
     log.current?.scrollTo({ top: log.current.scrollHeight });
   }, [turns.length, pending, state, quiz?.reading, assessment?.results.length]);
 
-  function send(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  /** The box holds a text that Suro takes. Otherwise it says why not. */
+  function canSend(): boolean {
     if (busy) {
-      return;
+      return false;
     }
     if (text.trim() === '') {
       setAlert(emptyMessage);
-    } else if (Array.from(text).length > messageLimit) {
+      return false;
+    }
+    if (Array.from(text).length > messageLimit) {
       setAlert(tooLongMessage);
-    } else if (question !== null) {
+      return false;
+    }
+    return true;
+  }
+
+  function send(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!canSend()) {
+      return;
+    }
+    if (question !== null) {
       const questionId = question.id;
       void act((id) => answerQuiz(materialId, id, questionId, text), text);
     } else if (assessed !== null) {
@@ -164,10 +177,22 @@ export function Teaching({
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- As above.
     [materialId, teaching, isWide],
   );
-  // The box is the answer of a quiz question, of one of the final assessment, or of a try, what is
-  // unclear, or a message.
+  // The box is the answer of a quiz question, of one of the final assessment, or of a try, a side
+  // question, what is unclear, or a message.
   const answering = question !== null || assessed !== null || state === 'gap_question';
   const askingUnclear = state === 'gap_unclear';
+  // The question of a try that has no answer yet: only here, the learner can ask something first.
+  const tryId = gap?.answered === false ? gap.question_id : null;
+  const sendMeaning =
+    tryId !== null
+      ? '“Send” counts as your answer. “Ask Suro first” uses no try.'
+      : question !== null || assessed !== null
+        ? 'Everything that you send here counts as your answer.'
+        : null;
+  // A side question and its reply move the open question up in the conversation.
+  const lastTurn = turns.at(-1);
+  const isQuestionLast =
+    pending === null && lastTurn?.role === 'tutor' && lastTurn.text.endsWith(gap?.question ?? '');
 
   return (
     <div className="teaching">
@@ -252,6 +277,7 @@ export function Teaching({
             <GapWork
               state={state}
               gap={gap}
+              showQuestion={!isQuestionLast}
               busy={busy}
               onExplain={() => void reply(null, gap.concept_id)}
               onReadAgain={() => void act(() => readQuizAgain(materialId))}
@@ -301,8 +327,9 @@ export function Teaching({
             question !== null ||
             assessed !== null ||
             askingUnclear ||
-            (state === 'gap_question' && gap?.answered === false)) && (
+            tryId !== null) && (
             <form className="composer" onSubmit={send}>
+              {sendMeaning !== null && <p id="send-meaning">{sendMeaning}</p>}
               <label htmlFor="message" className="visually-hidden">
                 {answering
                   ? 'Your answer'
@@ -315,12 +342,29 @@ export function Teaching({
                 rows={3}
                 value={text}
                 readOnly={busy}
+                aria-describedby={sendMeaning === null ? undefined : 'send-meaning'}
                 onChange={(event) => setText(event.target.value)}
                 onKeyDown={sendOnEnter}
               />
-              <button type="submit" disabled={busy}>
-                Send
-              </button>
+              <div className="composer-buttons">
+                <button type="submit" disabled={busy}>
+                  Send
+                </button>
+                {tryId !== null && (
+                  <button
+                    type="button"
+                    // Not disabled, which would take the focus of the keyboard away.
+                    aria-disabled={busy}
+                    onClick={() => {
+                      if (canSend()) {
+                        void ask(text, tryId);
+                      }
+                    }}
+                  >
+                    Ask Suro first
+                  </button>
+                )}
+              </div>
             </form>
           )}
         </main>

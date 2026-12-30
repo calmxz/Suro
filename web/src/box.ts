@@ -8,9 +8,9 @@ export type Sent = {
   /** The learner's text, or null for a start with no text. */
   said: string | null;
   /**
-   * Tells two requests with no text apart that the same screen can send: "Try again" on each
-   * concept, a new check of each concept, the start of the next objective, and the questions of the
-   * final assessment. Empty for every other request.
+   * Tells two requests with the same text, or with none, apart that the same screen can send: a side
+   * question and an answer, "Try again" on each concept, a new check of each concept, the start of
+   * the next objective, and the questions of the final assessment. Empty for every other request.
    */
   target: string;
   /** An earlier try had the same ID. That one, or this one, can still be on its way. */
@@ -33,6 +33,11 @@ export type Request = Pick<Sent, 'id' | 'said' | 'target' | 'isRepeat'>;
 export function requestFor(said: string | null, unended: Array<Request>, target = ''): Request {
   const earlier = unended.find((request) => request.said === said && request.target === target);
   return { id: earlier?.id ?? crypto.randomUUID(), said, target, isRepeat: earlier !== undefined };
+}
+
+/** The target of a side question at this question of a try. An answer to it has none. */
+export function asideOn(questionId: number): string {
+  return `aside ${questionId}`;
 }
 
 /** The requests whose end is not known, with this one, which the screen sends now. */
@@ -85,7 +90,10 @@ export function draftOf(view: Teaching): Draft | null {
   if (id === null || said === null) {
     return null;
   }
-  const about: Request = { id, said, target: '', isRepeat: false };
+  // The answer to a try gets no reply, so a text at its open question is a side question.
+  const questionId = view.gap?.question_id ?? null;
+  const target = questionId === null ? '' : asideOn(questionId);
+  const about: Request = { id, said, target, isRepeat: false };
   return {
     box: boxFor(view),
     text: said,

@@ -4,7 +4,7 @@ import httpx
 import pytest
 
 from suro.database import Database
-from suro.gap import gap
+from suro.gap import open_try
 from suro.judge import judge
 from suro.models import QuizQuestion
 from suro.outside import BROKEN_OFF, AiReply
@@ -238,7 +238,7 @@ async def test_a_new_try_answer_with_no_open_question_is_refused(
 
     refused = await answer_try(client, material_id, "Again.")
 
-    assert (refused.status_code, refused.json()["detail"]) == (409, gap.NO_OPEN_QUESTION)
+    assert (refused.status_code, refused.json()["detail"]) == (409, open_try.NO_OPEN_QUESTION)
 
 
 @pytest.mark.parametrize(

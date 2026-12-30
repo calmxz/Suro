@@ -34,7 +34,7 @@
   cursor: pointer;
 }
 
-:is(.teaching, .review, .sessions) button:disabled {
+:is(.teaching, .review, .sessions) button:is(:disabled, [aria-disabled='true']) {
   border-color: var(--line);
   color: var(--muted);
   cursor: default;

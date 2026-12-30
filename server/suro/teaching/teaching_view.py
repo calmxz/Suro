@@ -92,6 +92,8 @@ class GapView(BaseModel):
     can_skip: bool
     # The open question of the try, in "gap_question" only.
     question_id: int | None
+    # Its text. After a side question, it is not the tutor's last turn.
+    question: str | None
     # The open question has an answer.
     answered: bool
     # Suro reads that answer now. The fields of the quiz cover every other answer too.
@@ -174,6 +176,7 @@ def gap_view(
         latest_try_right=shown.latest_try_right,
         can_skip=conversation.state == "gap_unclear" and not concept.no_move_on_at_second_try,
         question_id=None if question is None else question.id,
+        question=None if question is None else question.question,
         answered=answer is not None,
         reading=reading,
         read_again_at=lost_at(answer) if answer is not None and reading else None,
@@ -235,9 +238,7 @@ async def teaching_view(
 ) -> TeachingView:
     # Before the turns. A reply ends after it saved its turns and ended its step. The
     # service runs as one copy, so this process holds every reply: see ADR 0002.
-    writing = next(
-        (r for r in replies.running.values() if r.claim.material_id == material_id), None
-    )
+    writing = replies.running_on(material_id)
     failure = replies.failed.get(material_id)
     now = clock.now()
     # One snapshot: a verdict that commits between two reads moves the state too.
@@ -435,7 +436,9 @@ async def teaching_view(
         failed_message=failure.said.text
         if failure is not None
         and failure.said is not None
-        and can_send_again(conversation, failure.said)
+        and can_send_again(
+            conversation, failure.said, None if gap is None or gap.answered else gap.question_id
+        )
         else None,
         message_ids=message_ids,
         quiz=quiz,

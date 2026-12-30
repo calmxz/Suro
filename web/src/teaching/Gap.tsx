@@ -1,5 +1,6 @@
 import { TRIES } from '../api.ts';
 import type { Teaching } from '../api.ts';
+import { TutorText } from './Message.tsx';
 import { ReadAgainAt } from './ReadAgain.tsx';
 
 type GapView = NonNullable<Teaching['gap']>;
@@ -32,6 +33,7 @@ export function LeaveTryAgain({
 export function GapWork({
   state,
   gap,
+  showQuestion,
   busy,
   onExplain,
   onReadAgain,
@@ -40,6 +42,8 @@ export function GapWork({
 }: {
   state: Teaching['state'];
   gap: GapView;
+  /** The open question is not the last turn of the conversation. */
+  showQuestion: boolean;
   busy: boolean;
   onExplain: () => void;
   onReadAgain: () => void;
@@ -88,13 +92,18 @@ export function GapWork({
       </section>
     );
   }
-  // The question itself is the tutor's last turn.
+  // The question itself is the tutor's last turn, until the learner asks a side question.
   return (
     <section className="next offer" aria-labelledby="gap-title">
       <h2 id="gap-title">New question on {gap.concept}</h2>
       <p>
         Try {gap.try_number} of {TRIES}
       </p>
+      {showQuestion && !gap.answered && gap.question !== null && (
+        <p className="open-question">
+          <TutorText text={gap.question} />
+        </p>
+      )}
       {gap.reading && (
         <>
           <p>Suro is reading your answer.</p>

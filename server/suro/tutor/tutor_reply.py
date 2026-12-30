@@ -86,9 +86,10 @@ class Said:
     """The learner's text that a reply answers."""
 
     text: str
-    # The concept in work, whose unclear part the text names. None: the text is a message to the
-    # tutor.
+    # The concept in work, whose unclear part the text names, or the open question of a new try, for
+    # a side question. Neither: the text is a message to the tutor.
     unclear_concept_id: int | None = None
+    try_question_id: int | None = None
 
 
 @dataclass(frozen=True)
@@ -119,6 +120,10 @@ class TutorReplies:
         self.checks = doubting.DoubtChecks(database, outside)
         # The last reply on each material, if it failed.
         self.failed: dict[int, FailedReply] = {}
+
+    def running_on(self, material_id: int) -> RunningReply | None:
+        """The reply that Suro writes on the material now, if any."""
+        return next((r for r in self.running.values() if r.claim.material_id == material_id), None)
 
     async def earlier(
         self, db: AsyncSession, material_id: int, message_id: UUID | None

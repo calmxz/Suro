@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import {
+  askFirst,
   checkAgain,
   explainGap,
   getTeaching,
@@ -12,7 +13,7 @@ import {
 } from '../api.ts';
 import type { Answer, ReplyEnd, Teaching as TeachingView } from '../api.ts';
 import { askServer, wakeFailures } from '../asking.ts';
-import { boxFor, draftOf, keptOf, requestFor, sentOf, withRequest } from '../box.ts';
+import { asideOn, boxFor, draftOf, keptOf, requestFor, sentOf, withRequest } from '../box.ts';
 import type { Drafts, Request, Sent } from '../box.ts';
 import { isAfterQuiz } from './progress.ts';
 
@@ -95,12 +96,14 @@ export function useTeaching(materialId: number, start: boolean, drafts: Drafts) 
   }
 
   // Whatever brought the view: a text that Suro saved leaves the box. The learner can have written
-  // another one after it.
+  // another one after it, or sent the same words as something else: a side question is no answer.
+  // So the text in the box is that of the last request with these words.
   const saved = unended.filter(({ id }) => teaching !== null && isSaved(teaching, id));
   if (saved.length > 0) {
+    const last = unended.findLast(({ said }) => said === text);
     setUnended(unended.filter((request) => !saved.includes(request)));
     setSent((now) => (saved.some(({ id }) => id === now?.id) ? null : now));
-    if (saved.some(({ said }) => said === text)) {
+    if (last !== undefined && saved.includes(last)) {
       setText('');
     }
   }
@@ -302,6 +305,13 @@ export function useTeaching(materialId: number, start: boolean, drafts: Drafts) 
         ? startTeaching(materialId, id, appendText)
         : sendMessage(materialId, id, said, appendText);
     });
+  }
+
+  /** Streams the reply to a side question, while this question of a try stays open. */
+  function ask(said: string, questionId: number): Promise<void> {
+    return stream(said, asideOn(questionId), (id) =>
+      askFirst(materialId, id, questionId, said, appendText),
+    );
   }
 
   /** Suro writes the questions of the final assessment that come next. */
@@ -519,6 +529,7 @@ export function useTeaching(materialId: number, start: boolean, drafts: Drafts) 
     text,
     setText,
     reply,
+    ask,
     replyAgain,
     replyAssessment,
     replyCheck,

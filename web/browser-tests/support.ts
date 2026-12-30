@@ -115,6 +115,22 @@ export function button(page: Page, name: string) {
   return page.getByRole('button', { name, exact: true });
 }
 
+/** Works on the open idea C1, where Suro asks what is unclear. */
+export async function openIdea(page: Page) {
+  const fine = 'Cells make energy from food.';
+  await startQuiz(page);
+  await answerAll(page, ['Suro judges this reteach. Cells eat light.', fine, fine]);
+  await button(page, 'Work on Concept C1 now').click();
+  await expect(unclearBox(page)).toBeVisible();
+}
+
+/** Gets the question of the second try on C1. */
+export async function newTry(page: Page) {
+  await openIdea(page);
+  await button(page, 'Skip this').click();
+  await expect(tutor(page).last()).toContainText('Try 2');
+}
+
 /** Answers each question of the quiz of the second objective. The first answer is the one on C3. */
 export async function answerSecondQuiz(page: Page, first?: string) {
   const fine = 'Cells make energy from food.';
@@ -259,12 +275,17 @@ export async function openSession(page: Page, name: string) {
   await session(page, name).getByRole('button', { name: 'Open' }).click();
 }
 
-/** Sends the text, and waits until the server writes. It gives the teaching's URL. */
-export async function sendUntilWriting(page: Page, box: Locator, text: string): Promise<string> {
-  const path = /\/(teaching\/messages|gap\/explain)$/;
+/** Sends the text with this button, and waits until the server writes. It gives the teaching's URL. */
+export async function sendUntilWriting(
+  page: Page,
+  box: Locator,
+  text: string,
+  name = 'Send',
+): Promise<string> {
+  const path = /\/(teaching\/messages|gap\/(explain|ask))$/;
   const request = page.waitForRequest(path);
   await box.fill(text);
-  await page.getByRole('button', { name: 'Send' }).click();
+  await button(page, name).click();
   const teaching = (await request).url().replace(path, '/teaching');
   await isWriting(page, teaching, true);
   return teaching;
