@@ -1,8 +1,8 @@
 """Puts a text that a model or a material wrote into a message to a model.
 
-No such text can leave its quotes or its line. The type LiteralString marks what is safe in a note:
-fixed text, and what these helpers return. tutor.note accepts nothing else, so the type checker
-refuses a note that holds a raw text.
+No such text can leave its quotes or its line. No helper here escapes a tag: see judge.message.
+The type LiteralString marks what is safe in a note: fixed text, and what as_json, quoted, and
+digits return. tutor.note accepts nothing else, so the type checker refuses a raw text in a note.
 """
 
 import json
@@ -27,7 +27,7 @@ def quoted(*texts: str) -> LiteralString:
 
 
 def on_one_line(text: str) -> str:
-    """The text with no quotes, for a line of its own. It is not safe inside a sentence of a note."""
+    """The text on one line, for a place with no quotes around it. It is not safe in a note."""
     return _BREAKS_IN_A_ROW.sub(" ", text)
 
 

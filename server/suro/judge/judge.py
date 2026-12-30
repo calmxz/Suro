@@ -184,9 +184,9 @@ def passage(pages: list[tuple[int, str]], quote: str) -> str:
 
 
 def message(answer: AnswerToJudge) -> str:
-    """The text after the passage. No text in it can close a tag: the learner's words, the name
-    of the concept, and the question and criterion that the tutor wrote for a new try. The name and
-    the question have no block, so each one stays on its line."""
+    """The text after the passage. No plain tag in a text can close a tag of the message: the
+    learner's words, the name of the concept, and the question and criterion that the tutor wrote
+    for a new try. The name and the question have no block, so each one stays on its line."""
     own = own_words(answer.concept, f"{answer.passage}\n{answer.ocr_text}")
     rules = (
         OWN_WORD_RULES.format(words=", ".join(f'"{word}"' for word in sorted(own)))
