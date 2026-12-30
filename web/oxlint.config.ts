@@ -16,16 +16,9 @@ export default defineConfig({
       files: ['src/**'],
       excludeFiles: ['src/asking.ts'],
       rules: {
-        'no-restricted-globals': ['error', ...['setTimeout', 'setInterval'].map(noTimer)],
-        'no-restricted-properties': [
+        'no-restricted-globals': [
           'error',
-          ...['window', 'globalThis', 'self'].flatMap((object) =>
-            ['setTimeout', 'setInterval'].map((property) => ({
-              object,
-              property,
-              message: noTimer(property).message,
-            })),
-          ),
+          { globals: ['setTimeout', 'setInterval'].map(noTimer), checkGlobalObject: true },
         ],
       },
     },
