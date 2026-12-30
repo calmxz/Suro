@@ -1,14 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import {
-  archiveSession,
-  deleteSession,
-  listSessions,
-  noAnswer,
-  renameSession,
-  whenAwake,
-} from '../api.ts';
+import { archiveSession, deleteSession, listSessions, noAnswer, renameSession } from '../api.ts';
 import type { Answer, Session } from '../api.ts';
+import { askServer, wakeFailures } from '../asking.ts';
 import { Skeleton } from '../Skeleton.tsx';
 import '../base.css';
 import './sessions.css';
@@ -100,23 +94,21 @@ export function Sessions({
     let current = true;
     const isNeeded = () => current && before === acts.current;
     // Only the first list waits for a server that sleeps. Later, the learner must read a failure.
-    const request = loading ? whenAwake(listSessions, isNeeded) : listSessions();
-    request.then(
+    askServer(listSessions, isNeeded, { failures: loading ? wakeFailures : 1 }).then(
       (answer) => {
-        if (isNeeded()) {
-          setLoading(false);
-          if (answer.ok) {
-            setSessions(answer.value);
-          } else {
-            setAlert({ id: null, message: answer.message });
-          }
+        if (answer === undefined) {
+          return;
+        }
+        setLoading(false);
+        if (answer.ok) {
+          setSessions(answer.value);
+        } else {
+          setAlert({ id: null, message: answer.message });
         }
       },
       () => {
-        if (isNeeded()) {
-          setLoading(false);
-          setAlert({ id: null, message: noList });
-        }
+        setLoading(false);
+        setAlert({ id: null, message: noList });
       },
     );
     return () => {
