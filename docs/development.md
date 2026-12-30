@@ -64,7 +64,7 @@ The server uses the owner's budget of $20 a month, which starts again on the 11t
 1. Start Docker.
 2. Run `uv run check.py` in the repo root.
 
-This command runs the formatters, the linters, the type checkers, the behavior tests, and the browser tests. It takes about 4 minutes. On each pull request, CI runs the same checks in six jobs at the same time, in about 2 minutes. A seventh job runs the random orders below, which this command leaves out. When a pull request changes only documents, CI skips the behavior tests, the browser tests, and the random orders. A pull request can be merged when its check "all checks" is green.
+This command runs the formatters, the linters, the type checkers, the behavior tests, and the browser tests. It takes about 4 minutes. On each pull request, CI runs the same checks in six jobs at the same time, in about 2 minutes. Two more jobs run the random orders below, which this command leaves out. When a pull request changes only documents, CI skips the behavior tests, the browser tests, and the random orders. A pull request can be merged when its check "all checks" is green.
 
 The learner app has no unit test runner. A browser test checks each function of the learner app: see ADR 0011.
 
@@ -75,6 +75,12 @@ The tests delete and make their own databases, whose names end with `_test`. The
 `npm run test:orders`, in `web/`, makes up orders of clicks and answers on the teaching screen, and checks four rules on the way. The rules are at the top of `web/browser-tests/order.ts`, and the steps are in `web/browser-tests/steps.ts`. CI runs new orders for 60 seconds each time. To look for longer, set `ORDERS_SECONDS`, such as `ORDERS_SECONDS=600 npm run test:orders`. It uses the ports of the browser tests, so the two cannot run at the same time.
 
 A failure prints the shortest order that it found, the rule that the order breaks, and a command with `ORDERS_AGAIN` that repeats it. The command works only until `steps.ts` changes. When you fix the fault, add the order as a normal test, so that it always runs: `runOrder` in `web/browser-tests/steps.ts` takes the steps as they are printed.
+
+### Look for faults with random orders of requests
+
+`uv run pytest tests/teaching/random_orders.py -rP --show-capture=stdout`, in `server/`, makes up orders of requests of one learner, and sends some of them at the same moment. The rules that it checks are at the top of `server/tests/order_support.py`. It uses the library Hypothesis and a scripted AI, and it needs no browser. CI runs new orders for 60 seconds each time, and `ORDERS_SECONDS` changes that.
+
+A failure prints an order, the rule that the order breaks, and a command with `ORDERS_AGAIN`. When the order fails each time, Hypothesis cuts it down first. When it fails only sometimes, as in a race, Hypothesis often reports `FlakyFailure` and prints the order uncut, so look for a shorter one yourself. Two requests at once do not always meet in the same way, so the command runs the order up to 50 times and says how often it fails. When you fix the fault, add a normal test that sends the same requests.
 
 ## Change the structure of the database
 

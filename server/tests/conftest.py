@@ -10,12 +10,18 @@ from sqlalchemy.ext.asyncio import create_async_engine
 
 from suro import saving
 from suro.database import Database
-from suro.models import Base, Learner
 from suro.outside import Ocr, OutsideServices
 from suro.outside.storage import LocalStorage
 from suro.settings import database_url
 from tests.claude_log_support import Computer
-from tests.support import FixedClock, ScriptedAi, open_client, prepare_test_database, slot_suffix
+from tests.support import (
+    FixedClock,
+    ScriptedAi,
+    empty,
+    open_client,
+    prepare_test_database,
+    slot_suffix,
+)
 
 TEST_DATABASE = "suro_behavior_test"
 
@@ -93,12 +99,7 @@ async def database(anyio_backend: str) -> AsyncIterator[Database]:
 
 @pytest.fixture
 async def empty_database(database: Database) -> Database:
-    async with database.transaction() as db:
-        # One statement, because each one waits for the database, and each test runs this.
-        deletes = "; ".join(f"DELETE FROM {t.name}" for t in reversed(Base.metadata.sorted_tables))
-        await db.execute(text(f"DO $$ BEGIN {deletes}; END $$"))
-        # The migration adds the owner's learner, so each test starts with it too.
-        db.add(Learner(spends_owner_budget=True))
+    await empty(database)
     return database
 
 
