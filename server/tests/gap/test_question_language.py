@@ -73,11 +73,13 @@ async def test_the_note_after_the_last_try_names_no_language_for_a_question(
     assert RULE not in note
 
 
+@pytest.mark.parametrize("name", ["Concept C1", "Concept C2"])
 @pytest.mark.parametrize("text", ["All of it.", None])
 async def test_only_a_note_after_a_message_says_that_the_question_still_asks_for_every_open_part(
-    client: httpx.AsyncClient, ai: ScriptedAi, text: str | None
+    client: httpx.AsyncClient, ai: ScriptedAi, text: str | None, name: str
 ) -> None:
-    material_id = await in_work(client, ai)
+    # C1 has one question and C2 has two.
+    material_id = await in_work(client, ai, name)
     ai.scripts["tutor"] = [tried()]
 
     await explain(client, material_id, text)
