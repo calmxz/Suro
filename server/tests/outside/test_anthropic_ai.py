@@ -533,3 +533,17 @@ async def test_a_break_during_an_advisor_call_counts_the_advisor_at_its_cap() ->
 
     # It read about the whole input: 1,000,000 + 300 + 200 tokens.
     assert reply.attempts[-1] == Attempt("claude-opus-5-5", 1_000_500, 2048, 0, 0)
+
+
+async def test_a_refusal_keeps_the_category_and_the_explanation_of_anthropic() -> None:
+    details = {"type": "refusal", "category": "bio", "explanation": "It names a pathogen."}
+    refusal = {
+        "type": "message_delta",
+        "delta": {"stop_reason": "refusal", "stop_sequence": None, "stop_details": details},
+        "usage": {"output_tokens": 0},
+    }
+
+    reply = await anthropic([START, refusal, {"type": "message_stop"}]).send(split_request())
+
+    assert (reply.stop_reason, reply.refusal_category) == ("refusal", "bio")
+    assert reply.refusal_explanation == "It names a pathogen."
