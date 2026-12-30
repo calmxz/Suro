@@ -139,7 +139,12 @@ export function Sessions({
         if (loads.current === before) {
           setSessions(answer.value);
         } else {
-          // The list was asked for during the act, so this one can miss a new material.
+          // The list was asked for during the act, so the answer of the act can miss a new material.
+          // It is sure only about its own session.
+          const mine = answer.value.filter((session) => session.id === id);
+          setSessions(
+            (now) => now?.flatMap((session) => (session.id === id ? mine : session)) ?? null,
+          );
           setReloads((count) => count + 1);
         }
         setOpen((now) => (now?.id === id ? null : now));

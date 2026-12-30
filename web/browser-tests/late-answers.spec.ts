@@ -1,5 +1,5 @@
 import { expect } from '@playwright/test';
-import type { Route } from '@playwright/test';
+import type { Page, Route } from '@playwright/test';
 import {
   answerBox,
   give,
@@ -272,4 +272,56 @@ test('a late answer about a session does not take a new material out of the list
 
   await expect(sessions(page).getByRole('listitem')).toHaveCount(count);
   await expect(session(page, first)).toBeHidden();
+});
+
+/** Archives a session while Suro takes a new material, and holds both requests. */
+async function archiveDuringGive(page: Page) {
+  const name = newName();
+  await giveMaterial(page, named(name));
+  const givenRequest = await hold(page, '**/api/materials/text');
+  await give(page, unique('Cells make energy from food.'));
+  const given = await givenRequest();
+  await page.getByRole('button', { name: 'Start learning' }).click();
+  await expect(messageBox(page)).toBeVisible();
+  await toSessions(page);
+  const heldRequest = await hold(page, '**/archived');
+  await session(page, name).getByRole('button', { name: 'Archive' }).click();
+  return { name, given, archived: await heldRequest() };
+}
+
+test('a new material shows when the list was on its way while a late answer came', async ({
+  page,
+}) => {
+  const { name, given, archived } = await archiveDuringGive(page);
+  const old = await archived.fetch();
+  const count = await sessions(page).getByRole('listitem').count();
+  let lists = 0;
+  await page.route('**/api/materials', (route) => {
+    lists += 1;
+    // The first list stays on its way.
+    return lists === 1 ? undefined : route.continue();
+  });
+  await given.continue();
+  await expect.poll(() => lists).toBe(1);
+
+  await archived.fulfill({ response: old });
+
+  await expect(session(page, name)).toBeHidden();
+  await expect(sessions(page).getByRole('listitem')).toHaveCount(count);
+});
+
+test('an archived session leaves the list, also when the list then does not load again', async ({
+  page,
+}) => {
+  const { name, given, archived } = await archiveDuringGive(page);
+  const count = await sessions(page).getByRole('listitem').count();
+  await given.continue();
+  await expect(sessions(page).getByRole('listitem')).toHaveCount(count + 1);
+  await page.route('**/api/materials', (route) => route.abort());
+
+  await archived.continue();
+
+  await expect(page.getByRole('alert')).toContainText('Suro could not show your sessions.');
+  await expect(session(page, name)).toBeHidden();
+  await expect(sessions(page).getByRole('listitem')).toHaveCount(count);
 });
