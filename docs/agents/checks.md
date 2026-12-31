@@ -41,7 +41,7 @@ After a change to the tutor's instructions, its notes for a side question or a n
 The full check is CI on the pull request.
 
 1. Push the branch, and open the pull request as a draft if there is none. Push when no review is running and no finding is open, because a new push stops the run before it.
-2. Wait for the result with `gh pr checks <number> --watch` in the background. Meanwhile, click through the app as the learner, if the change needs it.
+2. Wait for the result, as "Verify after the last push" in `docs/agents/pull-request.md` describes. Meanwhile, click through the app as the learner, if the change needs it.
 3. If CI fails, read `gh run view <id> --log-failed`, repeat the failed test here, and fix it. If the fix changes what a learner sees, click through it again.
 
 Run the full check on this computer, with `uv run check.py` from the repo root, only for code that goes straight to `main`, or when CI does not work. It takes about 4 minutes, and Docker must be running. Make it the whole command, and edit nothing while it runs.
