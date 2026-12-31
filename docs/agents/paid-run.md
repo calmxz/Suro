@@ -24,7 +24,7 @@ For each of them:
 2. Go to the main folder of the repo, with the branch of the ticket checked out. A worktree has no `.env`, and the agent must not open or copy that file.
 3. Run `docker compose up --detach --wait` in the repo root.
 4. Read `docs/local/kept-files.md`. If a new copy would remove something that it lists, stop and ask the owner. Then run `uv run migrate.py copy` in `server/`. The run uses the copy `suro_dev`, and never `suro`: see ADR 0023.
-5. Run `uv run alembic upgrade head` in `server/`.
+5. Run `uv run alembic upgrade head` in `server/`. Then run `uv run python -m tests.paid_run_copy files` there, and keep the list for step 15.
 6. Run `uv run --env-file ../.env python -m tests.paid_run server` in `server/`. If port 8000 is in use, ask the owner to stop the other server.
 7. Run `uv run python -m tests.paid_run sessions` in `server/`. It lists each session, its state, and the objective that opens next.
 8. Choose a session in the state that the ticket needs, or give a new material.
@@ -34,7 +34,7 @@ For each of them:
 12. Read each reply as the learner sees it. Note each fault, also a fault outside the ticket.
 13. Stop each server that you started.
 14. Write the results, the cost, and each fault in a comment on the ticket. The next copy removes the ledger lines of this run.
-15. Run `uv run python -m tests.paid_run_copy files` in `server/`. It also lists the files of the sessions that came with the copy, and `suro` still uses them. Add only each file that this run left at Anthropic to the cleanup list in `docs/local/owner-tasks.md`.
+15. Run `uv run python -m tests.paid_run_copy files` in `server/`. Compare the list with the one of step 5. Add only each file that is new to the cleanup list in `docs/local/owner-tasks.md`. Do not add a file of the list of step 5. The sessions in `suro` still use it.
 
 Do not continue after a result that you did not expect. Each new request costs money.
 

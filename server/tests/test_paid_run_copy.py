@@ -9,10 +9,18 @@ from sqlalchemy import DateTime, text, update
 
 from suro.assessment.assessment_models import AssessmentQuestion
 from suro.database import Database
-from suro.models import Base, DoubtedStatement, Material, QuizQuestion, TutorConversation
+from suro.models import (
+    Base,
+    DoubtedStatement,
+    FileToDelete,
+    Material,
+    QuizQuestion,
+    TutorConversation,
+)
 from tests import paid_run_copy
 from tests.assessment_support import (
     ask_check,
+    ask_start,
     assessed,
     can_check,
     quizzed_all,
@@ -20,7 +28,6 @@ from tests.assessment_support import (
     write_asked,
 )
 from tests.gap_support import answer_try, at_try_question, later, tried
-    ask_start,
 from tests.objective_support import quizzed_known
 from tests.quiz_support import REFUSED, in_quiz, judged, ready, settled, taught, view
 from tests.refusal_support import again, can_try_again, concept_of, quizzed_but_c1
@@ -184,13 +191,6 @@ async def _finished(client: httpx.AsyncClient, ai: ScriptedAi, clock: FixedClock
     return material_id
 
 
-@pytest.mark.usefixtures("as_copy")
-@pytest.mark.parametrize(
-    ("state", "name"),
-    [
-        ("two questions", "C2"),
-        ("open new try", "C1"),
-        ("new try with a gap", "C1"),
 async def _assessment_started(client: httpx.AsyncClient, ai: ScriptedAi) -> int:
     material_id = await quizzed_all(client, ai)
     await start(client, material_id)
@@ -213,11 +213,21 @@ async def _left_for_later(client: httpx.AsyncClient, ai: ScriptedAi) -> int:
     return material_id
 
 
+@pytest.mark.usefixtures("as_copy")
+@pytest.mark.parametrize(
+    ("state", "name"),
+    [
+        ("two questions", "C2"),
+        ("open new try", "C1"),
+        ("new try with a gap", "C1"),
         ("new try with a move on", "C1"),
         ("quiz", "C1"),
         ("teaching", "C1"),
         ("teaching", "C5"),
         ("final assessment over", "C1"),
+        ("final assessment started", "C1"),
+        ("refused in the final assessment", "C1"),
+        ("left for later", "C1"),
     ],
 )
 async def test_refuse_changes_nothing_where_no_refusal_could_lead(
@@ -225,9 +235,6 @@ async def test_refuse_changes_nothing_where_no_refusal_could_lead(
     ai: ScriptedAi,
     clock: FixedClock,
     empty_database: Database,
-        ("final assessment started", "C1"),
-        ("refused in the final assessment", "C1"),
-        ("left for later", "C1"),
     state: str,
     name: str,
 ) -> None:
@@ -239,6 +246,9 @@ async def test_refuse_changes_nothing_where_no_refusal_could_lead(
         "quiz": lambda: in_quiz(client, ai),
         "teaching": lambda: ready(client, ai),
         "final assessment over": lambda: _finished(client, ai, clock),
+        "final assessment started": lambda: _assessment_started(client, ai),
+        "refused in the final assessment": lambda: _refused_in_assessment(client, ai),
+        "left for later": lambda: _left_for_later(client, ai),
     }
     material_id = await starts[state]()
     before = await view(client, material_id)
@@ -246,9 +256,6 @@ async def test_refuse_changes_nothing_where_no_refusal_could_lead(
     with pytest.raises(SystemExit, match="cannot prepare this concept now"):
         await paid_run_copy.run(empty_database, ["refuse", str(concept_of(before, name)["id"])])
 
-        "final assessment started": lambda: _assessment_started(client, ai),
-        "refused in the final assessment": lambda: _refused_in_assessment(client, ai),
-        "left for later": lambda: _left_for_later(client, ai),
     assert await view(client, material_id) == before
 
 
@@ -296,3 +303,36 @@ async def test_the_files_name_their_material(
         f"material {material_id} file_of_material",
         f"conversation of material {material_id} {conversation.file_id}",
     ]
+
+
+async def test_the_files_name_one_that_a_deleted_session_left(
+    client: httpx.AsyncClient,
+    ai: ScriptedAi,
+    empty_database: Database,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    material_id = await started(client, ai)
+    ai.keeps = {f"file_scripted_{n}" for n in range(1, len(ai.uploads) + 1)}
+    assert (await client.delete(f"/api/materials/{material_id}")).status_code == 200
+    left = [f.name for f in await rows(empty_database, FileToDelete) if f.service == "anthropic"]
+    assert left
+
+    await paid_run_copy.run(empty_database, ["files"])
+
+    assert capsys.readouterr().out.splitlines() == [f"of a deleted session {n}" for n in left]
+
+
+@pytest.mark.usefixtures("as_copy")
+@pytest.mark.parametrize("hours", ["0", "nan", "inf", "1e300"])
+async def test_pause_refuses_hours_that_it_cannot_use(empty_database: Database, hours: str) -> None:
+    with pytest.raises(SystemExit, match="Give a number of hours"):
+        await paid_run_copy.run(empty_database, ["pause", "1", hours])
+
+
+@pytest.mark.usefixtures("as_copy")
+@pytest.mark.parametrize("arguments", [["pause", "99", "2"], ["refuse", "99"], ["questions", "99"]])
+async def test_an_action_names_an_id_that_does_not_exist(
+    empty_database: Database, arguments: list[str]
+) -> None:
+    with pytest.raises(SystemExit, match=r"There is no \w+ 99\."):
+        await paid_run_copy.run(empty_database, arguments)

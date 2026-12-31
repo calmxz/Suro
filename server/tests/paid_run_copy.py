@@ -2,7 +2,8 @@
 
 Run it in server/: uv run python -m tests.paid_run_copy <action> ...
   files                       lists each file at Anthropic that the copy names, also those of the
-                              sessions that came with the copy, which the main database still uses
+                              sessions that came with the copy, which the main database still uses,
+                              and those of a deleted session that are not deleted yet
   questions <material id>     lists the questions of the quizzes, of the final assessment, and of
                               each new check, with their IDs, also those that Suro did not ask yet
   pause <material id> <hours> moves the session back in time, as if the learner had been away
@@ -33,11 +34,12 @@ from suro.gap.gap_rules import (
     gap_concept,
     objective_over,
 )
-from suro.models import (
 from suro.judge.judging import make_unavailable
+from suro.models import (
     Concept,
     DoubtCheck,
     DoubtedStatement,
+    FileToDelete,
     MasteryRecord,
     Material,
     Objective,
@@ -57,6 +59,8 @@ CANNOT_REFUSE = (
     "its objective is over, and no question is open. The concept has no refusal, and does not wait "
     "for later."
 )
+# A year. A much larger number leaves the range of a date.
+MOST_HOURS = 24 * 365
 
 
 async def only_the_copy(db: AsyncSession) -> None:
@@ -82,10 +86,22 @@ async def files(database: Database) -> None:
             print("material", material_id, file_id)
         for material_id, file_id in of_conversations:
             print("conversation of material", material_id, file_id)
+        for name in await db.scalars(
+            select(FileToDelete.name)
+            .where(FileToDelete.service == "anthropic")
+            .order_by(FileToDelete.id)
+        ):
+            print("of a deleted session", name)
+
+
+async def must_exist(db: AsyncSession, material_id: int) -> None:
+    if await db.get(Material, material_id) is None:
+        sys.exit(f"There is no material {material_id}.")
 
 
 async def questions(database: Database, material_id: int) -> None:
     async with database.transaction() as db:
+        await must_exist(db, material_id)
         for model, number in (
             (QuizQuestion, literal(0)),
             (AssessmentQuestion, AssessmentQuestion.check_number),
@@ -110,8 +126,9 @@ async def pause(database: Database, material_id: int, hours: float) -> None:
     With only some of them moved, a finished final assessment looks like an open new check. The
     lines of the ledger and of the OCR stay, because the limits of the month count them.
     """
-    if hours <= 0:
-        sys.exit("Give a number of hours above 0.")
+    # This is false for "nan" too.
+    if not 0 < hours <= MOST_HOURS:
+        sys.exit(f"Give a number of hours above 0, and at most {MOST_HOURS}.")
     concepts = (
         select(Concept.id)
         .join(Objective, Objective.id == Concept.objective_id)
@@ -134,8 +151,7 @@ async def pause(database: Database, material_id: int, hours: float) -> None:
     }
     async with database.transaction() as db:
         await only_the_copy(db)
-        if await db.get(Material, material_id) is None:
-            sys.exit(f"There is no material {material_id}.")
+        await must_exist(db, material_id)
         for model, of in of_session.items():
             times = [c for c in model.__table__.columns if isinstance(c.type, DateTime)]
             moved = {time.name: time - timedelta(hours=hours) for time in times}
@@ -153,6 +169,7 @@ async def refuse(database: Database, concept_id: int) -> None:
         current = await conversation_of(db, objective.material_id)
         own = await conversation_with(db, objective.material_id, concept_id, AGAIN_STATES)
         # Before the change, because a quiz with no other question would look over after it.
+        # A concept that waits for later has no quiz after its explanation.
         if (
             concept.unavailable
             or concept.for_later
@@ -171,7 +188,6 @@ async def refuse(database: Database, concept_id: int) -> None:
             sys.exit(CANNOT_REFUSE)
     what = "a refused verdict" if verdict else "a refused explanation"
     print(f"The concept {concept_id} is as after {what}. Now run the action again.")
-        # A concept that waits for later has no quiz after its explanation.
 
 
 async def refused_answer(db: AsyncSession, concept: Concept) -> bool:
