@@ -70,6 +70,7 @@ def add_assessment_routes(
     async def view(material_id: int) -> TeachingView:
         return await teaching_view(database, replies, outside.clock, material_id)
 
+    @replies.claiming()
     async def claim_start(material_id: int, message_id: MessageId = None) -> Events:
         now = outside.clock.now()
         async with database.transaction() as db:
@@ -114,6 +115,7 @@ def add_assessment_routes(
         async for event in streamed(events, lambda: view(material_id)):
             yield event
 
+    @replies.claiming()
     async def claim_check(
         material_id: int, body: ConceptToCheck, message_id: MessageId = None
     ) -> Events:

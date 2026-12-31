@@ -141,6 +141,7 @@ async def streamed(
 def add_teaching_routes(
     app: FastAPI, database: Database, outside: OutsideServices, replies: TutorReplies
 ) -> None:
+    @replies.claiming()
     async def claim_start(material_id: int, message_id: MessageId = None) -> Events:
         now = outside.clock.now()
         async with database.transaction() as db:
@@ -154,6 +155,7 @@ def add_teaching_routes(
             replies, Claim(learner.id, material_id, now, message_id), objective.id
         )
 
+    @replies.claiming()
     async def claim_answer(
         material_id: int, message: LearnerMessage, message_id: MessageId = None
     ) -> Events:

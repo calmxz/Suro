@@ -84,6 +84,7 @@ def add_open_try_routes(
     async def view(material_id: int) -> TeachingView:
         return await teaching_view(database, replies, outside.clock, material_id)
 
+    @replies.claiming()
     async def claim_side_question(
         material_id: int, body: SideQuestion, message_id: MessageId = None
     ) -> Events:

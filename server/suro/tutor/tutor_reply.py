@@ -9,7 +9,8 @@ the page does not stop a paid reply: Suro saves it.
 import asyncio
 import json
 import logging
-from collections.abc import Awaitable, Callable
+from collections.abc import AsyncGenerator, Awaitable, Callable
+from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from typing import Any, Literal
 from uuid import UUID
@@ -120,6 +121,18 @@ class TutorReplies:
         self.checks = doubting.DoubtChecks(database, outside)
         # The last reply on each material, if it failed.
         self.failed: dict[int, FailedReply] = {}
+        self._claiming = asyncio.Lock()
+
+    @asynccontextmanager
+    async def claiming(self) -> AsyncGenerator[None]:
+        """Makes the claim of a step and the start of its reply one unit, so that no other request
+        looks for the reply in between.
+
+        Enter it before the transaction, never inside one: whoever holds it waits for a connection.
+        Never wait for an AI call or for the end of a reply inside it.
+        """
+        async with self._claiming:
+            yield
 
     def running_on(self, material_id: int) -> RunningReply | None:
         """The reply that Suro writes on the material now, if any."""
@@ -156,6 +169,8 @@ class TutorReplies:
 
         Words give the words of a failure. Said is the learner's text, if the request has one.
         """
+        if not self._claiming.locked():
+            raise RuntimeError("A reply started outside `claiming`, which its claim needs too.")
         events: Events = asyncio.Queue()
         running = RunningReply(claim, said, [events])
 

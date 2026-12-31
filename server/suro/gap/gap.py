@@ -221,6 +221,7 @@ def add_gap_routes(
                 await work_on(db, material_id, conversation, body.concept_id, now)
         return await view(material_id)
 
+    @replies.claiming()
     async def claim_explain(
         material_id: int, body: Unclear, message_id: MessageId = None
     ) -> Events:
@@ -270,6 +271,7 @@ def add_gap_routes(
         async for event in streamed(events, lambda: view(material_id)):
             yield event
 
+    @replies.claiming()
     async def claim_again(
         material_id: int, body: GapChoice, message_id: MessageId = None
     ) -> Events:
