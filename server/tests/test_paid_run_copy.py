@@ -19,10 +19,11 @@ from tests.assessment_support import (
     start,
     write_asked,
 )
-from tests.gap_support import answer_try, at_try_question, tried
+from tests.gap_support import answer_try, at_try_question, later, tried
+    ask_start,
 from tests.objective_support import quizzed_known
-from tests.quiz_support import in_quiz, judged, ready, settled, taught, view
-from tests.refusal_support import again, can_try_again, concept_of
+from tests.quiz_support import REFUSED, in_quiz, judged, ready, settled, taught, view
+from tests.refusal_support import again, can_try_again, concept_of, quizzed_but_c1
 from tests.review_support import in_review
 from tests.support import FixedClock, ScriptedAi
 from tests.teaching_support import handoff, rated, rows, said, send, started, tutor_requests
@@ -190,6 +191,28 @@ async def _finished(client: httpx.AsyncClient, ai: ScriptedAi, clock: FixedClock
         ("two questions", "C2"),
         ("open new try", "C1"),
         ("new try with a gap", "C1"),
+async def _assessment_started(client: httpx.AsyncClient, ai: ScriptedAi) -> int:
+    material_id = await quizzed_all(client, ai)
+    await start(client, material_id)
+    return material_id
+
+
+async def _refused_in_assessment(client: httpx.AsyncClient, ai: ScriptedAi) -> int:
+    material_id = await quizzed_all(client, ai)
+    ai.scripts["question_writer"] = [REFUSED]
+    await ask_start(client, material_id)
+    assert "C1" in can_try_again(await view(client, material_id))
+    return material_id
+
+
+async def _left_for_later(client: httpx.AsyncClient, ai: ScriptedAi) -> int:
+    material_id = await quizzed_but_c1(client, ai)
+    ai.scripts["tutor"] = [said("Here is C1.")]
+    await again(client, material_id, "C1")
+    assert (await later(client, material_id)).status_code == 200
+    return material_id
+
+
         ("new try with a move on", "C1"),
         ("quiz", "C1"),
         ("teaching", "C1"),
@@ -202,6 +225,9 @@ async def test_refuse_changes_nothing_where_no_refusal_could_lead(
     ai: ScriptedAi,
     clock: FixedClock,
     empty_database: Database,
+        ("final assessment started", "C1"),
+        ("refused in the final assessment", "C1"),
+        ("left for later", "C1"),
     state: str,
     name: str,
 ) -> None:
@@ -217,9 +243,12 @@ async def test_refuse_changes_nothing_where_no_refusal_could_lead(
     material_id = await starts[state]()
     before = await view(client, material_id)
 
-    with pytest.raises(SystemExit, match="cannot work on this concept now"):
+    with pytest.raises(SystemExit, match="cannot prepare this concept now"):
         await paid_run_copy.run(empty_database, ["refuse", str(concept_of(before, name)["id"])])
 
+        "final assessment started": lambda: _assessment_started(client, ai),
+        "refused in the final assessment": lambda: _refused_in_assessment(client, ai),
+        "left for later": lambda: _left_for_later(client, ai),
     assert await view(client, material_id) == before
 
 

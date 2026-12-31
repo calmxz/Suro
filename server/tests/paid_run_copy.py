@@ -9,7 +9,8 @@ Run it in server/: uv run python -m tests.paid_run_copy <action> ...
   refuse <concept id>         puts the concept in the state after a refusal: then run the action
                               "again" of paid_run.py. It stops where "again" cannot work, such as
                               during the teaching or a quiz. A concept with an answer needs exactly
-                              one quiz question, no new try, and no final assessment yet. With no
+                              one quiz question, no new try, and no final assessment yet. No
+                              concept may have a refusal already, or wait for later. With no
                               answer, an explanation that Suro gave stays in the conversation
 
 Run pause and refuse while Suro reads and writes nothing for the session. They change the copy.
@@ -33,6 +34,7 @@ from suro.gap.gap_rules import (
     objective_over,
 )
 from suro.models import (
+from suro.judge.judging import make_unavailable
     Concept,
     DoubtCheck,
     DoubtedStatement,
@@ -50,9 +52,10 @@ from suro.settings import COPY_DATABASE, LOCAL_DATABASE_URL
 from suro.tutor.tutor_queries import conversation_of
 
 CANNOT_REFUSE = (
-    'REFUSED: "again" cannot work on this concept now. Take a concept with no answer, or with '
+    "REFUSED: the script cannot prepare this concept now. Take a concept with no answer, or with "
     "exactly one quiz question, a verdict, no new try, and no final assessment yet. The teaching of "
-    "its objective is over, and no question is open."
+    "its objective is over, and no question is open. The concept has no refusal, and does not wait "
+    "for later."
 )
 
 
@@ -151,7 +154,9 @@ async def refuse(database: Database, concept_id: int) -> None:
         own = await conversation_with(db, objective.material_id, concept_id, AGAIN_STATES)
         # Before the change, because a quiz with no other question would look over after it.
         if (
-            current is None
+            concept.unavailable
+            or concept.for_later
+            or current is None
             or own is None
             or not can_open_again(
                 current, over=await objective_over(db, current, SystemClock().now())
@@ -160,12 +165,13 @@ async def refuse(database: Database, concept_id: int) -> None:
             sys.exit(CANNOT_REFUSE)
         verdict = await refused_answer(db, concept)
         if not verdict:
-            concept.unavailable = True
+            await make_unavailable(db, concept_id, None)
         await db.flush()
         if (await gap_concept(db, own, concept_id)).again() is None:
             sys.exit(CANNOT_REFUSE)
     what = "a refused verdict" if verdict else "a refused explanation"
     print(f"The concept {concept_id} is as after {what}. Now run the action again.")
+        # A concept that waits for later has no quiz after its explanation.
 
 
 async def refused_answer(db: AsyncSession, concept: Concept) -> bool:
