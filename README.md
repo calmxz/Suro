@@ -130,4 +130,4 @@ Edward Andrew Alverde, [@calmxz](https://github.com/calmxz) on GitHub.
 
 ## License
 
-Copyright (c) 2026 Edward Andrew Alverde. All rights reserved. This is not an open source project. You can read the code, and run an unmodified copy on your own computer to evaluate it. [`LICENSE`](LICENSE) has the terms, and the exception for text from other works.
+Copyright (c) 2026-2027 Edward Andrew Alverde. All rights reserved. This is not an open source project. You can read the code, and run an unmodified copy on your own computer to evaluate it. [`LICENSE`](LICENSE) has the terms, and the exception for text from other works.
