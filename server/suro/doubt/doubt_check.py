@@ -34,8 +34,8 @@ SCHEMA = {
     "additionalProperties": False,
 }
 
-# Sonnet 5.6 missed an error at the end of a range until the second paragraph told it how to check:
-# see ADR 0016, point 16.
+# Sonnet 5.6 missed an error at the end of a range until this text told it how to check: see ADR 0016,
+# point 16.
 INSTRUCTIONS = """Check these pages of the material: {pages}. Any other page of the file is context only.
 
 Read every sentence on these pages, and test each one before you go on. Work out each calculation again. Compare each sentence on a table, a figure, or an example with the numbers there. When a sentence covers a range, such as "from 10 to 50" or "less than 8", test the first and the last value of the range too.
