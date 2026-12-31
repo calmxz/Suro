@@ -13,10 +13,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from suro.database import Database
 from suro.gap import open_try
+from suro.material.materials import Claim
 from suro.models import Learner
 from suro.outside import AiReply, OutsideServices
 from suro.outside.storage import LocalStorage
 from suro.teaching import teaching
+from suro.tutor import tutor
+from suro.tutor.tutor_events import Emit, Replied, TutorEvent
 from suro.tutor.tutor_reply import TutorReplies
 from tests.assessment_support import (
     CHECK,
@@ -322,6 +325,30 @@ async def test_an_answer_of_a_try_is_taken_while_a_reply_on_another_material_sta
 
     assert events(await start)[-1]["type"] == "replied"
     assert answered.status_code == 200, answered.text
+
+
+async def test_a_reply_cannot_look_for_an_earlier_one_with_the_mark_of_its_request(
+    empty_database: Database, ai: ScriptedAi, clock: FixedClock, storage: LocalStorage
+) -> None:
+    outside = OutsideServices(ai=ai, clock=clock, storage=storage)
+    replies = TutorReplies(empty_database, outside, tutor.TutorForm())
+    errors: list[str] = []
+
+    async def work(_: Emit) -> TutorEvent:
+        async with empty_database.transaction() as db:
+            try:
+                await replies.earlier(db, 1, None)
+            except RuntimeError as error:
+                errors.append(str(error))
+        return Replied()
+
+    async with replies.claiming():
+        ended = replies.run(Claim(1, 1, clock.now()), work, words=str)
+    async with asyncio.timeout(5):
+        while await ended.get() is not None:
+            pass
+
+    assert errors == ["A request looked for an earlier reply outside `claiming`."]
 
 
 async def test_a_route_that_forgets_claiming_fails_before_its_claim(

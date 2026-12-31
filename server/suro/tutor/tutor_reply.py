@@ -43,7 +43,8 @@ from suro.tutor.tutor_queries import has_message
 
 log = logging.getLogger(__name__)
 
-_is_claiming: ContextVar[bool] = ContextVar("is_claiming", default=False)
+# The task inside `claiming`. The task of a reply gets a copy of this, but is another task.
+_claimer: ContextVar[asyncio.Task[Any] | None] = ContextVar("claimer", default=None)
 
 # After a refusal, a reply can go on with one more call, so the count of its calls has no fixed
 # limit. No call starts so late that it can still run when the step expires.
@@ -135,11 +136,11 @@ class TutorReplies:
         Never wait for an AI call or for the end of a reply inside it.
         """
         async with self._claiming:
-            token = _is_claiming.set(True)
+            token = _claimer.set(asyncio.current_task())
             try:
                 yield
             finally:
-                _is_claiming.reset(token)
+                _claimer.reset(token)
 
     def running_on(self, material_id: int) -> RunningReply | None:
         """The reply that Suro writes on the material now, if any."""
@@ -153,7 +154,7 @@ class TutorReplies:
         None: no such request is saved or runs. Only for a request inside `claiming`.
         """
         # Here and not in `run`: before the claim, a failure leaves no step that nothing ends.
-        if not _is_claiming.get():
+        if _claimer.get() is not asyncio.current_task():
             raise RuntimeError("A request looked for an earlier reply outside `claiming`.")
         events: Events = asyncio.Queue()
         # Before the saved ones: a reply saves its turns before it ends its step.
