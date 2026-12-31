@@ -11,6 +11,7 @@ import json
 import logging
 from collections.abc import AsyncGenerator, Awaitable, Callable
 from contextlib import asynccontextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass
 from typing import Any, Literal
 from uuid import UUID
@@ -41,6 +42,8 @@ from suro.tutor.tutor_events import (
 from suro.tutor.tutor_queries import has_message
 
 log = logging.getLogger(__name__)
+
+_is_claiming: ContextVar[bool] = ContextVar("is_claiming", default=False)
 
 # After a refusal, a reply can go on with one more call, so the count of its calls has no fixed
 # limit. No call starts so late that it can still run when the step expires.
@@ -125,14 +128,18 @@ class TutorReplies:
 
     @asynccontextmanager
     async def claiming(self) -> AsyncGenerator[None]:
-        """Makes the claim of a step and the start of its reply one unit, so that no other request
-        looks for the reply in between.
+        """Makes the claim of a step and the start of its reply one unit, so that a repeat cannot
+        look for the reply in between.
 
         Enter it before the transaction, never inside one: whoever holds it waits for a connection.
         Never wait for an AI call or for the end of a reply inside it.
         """
         async with self._claiming:
-            yield
+            token = _is_claiming.set(True)
+            try:
+                yield
+            finally:
+                _is_claiming.reset(token)
 
     def running_on(self, material_id: int) -> RunningReply | None:
         """The reply that Suro writes on the material now, if any."""
@@ -143,8 +150,11 @@ class TutorReplies:
     ) -> Events | None:
         """The end of the reply to an earlier request with this ID, saved or still in progress.
 
-        None: no such request is saved or runs.
+        None: no such request is saved or runs. Only for a request inside `claiming`.
         """
+        # Here and not in `run`: before the claim, a failure leaves no step that nothing ends.
+        if not _is_claiming.get():
+            raise RuntimeError("A request looked for an earlier reply outside `claiming`.")
         events: Events = asyncio.Queue()
         # Before the saved ones: a reply saves its turns before it ends its step.
         for reply in self.running.values():
@@ -169,8 +179,6 @@ class TutorReplies:
 
         Words give the words of a failure. Said is the learner's text, if the request has one.
         """
-        if not self._claiming.locked():
-            raise RuntimeError("A reply started outside `claiming`, which its claim needs too.")
         events: Events = asyncio.Queue()
         running = RunningReply(claim, said, [events])
 

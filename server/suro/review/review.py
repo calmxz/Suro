@@ -37,7 +37,7 @@ from suro.teaching.teaching import (
 )
 from suro.teaching.teaching_view import TeachingView, teaching_view
 from suro.tutor.tutor import PRACTICE_TYPE_WORDS, PracticeType
-from suro.tutor.tutor_events import Events, Failed
+from suro.tutor.tutor_events import Failed
 from suro.tutor.tutor_queries import ObjectiveConcepts, conversation_of, objectives_of
 from suro.tutor.tutor_reply import TutorReplies
 
@@ -188,8 +188,17 @@ def add_review_routes(
         tasks.add_task(run_change, database, outside, claim, body.text)
         return shown
 
-    @replies.claiming()
-    async def claim_known(material_id: int, body: KnownObjective) -> Events:
+    @app.post(
+        "/api/materials/{material_id}/objectives/know",
+        operation_id="knowObjective",
+        responses={status: {"model": Problem} for status in (404, 409, 429, 503)},
+    )
+    async def know_objective(material_id: int, body: KnownObjective) -> TeachingView:
+        """The learner knows an objective: its quiz opens with no teaching.
+
+        At the review, this is any objective. Between two objectives, it is the next one. It
+        changes no record: only a verdict does.
+        """
         now = outside.clock.now()
         async with database.transaction() as db:
             learner, _ = await ready_material(db, material_id)
@@ -205,20 +214,9 @@ def add_review_routes(
                 raise HTTPException(409, NO_QUESTION)
             await claim_step(db, learner, now, used_up=QUIZ_USED_UP, busy=BUSY)
         # After the transaction: the task must not start inside it.
-        return teaching_reply.know(replies, Claim(learner.id, material_id, now), body.objective_id)
-
-    @app.post(
-        "/api/materials/{material_id}/objectives/know",
-        operation_id="knowObjective",
-        responses={status: {"model": Problem} for status in (404, 409, 429, 503)},
-    )
-    async def know_objective(material_id: int, body: KnownObjective) -> TeachingView:
-        """The learner knows an objective: its quiz opens with no teaching.
-
-        At the review, this is any objective. Between two objectives, it is the next one. It
-        changes no record: only a verdict does.
-        """
-        events = await claim_known(material_id, body)
+        events = teaching_reply.know(
+            replies, Claim(learner.id, material_id, now), body.objective_id
+        )
         failed = [event async for event in events_of(events) if isinstance(event, Failed)]
         if failed:
             raise HTTPException(503, failed[0].detail)
