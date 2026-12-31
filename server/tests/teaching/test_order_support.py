@@ -12,7 +12,6 @@ from suro.doubt import doubting
 from suro.models import DoubtCheck, TutorTurn
 from suro.outside.storage import LocalStorage
 from suro.teaching import teaching_reply
-from suro.tutor import tutor_reply
 from suro.tutor.tutor_reply import TutorReplies
 from tests.conftest import TEST_DATABASE
 from tests.order_starts import Orders
@@ -114,7 +113,14 @@ async def test_a_repeat_that_misses_the_reply_that_runs_breaks_a_rule(
 async def test_a_repeat_between_the_claim_and_the_reply_breaks_a_rule_with_no_lock(
     orders: Orders, order: Order, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(tutor_reply.asyncio, "Lock", nullcontext)
+    init = TutorReplies.__init__
+
+    def has_no_lock(self: TutorReplies, *args: Any) -> None:
+        init(self, *args)
+        # Not `asyncio.Lock` itself: the connections that open meanwhile would lose theirs too.
+        monkeypatch.setattr(self, "_claiming", nullcontext())
+
+    monkeypatch.setattr(TutorReplies, "__init__", has_no_lock)
 
     with pytest.raises(RuleBroken, match="Rule 6: Suro was busy"):
         await orders.run(order)
