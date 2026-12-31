@@ -55,10 +55,11 @@ from tutor_set.moments import GRADED_ON, SET_FOLDER, calls_of, load
 from tutor_set.report import report, table
 
 REPORT = "report.gen.md"
-# For the estimate. The tokens are from six calls of #210 on this model and effort level, which
-# wrote 496 to 1,461 output tokens. Text in Filipino has fewer characters in a token than English.
-CHARACTERS_PER_TOKEN = 2.5
-LIKELY_OUTPUT_TOKENS = 900
+# For the estimate, measured in the trial run of 2026-12-31 on this model and effort level only: 8
+# calls with 2.7 to 3.3 characters in a token. A reply to a side question had about 300 output
+# tokens, and one with a new question about 1,350. The likely number is the mean of a whole run.
+CHARACTERS_PER_TOKEN = 3
+LIKELY_OUTPUT_TOKENS = 700
 WORST_OUTPUT_TOKENS = 2000
 MEASURED = ("claude-sonnet-5-6", "low")
 
@@ -182,7 +183,7 @@ def cost_of(requests: list[AiRequest], output_tokens: int, *, stored: bool) -> D
 
 
 def tokens_in(text: str) -> int:
-    return int(len(text) / CHARACTERS_PER_TOKEN)
+    return len(text) // CHARACTERS_PER_TOKEN
 
 
 def grade(file: Path, runs: Path) -> None:

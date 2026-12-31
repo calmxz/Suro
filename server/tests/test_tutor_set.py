@@ -165,7 +165,7 @@ async def test_the_estimate_expects_that_a_repeat_finds_the_whole_request(
     file = folder / "exported.json"
     moments = json.loads(file.read_text(encoding="utf-8"))
     # A million tokens cost $2.50 to store, and $0.10 to find.
-    moments[0]["pages"] = "a" * 2_500_000
+    moments[0]["pages"] = "a" * 3_000_000
     file.write_text(json.dumps(moments), encoding="utf-8")
     await run(folder, ScriptedTutor(), "estimate", "--only", "S01")
 
