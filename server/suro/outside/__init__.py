@@ -59,8 +59,17 @@ class Attempt:
 
 def text_of(content: list[dict[str, Any]]) -> str:
     """The text of a reply, from its content blocks."""
-    # After a fallback, the next model continues the text of the one before it.
-    return "".join(block["text"] for block in content if block["type"] == "text")
+    text = ""
+    # After a fallback, the next model continues the text of the one before it. Any other text block
+    # starts the reply again, and the one before it can hold unfinished JSON. A blank one holds nothing.
+    continues = False
+    for block in content:
+        if block["type"] == "fallback":
+            continues = True
+        elif block["type"] == "text" and block["text"].strip():
+            text = text + block["text"] if continues else block["text"]
+            continues = False
+    return text
 
 
 @dataclass(frozen=True)
@@ -78,6 +87,9 @@ class AiReply:
     refused_in_part: bool = False
     # Why the last model refused, in the words of Anthropic. It is not for the learner.
     refusal_explanation: str | None = None
+    # The part of the output tokens that was thinking. None: the API gave no count for the whole
+    # reply, such as when more than one model ran.
+    thinking_tokens: int | None = None
 
     def text(self) -> str:
         return text_of(self.content)

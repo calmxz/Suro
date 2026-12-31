@@ -253,7 +253,13 @@ def broken_off(stream: BetaAsyncMessageStream[Any], request: AiRequest) -> AiRep
             for block in snapshot.content
             if block.type == "server_tool_use" and block.name == "advisor"
         ]
-    return replace(reply, stop_reason=BROKEN_OFF, attempts=attempts, output_estimated=True)
+    return replace(
+        reply,
+        stop_reason=BROKEN_OFF,
+        attempts=attempts,
+        output_estimated=True,
+        thinking_tokens=None,
+    )
 
 
 def _tokens(blocks: list[Any]) -> int:
@@ -299,6 +305,9 @@ def reply_from_message(
     categories = [message.stop_details.category if message.stop_details else None] + [
         block.trigger.category for block in fallbacks
     ]
+    # Like the rest of the top-level usage, the count is only the last model's after a fallback, and
+    # it leaves the advisor out.
+    details = usage.output_tokens_details if len(attempts) == 1 else None
     return AiReply(
         content=[block.to_dict() for block in message.content],
         stop_reason=message.stop_reason or "",
@@ -309,4 +318,5 @@ def reply_from_message(
         refused_by=tuple(dict.fromkeys(refused_by)),
         refusal_explanation=message.stop_details.explanation if message.stop_details else None,
         refused_in_part=bool(refused_by) and any(b.type == "text" and b.text for b in before),
+        thinking_tokens=details.thinking_tokens if details else None,
     )

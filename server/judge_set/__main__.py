@@ -386,7 +386,7 @@ def result_of(reply: AiReply) -> Call:
             "refusal_explanation": reply.refusal_explanation,
         }
         | used
-        | {"cost": str(used["cost"])}
+        | {"thinking_tokens": reply.thinking_tokens, "cost": str(used["cost"])}
     )
 
 

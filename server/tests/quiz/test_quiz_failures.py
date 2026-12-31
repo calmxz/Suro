@@ -18,7 +18,7 @@ from tests.quiz_support import (
     saved_answers,
     settled,
 )
-from tests.support import FixedClock, Scripted, ScriptedAi, ai_reply, ledger_lines
+from tests.support import OFF_SCHEMA, FixedClock, Scripted, ScriptedAi, ai_reply, ledger_lines
 
 
 async def records(database: Database) -> list:
@@ -65,9 +65,10 @@ async def test_a_judge_call_that_would_fail_again_keeps_no_verdict_and_is_not_re
     [
         ai_reply('{"reason": "Nothing"}'),
         judged("pass"),
+        judged(stop_reason=OFF_SCHEMA),
         ConnectionError("The network is down."),
     ],
-    ids=["no verdict", "unknown verdict", "network error"],
+    ids=["no verdict", "unknown verdict", "off schema", "network error"],
 )
 async def test_a_broken_judge_call_can_be_read_again(
     client: httpx.AsyncClient, empty_database: Database, ai: ScriptedAi, broken: Scripted

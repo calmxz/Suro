@@ -1,7 +1,8 @@
 """Plays the learner for a paid run: one request, then the reply. See docs/agents/paid-run.md.
 
 Run it in server/: uv run python -m tests.paid_run <action> ...
-  server                                 starts the server on the copy of the main database
+  server [<job>=<model>:<effort> ...]    starts the server on the copy of the main database. A job
+                                         with no choice runs as in the server's own code
   sessions                               lists each session, and the objective that opens next
   give <text file>                       gives a material
   material <id>                          shows the material and its state
@@ -42,15 +43,32 @@ import tempfile
 import time
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
+from typing import Any, get_args
 
 import httpx
 import uvicorn
 from sqlalchemy import make_url
 
+from suro.assessment import question_writer
+from suro.doubt import doubt_check
+from suro.judge import judge
+from suro.ledger import PRICES
+from suro.material import reading, split
+from suro.outside import Effort
 from suro.settings import COPY_DATABASE, LOCAL_DATABASE_URL
+from suro.tutor import tutor
 
 PORT = 8000
+# Where the server's code holds the model and the effort of each job. The split has those of a change
+# of the objectives too, the reading those of its second try, and the tutor those of its rating and move.
+JOBS: dict[str, Any] = {
+    "reading_check": reading,
+    "split": split,
+    "doubt_check": doubt_check,
+    "tutor": tutor,
+    "judge": judge,
+    "question_writer": question_writer,
+}
 BASE = f"http://127.0.0.1:{PORT}/api/materials"
 # Seconds to wait for the judge after an answer.
 READING_LIMIT = 120
@@ -64,6 +82,19 @@ def log(action: str, sent: object, status: int, got: object) -> None:
     LOG.parent.mkdir(exist_ok=True)
     with LOG.open("a", encoding="utf-8") as file:
         file.write(json.dumps({**line, "got": got}, ensure_ascii=False) + "\n")
+
+
+def choose(choice: str) -> None:
+    """Sets the model and the effort of a job in this process only: split=claude-sonnet-5-6:low."""
+    job, _, setting = choice.partition("=")
+    model, _, effort = setting.partition(":")
+    if job not in JOBS or model not in PRICES or effort not in get_args(Effort):
+        sys.exit(
+            f"Unknown choice {choice}. Give <job>=<model>:<effort>, with a job of "
+            f"{', '.join(JOBS)}, a model of the price list in ledger.py, and an effort of "
+            f"{', '.join(get_args(Effort))}."
+        )
+    JOBS[job].MODEL, JOBS[job].EFFORT = model, effort
 
 
 def serve() -> None:
@@ -150,7 +181,7 @@ def stream(client: httpx.Client, action: str, url: str, body: dict[str, Any] | N
 def cost(since: int) -> None:
     """Prints each AI call after this line of the ledger, and what they cost together."""
     calls = (
-        "select id, material_id, job, model_served, input_tokens, output_tokens, "
+        "select id, material_id, job, model_served, effort, input_tokens, output_tokens, thinking_tokens, "
         "cache_write_tokens, cache_read_tokens, round(cost, 4) as cost, stop_reason "
         f"from ledger_lines where id > {since} order by id"
     )
@@ -218,7 +249,9 @@ def answer_all(client: httpx.Client, action: str, path: str, answers: dict[str, 
 
 
 def main() -> None:
-    if sys.argv[1:] == ["server"]:
+    if sys.argv[1:2] == ["server"]:
+        for choice in sys.argv[2:]:
+            choose(choice)
         serve()
         return
     if len(sys.argv) < 3 and sys.argv[1:] != ["sessions"]:

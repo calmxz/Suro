@@ -44,6 +44,7 @@ from tests.support import (
     ai_reply,
     give_text,
     ledger_lines,
+    off_schema,
     open_client,
     spend,
 )
@@ -169,6 +170,10 @@ FAILURES = {
     ),
     "broken off": (
         Streamed(['{"message": "Foo'], ai_reply("", stop_reason=BROKEN_OFF)),
+        "Suro's reply broke off. Ask it again with \u201cAsk Suro first\u201d.",
+    ),
+    "off schema": (
+        off_schema(tutor_json()),
         "Suro's reply broke off. Ask it again with \u201cAsk Suro first\u201d.",
     ),
     "cut off": (

@@ -80,6 +80,7 @@ Run a query with `docker compose exec -T database psql -U suro -d suro_dev -c "<
 ## Good to know
 
 - The test materials of earlier runs are in `server/materials/`. Git ignores that folder.
+- To try another model or effort level for a job, add it to the command of step 6: `server split=claude-sonnet-5-6:low tutor=claude-sonnet-5-6:medium`. The choice holds until that server stops, and the jobs are in `JOBS` in `server/tests/paid_run.py`. A conversation keeps the model and the effort of its start.
 - To try a setting, put it before the command of step 6: `SURO_TUTOR_ADVISOR=on uv run ...`. A conversation keeps the setting of its start.
 - An objective has one tutor conversation with turns, and nothing starts it again. After its quiz, the action `start` opens the next objective. A start that failed can leave a conversation with no turn.
 - To show what the tutor does after a pause with no wait of an hour, move the times of the turns and of the answers back: `update tutor_turns set created_at = created_at - interval '2 hours' where conversation_id = <id>`, and the same for `quiz_answers`. Move all of them by the same interval, because Suro compares some of these times. After a final assessment, move `mastery_records.assessed_at` and the times of `assessment_questions` and `assessment_answers` too. Otherwise Suro takes an open new check for one that has its result, because it compares the start of the check with `assessed_at`, and the check is stuck.

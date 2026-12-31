@@ -49,6 +49,7 @@ from tests.support import (
     ScriptedAi,
     ai_reply,
     ledger_lines,
+    off_schema,
     open_client,
     refuse,
     spend,
@@ -145,12 +146,13 @@ async def test_a_refused_call_of_the_question_writer_makes_its_concepts_unavaila
     "reply",
     [
         ai_reply("", stop_reason=BROKEN_OFF),
+        off_schema(written(O1_ASKS).text()),
         CUT_OFF,
         ai_reply("not JSON"),
         ai_reply(json.dumps({"questions": []})),
         ConnectionError("Anthropic does not answer."),
     ],
-    ids=["broken off", "cut off", "not JSON", "no question", "no connection"],
+    ids=["broken off", "off schema", "cut off", "not JSON", "no question", "no connection"],
 )
 async def test_a_failed_call_of_the_question_writer_saves_nothing_and_can_be_tried_again(
     client: httpx.AsyncClient, empty_database: Database, ai: ScriptedAi, reply: Any

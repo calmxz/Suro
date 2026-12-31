@@ -124,6 +124,7 @@ async def ask(
                 "model_served": reply.model,
                 "effort": request.effort,
                 **usage(reply.attempts),
+                "thinking_tokens": reply.thinking_tokens,
                 "output_estimated": reply.output_estimated,
                 "stop_reason": reply.stop_reason,
                 "refusal_category": reply.refusal_category,

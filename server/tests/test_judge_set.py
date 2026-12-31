@@ -108,6 +108,16 @@ async def test_every_paid_call_has_a_line_with_its_full_cost(folder: Path) -> No
     assert "$0.0140" in report(folder)
 
 
+async def test_the_line_of_a_call_has_its_thinking_tokens_or_none_when_they_are_unknown(
+    folder: Path,
+) -> None:
+    ai = ScriptedJudge(full=replace(verdict("move_on"), thinking_tokens=40))
+    await run(folder, ai, "run", "--ceiling", "1")
+
+    lines = {line["kind"]: line["thinking_tokens"] for line in calls(folder)}
+    assert (lines["full"], lines["flawed"]) == (40, None)
+
+
 async def test_repeats_judge_each_answer_again_and_count_the_answers_that_did_not_change(
     folder: Path,
 ) -> None:

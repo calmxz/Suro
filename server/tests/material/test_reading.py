@@ -18,6 +18,7 @@ from tests.support import (
     give_pdf,
     give_text,
     ledger_lines,
+    off_schema,
     reading_json,
     reading_page,
     saved_pages,
@@ -78,10 +79,11 @@ async def test_the_reading_check_reads_the_whole_material_before_the_split_and_s
     [
         ai_reply(stop_reason="refusal", refusal_category="cyber"),
         ai_reply(stop_reason="suro:broken_off"),
+        off_schema(reading_json(reading_page(1))),
         ai_reply("{not json"),
         ConnectionError("The network is down."),
     ],
-    ids=["refusal", "broken off", "invalid JSON", "raises"],
+    ids=["refusal", "broken off", "off schema", "invalid JSON", "raises"],
 )
 async def test_an_unusable_first_reading_fails_the_material_before_the_split_is_paid(
     client: httpx.AsyncClient, empty_database: Database, ai: ScriptedAi, reply: AiReply | Exception
@@ -273,11 +275,12 @@ async def test_the_second_reading_of_a_text_gets_only_the_pages_that_disagree(
         ai_reply(stop_reason="refusal", refusal_category="cyber"),
         ai_reply(stop_reason="max_tokens"),
         ai_reply(stop_reason="suro:broken_off"),
+        off_schema(reading_json(reading_page(1, "Darwin sails."))),
         ai_reply("{not json"),
         ai_reply(reading_json()),
         ConnectionError("The network is down."),
     ],
-    ids=["refusal", "max_tokens", "broken off", "invalid JSON", "no pages", "raises"],
+    ids=["refusal", "max_tokens", "broken off", "off schema", "invalid JSON", "no pages", "raises"],
 )
 async def test_a_failed_second_reading_keeps_the_first_lines_and_the_split_goes_on(
     client: httpx.AsyncClient, empty_database: Database, ai: ScriptedAi, reply: AiReply | Exception

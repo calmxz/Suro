@@ -26,6 +26,7 @@ from tests.support import (
     doubts_json,
     give_text,
     ledger_lines,
+    off_schema,
     open_client,
     refuse,
 )
@@ -265,6 +266,7 @@ CHECK_FAILURES = {
     "refused": (ai_reply("", stop_reason="refusal", refusal_category="bio"), "refused"),
     "cut off": (ai_reply(doubts_json((2, "Cells"))[:20], stop_reason="max_tokens"), "cut_off"),
     "too long": (ai_reply("", stop_reason=TOO_LONG), "cut_off"),
+    "off schema": (off_schema(doubts_json((2, "Cells"))), "broken"),
     "broken": (ai_reply('{"doubted_statements": [{"page": "two"}]}'), "broken"),
 }
 

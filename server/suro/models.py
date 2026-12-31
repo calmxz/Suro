@@ -233,6 +233,9 @@ class LedgerLine(Base):
     effort: Mapped[str]
     input_tokens: Mapped[int]
     output_tokens: Mapped[int]
+    # The part of the output tokens that was thinking. None when the API gave no count for the whole
+    # reply, and in lines from before the column.
+    thinking_tokens: Mapped[int | None]
     # True when the reply broke off, and the output tokens are Suro's estimate.
     output_estimated: Mapped[bool] = mapped_column(server_default=false())
     cache_write_tokens: Mapped[int]

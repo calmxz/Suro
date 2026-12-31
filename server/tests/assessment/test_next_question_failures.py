@@ -30,6 +30,7 @@ from tests.assessment_support import (
     start,
     write_asked,
     writer_requests,
+    written,
 )
 from tests.objective_support import know, take_quiz
 from tests.quiz_support import REFUSED, judge_tasks, until, view
@@ -43,6 +44,7 @@ from tests.support import (
     ai_reply,
     checks_ended,
     ledger_lines,
+    off_schema,
     open_client,
     refuse,
     spend,
@@ -54,12 +56,13 @@ from tests.teaching_support import START, events, failing_after_commit, rows, sa
     "reply",
     [
         ai_reply("", stop_reason=BROKEN_OFF),
+        off_schema(written({"C3": ["use"]}, 3).text()),
         ai_reply("{}", stop_reason="max_tokens"),
         ai_reply("not JSON"),
         ai_reply(json.dumps({"questions": []})),
         ConnectionError("Anthropic does not answer."),
     ],
-    ids=["broken off", "cut off", "not JSON", "no question", "no connection"],
+    ids=["broken off", "off schema", "cut off", "not JSON", "no question", "no connection"],
 )
 async def test_after_a_failed_call_the_concept_stays_open_and_the_learner_can_ask_for_the_question(
     client: httpx.AsyncClient, empty_database: Database, ai: ScriptedAi, reply: Any
