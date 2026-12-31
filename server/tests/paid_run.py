@@ -140,7 +140,10 @@ def sessions(client: httpx.Client) -> None:
     for session in client.get(BASE).raise_for_status().json():
         view = client.get(f"{BASE}/{session['id']}/teaching").raise_for_status().json()
         print(session["id"], repr(session["session_name"]))
+        material = client.get(f"{BASE}/{session['id']}").raise_for_status().json()
+        unreadable = [page["number"] for page in material["unreadable_pages"]]
         print("  material:", session["state"], "| archived:", session["archived"])
+        print("  readable pages:", material["has_readable_pages"], "| unreadable:", unreadable)
         print("  state:", view["state"], "| writing:", view["writing"])
         if (following := view["next"]) is None:
             print("  next:", why_no_next(session["state"], view))

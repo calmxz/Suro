@@ -34,7 +34,7 @@ For each of them:
 12. Read each reply as the learner sees it. Note each fault, also a fault outside the ticket.
 13. Stop each server that you started.
 14. Write the results, the cost, and each fault in a comment on the ticket. The next copy removes the ledger lines of this run.
-15. Add each file that the run left at Anthropic to the cleanup list in `docs/local/owner-tasks.md`.
+15. Run `uv run python -m tests.paid_run_copy files` in `server/`. Add each file that the run left at Anthropic to the cleanup list in `docs/local/owner-tasks.md`.
 
 Do not continue after a result that you did not expect. Each new request costs money.
 
@@ -68,25 +68,17 @@ The brief of the learner:
 - **The limit:** send at most 10 messages and answers, also counting each click that makes Suro write. Click once, and wait for the reply.
 - **What you report:** each reply that was wrong, confusing, in the wrong language, or did not react to what you wrote, with its exact words. Also each moment when you did not know what to do, and each text that did not fit. Take a screenshot of each one, and of the main screens at a wide and at a narrow width. Say what worked too, and do not guess at causes.
 
-## Queries
-
-Run a query with `docker compose exec -T database psql -U suro -d suro_dev -c "<query>"` in the repo root.
-
-- **Materials and their pages that Suro can read:** `select m.id, m.kind, m.status, count(p.number) filter (where p.unreadable_reason is null) as readable_pages from materials m left join pages p on p.material_id = m.id group by m.id order by m.id`
-- **Files that the run left at Anthropic:** `select 'material ' || id, file_id from materials where file_id is not null union all select 'conversation of material ' || material_id, file_id from tutor_conversations order by 1`
-- **Questions of a material, with their IDs, also those that Suro did not ask yet:** `select 'quiz' as part, q.id, c.objective_id, q.question from quiz_questions q join concepts c on c.id = q.concept_id join objectives o on o.id = c.objective_id where o.material_id = <id> union all select 'assessment', q.id, c.objective_id, q.question from assessment_questions q join concepts c on c.id = q.concept_id join objectives o on o.id = c.objective_id where o.material_id = <id> order by 1, 2`
-
 ## Good to know
 
 - The test materials of earlier runs are in `server/materials/`. Git ignores that folder.
 - To try another model or effort level for a job, see the action `server` of `paid_run.py`. A conversation keeps the model, the effort, and the settings of its start.
 - An objective has one tutor conversation with turns, and nothing starts it again. After its quiz, the action `start` opens the next objective. A start that failed can leave a conversation with no turn.
-- To show what the tutor does after a pause with no wait of an hour, move the times of the turns and of the answers back: `update tutor_turns set created_at = created_at - interval '2 hours' where conversation_id = <id>`, and the same for `quiz_answers`. Move all of them by the same interval, because Suro compares some of these times. After a final assessment, move `mastery_records.assessed_at` and the times of `assessment_questions` and `assessment_answers` too. Otherwise Suro takes an open new check for one that has its result, because it compares the start of the check with `assessed_at`, and the check is stuck.
-- A real refusal does not come on purpose. To show what the tutor does after one, set the mark on the copy and then run the action `again <id> <concept id>`. For a concept with no quiz answer: `update concepts set unavailable = true where id = <concept id>`. For a new question after a refused verdict, take a concept with one quiz question, and remove its verdict: `delete from question_verdicts where answer_id = <answer id>`, `delete from mastery_records where concept_id = <concept id>`, and `update quiz_answers set verdict = null, failure = 'refused' where id = <answer id>`.
+- To show what the tutor does after a pause with no wait of an hour, run `uv run python -m tests.paid_run_copy pause <id> <hours>` in `server/`. It moves all the times of the session together.
+- A real refusal does not come on purpose. To show what the tutor does after one, run `uv run python -m tests.paid_run_copy refuse <concept id>` in `server/`, and then the action `again <id> <concept id>` of `paid_run.py`.
 - A material that you give a second time continues its session, and makes no call. For a new reading, change one character of the text, or delete the session of this run first.
 - `server/tests/paid_run.py` lists its actions. It has none for a PDF: send the file to `POST /api/materials/pdf`, and then run the action `wait <id>`. If the ticket needs another new request, add an action.
 - The log of `paid_run.py` is `suro-paid-run/requests.jsonl` in the temporary folder of the system. It holds each request that changes a session, and each `view`, with the reply.
 - Every route of the server is in `http://127.0.0.1:8000/openapi.json`.
-- To answer a whole quiz, use the action `answers`. For the final assessment and for a new check, use `assess-answers`. The section "Queries" has a query for the IDs of the questions.
+- To answer a whole quiz, use the action `answers`. For the final assessment and for a new check, use `assess-answers`. `uv run python -m tests.paid_run_copy questions <id>` lists the questions with their IDs.
 - One try does not show that a fault in a model's text is gone. Report the number of tries before and after the change, say "not seen again" and not "fixed", and say whether the cause is known.
-- A material with no readable page for the objective cannot be taught. Choose a material whose `readable_pages` is above 0.
+- A material with no readable page for the objective cannot be taught. The action `sessions` shows which pages Suro cannot read.

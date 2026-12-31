@@ -105,6 +105,7 @@ async def test_the_list_names_the_objective_that_opens_next_and_makes_no_call(
 
     assert list(shown) == [between, archived]
     assert "state: results | writing: False" in shown[between]
+    assert "readable pages: True | unreadable: []" in shown[between]
     assert f"next: {following} 'Objective O2' | straight to its quiz: True" in shown[between]
     assert shown[archived].startswith(f"{archived} 'Cells and food'\n")
     assert "material: ready | archived: True" in shown[archived]
