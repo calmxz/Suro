@@ -1,5 +1,5 @@
-"""What the adapter keeps of a reply beside its text: the thinking tokens, and a stop reason that the
-SDK does not know.
+"""What the adapter keeps of a reply: the thinking tokens, a stop reason that the SDK does not know, and
+the text of a reply with more than one text block.
 """
 
 import json
@@ -13,7 +13,15 @@ from anthropic.types.beta import BetaMessage
 from suro.database import Database
 from suro.outside import BROKEN_OFF, AiReply, Attempt
 from suro.outside.anthropic import reply_from_message
-from tests.outside.test_anthropic_ai import FULL, START, TEXT_START, anthropic, text
+from tests.outside.test_anthropic_ai import (
+    FULL,
+    START,
+    TEXT_START,
+    WIRE_BLOCKS,
+    anthropic,
+    text,
+    wire_events,
+)
 from tests.support import OFF_SCHEMA, ScriptedAi, ai_reply, give_text, ledger_lines, split_request
 from tests.test_spending import fallback_message
 
@@ -73,6 +81,40 @@ async def test_a_reply_that_never_matched_its_schema_keeps_its_stop_reason_and_i
 
     assert (reply.stop_reason, reply.output_estimated) == (OFF_SCHEMA, False)
     assert reply.attempts == [Attempt("claude-sonnet-5-5", 1_000_000, 900, 300, 200)]
+
+
+THINKING, ADVISOR_CALL, ADVICE, FALLBACK, WHOLE = WIRE_BLOCKS
+UNFINISHED = {"type": "text", "text": '{"message": "H'}
+REST = {"type": "text", "text": 'i"}'}
+
+
+@pytest.mark.parametrize(
+    "blocks",
+    [
+        [UNFINISHED, WHOLE],
+        [UNFINISHED, THINKING, WHOLE],
+        [UNFINISHED, ADVISOR_CALL, ADVICE, WHOLE],
+        [UNFINISHED, FALLBACK, REST],
+        [UNFINISHED, FALLBACK, THINKING, REST],
+        [UNFINISHED, WHOLE, UNFINISHED, FALLBACK, REST],
+        [UNFINISHED, FALLBACK, UNFINISHED, WHOLE],
+    ],
+    ids=[
+        "written again",
+        "written again after thinking",
+        "written again after advice",
+        "continued by a fallback",
+        "continued by a fallback that thinks first",
+        "written again and then continued by a fallback",
+        "written again by a fallback",
+    ],
+)
+async def test_the_text_of_a_reply_leaves_out_json_that_the_model_wrote_again(
+    blocks: list[dict],
+) -> None:
+    reply = await anthropic(wire_events(blocks)).send(split_request())
+
+    assert reply.text() == WHOLE["text"]
 
 
 async def test_the_ledger_saves_the_thinking_tokens_and_leaves_an_unknown_count_empty(

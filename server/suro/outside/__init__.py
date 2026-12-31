@@ -59,8 +59,17 @@ class Attempt:
 
 def text_of(content: list[dict[str, Any]]) -> str:
     """The text of a reply, from its content blocks."""
-    # After a fallback, the next model continues the text of the one before it.
-    return "".join(block["text"] for block in content if block["type"] == "text")
+    text = ""
+    # After a fallback, the next model continues the text of the one before it. Any other text block
+    # starts the reply again, and the one before it can hold unfinished JSON.
+    continues = False
+    for block in content:
+        if block["type"] == "fallback":
+            continues = True
+        elif block["type"] == "text":
+            text = text + block["text"] if continues else block["text"]
+            continues = False
+    return text
 
 
 @dataclass(frozen=True)
