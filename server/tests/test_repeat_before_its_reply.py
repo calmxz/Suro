@@ -239,3 +239,78 @@ async def test_an_answer_of_the_try_before_the_side_reply_runs_loses_no_paid_rep
 
     assert (answered.status_code, answered.json()["detail"]) == (409, open_try.STILL_REPLYING)
     assert events(side)[-1]["type"] == "replied"
+
+
+async def test_repeats_that_wait_for_a_claim_hold_no_connection(
+    client: httpx.AsyncClient,
+    empty_database: Database,
+    ai: ScriptedAi,
+    clock: FixedClock,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    path, body = await a_message(client, ai, clock)
+    headers = {"Message-Id": str(uuid.uuid4())}
+    gap = Gap(empty_database)
+    monkeypatch.setattr(empty_database, "transaction", gap.transaction)
+    # As many repeats as the database has connections.
+    sent = [asyncio.ensure_future(client.post(path, json=body, headers=headers)) for _ in range(6)]
+    async with asyncio.timeout(5):
+        await gap.reached.wait()
+        await asyncio.sleep(0.3)
+
+        shown = await view(client, int(path.split("/")[3]))
+        gap.over.set()
+        replies = await asyncio.gather(*sent)
+
+    assert shown["state"] == "teaching"
+    assert [events(reply)[-1]["type"] for reply in replies] == ["replied"] * 6
+
+
+async def test_a_repeat_that_stops_waiting_leaves_the_others_their_reply(
+    client: httpx.AsyncClient,
+    empty_database: Database,
+    ai: ScriptedAi,
+    clock: FixedClock,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    path, body = await a_message(client, ai, clock)
+    headers = {"Message-Id": str(uuid.uuid4())}
+    asked = len(ai.requests)
+    gap = Gap(empty_database)
+    monkeypatch.setattr(empty_database, "transaction", gap.transaction)
+    sent = [asyncio.ensure_future(client.post(path, json=body, headers=headers)) for _ in range(3)]
+    async with asyncio.timeout(5):
+        await gap.reached.wait()
+        await asyncio.sleep(0.2)
+        sent[1].cancel()
+        await asyncio.wait([sent[1]])
+        gap.over.set()
+        replies = await asyncio.gather(sent[0], sent[2])
+
+    assert [events(reply)[-1]["type"] for reply in replies] == ["replied"] * 2
+    assert ai.jobs()[asked:] == ["tutor_rating", "tutor_move"]
+
+
+async def test_an_answer_of_a_try_is_taken_while_a_reply_on_another_material_starts(
+    client: httpx.AsyncClient,
+    empty_database: Database,
+    ai: ScriptedAi,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    material_id = await at_try_question(client, ai)
+    question_id = (await view(client, material_id))["gap"]["question_id"]
+    other = await ready_material(client, ai)
+    ai.scripts["tutor"] = [slowly(said())]
+    gap = Gap(empty_database)
+    monkeypatch.setattr(empty_database, "transaction", gap.transaction)
+
+    start, answered = await in_the_gap(
+        gap,
+        client.post(START.format(other)),
+        client.post(
+            GAP_ANSWERS.format(material_id), json={"question_id": question_id, "text": "Less."}
+        ),
+    )
+
+    assert events(start)[-1]["type"] == "replied"
+    assert answered.status_code == 200, answered.text
