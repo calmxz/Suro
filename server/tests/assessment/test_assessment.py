@@ -30,8 +30,16 @@ from tests.objective_support import know, take_quiz
 from tests.quiz_support import judged, view
 from tests.refusal_support import concept_of
 from tests.review_support import in_review, remove
-from tests.support import FixedClock, ScriptedAi
-from tests.teaching_support import handoff, rows, said, send, start_ended, tutor_requests
+from tests.support import FixedClock, ScriptedAi, concept, objective, split_json
+from tests.teaching_support import (
+    MESSAGES,
+    handoff,
+    rows,
+    said,
+    send,
+    start_ended,
+    tutor_requests,
+)
 
 
 def explained(shown: dict[str, Any]) -> dict[str, str]:
@@ -303,3 +311,18 @@ async def test_the_tutor_reads_the_reason_of_a_gap_that_only_the_final_assessmen
     # An answer in the final assessment is no message to the tutor.
     assert '{"quiz_answer": "My answer."}' in words
     assert '{"learner_message": "My answer."}' not in words
+
+
+async def test_after_the_final_assessment_of_the_only_objective_a_message_makes_no_paid_call(
+    client: httpx.AsyncClient, ai: ScriptedAi
+) -> None:
+    # With a second objective, its quiz would hide a fault in how the state is found.
+    split = split_json([objective("O1", [concept("C1"), concept("C2")])])
+    material_id = await quizzed_all(client, ai, split=split)
+    _, shown = await take_part(client, ai, material_id)
+    calls = len(ai.requests)
+
+    message = await client.post(MESSAGES.format(material_id), json={"text": "Hello."})
+
+    assert (message.status_code, len(ai.requests)) == (409, calls)
+    assert shown["state"] == "results"
