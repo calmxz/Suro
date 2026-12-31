@@ -6,6 +6,8 @@ certain: see ADR 0036. `export` writes them, and a run needs no database.
 
 import hashlib
 import json
+import sys
+from collections import Counter
 from dataclasses import replace
 from pathlib import Path
 from typing import Any, Literal
@@ -164,7 +166,12 @@ class Moment(BaseModel):
 
 def load(folder: Path) -> list[Moment]:
     saved = json.loads((folder / EXPORTED).read_text(encoding="utf-8"))
-    return [Moment.model_validate(moment) for moment in saved]
+    moments = [Moment.model_validate(moment) for moment in saved]
+    # Two moments with one ID would share their lines, so a run would pay for both and never end.
+    counts = Counter(moment.id for moment in moments)
+    if twice := [id_ for id_, count in counts.items() if count > 1]:
+        sys.exit(f"More than one moment has the ID {', '.join(twice)}. Nothing was sent.")
+    return moments
 
 
 def calls_of(folder: Path, asked: dict[str, Any]) -> tuple[list[Call], dict[str, AiRequest]]:

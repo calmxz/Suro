@@ -193,3 +193,12 @@ async def test_a_reply_with_no_message_is_no_usable_reply(folder: Path) -> None:
 
     assert calls(folder)[0]["failure"] == "broken"
     assert "S01_1" not in [call for _, call in key(folder).values()]
+
+
+async def test_two_moments_with_one_id_send_nothing(folder: Path) -> None:
+    change(folder, "S02", id="S01")
+    ai = ScriptedTutor()
+    with pytest.raises(SystemExit, match="More than one moment has the ID S01"):
+        await run(folder, ai, "run", "--ceiling", "1")
+
+    assert ai.requests == []
