@@ -30,7 +30,6 @@ from sqlalchemy import make_url
 from set_runs import (
     CALLS,
     START,
-    TURNED_DOWN,
     Call,
     PaidSet,
     dollars,
@@ -38,20 +37,21 @@ from set_runs import (
     only_command,
     read_json,
     read_lines,
+    spent_on,
     start,
     tokens,
     write_whole,
 )
 from suro import ledger
 from suro.database import Database
-from suro.outside import BROKEN_OFF, Ai, AiReply, AiRequest, Attempt, Clock, Effort, SystemClock
+from suro.outside import Ai, AiReply, AiRequest, Attempt, Clock, Effort, SystemClock
 from suro.outside.anthropic import AnthropicAi
 from suro.replies import read
 from suro.settings import COPY_DATABASE, LOCAL_DATABASE_URL
 from suro.tutor import tutor
 from tutor_set.export import export
-from tutor_set.grader import TEXT, read_grades, write_text
-from tutor_set.moments import SET_FOLDER, calls_of, load
+from tutor_set.grader import TEXT, read_grades, to_grade, write_text
+from tutor_set.moments import GRADED_ON, SET_FOLDER, calls_of, load
 from tutor_set.report import report, table
 
 REPORT = "report.gen.md"
@@ -106,11 +106,15 @@ def write_for_gemini(run: Path, calls: list[Call], started: dict[str, Any]) -> N
 
 
 def paid_already(runs: Path, lines: list[Call]) -> list[Call]:
-    """The lines of these calls that an earlier run paid, for the same request and repeat."""
+    """The lines of these calls that have a usable reply of an earlier run.
+
+    It is of the same request and the same repeat.
+    """
     paid = {}
     for file in sorted(runs.glob(f"*/{CALLS}")):
         for call in read_lines(file):
-            if call["stop_reason"] not in (TURNED_DOWN, BROKEN_OFF):
+            # A call with no usable reply, such as a refused one, goes out again.
+            if to_grade(call) is not None:
                 paid.setdefault((call["request"], call["repeat"]), (file.parent.name, call))
     found = []
     for line in lines:
@@ -121,13 +125,23 @@ def paid_already(runs: Path, lines: list[Call]) -> list[Call]:
 
 
 def check_other(tutor_set: PaidSet, name: str, asked: dict[str, Any]) -> None:
-    """Two runs can only be compared on the same moments and the same number of repeats."""
+    """Two runs can only be compared on the same moments, with one thing changed."""
     run = tutor_set.runs / name
     if run not in tutor_set.done():
         sys.exit(f"The run {name} does not exist, or it is not done. Nothing was sent.")
-    other = read_json(run / START)
-    if any(other[option] != asked[option] for option in ("only", "repeats")):
-        sys.exit(f"The run {name} has other moments or repeats. Nothing was sent.")
+    lines, _ = tutor_set.calls_of(asked)
+    other = {call["id"]: call for call in read_lines(run / CALLS)}
+
+    def same(*fields: str) -> bool:
+        return all(line[f] == other[line["id"]][f] for line in lines for f in fields)
+
+    if {line["id"] for line in lines} != set(other) or not same(*GRADED_ON):
+        sys.exit(f"The run {name} has other moments, repeats, or parts. Nothing was sent.")
+    if not same("reads") and not same("model_asked", "effort"):
+        sys.exit(
+            f"The run {name} has another model or effort level, and also other instructions or "
+            "notes. A comparison could not tell which one made a difference. Nothing was sent."
+        )
 
 
 def show_estimate(folder: Path, asked: dict[str, Any], output_tokens: int | None) -> None:
@@ -139,14 +153,16 @@ def show_estimate(folder: Path, asked: dict[str, Any], output_tokens: int | None
             f"{MEASURED[0]} at {MEASURED[1]} effort, so it can be too low. Give the output tokens "
             "to expect for each call with --output-tokens."
         )
-    paid = {line["id"] for line in paid_already(folder / "runs", lines)}
+    found = paid_already(folder / "runs", lines)
+    paid = {line["id"] for line in found}
     new = [requests[line["id"]] for line in lines if line["id"] not in paid]
     likely = cost_of(new, output_tokens or LIKELY_OUTPUT_TOKENS, stored=True)
     worst = cost_of(new, output_tokens or WORST_OUTPUT_TOKENS, stored=False)
     print(
         f"{len(lines)} calls. An earlier run paid {len(paid)} of them, so {len(new)} go out.\n"
         f"Likely cost of these: ${likely:.2f}. A call finds the text that an earlier one stored.\n"
-        f"Worst cost of these: ${worst:.2f}. No call finds stored text."
+        f"Worst cost of these: ${worst:.2f}. No call finds stored text.\n"
+        f"The ceiling also counts the ${spent_on(found):.2f} that is paid already."
     )
 
 

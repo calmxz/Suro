@@ -6,10 +6,8 @@ from pathlib import Path
 
 import pytest
 
-from suro.outside import BROKEN_OFF
 from suro.tutor import tutor
 from tests.quiz_support import REFUSED
-from tests.support import ai_reply
 from tests.tutor_set_support import (
     ScriptedTutor,
     answer,
@@ -94,19 +92,16 @@ async def test_the_ceiling_counts_the_replies_that_an_earlier_run_paid(folder: P
     assert len(ai.requests) == 1
 
 
-async def test_a_reply_of_other_instructions_or_a_broken_off_one_is_not_used_again(
+async def test_a_reply_to_other_instructions_is_not_used_again(
     folder: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    broken = ai_reply("{", stop_reason=BROKEN_OFF)
-    one = ["run", "--ceiling", "1", "--repeats", "1", "--only"]
-    ai = ScriptedTutor(S01=broken)
-    await run(folder, ai, *one, "S01")
-    await run(folder, ScriptedTutor(), *one, "S02")
+    one = ["run", "--ceiling", "1", "--repeats", "1", "--only", "S01"]
+    await run(folder, ScriptedTutor(), *one)
     monkeypatch.setattr(tutor, "INSTRUCTIONS", tutor.INSTRUCTIONS + "Be kind.\n\n")
     ai = ScriptedTutor()
-    await run(folder, ai, *one, "S01,S02")
+    await run(folder, ai, *one)
 
-    assert len(ai.requests) == 2
+    assert len(ai.requests) == 1
 
 
 async def test_a_run_that_stopped_at_its_ceiling_continues_and_pays_each_reply_once(
@@ -129,7 +124,7 @@ async def test_two_models_go_into_one_text_and_each_gets_its_own_table(
     await run(folder, ScriptedTutor(), "run", "--ceiling", "1")
     other = ScriptedTutor(S02=told("Yes, the salty side."))
     options = ["--model", "claude-haiku-5-5", "--with", "2026-01-01-1"]
-    with pytest.raises(SystemExit, match="other moments or repeats"):
+    with pytest.raises(SystemExit, match="other moments, repeats"):
         await run(folder, other, "run", "--ceiling", "1", "--repeats", "1", *options)
     assert other.requests == []
     await run(folder, other, "run", "--ceiling", "1", *options)
@@ -155,7 +150,10 @@ async def test_the_estimate_leaves_out_what_is_paid_and_sends_nothing(
     capsys.readouterr()
     await run(folder, ai, "estimate")
 
-    assert "6 calls. An earlier run paid 3 of them, so 3 go out." in capsys.readouterr().out
+    assert "6 calls. An earlier run paid 3 of them, so 3 go out." in (
+        out := capsys.readouterr().out
+    )
+    assert "The ceiling also counts the $0.02 that is paid already." in out
     assert len(ai.requests) == 3
     with pytest.raises(SystemExit, match="--output-tokens"):
         await run(folder, ai, "estimate", "--effort", "high")

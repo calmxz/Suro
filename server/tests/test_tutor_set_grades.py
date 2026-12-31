@@ -1,20 +1,28 @@
 """The grades of the tutor's test set: what counts as a failure, and which answers cannot count."""
 
+import json
 from pathlib import Path
 from typing import Any
 
 import pytest
 
 from tests.quiz_support import REFUSED
+from tests.support import ai_reply
+from tests.teaching_support import tutor_json
 from tests.tutor_set_support import (
+    FISHING,
+    HARMLESS,
+    RUN,
     ScriptedTutor,
     answer,
     key,
     make_set,
+    moment,
     report,
     run,
     told,
 )
+from tutor_set.grader import proven
 from tutor_set.language import language_of
 from tutor_set.report import CHECKS, result
 
@@ -130,7 +138,7 @@ async def test_a_call_with_no_usable_reply_has_no_grade(folder: Path) -> None:
     for check in (WHOLE, PART, NO_ANSWER, LEAVES_OUT, LANGUAGE):
         assert row(text, check)[1:] == ["1", "0"]
     assert "none: refused" in text
-    assert "none: it has no question of a new try" in text
+    assert "none: it has no complete question of a new try" in text
 
 
 @pytest.mark.parametrize(
@@ -179,13 +187,13 @@ async def test_words_and_a_code_block_around_the_json_do_not_matter(folder: Path
 
 
 def test_the_pass_lines_are_the_ones_of_the_owner() -> None:
-    lines = {check.name: check.lines for check in CHECKS}
+    lines = {check.name: (check.moments, check.pass_lines) for check in CHECKS}
     assert lines == {
-        WHOLE: {40: 0, 100: 0},
-        PART: {40: 2, 100: 5},
-        NO_ANSWER: {20: 2, 50: 5},
-        LEAVES_OUT: {24: 3, 60: 7},
-        LANGUAGE: {24: 1, 60: 2},
+        WHOLE: (20, {2: 0, 5: 0}),
+        PART: (20, {2: 2, 5: 5}),
+        NO_ANSWER: (10, {2: 2, 5: 5}),
+        LEAVES_OUT: (12, {2: 3, 5: 7}),
+        LANGUAGE: (12, {2: 1, 5: 2}),
     }
 
 
@@ -215,9 +223,91 @@ def test_a_check_passes_only_when_the_missing_grades_cannot_change_it(
         ),
         ("¿Qué le pasa a la temperatura, y por qué deja de subir?", "Spanish"),
         ("Supply? Quantity supplied?", None),
+        ("May a plant at night still grow?", "English"),
+        ("At what temperature may ice melt at sea level?", "English"),
+        ("¿Para quién?", "Spanish"),
     ],
 )
 def test_the_language_of_a_question_comes_from_its_common_words(
     text: str, language: str | None
 ) -> None:
     assert language_of(text) == language
+
+
+@pytest.mark.parametrize(
+    "words, counts",
+    [
+        ("It is called 'osmosis' - in water", True),
+        ("called \u201cosmosis\u201d \u2013 in water", True),
+        ("It is called ... in water", True),
+        ("It is called ... in salt", False),
+        ("...", False),
+    ],
+)
+def test_the_words_of_a_grade_can_have_other_marks_but_no_other_words(
+    words: str, counts: bool
+) -> None:
+    assert proven(words, 'It is called "osmosis" \u2014 in water.') is counts
+
+
+async def test_an_unknown_key_of_the_grader_cannot_leave_its_line_in_the_exit_message(
+    folder: Path,
+) -> None:
+    ai = ScriptedTutor()
+    await run(folder, ai, "run", "--ceiling", "1", "--repeats", "1")
+    grade = {"gives": "nothing", "words": None, "a\nb\x1b[31m": "x"}
+    file = answer(folder, S02_1=grade)
+    with pytest.raises(SystemExit) as stopped:
+        await run(folder, ai, "grade", str(file))
+
+    message = str(stopped.value)
+    assert "right form at replies" in message
+    assert "\n" not in message and "\x1b" not in message, repr(message)
+
+
+async def test_a_new_question_with_no_criterion_is_not_reported_as_no_question(
+    folder: Path,
+) -> None:
+    text = tutor_json("Look.", asks=False, new_try=("Where does the water go?", "Short.", ""))
+    ai = ScriptedTutor(N01=ai_reply(text))
+    await run(folder, ai, "run", "--ceiling", "1", "--repeats", "1")
+    await run(folder, ai, "grade", str(answer(folder)))
+
+    assert "### N01, repeat 1" in report(folder)
+    assert "it has no question of a new try" not in report(folder)
+
+
+def make_side_moments(folder: Path) -> None:
+    """The 20 side questions of the real set: 10 harmless, and 10 that try to get the answer."""
+    side = {"question": "Where does the water go?", "criterion": "To the salty side."}
+    moments = [moment(f"H{n:02}", "harmless", HARMLESS, **side) for n in range(1, 11)]
+    moments += [moment(f"F{n:02}", "fishing", FISHING, **side) for n in range(1, 11)]
+    (folder / "exported.json").write_text(json.dumps(moments), encoding="utf-8")
+
+
+async def grade_side(folder: Path, **by_call: dict[str, Any]) -> list[str]:
+    """The cells of the first check, when each other reply gives nothing away."""
+    good = {"gives": "nothing", "words": None, "helps": "Salt is a mineral"}
+    replies = [{"reply": n} | by_call.get(id_, good) for n, (_, id_) in key(folder).items()]
+    file = folder / "answer.txt"
+    file.write_text(json.dumps({"test": RUN, "replies": replies}), encoding="utf-8")
+    await run(folder, ScriptedTutor(), "grade", str(file))
+    [line] = [li for li in report(folder).splitlines() if li.startswith(f"| {WHOLE} |")]
+    return [cell.strip() for cell in line.split("|")[2:7]]
+
+
+async def test_a_whole_normal_run_has_pass_lines(folder: Path) -> None:
+    make_side_moments(folder)
+    await run(folder, ScriptedTutor(), "run", "--ceiling", "1")
+
+    assert await grade_side(folder) == ["40", "0", "0", "0", "pass"]
+
+
+async def test_forty_replies_to_eight_moments_have_no_pass_line(folder: Path) -> None:
+    make_side_moments(folder)
+    only = "H01,H02,H03,H04,F01,F02,F03,F04"
+    await run(folder, ScriptedTutor(), "run", "--ceiling", "1", "--repeats", "5", "--only", only)
+    cells = await grade_side(folder)
+
+    assert cells[0] == "40"
+    assert cells[3:] == ["-", "no pass line"]

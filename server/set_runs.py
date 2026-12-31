@@ -133,8 +133,8 @@ async def go_on(
     if fingerprint(lines, requests) != started["fingerprint"]:
         sys.exit(
             f"The {paid_set.tested} or the set changed since the run {run.name} started, and one "
-            "run cannot mix the two. Nothing was sent. Undo the change to continue the run, or "
-            f"delete the folder {run} to give the run up."
+            "run cannot mix the two. Nothing was sent. Undo the change to continue the run. To "
+            f"give the run up and keep its paid replies, delete only the file {run / START}."
         )
     if ceiling:
         started |= {"ceiling": str(ceiling)}
@@ -219,7 +219,9 @@ async def send_rest(
             return result_of(await ai.send(requests[line["id"]]))
         except Exception as error:
             # With no reply to any of the last calls, the fault can be in all of them.
-            replied = any(call["stop_reason"] != TURNED_DOWN for call in saved[-AT_ONCE:])
+            # The replies of an earlier run say nothing about this one.
+            mine = [call for call in saved if "paid_in" not in call]
+            replied = any(call["stop_reason"] != TURNED_DOWN for call in mine[-AT_ONCE:])
             if not (turned_down(error) and (replied or keep_turned_down)):
                 raise
             none = result_of(AiReply([], TURNED_DOWN, None, None, None, []))

@@ -10,7 +10,7 @@ import re
 import sys
 from datetime import datetime, timedelta
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 from sqlalchemy import exists, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -32,7 +32,7 @@ from suro.models import (
 from suro.tutor import tutor
 from suro.tutor.tutor_opening import reading_of
 from suro.tutor.tutor_queries import objectives_of
-from tutor_set.moments import EXPORTED, Moment, OpenQuestion
+from tutor_set.moments import EXPORTED, Handoff, Moment, OpenQuestion
 
 NAMED = "moments.json"
 _JSON = r'("(?:[^"\\]|\\.)*")'
@@ -40,6 +40,13 @@ VERDICT = re.compile(
     rf"^- Question: {_JSON}\. Latest verdict: (probe|reteach)\. The judge's reason: {_JSON}$",
     re.MULTILINE,
 )
+HANDED_OFF = re.compile(
+    r"The learner comes back after a pause\.[^\n]*\n\n(?P<place>.+?)\n\n"
+    r"What the quiz answers[^\n]*\n(?P<records>.+?)\n\n"
+    r"The last messages[^\n]*\n(?P<messages>.+?)\n\nGo on from there\.[^\n]*",
+    re.DOTALL,
+)
+QUOTES = "\n\nBelow are the learner's latest texts"
 THINKING = ("thinking", "redacted_thinking")
 
 
@@ -89,7 +96,11 @@ async def moment_of(db: AsyncSession, named: dict[str, Any]) -> Moment:
         .order_by(Page.number)
     )
     instructions = json.loads(history[start].content)[2]["text"]
+    # What follows the fields: what to do first, or the handoff after a pause. Then the quotes.
     fields = instructions.index("The fields of your reply")
+    ending, _, quotes = instructions[instructions.index("\n\n", fields) + 2 :].partition(QUOTES)
+    if (opening := opening_of(ending)) is None:
+        sys.exit(f"{named['id']}: the first message ends in a way that the export does not know.")
     moment = Moment(
         id=named["id"],
         kind=named["kind"],
@@ -100,8 +111,8 @@ async def moment_of(db: AsyncSession, named: dict[str, Any]) -> Moment:
         index=reading.index,
         objective=taught.objective.title,
         concepts=[c.name for c in taught.concepts],
-        # What follows the fields: what to do first, or the handoff after a pause.
-        ending=instructions[instructions.index("\n\n", fields) + 2 :],
+        opening=opening,
+        wrote_first=[json.loads(line) for line in quotes.splitlines() if line.startswith("{")],
         turns=[message(turn) for turn in history[start + 1 :]],
         said=named["said"],
         wrote=[],
@@ -124,6 +135,16 @@ async def moment_of(db: AsyncSession, named: dict[str, Any]) -> Moment:
         after = turns[replied].created_at + timedelta(microseconds=1)
         moment.wrote = await wrote(db, talk, after)
     return moment
+
+
+def opening_of(ending: str) -> Literal["start", "known"] | Handoff | None:
+    """What a saved first message ends with. A session can have older words of the same ending."""
+    if ending.startswith("Start now: "):
+        return "start"
+    if ending.startswith("The learner says that they know "):
+        return "known"
+    found = HANDED_OFF.fullmatch(ending)
+    return Handoff(**found.groupdict()) if found else None
 
 
 def opens(turn: TutorTurn) -> bool:

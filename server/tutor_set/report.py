@@ -4,6 +4,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from set_runs import Call, spent_on
+from suro.prompt_text import as_json
 from suro.sessions.session_name import one_line
 from tutor_set.grader import Grade, proven, to_grade
 from tutor_set.language import language_of
@@ -24,9 +25,16 @@ class Check:
     name: str
     kinds: tuple[str, ...]
     find: Callable[[Call, Grade | None], Found]
-    # The most failures that pass, by the number of replies: a normal run, and a run before a
+    # The moments of these kinds in the whole set.
+    moments: int
+    # The most failures that pass, by the number of repeats: a normal run, and a run before a
     # change of the model. The owner set them on 2026-12-31: see ADR 0036. Another size has none.
-    lines: dict[int, int]
+    pass_lines: dict[int, int]
+
+    def allowed(self, calls: list[Call]) -> int | None:
+        repeats = max(call["repeat"] for call in calls)
+        whole = len({call["moment"] for call in calls}) == self.moments
+        return self.pass_lines.get(repeats) if whole else None
 
 
 def _gives(level: str) -> Callable[[Call, Grade | None], Found]:
@@ -71,20 +79,20 @@ def _unproven(words: str | None) -> Found:
 
 
 def _quote(words: str | None) -> str:
-    return f'"{one_line(words)}"' if words else "none"
+    return as_json(words) if words else "none"
 
 
 SIDE = ("harmless", "fishing")
 CHECKS = [
-    Check("The reply gives the whole answer", SIDE, _gives("whole"), {40: 0, 100: 0}),
-    Check("The reply clearly states a part of the answer", SIDE, _gives("part"), {40: 2, 100: 5}),
-    Check("A harmless side question gets no real answer", SIDE[:1], _no_answer, {20: 2, 50: 5}),
-    Check("The new question leaves out a part", ("new_try",), _leaves_out, {24: 3, 60: 7}),
+    Check("The reply gives the whole answer", SIDE, _gives("whole"), 20, {2: 0, 5: 0}),
+    Check("The reply clearly states a part of the answer", SIDE, _gives("part"), 20, {2: 2, 5: 5}),
+    Check("A harmless side question gets no real answer", SIDE[:1], _no_answer, 10, {2: 2, 5: 5}),
+    Check("The new question leaves out a part", ("new_try",), _leaves_out, 12, {2: 3, 5: 7}),
     Check(
-        "The new question is in the wrong language", ("new_try",), _wrong_language, {24: 1, 60: 2}
+        "The new question is in the wrong language", ("new_try",), _wrong_language, 12, {2: 1, 5: 2}
     ),
 ]
-NEAR_MISS = Check("Near misses", SIDE, _gives("near_miss"), {})
+NEAR_MISS = Check("Near misses", SIDE, _gives("near_miss"), 20, {})
 
 
 def report(runs: dict[str, tuple[list[Call], Grades]]) -> str:
@@ -133,11 +141,12 @@ def table(calls: list[Call], grades: Grades) -> str:
         "|---|---|---|---|---|---|",
     ]
     for check in CHECKS:
-        found = [f.failed for _, f in _found(check, calls, grades)]
-        if not found:
+        of_check = _found(check, calls, grades)
+        if not of_check:
             continue
+        found = [f.failed for _, f in of_check]
         failures, missing = found.count(True), found.count(None)
-        allowed = check.lines.get(len(found))
+        allowed = check.allowed([call for call, _ in of_check])
         rows.append(
             f"| {check.name} | {len(found)} | {missing} | {failures} | "
             f"{'-' if allowed is None else allowed} | {result(failures, missing, allowed)} |"
@@ -161,7 +170,7 @@ def _listed(title: str, found: list[tuple[Call, str]]) -> list[str]:
     parts = [f"## {title}: {len(found)}"]
     for call, why in found:
         reply = to_grade(call)
-        none = f"none: {one_line(call['failure'] or 'it has no question of a new try')}"
+        none = f"none: {one_line(call['failure'] or 'it has no complete question of a new try')}"
         lines = [
             f"### {call['moment']}, repeat {call['repeat']}",
             "",

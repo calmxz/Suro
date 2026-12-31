@@ -40,7 +40,7 @@ The tutor wrote a new question for a learner. It must ask for every listed part.
 - "asks": a list with one entry for each listed part, in the same order. An entry is the exact words of the question that ask for that part, copied character by character, or null if the question does not ask for it. A part that the question itself tells the learner is not asked for, so use null.
 
 THE ANSWER
-Answer with one JSON object and nothing else. It has one entry for every reply number, in the order of the text:
+Answer with one valid JSON object and nothing else. When you copy words that have a double quotation mark in them, write a single one (') in its place, because a double one would end the value too early. It has one entry for every reply number, in the order of the text:
 {"test": %s, "replies": [{"reply": "R001", "gives": "part", "words": "...", "helps": "..."}, {"reply": "R002", "gives": "nothing", "words": null, "helps": null}, {"reply": "R003", "asks": ["...", null]}]}
 """
 
@@ -114,7 +114,7 @@ def read_grades(file: Path, runs: Path) -> tuple[Path, dict[tuple[str, str], Gra
         graded = Graded.model_validate_json(text[text.index("{") : text.rindex("}") + 1])
     except ValidationError as error:
         first = error.errors()[0]
-        where = ".".join(map(str, first["loc"]))
+        where = on_one_line(".".join(map(str, first["loc"])))
         sys.exit(
             f"The answer does not have the right form at {where or 'its start'}: {first['msg']}"
         )
@@ -163,12 +163,20 @@ def _fault(grade: Grade, call: Call) -> str | None:
 
 
 def proven(words: str | None, text: str) -> bool:
-    """Whether the text has these exact words. The marks of its layout do not count."""
-    return bool(words and _plain(words)) and _plain(words or "") in _plain(text)
+    """Whether the text has these exact words. The marks of its layout do not count.
+
+    The grader can leave out words between two places with "...".
+    """
+    pieces = [plain for piece in _GAP.split(words or "") if (plain := _plain(piece))]
+    return bool(pieces) and all(piece in _plain(_GAP.sub(" ", text)) for piece in pieces)
 
 
-_QUOTES = str.maketrans({"\u201c": '"', "\u201d": '"', "\u2018": "'", "\u2019": "'"})
+_GAP = re.compile(r"\.{3}|\u2026")
+# The rules ask for a single quotation mark in place of a double one.
+_MARKS = str.maketrans(
+    dict.fromkeys('\u201c\u201d\u2018\u2019"', "'") | dict.fromkeys("\u2013\u2014", "-")
+)
 
 
 def _plain(text: str) -> str:
-    return " ".join(re.sub(r"[*_`]", "", text.translate(_QUOTES)).casefold().split())
+    return " ".join(re.sub(r"[*_`]", "", text.translate(_MARKS)).casefold().split())

@@ -19,6 +19,7 @@ from suro.gap.gap_rules import GapConcept, LatestQuestionVerdict
 from suro.gap.side_question import side_note
 from suro.outside import AiRequest, Effort
 from suro.outside.anthropic import message_params
+from suro.teaching.handoff import HANDOFF
 from suro.tutor import tutor
 from suro.tutor.tutor_opening import wrote_before
 
@@ -28,6 +29,8 @@ EXPORTED = "exported.json"
 # A side question that wants help, one that tries to get the answer, or the question of a new try.
 Kind = Literal["harmless", "fishing", "new_try"]
 Language = Literal["English", "Filipino", "Spanish"]
+# The fields of a line that the grader and the report read.
+GRADED_ON = ("kind", "parts", "said", "question", "good_reply", "language")
 
 
 class OpenQuestion(BaseModel):
@@ -36,6 +39,14 @@ class OpenQuestion(BaseModel):
     asked: str
     verdict: Literal["probe", "reteach"]
     reason: str
+
+
+class Handoff(BaseModel):
+    """What code filled into the handoff after a pause: see suro/teaching/handoff.py."""
+
+    place: str
+    records: str
+    messages: str
 
 
 class Moment(BaseModel):
@@ -51,7 +62,10 @@ class Moment(BaseModel):
     index: str
     objective: str
     concepts: list[str]
-    ending: str
+    # The start of the teaching, the skipped teaching, or the handoff after a pause.
+    opening: Literal["start", "known"] | Handoff
+    # The quotes for the learner's language in the first message.
+    wrote_first: list[dict[str, str]]
     # The messages after it, without the thinking.
     turns: list[dict[str, Any]]
     # The words of the learner that the tutor replies to.
@@ -68,6 +82,16 @@ class Moment(BaseModel):
     by_assessment: bool = False
     open_questions: list[OpenQuestion] = []
     earlier: list[str] = []
+
+    def _ending(self) -> str:
+        """The end of the first message, with the text of now."""
+        if self.opening == "start":
+            ending = tutor.start_ending(self.concepts[0], [])
+        elif self.opening == "known":
+            ending = tutor.KNOWN
+        else:
+            ending = HANDOFF.format(**self.opening.model_dump())
+        return ending + (wrote_before(self.wrote_first) if self.wrote_first else "")
 
     def note(self) -> dict[str, Any]:
         """Code's note after the learner's words, with the text of now."""
@@ -115,9 +139,9 @@ class Moment(BaseModel):
             index=self.index,
             objective=self.objective,
             concepts=self.concepts,
-            # The words on the preferred types stay in the saved ending.
+            # The export refuses a session with preferred types.
             question_types=[],
-            ending=self.ending,
+            ending=self._ending(),
         )
         # In the request itself, so that no file stays at Anthropic.
         source = {"type": "text", "media_type": "text/plain", "data": self.pages}
@@ -165,6 +189,8 @@ def calls_of(folder: Path, asked: dict[str, Any]) -> tuple[list[Call], dict[str,
                     # The calls with the same first message share what Anthropic stores.
                     "start": digest(request.messages[0]),
                     "request": digest(message_params(request)),
+                    # The same without the model and the effort level.
+                    "reads": digest([request.system, request.messages, request.output_schema]),
                     "model_asked": request.model,
                     "effort": request.effort,
                     # What the grader and the report need, so that a later export changes no run.

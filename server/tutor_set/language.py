@@ -4,8 +4,8 @@ import re
 
 from tutor_set.moments import Language
 
-# Words that carry the grammar, and that only one of the three languages has. A question in
-# Filipino keeps its terms in English, so terms cannot decide.
+# Words that carry the grammar. A word that two of the languages have is in no list, such as "at",
+# "may", "para", and "pero". A question in Filipino keeps its terms in English, so terms cannot decide.
 COMMON: dict[Language, frozenset[str]] = {
     "English": frozenset(
         [
@@ -15,6 +15,7 @@ COMMON: dict[Language, frozenset[str]] = {
             "is",
             "are",
             "was",
+            "were",
             "what",
             "which",
             "why",
@@ -40,6 +41,7 @@ COMMON: dict[Language, frozenset[str]] = {
             "or",
             "if",
             "when",
+            "where",
             "would",
             "will",
             "be",
@@ -58,6 +60,11 @@ COMMON: dict[Language, frozenset[str]] = {
             "should",
             "an",
             "as",
+            "more",
+            "most",
+            "still",
+            "only",
+            "while",
         ]
     ),
     "Filipino": frozenset(
@@ -68,7 +75,6 @@ COMMON: dict[Language, frozenset[str]] = {
             "mga",
             "na",
             "ay",
-            "at",
             "kung",
             "ano",
             "anong",
@@ -82,7 +88,6 @@ COMMON: dict[Language, frozenset[str]] = {
             "niyon",
             "nang",
             "hindi",
-            "may",
             "mayroon",
             "wala",
             "walang",
@@ -90,7 +95,6 @@ COMMON: dict[Language, frozenset[str]] = {
             "isa",
             "kapag",
             "dahil",
-            "para",
             "mo",
             "ka",
             "ko",
@@ -112,7 +116,6 @@ COMMON: dict[Language, frozenset[str]] = {
             "ilan",
             "saan",
             "sino",
-            "pero",
             "kaya",
         ]
     ),
@@ -131,7 +134,6 @@ COMMON: dict[Language, frozenset[str]] = {
             "un",
             "una",
             "por",
-            "para",
             "con",
             "se",
             "es",
@@ -146,11 +148,14 @@ COMMON: dict[Language, frozenset[str]] = {
             "lo",
             "si",
             "más",
-            "pero",
             "cuando",
             "cuándo",
-            "qué",
             "porque",
+            "quién",
+            "quiénes",
+            "cuánto",
+            "cuánta",
+            "dónde",
             "explica",
             "explícalo",
             "tu",

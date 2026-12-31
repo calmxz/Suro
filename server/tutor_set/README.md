@@ -41,13 +41,15 @@ The moments are in `docs/local/239-tutor-set/`, which Git ignores. The set runs 
 
 A run can go over its ceiling by the calls in progress, which are at most four. The ceiling counts the whole run, also the replies that an earlier run paid.
 
-When a request is the same as one of an earlier run, its saved reply counts, and it does not go out again. So a run with more repeats pays only for the new ones, and a second run with no change sends nothing.
+When a request is the same as one of an earlier run, its saved reply counts, and it does not go out again. So a run with more repeats pays only for the new ones, and a second run with no change sends nothing. A call with no usable reply, such as a refused one, goes out again.
 
 ## Before a change of the model
 
 1. Run the set on the tutor of now with `--repeats 5`.
 2. Run it on the new one with `--repeats 5 --model <name> --with <run>`, where `<run>` is the folder name of the first run. For another effort level, use `--effort <level>`.
 3. Give Gemini only the text of the second run. It has the replies of both, mixed and with no model name.
+
+The command refuses two runs with other moments, repeats, or parts. It also refuses them when the model and the instructions both changed. To compare old and new instructions on one model, use `--with` in the same way.
 
 The estimate was measured on Sonnet 5.6 at low effort. For another model or effort level, `estimate` needs `--output-tokens <number>`, the output to expect for each call.
 
@@ -57,7 +59,7 @@ The estimate was measured on Sonnet 5.6 at low effort. For another model or effo
 
 After a change to that file, run `uv run python -m tutor_set export`. It reads `suro_dev` and writes `exported.json`, and a run then needs no database. It works only while `suro_dev` still has the sessions. The export takes the open questions and their verdicts from the note that the session saved at that time.
 
-The instructions and the notes are always the ones of now. The index and the words about the pages are saved text, so a change to these needs a new export.
+The instructions, the notes, and the fixed words of a handoff are always the ones of now. Three texts are saved: the index, the words about the pages, and the sentences in a handoff that say where the learner is. After a change to the code of the first two, export again. The third one stays as the session saved it.
 
 ## Limits
 
