@@ -55,15 +55,17 @@ from suro.judge import judge
 from suro.ledger import PRICES
 from suro.material import reading, split
 from suro.outside import Effort
+from suro.review import objective_change
 from suro.settings import COPY_DATABASE, LOCAL_DATABASE_URL
 from suro.tutor import tutor
 
 PORT = 8000
-# Where the server's code holds the model and the effort of each job. The split has those of a change
-# of the objectives too, the reading those of its second try, and the tutor those of its rating and move.
+# Where the server's code holds the model and the effort of each job. The reading has those of its
+# second try too, and the tutor those of its rating and move.
 JOBS: dict[str, Any] = {
     "reading_check": reading,
     "split": split,
+    "objective_change": objective_change,
     "doubt_check": doubt_check,
     "tutor": tutor,
     "judge": judge,

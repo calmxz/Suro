@@ -18,12 +18,15 @@ from suro.material import split
 from suro.material.intake import TEXT_PAGES
 from suro.material.text_layer import never_guess
 from suro.models import ChangeFailure, Concept, QuizQuestion
-from suro.outside import AiReply, AiRequest
+from suro.outside import AiReply, AiRequest, Effort
 from suro.replies import Text, lowercase
 from suro.tutor.tutor_queries import ObjectiveConcepts
 
 log = logging.getLogger(__name__)
 
+MODEL = "claude-sonnet-5-6"
+# Higher than the split: at low and at medium effort, some replies broke the schema. See ADR 0004.
+EFFORT: Effort = "high"
 JOB = "objective_change"
 
 INSTRUCTIONS = """An earlier call split the attached material into objectives and concepts. It followed these rules:
@@ -171,8 +174,8 @@ def request(
     ]
     return AiRequest(
         job=JOB,
-        model=split.MODEL,
-        effort=split.EFFORT,
+        model=MODEL,
+        effort=EFFORT,
         system=split.SYSTEM,
         messages=[{"role": "user", "content": content}],
         output_schema=SCHEMA,

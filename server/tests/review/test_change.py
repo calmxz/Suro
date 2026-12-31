@@ -122,7 +122,7 @@ async def test_the_change_reads_the_whole_material_and_the_objectives_as_the_lea
     assert "Question 1 on" not in message
 
 
-async def test_a_change_has_the_model_the_effort_and_the_output_limit_of_the_split(
+async def test_a_change_has_its_own_model_and_effort_and_the_output_limit_of_the_split(
     client: httpx.AsyncClient, ai: ScriptedAi
 ) -> None:
     material_id = await in_review(client, ai)
@@ -132,11 +132,8 @@ async def test_a_change_has_the_model_the_effort_and_the_output_limit_of_the_spl
     [split] = [r for r in ai.requests if r.job == "split"]
     change = ai.requests[-1]
     assert change.job == "objective_change"
-    assert (change.model, change.effort, change.max_tokens) == (
-        split.model,
-        split.effort,
-        split.max_tokens,
-    )
+    assert (change.model, change.effort) == ("claude-sonnet-5-6", "high")
+    assert change.max_tokens == split.max_tokens
 
 
 async def test_a_change_of_a_pasted_text_says_how_its_pages_are_marked(
