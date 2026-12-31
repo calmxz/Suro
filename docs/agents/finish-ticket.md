@@ -26,7 +26,7 @@
    - **Learner run,** only for a high-risk change: the ticket adds a new kind of AI call, or a new step of the session that depends on a real reply. Then follow "Do a learner run". Aim at about $0.10. The owner allows up to $0.50 for each such ticket, so do not ask. If the learner cannot reach the new call, propose another paid run to the owner.
    - A ticket without a learner run is still covered by the one before each deployment: see `docs/deployment.md`.
    - In the report, say in one sentence which check you chose, and why a simpler one was not enough. When you are not sure whether a change is high-risk, do not do a learner run, and ask the owner in the report.
-   - **Test set of the judge:** see "Propose a run of the test set of the judge" in `docs/agents/checks.md`.
+   - **Test sets of the judge and the tutor:** see "Propose a run of the test set" of each one in `docs/agents/checks.md`.
    - Check each fault that the learner reports against the saved reply and the code. Handle a fault of the code as a finding of step 1. List a fault in the text of a model for the owner, with the number of tries. After a fix, run the learner again only on the step that failed, and only with what is left of the $0.50.
 5. After the last review and its check, run `uv run ticket_rows.py add <ticket>` in `server/`, with the proven findings of each review, also `--finding learner-run=N` after a learner run, and the corrections of the owner. When a fault shows up after the merge, run it again with `--after-merge`. For its options, run it with `--help`.
 6. When the owner says that the pull request is merged:

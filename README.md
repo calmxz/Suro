@@ -122,6 +122,7 @@ The plan is in the [open issues](https://github.com/calmxz/Suro/issues).
 - [Development](docs/development.md): the folders, the settings, the tests, and the database
 - [Deployment](docs/deployment.md): new versions, backups, and restores
 - [The test set of the judge](server/judge_set/README.md)
+- [The test set of the tutor](server/tutor_set/README.md)
 
 ## Contact
 

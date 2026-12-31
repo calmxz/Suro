@@ -42,7 +42,8 @@ class AiRequest:
     cache_system: bool = False
     # A limit of its own for this call. None means CALL_TIME_LIMIT, read when the call runs.
     time_limit: timedelta | None = None
-    # After a refusal, another model answers. Only the test set of the judge turns this off.
+    # After a refusal, another model answers. Only the test sets of the judge and the tutor turn
+    # this off.
     fallback: bool = True
 
 

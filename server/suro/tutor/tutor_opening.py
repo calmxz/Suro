@@ -178,6 +178,11 @@ async def language_quotes(db: AsyncSession, material_id: int) -> LiteralString:
     reply = await db.scalar(newest_first.where(TutorTurn.role == "assistant").limit(1))
     if reply is not None:
         messages.append({"tutor_message": reply[: tutor.SAMPLE_LENGTH]})
+    return wrote_before(messages)
+
+
+def wrote_before(messages: list[dict[str, str]]) -> LiteralString:
+    """The words of the quotes. Each message is its kind and its text."""
     lines = (as_json(message) for message in messages)
     return tutor.WROTE_BEFORE.format(messages="\n".join(lines))
 

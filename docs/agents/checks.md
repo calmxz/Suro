@@ -32,6 +32,10 @@ When a fix or a feature changes what the running app does, also on the server, g
 
 After a change to the judge, its prompt, its model, its effort level, or what it reads, propose a paid run of its test set to the owner. See `server/judge_set/README.md`.
 
+## Propose a run of the test set of the tutor
+
+After a change to the tutor's instructions, its notes for a side question or a new try, its model, or its effort level, propose a paid run of its test set to the owner. See `server/tutor_set/README.md`.
+
 ## The full check
 
 The full check is CI on the pull request.

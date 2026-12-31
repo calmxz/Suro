@@ -1,6 +1,6 @@
 """Every AI call of the server goes through ask(), so that each one writes its ledger line.
 
-The test set of the judge has a ledger of its own: see ADR 0027.
+The test sets of the judge and the tutor have ledgers of their own: see ADRs 0027 and 0036.
 """
 
 import logging
