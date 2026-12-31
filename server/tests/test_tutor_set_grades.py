@@ -274,7 +274,7 @@ async def test_a_new_question_with_no_criterion_is_not_reported_as_no_question(
     await run(folder, ai, "grade", str(answer(folder)))
 
     assert "### N01, repeat 1" in report(folder)
-    assert "it has no question of a new try" not in report(folder)
+    assert "none: it has no complete question of a new try" in report(folder)
 
 
 def make_side_moments(folder: Path) -> None:
