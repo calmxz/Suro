@@ -22,8 +22,8 @@ from suro.replies import Text, lowercase
 
 log = logging.getLogger(__name__)
 
-MODEL = "claude-sonnet-5-5"
-EFFORT: Effort = "medium"
+MODEL = "claude-sonnet-5-6"
+EFFORT: Effort = "low"
 # Thinking counts toward the limit. A message to a learner is short.
 MAX_TOKENS = 16000
 
