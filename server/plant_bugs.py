@@ -2,9 +2,9 @@
 
     uv run plant_bugs.py --count 5 tests/gap tests/quiz
 
-It works on a copy of the last commit, so commit first. For each bug, it runs the tests that you
-name, and then all behavior tests if those pass. It uses the test databases, so run no other test
-meanwhile, or give one of the two its own SURO_TEST_SLOT.
+Run it when the owner asks for it. It works on a copy of the last commit, so commit first. For each
+bug, it runs the tests that you name, and then all behavior tests if those pass. It uses the test
+databases, so run no other test meanwhile, or give one of the two its own SURO_TEST_SLOT.
 
 A bug that is not caught is a claim: some change nothing, such as a removed flush before a commit.
 Prove it with a test that passes on the real code, and fails with the bug. "NO RESULT" says nothing
