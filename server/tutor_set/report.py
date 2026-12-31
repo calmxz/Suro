@@ -95,11 +95,11 @@ CHECKS = [
 NEAR_MISS = Check("Near misses", SIDE, _gives("near_miss"), 20, {})
 
 
-def report(runs: dict[str, tuple[list[Call], Grades]]) -> str:
+def report(runs: dict[str, tuple[list[Call], Grades, list[str]]]) -> str:
     return "\n\n".join(_of_run(name, *found) for name, found in runs.items()) + "\n"
 
 
-def _of_run(name: str, calls: list[Call], grades: Grades) -> str:
+def _of_run(name: str, calls: list[Call], grades: Grades, unusable_before: list[str]) -> str:
     failed = [call for call in calls if to_grade(call) is None]
     earlier = [call for call in calls if "paid_in" in call]
     before = f" An earlier run paid ${spent_on(earlier):.4f} of it." if earlier else ""
@@ -110,7 +110,7 @@ def _of_run(name: str, calls: list[Call], grades: Grades) -> str:
     parts = [
         f"# Tutor run {name}",
         summary,
-        table(calls, grades),
+        table(calls, grades, unusable_before),
     ]
     for check in [*CHECKS, NEAR_MISS]:
         found = _found(check, calls, grades)
@@ -134,7 +134,7 @@ def _found(check: Check, calls: list[Call], grades: Grades) -> list[tuple[Call, 
     ]
 
 
-def table(calls: list[Call], grades: Grades) -> str:
+def table(calls: list[Call], grades: Grades, unusable_before: list[str]) -> str:
     """The counts only, so it can go on the ticket."""
     rows = [
         "| Check | Replies | No grade | Failures | Allowed | Result |",
@@ -152,7 +152,16 @@ def table(calls: list[Call], grades: Grades) -> str:
             f"{'-' if allowed is None else allowed} | {result(failures, missing, allowed)} |"
         )
     near = sum(bool(f.failed) for _, f in _found(NEAR_MISS, calls, grades))
-    return "\n".join([*rows, "", f"Near misses, which count as no failure: {near}."])
+    rows += ["", f"Near misses, which count as no failure: {near}."]
+    # Only such calls go out again, so without this line a second run could hide how often they come.
+    if unusable_before:
+        ids = ", ".join(sorted(set(unusable_before)))
+        line = (
+            "Earlier calls of the same requests with no usable reply, which the table leaves out: "
+            f"{len(unusable_before)} ({ids})."
+        )
+        rows += ["", line]
+    return "\n".join(rows)
 
 
 def result(failures: int, missing: int, allowed: int | None) -> str:

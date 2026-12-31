@@ -127,6 +127,29 @@ async def test_a_refused_reply_of_an_earlier_run_goes_out_again(folder: Path) ->
     assert found == [(1, None, True), (0, None, True)]
 
 
+async def test_the_report_counts_the_unusable_replies_of_earlier_runs_only(folder: Path) -> None:
+    no_question = told("Look again.")
+    await run(folder, ScriptedTutor(S01=REFUSED, N01=no_question), *ONE)
+    await run(folder, ScriptedTutor(N01=no_question), *ONE)
+    await run(folder, ScriptedTutor(), *ONE)
+    await run(folder, ScriptedTutor(), *ONE)
+    found = []
+    for number in range(1, 5):
+        name = f"2026-01-01-{number}"
+        await run(folder, ScriptedTutor(), "grade", str(answer(folder, name)))
+        lines = report(folder, name).splitlines()
+        found.append([line for line in lines if line.startswith("Earlier calls")])
+
+    start = "Earlier calls of the same requests with no usable reply, which the table leaves out: "
+    # Run 4 sends nothing, because it finds the good replies of the runs before it.
+    assert found == [
+        [],
+        [f"{start}2 (N01_1, S01_1)."],
+        [f"{start}3 (N01_1, S01_1)."],
+        [f"{start}3 (N01_1, S01_1)."],
+    ]
+
+
 async def test_a_broken_off_reply_keeps_its_cost_and_goes_out_again_in_a_new_run(
     folder: Path,
 ) -> None:

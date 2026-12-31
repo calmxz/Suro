@@ -37,6 +37,7 @@ from set_runs import (
     only_command,
     read_json,
     read_lines,
+    run_order,
     spent_on,
     start,
     tokens,
@@ -125,6 +126,18 @@ def paid_already(runs: Path, lines: list[Call]) -> list[Call]:
     return found
 
 
+def unusable_before(run: Path, calls: list[Call]) -> list[str]:
+    """The ID of each call of an older run that sent one of these requests for no usable reply."""
+    ids = {(call["request"], call["repeat"]): call["id"] for call in calls}
+    return [
+        ids[call["request"], call["repeat"]]
+        for file in run.parent.glob(f"*/{CALLS}")
+        if run_order(file.parent) < run_order(run)
+        for call in read_lines(file)
+        if to_grade(call) is None and (call["request"], call["repeat"]) in ids
+    ]
+
+
 def check_other(tutor_set: PaidSet, name: str, asked: dict[str, Any]) -> None:
     """Two runs can only be compared on the same moments, with one thing changed."""
     run = tutor_set.runs / name
@@ -193,10 +206,11 @@ def grade(file: Path, runs: Path) -> None:
     for name in names:
         calls = read_lines(runs / name / CALLS)
         calls.sort(key=lambda call: (call["moment"], call["repeat"]))
-        found[name] = (calls, {id_: g for (of, id_), g in grades.items() if of == name})
+        of_run = {id_: g for (of, id_), g in grades.items() if of == name}
+        found[name] = (calls, of_run, unusable_before(runs / name, calls))
     write_whole(run / REPORT, report(found))
-    for name, (calls, of_run) in found.items():
-        print(f"{name}\n{table(calls, of_run)}\n")
+    for name, of_name in found.items():
+        print(f"{name}\n{table(*of_name)}\n")
     print(f"The report, with each failure and its reply, is in {run / REPORT}.")
 
 

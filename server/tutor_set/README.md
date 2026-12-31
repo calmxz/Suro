@@ -37,11 +37,11 @@ The moments are in `docs/local/239-tutor-set/`, which Git ignores. The set runs 
 6. Save the whole answer in a text file.
 7. Run `uv run python -m tutor_set grade <file>`. It refuses an answer that leaves out a reply, and it says what to correct.
 8. Read `report.gen.md` in the folder of the run.
-9. Put the table of counts on the ticket, without the texts.
+9. Put the table of counts on the ticket, with the lines below it and without the texts.
 
 A run can go over its ceiling by the calls in progress, which are at most four. The ceiling counts the whole run, also the replies that an earlier run paid.
 
-When a request is the same as one of an earlier run, its saved reply counts, and it does not go out again. So a run with more repeats pays only for the new ones, and a second run with no change sends nothing. A call with no usable reply, such as a refused one, goes out again.
+When a request is the same as one of an earlier run, its saved reply counts, and it does not go out again. So a run with more repeats pays only for the new ones, and a second run with no change sends nothing. A call with no usable reply, such as a refused one, goes out again. A line below the table counts such calls of earlier runs, because a pass does not include them.
 
 ## The baseline
 

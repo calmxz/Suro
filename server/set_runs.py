@@ -71,8 +71,12 @@ class PaidSet:
         """The runs that are done, by day, and then by number: run 10 of a day comes after run 9."""
         return sorted(
             filter(self.finished, self.runs.glob("*")),
-            key=lambda run: (run.name[:10], len(run.name), run.name),
+            key=run_order,
         )
+
+
+def run_order(run: Path) -> tuple[str, int, str]:
+    return run.name[:10], len(run.name), run.name
 
 
 @contextmanager

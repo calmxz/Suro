@@ -18,7 +18,7 @@ The owner decided points 1 to 5 on 2026-12-31, in [Build a repeatable test set f
 6. **The tutor's own code builds each request,** with the instructions and the notes of now. The calls have no fallback, so that each reply is from the model that the run names.
 7. **The open questions come from the saved note.** The records of now have later verdicts.
 8. **The grader must quote the words that prove a grade.** Code looks for them in the reply. A grade with other words does not count, and it cannot give a pass.
-9. **A usable reply counts again** in a later run that sends the same request. A refused or broken reply does not, so that it can still get a grade.
+9. **A usable reply counts again** in a later run that sends the same request. A refused or broken reply does not, so that it can still get a grade. The report counts these earlier replies below its table, so that a second run cannot hide them. They do not change the result.
 10. **The paid part is shared with the test set of the judge,** in `server/set_runs.py`: the ceiling, the ledger, the lock, and the continuing after a stop. See ADR 0027.
 
 ## Alternatives
