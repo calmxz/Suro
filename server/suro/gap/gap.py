@@ -221,6 +221,7 @@ def add_gap_routes(
                 await work_on(db, material_id, conversation, body.concept_id, now)
         return await view(material_id)
 
+    @replies.claiming()
     async def claim_explain(
         material_id: int, body: Unclear, message_id: MessageId = None
     ) -> Events:
@@ -261,7 +262,7 @@ def add_gap_routes(
     @app.post(
         "/api/materials/{material_id}/gap/explain",
         operation_id="explainGap",
-        responses={status: {"model": Problem} for status in (400, 404, 409, 413, 429)},
+        responses={status: {"model": Problem} for status in (400, 404, 409, 413, 429, 503)},
     )
     async def explain_gap(
         material_id: int, events: Annotated[Events, Depends(claim_explain)]
@@ -270,6 +271,7 @@ def add_gap_routes(
         async for event in streamed(events, lambda: view(material_id)):
             yield event
 
+    @replies.claiming()
     async def claim_again(
         material_id: int, body: GapChoice, message_id: MessageId = None
     ) -> Events:
@@ -305,7 +307,7 @@ def add_gap_routes(
     @app.post(
         "/api/materials/{material_id}/gap/again",
         operation_id="tryAgain",
-        responses={status: {"model": Problem} for status in (404, 409, 429)},
+        responses={status: {"model": Problem} for status in (404, 409, 429, 503)},
     )
     async def try_again(
         material_id: int, events: Annotated[Events, Depends(claim_again)]

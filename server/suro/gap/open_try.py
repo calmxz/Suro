@@ -84,6 +84,7 @@ def add_open_try_routes(
     async def view(material_id: int) -> TeachingView:
         return await teaching_view(database, replies, outside.clock, material_id)
 
+    @replies.claiming()
     async def claim_side_question(
         material_id: int, body: SideQuestion, message_id: MessageId = None
     ) -> Events:
@@ -118,7 +119,7 @@ def add_open_try_routes(
     @app.post(
         "/api/materials/{material_id}/gap/ask",
         operation_id="askFirst",
-        responses={status: {"model": Problem} for status in (400, 404, 409, 413, 429)},
+        responses={status: {"model": Problem} for status in (400, 404, 409, 413, 429, 503)},
     )
     async def ask_first(
         material_id: int, events: Annotated[Events, Depends(claim_side_question)]

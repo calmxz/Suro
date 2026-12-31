@@ -70,6 +70,7 @@ def add_assessment_routes(
     async def view(material_id: int) -> TeachingView:
         return await teaching_view(database, replies, outside.clock, material_id)
 
+    @replies.claiming()
     async def claim_start(material_id: int, message_id: MessageId = None) -> Events:
         now = outside.clock.now()
         async with database.transaction() as db:
@@ -102,7 +103,7 @@ def add_assessment_routes(
     @app.post(
         "/api/materials/{material_id}/assessment/start",
         operation_id="startAssessment",
-        responses={status: {"model": Problem} for status in (404, 409, 429)},
+        responses={status: {"model": Problem} for status in (404, 409, 429, 503)},
     )
     async def start_assessment(
         material_id: int, events: Annotated[Events, Depends(claim_start)]
@@ -114,6 +115,7 @@ def add_assessment_routes(
         async for event in streamed(events, lambda: view(material_id)):
             yield event
 
+    @replies.claiming()
     async def claim_check(
         material_id: int, body: ConceptToCheck, message_id: MessageId = None
     ) -> Events:
@@ -148,7 +150,7 @@ def add_assessment_routes(
     @app.post(
         "/api/materials/{material_id}/assessment/check",
         operation_id="checkAgain",
-        responses={status: {"model": Problem} for status in (404, 409, 429)},
+        responses={status: {"model": Problem} for status in (404, 409, 429, 503)},
     )
     async def check_again(
         material_id: int, events: Annotated[Events, Depends(claim_check)]

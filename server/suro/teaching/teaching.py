@@ -141,6 +141,7 @@ async def streamed(
 def add_teaching_routes(
     app: FastAPI, database: Database, outside: OutsideServices, replies: TutorReplies
 ) -> None:
+    @replies.claiming()
     async def claim_start(material_id: int, message_id: MessageId = None) -> Events:
         now = outside.clock.now()
         async with database.transaction() as db:
@@ -154,6 +155,7 @@ def add_teaching_routes(
             replies, Claim(learner.id, material_id, now, message_id), objective.id
         )
 
+    @replies.claiming()
     async def claim_answer(
         material_id: int, message: LearnerMessage, message_id: MessageId = None
     ) -> Events:
@@ -189,7 +191,7 @@ def add_teaching_routes(
     @app.post(
         "/api/materials/{material_id}/teaching/start",
         operation_id="startTeaching",
-        responses={status: {"model": Problem} for status in (404, 409, 429)},
+        responses={status: {"model": Problem} for status in (404, 409, 429, 503)},
     )
     async def start_teaching(
         material_id: int, events: Annotated[Events, Depends(claim_start)]
@@ -204,7 +206,7 @@ def add_teaching_routes(
     @app.post(
         "/api/materials/{material_id}/teaching/messages",
         operation_id="sendMessage",
-        responses={status: {"model": Problem} for status in (400, 404, 409, 413, 429)},
+        responses={status: {"model": Problem} for status in (400, 404, 409, 413, 429, 503)},
     )
     async def send_message(
         material_id: int, events: Annotated[Events, Depends(claim_answer)]
