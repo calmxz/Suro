@@ -92,9 +92,9 @@ async def test_a_fallback_reply_counts_the_tokens_of_every_attempt_at_its_own_pr
     assert (await client.get(f"/api/materials/{material_id}")).json()["state"] == "ready"
     [line] = await ledger_lines(empty_database, job="split")
     assert (line.model_asked, line.model_served, line.effort) == (
-        "claude-sonnet-5-5",
+        "claude-sonnet-5-6",
         "claude-sonnet-5",
-        "high",
+        "medium",
     )
     assert (line.input_tokens, line.output_tokens) == (22_000, 21_000)
     assert (line.cache_write_tokens, line.cache_read_tokens) == (0, 8_000)

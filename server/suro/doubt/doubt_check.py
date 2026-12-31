@@ -12,8 +12,8 @@ from suro.outside import AiReply, AiRequest, Effort
 from suro.replies import Failure
 from suro.tutor import tutor
 
-MODEL = "claude-sonnet-5-5"
-EFFORT: Effort = "high"
+MODEL = "claude-sonnet-5-6"
+EFFORT: Effort = "medium"
 MAX_TOKENS = 16000
 # The time limit of one check, shorter than the limit of the other calls: see ADR 0016, point 11.
 TIME_LIMIT = timedelta(minutes=10)
@@ -34,9 +34,13 @@ SCHEMA = {
     "additionalProperties": False,
 }
 
+# Sonnet 5.6 missed an error at the end of a range until this text told it how to check: see ADR 0016,
+# point 16.
 INSTRUCTIONS = """Check these pages of the material: {pages}. Any other page of the file is context only.
 
-Name each statement on these pages that you believe is false, from your own knowledge: a wrong value, date, name, definition, formula, step, or relation. Suro then searches for a source on each statement that you name, so name a statement only if you believe that a reliable source gives another version. Do not name a typo, an opinion, an unclear sentence, or a simplification that a textbook makes.
+Read every sentence on these pages, and test each one before you go on. Work out each calculation again. Compare each sentence on a table, a figure, or an example with the numbers there. When a sentence covers a range, such as "from 10 to 50" or "less than 8", test the first and the last value of the range too.
+
+Name each statement on these pages that is false: a wrong value, date, name, definition, formula, step, or relation. It is false if a reliable source gives another version, or if the numbers on the pages themselves contradict it. Suro then searches for a source on each statement that you name, so name a statement only if you are convinced that it is false. Do not name a typo, an opinion, an unclear sentence, or a simplification that a textbook makes.
 
 For each statement, give the page of the material, and the statement in the exact words of the page: one sentence. If you doubt no statement, give an empty list.
 

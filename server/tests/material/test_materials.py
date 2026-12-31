@@ -79,7 +79,8 @@ async def test_a_pdf_is_saved_uploaded_once_and_split(
     assert ai.uploads == [(f"material-{material_id}.pdf", pdf, "application/pdf")]
     assert ai.jobs() == ["reading_check", "split"]
     request = ai.requests[1]
-    assert (request.job, request.model, request.effort) == ("split", "claude-sonnet-5-5", "high")
+    assert (request.job, request.model, request.effort) == ("split", "claude-sonnet-5-6", "medium")
+    assert request.max_tokens == 64_000
     assert "[Page N]" not in request.messages[0]["content"][1]["text"]
 
 

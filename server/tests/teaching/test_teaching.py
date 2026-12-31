@@ -59,7 +59,7 @@ async def test_the_first_request_holds_the_pages_of_the_objective_and_what_it_bu
         'Each learner message arrives as JSON: {"learner_message": "..."}.' in instruction["text"]
     )
     assert instruction["cache_control"] == {"type": "ephemeral"}
-    assert (request.model, request.effort, request.tools) == ("claude-sonnet-5-5", "medium", ())
+    assert (request.model, request.effort, request.tools) == ("claude-sonnet-5-6", "low", ())
     assert request.cache_to_the_end
     assert request.output_schema is not None
     assert list(request.output_schema["properties"]) == [
@@ -154,7 +154,7 @@ async def test_a_conversation_keeps_the_model_effort_and_reply_format_of_its_sta
         assert (
             (second.model, second.effort)
             == (first.model, first.effort)
-            == ("claude-sonnet-5-5", "medium")
+            == ("claude-sonnet-5-6", "low")
         )
         assert second.output_schema == first.output_schema == started_with
 

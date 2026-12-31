@@ -21,13 +21,12 @@ from suro.replies import Text, UnusableReply, parsed
 
 log = logging.getLogger(__name__)
 
-MODEL = "claude-sonnet-5-5"
-EFFORT = "high"
-# Thinking counts toward the limit, so it leaves room for the thinking and the whole JSON.
-# Sonnet 5.6 needs room for about twice the expected output, and a split on Sonnet 5.5 has written
-# 41,718 tokens.
-# This is the most that the model allows. #210 measures whether a lower limit is enough.
-MAX_TOKENS = 128_000
+MODEL = "claude-sonnet-5-6"
+EFFORT = "medium"
+# Thinking counts toward the limit, so it leaves room for the thinking and the whole JSON. It is
+# about twice the longest split of the test, which wrote 28,066 tokens for 48 pages. At 115 tokens a
+# second, the slowest speed so far, it takes 9 of the 20 minutes of a call.
+MAX_TOKENS = 64_000
 
 Kind = Literal["fact_or_definition", "idea", "procedure_or_calculation"]
 QuestionType = Literal["explain", "apply", "work_a_problem", "compare", "choose_and_give_reason"]

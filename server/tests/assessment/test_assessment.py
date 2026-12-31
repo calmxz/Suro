@@ -104,7 +104,7 @@ async def test_one_call_writes_the_questions_of_an_objective_from_its_pages_and_
     await start(client, material_id)
 
     [request] = writer_requests(ai)
-    assert (request.model, request.effort) == ("claude-sonnet-5-5", "high")
+    assert (request.model, request.effort) == ("claude-sonnet-5-6", "medium")
     # O1 is on pages 2 and 3.
     assert ai.page_count(request) == 2
     text = writer_text(request)

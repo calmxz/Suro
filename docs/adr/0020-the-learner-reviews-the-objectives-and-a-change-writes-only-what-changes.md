@@ -17,7 +17,7 @@ The owner decided points 1 to 4 on 2026-12-22, at the start of the work on [Revi
 5. **A removed objective can come back,** and the last objective with concepts cannot be removed. The mark is on the objective. The state "Skipped" of a concept comes from it, so no second record can disagree.
 6. **Suro also says when an objective builds on a removed one.** The spec asks for a notice about the order only.
 7. **The learner picks the types of practice question from a list:** the five types of a quiz, multiple choice, and identification. An empty list means that Suro chooses. The tutor gets the types in the first message of a conversation, which says that they hold for practice questions only.
-8. **The call has the model and the effort level of the split:** Sonnet 5.5 at high effort.
+8. **The call has a model and an effort level of its own, and the output limit of the split.** ADR 0004 names them. Until 2026-12-31, it had the model and the effort level of the split.
 9. **The model decides whether a request goes beyond the material.** A declined request changes nothing. The learner reads the model's reason in one sentence, unless it holds a word that the learner never sees, such as "mastery" or "criterion".
 10. **The call gets no quiz question and no mastery criterion,** so it cannot give one away. Its instructions decline a request to see, to write, or to make easier a question or a criterion. No request and no reply of the server's API has a field for a criterion.
 11. **A changed concept is a new row.** It has no record, so it is not checked. A concept that stays keeps its row, also in another objective. An objective keeps its check for doubted statements only while it holds the same concepts.

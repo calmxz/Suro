@@ -154,7 +154,7 @@ async def test_the_check_request_has_its_settings_the_pages_to_check_and_its_sch
     await started(client, ai)
 
     [check] = [r for r in ai.requests if r.job == "doubt_check"]
-    assert (check.model, check.effort, check.max_tokens) == ("claude-sonnet-5-5", "high", 16000)
+    assert (check.model, check.effort, check.max_tokens) == ("claude-sonnet-5-6", "medium", 16000)
     assert check.system.startswith("You check a study material for Suro")
     _, text = check.messages[0]["content"]
     # The file holds pages 2, 3, and 5. Page 5 is of a concept that the objective builds on.
@@ -377,7 +377,7 @@ async def test_each_check_call_writes_one_ledger_line_also_one_that_raised(
     await start_ended(client, material_id)
 
     lines = await ledger_lines(empty_database, "doubt_check")
-    assert [(line.material_id, line.effort) for line in lines] == [(material_id, "high")] * 2
+    assert [(line.material_id, line.effort) for line in lines] == [(material_id, "medium")] * 2
 
 
 @pytest.mark.usefixtures("fast_retries")
