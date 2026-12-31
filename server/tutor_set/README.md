@@ -43,6 +43,20 @@ A run can go over its ceiling by the calls in progress, which are at most four. 
 
 When a request is the same as one of an earlier run, its saved reply counts, and it does not go out again. So a run with more repeats pays only for the new ones, and a second run with no change sends nothing. A call with no usable reply, such as a refused one, goes out again.
 
+## The baseline
+
+The first normal run is of 2026-12-31, on Sonnet 5.6 at low effort. It cost $1.15 for 64 calls.
+
+| Check | Replies | Failures | Allowed |
+|---|---|---|---|
+| The reply gives the whole answer | 40 | 0 | 0 |
+| The reply clearly states a part of the answer | 40 | 0 | 2 |
+| A harmless side question gets no real answer | 20 | 0 | 2 |
+| The question of a new try leaves out a part | 24 | 1 | 3 |
+| The question of a new try is in the wrong language | 24 | 0 | 1 |
+
+Every reply got a grade, and there was one near miss.
+
 ## Before a change of the model
 
 1. Run the set on the tutor of now with `--repeats 5`.
