@@ -25,11 +25,11 @@ The level comes from what can go wrong if the change is wrong, and not from its 
 5. Decide which approaches to try:
    - **Low:** choose from the code and the research, and build it on the feature branch. Build prototypes only when these cannot tell you which approach works.
    - **Medium:** build a prototype of each approach that could really work, when there are two or more. When only one makes sense, say which others you ruled out and why.
-   - **High:** build a prototype of each approach that could really work, also when there is only one.
+   - **High:** build a prototype of each approach that could really work, also when there is only one. Then start a second builder with the problem and the bar only, because it can find an approach that you missed.
 6. If you build prototypes, follow "Build and review the prototypes".
-7. Recommend the simplest approach that passes. If the simplest one fails, take the next simplest one.
+7. Recommend the simplest approach that passes, and that the reviews accept. If the simplest one fails, take the next simplest one.
 8. For a high level, stop and ask the owner, as "Ask about a high-risk change" describes. For a low or medium level, go on without asking.
-9. Write the solution again on the feature branch. Do not merge or cherry-pick a `try/` branch. You can copy the tests of the bar.
+9. Write the solution again on the feature branch. Do not merge or cherry-pick a `try/` branch. Copy the tests of the bar and of the reviewers, and run them on the final code.
 
 **Simple** means the least code and the fewest new parts that fix the cause. The approach also covers the same fault in other places, breaks no ADR, and leaves no special case to remember. A workaround hides the symptom and leaves the cause. Use one only when the cause is out of reach, or when the real fix costs far more than the problem. Call it a workaround, and name the real fix and when it is worth doing.
 
@@ -49,16 +49,18 @@ Keep the link of each source that changed the list of approaches, for the report
 
 ## Build and review the prototypes
 
-Fresh subagents build and review the prototypes, and both are blinded. Each approach has one builder. The same two reviewers each review every build, so three approaches need three builders and two reviewers. You write the bar, compare the results, and recommend.
+Fresh subagents build and review the prototypes, and both are blinded. Each approach has one builder. The same two reviewers each review every build, so three approaches need three builders and two reviewers. You write the bar and compare the results. Name your preferred approach, also to the owner, only after the last round of review.
 
 1. Commit the tests of the bar on a local branch `try/<ticket>-bar`.
 2. Give each approach a letter, and note which is which only for yourself. Make one worktree for each: `git worktree add -b try/<ticket>-a .claude/worktrees/<ticket>-a try/<ticket>-bar`.
 3. Start one builder for each worktree, and at most two at the same time. Give it the problem, the bar, its own approach, and the links. Do not tell it that other builders exist, or which approach you prefer.
 4. When all builders are done, make one worktree for each reviewer: `git worktree add --detach .claude/worktrees/<ticket>-review-1 try/<ticket>-a`. The reviewer goes to the next build with `git switch --detach try/<ticket>-b`, and its own new test file stays in place.
-5. Start the two reviewers at the same time. Give each one the problem, the bar, and the letters of the builds, in the opposite order for the second reviewer. Do not tell it who built them, which one you prefer, what a builder reported, or that there is another reviewer.
-6. Prove each fault that a reviewer reports, as step 1 of `docs/agents/finish-ticket.md` describes.
-7. If the reviewers prefer different builds, find a test that settles it. If no test can, name the disagreement in the report.
-8. After the choice, remove the worktrees. Keep the `try/` branches until the merge.
+5. **Round 1:** start the two reviewers at the same time, both on your own model. Give each one the problem, the bar, and the letters of the builds, in the opposite order for the second reviewer. Do not tell it who built them, which one you prefer, what a builder reported, or that there is another reviewer.
+6. Prove each fault that a reviewer reports, and run its test on every build. A build is blocked by each proven fault that step 1 of `docs/agents/finish-ticket.md` says to fix.
+7. Give the builder of a blocked build the failing tests, without saying where they come from, and one chance to fix the faults.
+8. **Round 2,** only after such a fix: the same two reviewers review the changed builds, and run every test of round 1. A build that is still blocked is out. When no build is left, tell the owner what failed, and propose the next approach.
+9. If the reviewers prefer different builds, find a test that settles it. If no test can, name the disagreement in the report.
+10. After the choice, remove the worktrees. Keep the `try/` branches until the merge.
 
 Rules for a builder:
 
@@ -68,6 +70,7 @@ Rules for a builder:
 Rules for a reviewer:
 
 - It runs the bar on each build, and tries to break each one with cases that the bar leaves out. It writes these cases only in a new test file of its own, and runs the same cases on every build.
+- The first reviewer starts with requests at the same moment, failures, and repeats. The second one starts with what the learner sees and does, and with unusual input. Each one reports any fault that it finds.
 - It reports the faults of each build with the test that shows them, a simpler approach if it sees one, and the order in which it would choose the builds, with the reason.
 
 Limits for both:
