@@ -6,6 +6,7 @@ from datetime import timedelta
 import httpx
 
 from suro.database import Database
+from suro.gap import gap
 from suro.outside import OutsideServices
 from suro.outside.storage import LocalStorage
 from tests.gap_support import later, take_break, work
@@ -166,3 +167,21 @@ async def test_leaving_while_suro_replies_is_refused(
         await reply
 
     assert refused.status_code == 409
+
+
+async def test_a_concept_that_waits_is_refused_while_a_quiz_question_of_a_later_objective_is_open(
+    client: httpx.AsyncClient, ai: ScriptedAi
+) -> None:
+    material_id = await quizzed_but_c1(client, ai)
+    ai.scripts["tutor"] = [said("Here is C1.")]
+    await again(client, material_id, "C1")
+    await later(client, material_id)
+    await know(client, material_id, "O2")
+    before = await view(client, material_id)
+
+    refused = await work(client, material_id, "Concept C1")
+    after = await view(client, material_id)
+
+    assert (refused.status_code, refused.json().get("detail")) == (409, gap.QUESTION_OPEN)
+    assert before["state"] == after["state"] == "quiz"
+    assert after["turns"] == before["turns"]
