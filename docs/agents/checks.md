@@ -8,6 +8,14 @@ After a test passes, run it again only when the code changed. Benchmark or compa
 
 When a change has no test, such as a setting or a script, try it for real, and make it fail once on purpose. In the report, say what you did not verify.
 
+## Compare with the live guide
+
+When a ticket relies on an outside guide, such as a migration guide of Anthropic, compare the finished branch with it before the review:
+
+1. Open the live page, and the pages that it links to for a point that the change touches. Do not use a bundled copy.
+2. Go through every point of the guide, and write for each one: met, with the line of code, not met, or does not apply, with the reason.
+3. Handle each point that is not met as a finding of a review.
+
 ## Look at a changed screen
 
 When a ticket changes a screen, look at it before the review:
