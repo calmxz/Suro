@@ -96,6 +96,7 @@ async def test_every_paid_call_has_a_line_with_its_full_cost(folder: Path) -> No
         refusal_category="bio",
         attempts=[Attempt("claude-sonnet-5-5", 2000, 0, 0, 0)],
     )
+    refused = replace(refused, thinking_tokens=40)
     await run(folder, ScriptedJudge(full=refused), "run", "--ceiling", "1")
 
     lines = {line["kind"]: line for line in calls(folder)}
@@ -105,6 +106,7 @@ async def test_every_paid_call_has_a_line_with_its_full_cost(folder: Path) -> No
         "side_error": Decimal("0.005"),
     }
     assert (lines["full"]["stop_reason"], lines["full"]["refusal_category"]) == ("refusal", "bio")
+    assert (lines["full"]["thinking_tokens"], lines["flawed"]["thinking_tokens"]) == (40, None)
     assert "$0.0140" in report(folder)
 
 

@@ -78,6 +78,9 @@ class AiReply:
     refused_in_part: bool = False
     # Why the last model refused, in the words of Anthropic. It is not for the learner.
     refusal_explanation: str | None = None
+    # The part of the output tokens that was thinking. None: the API gave no count for the whole
+    # reply, such as when more than one model ran.
+    thinking_tokens: int | None = None
 
     def text(self) -> str:
         return text_of(self.content)
