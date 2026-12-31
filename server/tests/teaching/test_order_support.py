@@ -25,6 +25,19 @@ ONE_MESSAGE = [
     Order("offer", (MESSAGE,)),
     Order("ended", (MESSAGE,)),
 ]
+# The repeat arrives while Suro asks the AI.
+DURING = [
+    Order("teaching", (MESSAGE, Move("during", ("repeat",)))),
+    Order("try", (Move("after", ("side question",)), Move("during", ("repeat",)))),
+]
+# The repeat arrives after the claim of the step, and before the reply runs.
+BEFORE_THE_REPLY = [
+    Order("new", (Move("after", ("start", "repeat")),), slow_claim=True),
+    Order("teaching", (Move("after", ("message", "repeat")),), slow_claim=True),
+    Order("try", (Move("after", ("side question", "repeat")),), slow_claim=True),
+]
+# Another message has the step.
+OTHER_MESSAGE = Order("teaching", (MESSAGE, Move("during", ("message", "repeat"))))
 
 
 def name(order: Order) -> str:
@@ -47,7 +60,9 @@ def fast_retries(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(saving, "RETRY_WAITS", (0, 0, 0))
 
 
-@pytest.mark.parametrize("order", [REPEAT, *ONE_MESSAGE], ids=name)
+@pytest.mark.parametrize(
+    "order", [REPEAT, *ONE_MESSAGE, *DURING, *BEFORE_THE_REPLY, OTHER_MESSAGE], ids=name
+)
 async def test_the_orders_keep_the_rules_on_the_unbroken_app(orders: Orders, order: Order) -> None:
     await orders.run(order)
 
@@ -67,6 +82,23 @@ async def test_a_reply_with_no_event_breaks_a_rule(
 
     with pytest.raises(RuleBroken, match="Rule 4: The request 'repeat'"):
         await orders.run(REPEAT)
+
+
+@pytest.mark.parametrize("order", DURING, ids=name)
+async def test_a_repeat_that_misses_the_reply_that_runs_breaks_a_rule(
+    orders: Orders, order: Order, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    earlier = TutorReplies.earlier
+
+    async def misses_the_reply(self: TutorReplies, *args: Any) -> Any:
+        events = await earlier(self, *args)
+        # A saved reply has its event already.
+        return None if events is not None and events.empty() else events
+
+    monkeypatch.setattr(TutorReplies, "earlier", misses_the_reply)
+
+    with pytest.raises(RuleBroken, match="Rule 6: Suro was busy"):
+        await orders.run(order)
 
 
 @pytest.mark.parametrize("order", ONE_MESSAGE, ids=name)

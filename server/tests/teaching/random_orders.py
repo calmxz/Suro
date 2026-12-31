@@ -41,8 +41,17 @@ moves = st.builds(
 )
 
 
-def with_a_start(order: Order) -> Order:
-    """Before the teaching starts, Suro refuses everything but a start and a deletion."""
+def fitting(order: Order) -> Order:
+    """The learner sends a side question at a new try, and a message to the tutor before it.
+
+    Before the teaching starts, Suro refuses everything but a start and a deletion.
+    """
+    wrong, right = ("side question", "message")[:: -1 if order.at == "try" else 1]
+    moves = tuple(
+        replace(move, asks=tuple(right if ask == wrong else ask for ask in move.asks))
+        for move in order.moves
+    )
+    order = replace(order, moves=moves)
     if order.at != "new":
         return order
     first, *later = order.moves
@@ -55,7 +64,8 @@ orders = st.builds(
     moves=st.lists(moves, min_size=1, max_size=8).map(tuple),
     ends=st.lists(st.sampled_from(get_args(End)), max_size=6).map(tuple),
     slow_check=st.booleans(),
-).map(with_a_start)
+    slow_claim=st.booleans(),
+).map(fitting)
 
 
 @pytest.fixture(scope="module")

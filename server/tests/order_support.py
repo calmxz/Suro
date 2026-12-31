@@ -11,9 +11,12 @@ The order decides when each request arrives and how each AI call ends. These mus
 4. No request ends with a server error, or with an answer that nobody can read. Only the stream of
    a reply can break off, when the learner deleted the session before its view.
 5. No reply is lost that Suro paid for, and that arrived whole.
+6. Suro never says "still working" to a request whose own reply it prepares or writes: a repeat gets
+   that reply. When another message has the step of the learner, the refusal is right.
 """
 
 import asyncio
+import itertools
 import uuid
 from collections import Counter
 from collections.abc import AsyncGenerator, Callable
@@ -30,8 +33,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from suro.database import Database
 from suro.models import Learner
 from suro.outside import BROKEN_OFF, AiReply, AiRequest
+from suro.teaching.teaching import BUSY
 from suro.tutor.tutor_queries import conversation_of
-from tests.quiz_support import QUIZ_START
+from tests.gap_support import ASK, tried
+from tests.quiz_support import QUIZ_START, judged
 from tests.support import (
     FixedClock,
     Scripted,
@@ -52,6 +57,7 @@ SPLIT = split_json([objective("O1", [concept("C1"), concept("C2"), concept("C3")
 # "repeat" sends the newest start or message again, with its ID, and "repeat older" the one before.
 Ask = Literal[
     "message",
+    "side question",
     "repeat",
     "repeat older",
     "start",
@@ -61,7 +67,8 @@ Ask = Literal[
     "delete",
 ]
 # Where the session is before the first move.
-At = Literal["new", "teaching", "offer", "ended"]
+# "try": the question of a new try is open, so the learner can send a side question, and no message.
+At = Literal["new", "teaching", "offer", "ended", "try"]
 # How a call of the tutor ends. A call that rates no answer takes "weak" as "strong".
 End = Literal["strong", "weak", "refused", "broken off", "no connection"]
 # "after": no reply runs any more. "during": Suro waits for the AI. A number: the AI answers the
@@ -69,10 +76,12 @@ End = Literal["strong", "weak", "refused", "broken off", "no connection"]
 When = Literal["after", "during"] | int
 
 # The states of the teaching in the order in which the learner reaches them.
-PLACES = {"teaching": 1, "offer_open": 1, "ended": 2, "quiz": 3}
+PLACES = {"teaching": 1, "offer_open": 1, "ended": 2, "quiz": 3, "gap_question": 4}
 GOOD_ENDS = ("strong", "weak")
 # Seconds. A move that waits longer waits forever.
 LONGEST_WAIT = 10
+# Seconds. Longer than another request needs to be refused.
+SLOW_CLAIM = 0.03
 
 
 @dataclass(frozen=True)
@@ -90,6 +99,9 @@ class Order:
     ends: tuple[End, ...] = ()
     # The check for doubted statements ends only after the last move.
     slow_check: bool = False
+    # Each request waits after its first transaction, which claims the step for its reply. Without
+    # this, a repeat hardly ever arrives between the claim and the start of the reply.
+    slow_claim: bool = False
 
 
 class RuleBroken(AssertionError):
@@ -100,6 +112,8 @@ class CountingDatabase(Database):
     """Counts the transactions that ended. An order has no other clock that is the same each time."""
 
     ended = 0
+    # See Order.
+    slow_claim = False
 
     @asynccontextmanager
     async def transaction(self, *, snapshot: bool = False) -> AsyncGenerator[AsyncSession]:
@@ -108,6 +122,10 @@ class CountingDatabase(Database):
                 yield db
         finally:
             self.ended += 1
+        current = _current.get()
+        if self.slow_claim and current is not None and not current.has_claimed:
+            current.has_claimed = True
+            await asyncio.sleep(SLOW_CLAIM)
 
 
 class TickingClock(FixedClock):
@@ -125,9 +143,18 @@ class Try:
     ask: str
     message_id: str | None = None
     text: str | None = None
+    # The open question of a new try, for a side question.
+    question_id: int | None = None
     # Suro had confirmed the message before this request.
     was_confirmed: bool = False
     calls: list[tuple[str, End]] = field(default_factory=list)
+    # Suro said that it is still working. Without it, the request had the step, or can have had it.
+    is_busy: bool = False
+    # Its first transaction has ended.
+    has_claimed: bool = False
+    # The places of its start and its end in the order of these moments of all requests.
+    sent: int = 0
+    answered: int = 0
 
     @property
     def paid(self) -> list[str]:
@@ -146,10 +173,14 @@ class OrderedAi(ScriptedAi):
 
     def __init__(self, order: Order) -> None:
         super().__init__(ai_reply(SPLIT))
+        # The first answer of the quiz leaves the first concept open for a new try.
+        self.scripts["judge"] = [judged("probe", "It left out the food."), judged()]
         self.ends: list[End] = list(order.ends)
         self.slow_check = order.slow_check
         # False until the session is where the order starts.
         self.holds = False
+        # The tutor writes the question of a new try, on the way to the start "try".
+        self.asks_try = False
         self.held: list[asyncio.Event] = []
         self.check_ends = asyncio.Event()
 
@@ -180,6 +211,8 @@ class OrderedAi(ScriptedAi):
             return ai_reply("", stop_reason=BROKEN_OFF)
         if end == "no connection":
             return ConnectionError("The network is down.")
+        if self.asks_try:
+            return tried()
         return said("", end, asks=False) if job == "tutor_rating" else said()
 
     def end_first(self) -> None:
@@ -195,6 +228,9 @@ class Run:
         self.clock = TickingClock()
         self.client: httpx.AsyncClient
         self.material_id = 0
+        # The open question at the start "try".
+        self.question_id = 0
+        self.moments = itertools.count()
         self.tries: list[Try] = []
         self.requests: list[asyncio.Task[None]] = []
         # What Suro confirmed: the turns of each view, the messages, and the choices.
@@ -227,10 +263,12 @@ class Run:
                 return
             earlier = sent[-place]
             is_confirmed = earlier.message_id in self.confirmed
-            new = Try(ask, earlier.message_id, earlier.text, is_confirmed)
-        elif ask in ("start", "message"):
+            new = Try(ask, earlier.message_id, earlier.text, earlier.question_id, is_confirmed)
+        elif ask in ("start", "message", "side question"):
             new.message_id = str(uuid.uuid4())
-            new.text = f"Message {len(self.tries)}." if ask == "message" else None
+            new.text = None if ask == "start" else f"Message {len(self.tries)}."
+            new.question_id = self.question_id if ask == "side question" else None
+        new.sent = next(self.moments)
         self.tries.append(new)
         self.requests.append(asyncio.create_task(self._send(new), name=ask))
 
@@ -241,6 +279,9 @@ class Run:
         if new.message_id is not None:
             path = (START if new.text is None else MESSAGES).format(self.material_id)
             body = None if new.text is None else {"text": new.text}
+            if new.question_id is not None:
+                path = ASK.format(self.material_id)
+                body = {"question_id": new.question_id, "text": new.text}
         elif new.ask in ("take the quiz", "go on learning"):
             path = OFFER.format(self.material_id)
             body = {"accept": new.ask == "take the quiz"}
@@ -254,6 +295,9 @@ class Run:
         except Exception as error:  # noqa: BLE001 -- A server error, or an answer that nobody can read.
             self.errors.append((new.ask, repr(error), error))
             return
+        finally:
+            new.answered = next(self.moments)
+        new.is_busy = response.status_code == 409 and response.json()["detail"] == BUSY
         if response.status_code >= 500:
             self.errors.append((new.ask, f"{response.status_code} {response.text}", None))
 
@@ -336,6 +380,7 @@ class Run:
                 raise self.broken(4, f"The request {ask!r} ended with {problem}", error)
         if self.lost:
             raise self.broken(5, f"Suro lost the paid reply to {self.lost[0].message_id}.")
+        self.check_busy()
         saved = set(self.confirmed)
         if not self.deleted:
             try:
@@ -359,6 +404,20 @@ class Run:
                 raise RuntimeError(f"The order counted no call for {message_id}.")
         if self.earlier_checks + self.ai.jobs().count("doubt_check") > 1:
             raise self.broken(1, "Suro checked the same objective twice.")
+
+    def check_busy(self) -> None:
+        with_reply = [t for t in self.tries if t.message_id is not None]
+        for refused in (t for t in with_reply if t.is_busy):
+            if not any(
+                other.message_id != refused.message_id
+                and not other.is_busy
+                and other.sent < refused.answered
+                and refused.sent < other.answered
+                for other in with_reply
+            ):
+                raise self.broken(
+                    6, f"Suro was busy for {refused.message_id}, and no other message had the step."
+                )
 
     def check_saved(self, view: dict[str, Any]) -> None:
         turns = view["turns"]

@@ -13,7 +13,9 @@ from suro.models import Base
 from suro.outside import OutsideServices
 from suro.outside.storage import LocalStorage
 from suro.tutor.tutor_queries import conversation_of
+from tests.gap_support import explain, work
 from tests.order_support import Ask, At, CountingDatabase, Order, OrderedAi, Run, Try
+from tests.quiz_support import answer, settled, view
 from tests.support import (
     app_tasks,
     app_tasks_ended,
@@ -29,6 +31,7 @@ STATES: dict[At, str | None] = {
     "teaching": "teaching",
     "offer": "offer_open",
     "ended": "ended",
+    "try": "gap_question",
 }
 
 
@@ -37,6 +40,7 @@ class Start:
     """A session where an order can start: its rows, and the requests that made them."""
 
     material_id: int
+    question_id: int
     tries: list[Try]
     views: list[list[dict[str, str]]]
     confirmed: dict[str, str | None]
@@ -65,6 +69,18 @@ async def opened(
             await asyncio.gather(*left, return_exceptions=True)
 
 
+async def reach_the_try(run: Run) -> None:
+    """Answers the quiz, and works on the concept that it leaves open until its new question."""
+    shown = await view(run.client, run.material_id)
+    while shown["quiz"]["question"] is not None:
+        await answer(run.client, run.material_id, "My answer.", shown)
+        shown = await settled(run.client, run.material_id)
+    await work(run.client, run.material_id, "Concept C1")
+    run.ai.asks_try = True
+    [*_, replied] = await explain(run.client, run.material_id, None)
+    run.question_id = replied["teaching"]["gap"]["question_id"]
+
+
 class Orders:
     """Runs orders on a database that no other test uses meanwhile."""
 
@@ -80,7 +96,9 @@ class Orders:
             "teaching": ("start",),
             "offer": ("message", "message"),
             "ended": ("go on learning", "message"),
+            "try": ("start the quiz",),
         }
+        self.database.slow_claim = False
         await empty(self.database)
         async with opened(Order("new", ()), self.database, self.storage) as run:
             run.material_id = await give_text(run.client)
@@ -88,6 +106,8 @@ class Orders:
                 for ask in more:
                     run.ask(ask)
                     await run.requests[-1]
+                if at == "try":
+                    await reach_the_try(run)
                 await app_tasks_ended()
                 async with self.database.transaction() as db:
                     conversation = await conversation_of(db, run.material_id)
@@ -100,6 +120,7 @@ class Orders:
                     ]
                 self.starts[at] = Start(
                     run.material_id,
+                    run.question_id,
                     list(run.tries),
                     list(run.views),
                     dict(run.confirmed),
@@ -116,8 +137,10 @@ class Orders:
             for table, rows in start.rows:
                 if rows:
                     await db.execute(insert(table), rows)
+        self.database.slow_claim = order.slow_claim
         async with opened(order, self.database, self.storage) as run:
             run.material_id, run.tries = start.material_id, list(start.tries)
+            run.question_id = start.question_id
             run.views, run.confirmed = list(start.views), dict(start.confirmed)
             run.earlier_checks, run.clock.time = start.doubt_checks, start.time
             await run.run()
