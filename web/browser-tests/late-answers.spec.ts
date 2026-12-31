@@ -6,6 +6,7 @@ import {
   give,
   giveFailing,
   giveMaterial,
+  hasState,
   hold,
   loseFirst,
   messageBox,
@@ -368,6 +369,8 @@ test('an old answer in the same instant as a newer one does not leave the review
   await expect.poll(states).toEqual(['running']);
   await change.fulfill({ response: taken });
   await expect.poll(states).toEqual(['running', 'running']);
+  // Until the server is done too, its own answer is still "running", and the page would hold that.
+  await hasState(page, change.request().url().replace('/objectives/change', ''), 'changed');
   isDone = true;
   // The poll asks again.
   await page.evaluate('held.shift().release()');

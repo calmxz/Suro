@@ -5,7 +5,7 @@ The owner reviews from the pull request, and wants to see what changed without r
 Keep the text short, so that the owner can review it in a few minutes:
 
 - **Summary:** one diagram and at most 100 words. Describe the final change, and leave out its history, such as what a review found and the hashes of commits.
-- **Whole text:** at most 300 words that show, without the diagrams and the collapsed block.
+- **Whole text:** at most 300 words that show, without the diagrams and the collapsed block. Before you post it, run `uv run pr_words.py <file>` in `server/`.
 - **Approach:** give the risk level, the chosen approach, and the reason in one or two sentences, as `docs/agents/choose-approach.md` describes.
 - **Collapsed block:** one `<details>` block at the end of "Evidence", with the summary line "Acceptance criteria and changed tests". It holds the table of the ticket, the table of the approaches if you compared some, and the details of changed tests. Leave an empty line after the `<summary>` line, because GitHub does not show the table without it.
 - **Always visible:** the pictures, "Try it yourself", and "Not verified".
