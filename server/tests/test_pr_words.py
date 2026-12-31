@@ -36,3 +36,23 @@ def test_only_the_words_that_show_count_toward_the_limit(
     monkeypatch.setattr("sys.argv", ["pr_words.py", str(file)])
 
     assert pr_words.main() == code
+
+
+# What GitHub shows of a tag follows the raw HTML of the GFM spec.
+@pytest.mark.parametrize(
+    ("body", "count"),
+    [
+        ("```html\n<details>\n```\none two\n<details>\nhidden\n</details>", 3),
+        ("~~~\n<!-- one\n~~~\ntwo --> three", 3),
+        ("```bash\nrun <file> <id>\n```", 3),
+        ("Use `<!--` here.\n\nThen `-->` ends it.", 5),
+        ("<!-- a `mark` --> one", 1),
+        ("if a <b then many words here\n\nmore words here -> end", 11),
+        ("if a <b, then many words here -> end", 8),
+        ('one <img alt="a > b" src=x.png/> </a> two', 2),
+        ("one <b and c> two", 2),
+        ("|Before|After|\n|---|---|\n|one|two|", 4),
+    ],
+)
+def test_the_count_is_of_the_words_that_github_shows(body: str, count: int) -> None:
+    assert pr_words.shown_words(body) == count
