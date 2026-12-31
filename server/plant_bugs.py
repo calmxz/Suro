@@ -1,4 +1,4 @@
-"""Plants small bugs in the lines that a branch changed, and lists the ones that no test catches.
+"""Plants small bugs in the lines of server/suro that a branch changed, and lists the ones that no test catches.
 
     uv run plant_bugs.py --count 5 tests/gap tests/quiz
 
@@ -7,7 +7,8 @@ name, and then all behavior tests if those pass. It uses the test databases, so 
 meanwhile, or give one of the two its own SURO_TEST_SLOT.
 
 A bug that is not caught is a claim: some change nothing, such as a removed flush before a commit.
-Prove it with a test that passes on the real code, and fails with the bug.
+Prove it with a test that passes on the real code, and fails with the bug. "NO RESULT" says nothing
+about the bug: read the reason after it.
 """
 
 import argparse
@@ -18,6 +19,7 @@ import re
 import subprocess
 import sys
 import time
+from collections import Counter
 from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
@@ -26,6 +28,7 @@ ROOT = Path(__file__).parent.parent
 COPY = ROOT / ".claude" / "worktrees" / "plant-bugs"
 # A bug can make a test wait forever. All behavior tests take about 4 minutes.
 LONGEST_RUN = 900
+HANGS = f"a test that did not end in {LONGEST_RUN} s"
 OPPOSITES: dict[type[ast.cmpop], str] = {
     ast.Eq: "!=",
     ast.NotEq: "==",
@@ -40,9 +43,14 @@ OPPOSITES: dict[type[ast.cmpop], str] = {
 }
 
 
+class NoResult(Exception):
+    """The run of the tests does not show whether they catch the bug."""
+
+
 @dataclass(frozen=True)
 class Bug:
     line: int
+    last_line: int
     what: str
     # The bytes that the new text replaces.
     start: int
@@ -79,7 +87,7 @@ def bugs_in(source: bytes) -> list[Bug]:
         for node in nodes:
             match node:
                 case ast.Compare(left=left, ops=[op], comparators=[right]) if type(op) in OPPOSITES:
-                    new = f"({text(left)} {OPPOSITES[type(op)]} {text(right)})"
+                    new = f"(({text(left)}) {OPPOSITES[type(op)]} ({text(right)}))"
                     yield node, "changed comparison", new
                 case ast.BoolOp(op=op, values=values):
                     word = " or " if isinstance(op, ast.And) else " and "
@@ -91,7 +99,8 @@ def bugs_in(source: bytes) -> list[Bug]:
 
     found: dict[int, Bug] = {}
     for node, what, new in changes():
-        found.setdefault(node.lineno, Bug(node.lineno, what, *span(node), new))
+        last_line = node.end_lineno or node.lineno
+        found.setdefault(node.lineno, Bug(node.lineno, last_line, what, *span(node), new))
     return [found[line] for line in sorted(found)]
 
 
@@ -110,13 +119,27 @@ def changed_lines(diff: str) -> dict[str, set[int]]:
 
 def git(*arguments: str) -> str:
     command = ["git", *arguments]
-    return subprocess.run(
-        command, check=True, cwd=ROOT, stdout=subprocess.PIPE, encoding="utf-8"
-    ).stdout
+    # The errors of git go to the screen.
+    result = subprocess.run(
+        command, check=False, cwd=ROOT, stdout=subprocess.PIPE, encoding="utf-8"
+    )
+    if result.returncode != 0:
+        sys.exit(f"This failed: {' '.join(command)}")
+    return result.stdout
+
+
+def stop(process: subprocess.Popen[str]) -> None:
+    if sys.platform == "win32":
+        # A stop of uv alone leaves pytest and its workers running.
+        command = ["taskkill", "/F", "/T", "/PID", str(process.pid)]
+        subprocess.run(command, check=False, capture_output=True)
+    process.kill()
+    process.wait()
 
 
 def failure(tests: list[str]) -> str | None:
-    """The first test that fails in the copy. None: every test passes."""
+    """The first test that fails in the copy, or HANGS. None: every test passes."""
+    # The environment of this script is not the environment of the copy.
     environment = {name: value for name, value in os.environ.items() if name != "VIRTUAL_ENV"}
     process = subprocess.Popen(
         ["uv", "run", "pytest", "-x", "-q", *tests],
@@ -130,51 +153,72 @@ def failure(tests: list[str]) -> str | None:
     try:
         output, _ = process.communicate(timeout=LONGEST_RUN)
     except subprocess.TimeoutExpired:
-        if sys.platform == "win32":
-            # The workers of pytest are processes of their own.
-            subprocess.run(
-                ["taskkill", "/F", "/T", "/PID", str(process.pid)], check=False, capture_output=True
-            )
-        process.kill()
-        process.communicate()
-        return f"a test that did not end in {LONGEST_RUN} s"
+        stop(process)
+        return HANGS
+    except BaseException:
+        # Such as Ctrl+C. A test that still runs would keep the copy from being deleted.
+        stop(process)
+        raise
     if process.returncode == 0:
         return None
-    lines = output.splitlines()
-    failed = [line for line in lines if line.startswith(("FAILED", "ERROR"))]
-    return (failed or lines[-1:] or ["no output"])[0]
+    # A line of the log has more than one space after "ERROR".
+    if match := re.search(r"^(?:FAILED|ERROR) (\S.*?)(?: - .*)?$", output, re.MULTILINE):
+        return match[1]
+    raise NoResult((output.splitlines() or ["pytest printed nothing"])[-1])
 
 
-def plant(places: list[tuple[str, Bug]], tests: list[str]) -> int:
-    """Tries each bug, and returns how many no test caught."""
-    if (failed := failure(tests)) is not None:
+def caught_by(path: Path, bug: Bug, tests: list[str]) -> str | None:
+    """The test that fails because of the bug. None: every test passes with it."""
+    source = path.read_bytes()
+    try:
+        path.write_bytes(bug.planted(source))
+        if tests and (failed := failure(tests)) is not None:
+            return failed
+        failed = failure([])
+        if failed is None or failed == HANGS:
+            return failed
+        # Nobody ran all tests without the bug, so this one can fail for another reason.
+        fails_again = failure([failed]) is not None
+        path.write_bytes(source)
+        if not fails_again or failure([failed]) is not None:
+            raise NoResult(f"{failed} failed, and not because of the bug")
+        return failed
+    finally:
+        path.write_bytes(source)
+
+
+def plant(places: list[tuple[str, Bug]], tests: list[str]) -> str:
+    """Tries each bug, prints what happened, and returns the counts."""
+    if tests and (failed := failure(tests)) is not None:
         sys.exit(f"With no bug, the tests must pass. This failed: {failed}")
-    missed = 0
+    counts = Counter[str]()
     for name, bug in places:
         path = COPY / name
-        source = path.read_bytes()
+        old = " ".join(path.read_bytes()[bug.start : bug.end].decode().split())
         start = time.monotonic()
-        path.write_bytes(bug.planted(source))
         try:
-            caught_by = failure(tests) or (failure([]) if tests else None)
-        finally:
-            path.write_bytes(source)
-        missed += caught_by is None
-        old = " ".join(source[bug.start : bug.end].decode().split())
+            test = caught_by(path, bug, tests)
+            result, detail = ("NOT CAUGHT", "") if test is None else ("caught", f" by {test}")
+        except NoResult as error:
+            result, detail = "NO RESULT", f": {error}"
+        counts[result] += 1
         print(f"\n{name}:{bug.line}  {bug.what}, {time.monotonic() - start:.0f} s")
-        print(f"  {old}  ->  {bug.new}")
-        print(f"  {'NOT CAUGHT' if caught_by is None else f'caught by {caught_by}'}", flush=True)
-    return missed
+        print(f"  {old}  ->  {bug.new}\n  {result}{detail}", flush=True)
+    return ", ".join(f"{count} {result}" for result, count in counts.items())
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser()
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     parser.add_argument("tests", nargs="*", help="the closest tests, such as tests/gap")
     parser.add_argument("--count", type=int, default=5, help="the most bugs to plant")
     parser.add_argument("--base", default="origin/main", help="the branch to compare with")
     options = parser.parse_args()
 
     diff = git("diff", "--unified=0", "--no-color", f"{options.base}...HEAD", "--", "server/suro")
+    if COPY.exists():
+        sys.exit(f"{COPY} exists. If no other run uses it, delete it, and run git worktree prune.")
     git("worktree", "add", "--detach", str(COPY), "HEAD")
     try:
         places = [
@@ -182,14 +226,16 @@ def main() -> int:
             for name, lines in changed_lines(diff).items()
             if name.endswith(".py")
             for bug in bugs_in((COPY / name).read_bytes())
-            if bug.line in lines
+            if not lines.isdisjoint(range(bug.line, bug.last_line + 1))
         ]
         chosen = random.sample(places, min(options.count, len(places)))
-        print(f"{len(places)} changed lines can hold a bug. It plants {len(chosen)}.", flush=True)
-        missed = plant(chosen, options.tests) if chosen else 0
+        print(
+            f"The changed lines can hold {len(places)} bugs. It plants {len(chosen)}.", flush=True
+        )
+        counts = plant(chosen, options.tests) if chosen else "Nothing to plant"
     finally:
         git("worktree", "remove", "--force", str(COPY))
-    print(f"\n{missed} of {len(chosen)} bugs were not caught.")
+    print(f"\n{counts}.")
     return 0
 
 

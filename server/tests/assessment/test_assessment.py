@@ -324,5 +324,5 @@ async def test_after_the_final_assessment_of_the_only_objective_a_message_makes_
 
     message = await client.post(MESSAGES.format(material_id), json={"text": "Hello."})
 
-    assert shown["state"] == "results"
     assert (message.status_code, len(ai.requests)) == (409, calls)
+    assert shown["state"] == "results"
