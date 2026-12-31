@@ -1,15 +1,15 @@
 """The actions that read and prepare the saved data of a paid run."""
 
+from collections.abc import Awaitable, Callable
 from datetime import datetime, timedelta
 
 import httpx
 import pytest
-from sqlalchemy import DateTime, text
+from sqlalchemy import DateTime, text, update
 
-from suro.assessment.assessment_models import AssessmentAnswer, AssessmentQuestion, Base
+from suro.assessment.assessment_models import AssessmentQuestion
 from suro.database import Database
-from suro.gap.gap_models import TryQuestion
-from suro.models import MasteryRecord, QuizAnswer, QuizQuestion, TutorConversation, TutorTurn
+from suro.models import Base, DoubtedStatement, Material, QuizQuestion, TutorConversation
 from tests import paid_run_copy
 from tests.assessment_support import (
     ask_check,
@@ -19,23 +19,23 @@ from tests.assessment_support import (
     start,
     write_asked,
 )
-from tests.gap_support import tried
+from tests.gap_support import answer_try, at_try_question, tried
 from tests.objective_support import quizzed_known
-from tests.quiz_support import taught, view
+from tests.quiz_support import in_quiz, judged, ready, settled, taught, view
 from tests.refusal_support import again, can_try_again, concept_of
 from tests.review_support import in_review
 from tests.support import FixedClock, ScriptedAi
 from tests.teaching_support import handoff, rated, rows, said, send, started, tutor_requests
 
-MOVED = (
-    TutorConversation,
-    TutorTurn,
-    QuizAnswer,
-    TryQuestion,
-    AssessmentQuestion,
-    AssessmentAnswer,
-    MasteryRecord,
-)
+# These stay: the claim of a learner, and the lines that the limits of the month count. A new table
+# with a time either moves in a pause, or gets its place here.
+STAY = {"learners", "ledger_lines", "ocr_lines"}
+MOVED: list[type[Base]] = [
+    mapper.class_
+    for mapper in Base.registry.mappers
+    if mapper.class_.__tablename__ not in STAY
+    and any(isinstance(column.type, DateTime) for column in mapper.class_.__table__.columns)
+]
 
 
 @pytest.fixture
@@ -113,22 +113,30 @@ async def test_after_a_pause_a_finished_final_assessment_is_not_an_open_check(
 async def test_a_pause_moves_every_time_of_this_session_and_of_no_other_one(
     client: httpx.AsyncClient, ai: ScriptedAi, clock: FixedClock, empty_database: Database
 ) -> None:
-    material_id = await quizzed_all(client, ai)
-    await assessed(client, ai, clock, material_id)
+    with_tries = await at_try_question(client, ai)
+    finished = await quizzed_all(client, ai)
+    await assessed(client, ai, clock, finished)
+    [first, *_] = await rows(empty_database, TutorConversation)
+    async with empty_database.transaction() as db:
+        db.add(
+            DoubtedStatement(
+                material_id=first.material_id,
+                objective_id=first.objective_id,
+                named_by="check",
+                page=1,
+                statement="A doubted sentence.",
+                created_at=clock.time,
+            )
+        )
     before = await times(empty_database)
+    assert {table for table, *_ in before} == {model.__tablename__ for model in MOVED}
 
-    await paid_run_copy.run(empty_database, ["pause", str(material_id), "1.5"])
+    for material_id in (with_tries, finished):
+        await paid_run_copy.run(empty_database, ["pause", str(material_id), "1.5"])
 
     after = await times(empty_database)
-    assert {name for name, *_ in before} >= {"tutor_turns", "assessment_answers", "mastery_records"}
     interval = timedelta(hours=1.5)
     assert after == {key: time and time - interval for key, time in before.items()}
-
-    other = await started(client, ai)
-    now = await times(empty_database)
-    await paid_run_copy.run(empty_database, ["pause", str(other), "1"])
-    changed = {key[0] for key, time in (await times(empty_database)).items() if time != now[key]}
-    assert changed == {"tutor_conversations", "tutor_turns"}
 
 
 @pytest.mark.usefixtures("as_copy")
@@ -161,15 +169,56 @@ async def test_a_refused_verdict_brings_a_new_question(
     assert "Suro could not check the answer" in str(tutor_requests(ai)[-1].messages[-1])
 
 
+async def _after_new_try(client: httpx.AsyncClient, ai: ScriptedAi, verdict: str) -> int:
+    material_id = await at_try_question(client, ai)
+    ai.scripts["judge"] = [judged(verdict, "Why.", hint="Hint.")]
+    assert (await answer_try(client, material_id, "Hm.")).status_code == 200
+    await settled(client, material_id)
+    return material_id
+
+
+async def _finished(client: httpx.AsyncClient, ai: ScriptedAi, clock: FixedClock) -> int:
+    material_id = await quizzed_all(client, ai)
+    await assessed(client, ai, clock, material_id)
+    return material_id
+
+
 @pytest.mark.usefixtures("as_copy")
-async def test_a_concept_with_two_quiz_questions_is_not_changed(
-    client: httpx.AsyncClient, ai: ScriptedAi, empty_database: Database
+@pytest.mark.parametrize(
+    ("state", "name"),
+    [
+        ("two questions", "C2"),
+        ("open new try", "C1"),
+        ("new try with a gap", "C1"),
+        ("new try with a move on", "C1"),
+        ("quiz", "C1"),
+        ("teaching", "C1"),
+        ("teaching", "C5"),
+        ("final assessment over", "C1"),
+    ],
+)
+async def test_refuse_changes_nothing_where_no_refusal_could_lead(
+    client: httpx.AsyncClient,
+    ai: ScriptedAi,
+    clock: FixedClock,
+    empty_database: Database,
+    state: str,
+    name: str,
 ) -> None:
-    material_id = await quizzed_known(client, ai)
+    starts: dict[str, Callable[[], Awaitable[int]]] = {
+        "two questions": lambda: quizzed_known(client, ai),
+        "open new try": lambda: at_try_question(client, ai),
+        "new try with a gap": lambda: _after_new_try(client, ai, "probe"),
+        "new try with a move on": lambda: _after_new_try(client, ai, "move_on"),
+        "quiz": lambda: in_quiz(client, ai),
+        "teaching": lambda: ready(client, ai),
+        "final assessment over": lambda: _finished(client, ai, clock),
+    }
+    material_id = await starts[state]()
     before = await view(client, material_id)
 
-    with pytest.raises(SystemExit, match="exactly one quiz question"):
-        await paid_run_copy.run(empty_database, ["refuse", str(concept_of(before, "C2")["id"])])
+    with pytest.raises(SystemExit, match="cannot work on this concept now"):
+        await paid_run_copy.run(empty_database, ["refuse", str(concept_of(before, name)["id"])])
 
     assert await view(client, material_id) == before
 
@@ -209,8 +258,12 @@ async def test_the_files_name_their_material(
 ) -> None:
     material_id = await started(client, ai)
     [conversation] = await rows(empty_database, TutorConversation)
+    async with empty_database.transaction() as db:
+        await db.execute(update(Material).values(file_id="file_of_material"))
 
     await paid_run_copy.run(empty_database, ["files"])
 
-    printed = capsys.readouterr().out.splitlines()
-    assert f"conversation of material {material_id} {conversation.file_id}" in printed
+    assert capsys.readouterr().out.splitlines() == [
+        f"material {material_id} file_of_material",
+        f"conversation of material {material_id} {conversation.file_id}",
+    ]

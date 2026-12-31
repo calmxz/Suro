@@ -1,13 +1,16 @@
 """Reads and prepares the saved data of a paid run, on the copy suro_dev. See docs/agents/paid-run.md.
 
 Run it in server/: uv run python -m tests.paid_run_copy <action> ...
-  files                       lists the files that the runs left at Anthropic
-  questions <material id>     lists the questions of the quizzes and of the final assessment, with
-                              their IDs, also those that Suro did not ask yet
+  files                       lists each file at Anthropic that the copy names, also those of the
+                              sessions that came with the copy, which the main database still uses
+  questions <material id>     lists the questions of the quizzes, of the final assessment, and of
+                              each new check, with their IDs, also those that Suro did not ask yet
   pause <material id> <hours> moves the session back in time, as if the learner had been away
   refuse <concept id>         puts the concept in the state after a refusal: then run the action
-                              "again" of paid_run.py. A concept with an answer needs exactly one
-                              quiz question, with a verdict, and no final assessment yet
+                              "again" of paid_run.py. It stops where "again" cannot work, such as
+                              during the teaching or a quiz. A concept with an answer needs exactly
+                              one quiz question, no new try, and no final assessment yet. With no
+                              answer, an explanation that Suro gave stays in the conversation
 
 Run pause and refuse while Suro reads and writes nothing for the session. They change the copy.
 """
@@ -16,14 +19,23 @@ import asyncio
 import sys
 from datetime import timedelta
 
-from sqlalchemy import DateTime, delete, make_url, select, text, update
+from sqlalchemy import DateTime, delete, literal, make_url, select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from suro.assessment.assessment_models import AssessmentAnswer, AssessmentQuestion
 from suro.database import Database
 from suro.gap.gap_models import TryQuestion
+from suro.gap.gap_rules import (
+    AGAIN_STATES,
+    can_open_again,
+    conversation_with,
+    gap_concept,
+    objective_over,
+)
 from suro.models import (
     Concept,
+    DoubtCheck,
+    DoubtedStatement,
     MasteryRecord,
     Material,
     Objective,
@@ -33,7 +45,15 @@ from suro.models import (
     TutorConversation,
     TutorTurn,
 )
+from suro.outside import SystemClock
 from suro.settings import COPY_DATABASE, LOCAL_DATABASE_URL
+from suro.tutor.tutor_queries import conversation_of
+
+CANNOT_REFUSE = (
+    'REFUSED: "again" cannot work on this concept now. Take a concept with no answer, or with '
+    "exactly one quiz question, a verdict, no new try, and no final assessment yet. The teaching of "
+    "its objective is over, and no question is open."
+)
 
 
 async def only_the_copy(db: AsyncSession) -> None:
@@ -63,15 +83,20 @@ async def files(database: Database) -> None:
 
 async def questions(database: Database, material_id: int) -> None:
     async with database.transaction() as db:
-        for part, model in (("quiz", QuizQuestion), ("assessment", AssessmentQuestion)):
+        for model, number in (
+            (QuizQuestion, literal(0)),
+            (AssessmentQuestion, AssessmentQuestion.check_number),
+        ):
             found = await db.execute(
-                select(model.id, Concept.objective_id, model.question)
+                select(number, model.id, Concept.objective_id, model.question)
                 .join(Concept, Concept.id == model.concept_id)
                 .join(Objective, Objective.id == Concept.objective_id)
                 .where(Objective.material_id == material_id)
                 .order_by(model.id)
             )
-            for id_, objective_id, question in found:
+            for check, id_, objective_id, question in found:
+                # Each check after the final assessment has the next number.
+                part = {0: "quiz", 1: "assessment"}.get(check, "new check")
                 # A model wrote the question. `repr` escapes its control characters.
                 print(part, id_, "| objective", objective_id, "|", repr(question))
 
@@ -80,7 +105,7 @@ async def pause(database: Database, material_id: int, hours: float) -> None:
     """Moves every time of the session by the same interval, because Suro compares them.
 
     With only some of them moved, a finished final assessment looks like an open new check. The
-    ledger stays, because the budget of the month counts its lines.
+    lines of the ledger and of the OCR stay, because the limits of the month count them.
     """
     if hours <= 0:
         sys.exit("Give a number of hours above 0.")
@@ -91,7 +116,11 @@ async def pause(database: Database, material_id: int, hours: float) -> None:
     )
     conversations = select(TutorConversation.id).where(TutorConversation.material_id == material_id)
     asked = select(AssessmentQuestion.id).where(AssessmentQuestion.concept_id.in_(concepts))
+    objectives = select(Objective.id).where(Objective.material_id == material_id)
     of_session = {
+        Material: Material.id == material_id,
+        DoubtCheck: DoubtCheck.objective_id.in_(objectives),
+        DoubtedStatement: DoubtedStatement.material_id == material_id,
         TutorConversation: TutorConversation.material_id == material_id,
         TutorTurn: TutorTurn.conversation_id.in_(conversations),
         QuizAnswer: QuizAnswer.conversation_id.in_(conversations),
@@ -117,35 +146,49 @@ async def refuse(database: Database, concept_id: int) -> None:
         concept = await db.get(Concept, concept_id)
         if concept is None:
             sys.exit(f"There is no concept {concept_id}.")
-        of_concept = select(QuizQuestion.id).where(QuizQuestion.concept_id == concept_id)
-        answered = await db.scalar(
-            select(QuizAnswer.id).where(QuizAnswer.quiz_question_id.in_(of_concept)).limit(1)
-        )
-        record = await db.get(MasteryRecord, concept_id)
-        if answered is None and record is None:
+        objective = await db.get_one(Objective, concept.objective_id)
+        current = await conversation_of(db, objective.material_id)
+        own = await conversation_with(db, objective.material_id, concept_id, AGAIN_STATES)
+        # Before the change, because a quiz with no other question would look over after it.
+        if (
+            current is None
+            or own is None
+            or not can_open_again(
+                current, over=await objective_over(db, current, SystemClock().now())
+            )
+        ):
+            sys.exit(CANNOT_REFUSE)
+        verdict = await refused_answer(db, concept)
+        if not verdict:
             concept.unavailable = True
-            print("Suro could not explain the concept.")
-            return
-        verdicts = (
-            await db.scalars(
-                select(QuestionVerdict).where(QuestionVerdict.quiz_question_id.in_(of_concept))
-            )
-        ).all()
-        count = len((await db.scalars(of_concept)).all())
-        if count != 1 or not verdicts or record is None or record.assessed_at is not None:
-            sys.exit(
-                "REFUSED: take a concept with exactly one quiz question, with a verdict, and no "
-                "final assessment yet."
-            )
-        answer = await db.get_one(QuizAnswer, verdicts[0].answer_id)
-        await db.execute(
-            delete(QuestionVerdict).where(QuestionVerdict.quiz_question_id.in_(of_concept))
-        )
-        await db.delete(record)
-        # As save_result leaves an answer whose judge call was refused.
-        answer.verdict = answer.reason = answer.hint = answer.judged_at = None
-        answer.failure = "refused"
-    print("The judge refused the answer on the concept.")
+        await db.flush()
+        if (await gap_concept(db, own, concept_id)).again() is None:
+            sys.exit(CANNOT_REFUSE)
+    what = "a refused verdict" if verdict else "a refused explanation"
+    print(f"The concept {concept_id} is as after {what}. Now run the action again.")
+
+
+async def refused_answer(db: AsyncSession, concept: Concept) -> bool:
+    """Leaves the answer on the concept as after a refused judge call. False: it has no answer."""
+    of_concept = select(QuizQuestion.id).where(QuizQuestion.concept_id == concept.id)
+    answers = (
+        await db.scalars(select(QuizAnswer).where(QuizAnswer.quiz_question_id.in_(of_concept)))
+    ).all()
+    record = await db.get(MasteryRecord, concept.id)
+    if not answers and record is None:
+        return False
+    questions = (await db.scalars(of_concept)).all()
+    # The answer of a new try names the quiz question too. After it, the first verdict would stay,
+    # and nothing holds it any more.
+    if len(questions) != 1 or len(answers) != 1 or record is None or record.assessed_at is not None:
+        sys.exit(CANNOT_REFUSE)
+    [answer] = answers
+    await db.execute(delete(QuestionVerdict).where(QuestionVerdict.answer_id == answer.id))
+    await db.delete(record)
+    # As save_result leaves an answer whose judge call was refused.
+    answer.verdict = answer.reason = answer.hint = answer.judged_at = None
+    answer.failure = "refused"
+    return True
 
 
 async def run(database: Database, arguments: list[str]) -> None:

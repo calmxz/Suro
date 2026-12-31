@@ -10,10 +10,11 @@ from pathlib import Path
 import httpx
 import pytest
 import uvicorn
+from sqlalchemy import update
 
 from suro.assessment.assessment_models import AssessmentQuestion
 from suro.database import Database
-from suro.models import QuizQuestion
+from suro.models import Page, QuizQuestion
 from suro.outside import AiRequest, OutsideServices
 from suro.outside.storage import LocalStorage
 from suro.settings import LOCAL_DATABASE_URL, database_url
@@ -100,12 +101,15 @@ async def test_the_list_names_the_objective_that_opens_next_and_makes_no_call(
     between = await quizzed_known(client, ai)
     following = id_of(await material(client, between), "O2")
     lines = len(await ledger_lines(empty_database))
+    async with empty_database.transaction() as db:
+        page = Page.material_id == between, Page.number == 2
+        await db.execute(update(Page).where(*page).values(unreadable_reason="picture"))
 
     shown = await listed(client, monkeypatch, capsys)
 
     assert list(shown) == [between, archived]
     assert "state: results | writing: False" in shown[between]
-    assert "readable pages: True | unreadable: []" in shown[between]
+    assert "readable pages: True | unreadable: [2]" in shown[between]
     assert f"next: {following} 'Objective O2' | straight to its quiz: True" in shown[between]
     assert shown[archived].startswith(f"{archived} 'Cells and food'\n")
     assert "material: ready | archived: True" in shown[archived]

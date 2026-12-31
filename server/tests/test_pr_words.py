@@ -25,8 +25,13 @@ def test_only_the_words_that_show_count_toward_the_limit(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, words: int, code: int
 ) -> None:
     file = tmp_path / "body.md"
-    # The picture adds two words, and its address none.
-    text = "word " * (words - 2) + "\n![The quiz](./after.png)\n"
+    # These lines show 16 words. A comparison is no tag, and code shows its angle brackets.
+    text = (
+        "word " * (words - 16)
+        + "\n![The quiz](./after.png) ![](./a.png)\n"
+        + 'Under < 5 s now, and > 1 before. <img src="./b.png" width="400">\n'
+        + "Run `pause <id> <hours>`. The `<details>` tag\n"
+    )
     file.write_text(HIDDEN + text + HIDDEN, encoding="utf-8")
     monkeypatch.setattr("sys.argv", ["pr_words.py", str(file)])
 

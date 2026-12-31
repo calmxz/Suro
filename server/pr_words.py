@@ -2,8 +2,8 @@
 
 Run it in server/, before you post the text: uv run pr_words.py <file>
 
-Diagrams, comments, the collapsed block, and the addresses of links and pictures do not count. The
-limit is in docs/agents/pull-request.md.
+Diagrams, comments, the collapsed block, tags, and the address of a picture with no text do not count.
+The limit is in docs/agents/pull-request.md.
 """
 
 import re
@@ -11,13 +11,17 @@ import sys
 from pathlib import Path
 
 LIMIT = 300
-HIDDEN = re.compile(r"<details>.*?</details>|```mermaid.*?```|<!--.*?-->", re.DOTALL)
-ADDRESS = re.compile(r"(?<=\])\([^)\s]*\)|<[^>]+>")
+DIAGRAM = re.compile(r"```mermaid.*?```|<!--.*?-->", re.DOTALL)
+CODE = re.compile(r"`[^`\n]+`")
+# A "<" before a space or a digit is a comparison, and no tag.
+HIDDEN = re.compile(r"<details\b[^>]*>.*?</details>|</?[a-zA-Z][^>]*>|!\[\]\([^)]*\)", re.DOTALL)
 
 
 def shown_words(body: str) -> int:
     """A piece with no letter and no digit, such as the border of a table, is no word."""
-    shown = ADDRESS.sub(" ", HIDDEN.sub(" ", body))
+    # GitHub shows a tag or a placeholder in code, such as `<id>`, as text.
+    text = CODE.sub(lambda code: re.sub("[<>]", " ", code[0]), DIAGRAM.sub(" ", body))
+    shown = HIDDEN.sub(" ", text)
     return sum(any(c.isalnum() for c in piece) for piece in shown.split())
 
 

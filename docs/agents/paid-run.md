@@ -34,7 +34,7 @@ For each of them:
 12. Read each reply as the learner sees it. Note each fault, also a fault outside the ticket.
 13. Stop each server that you started.
 14. Write the results, the cost, and each fault in a comment on the ticket. The next copy removes the ledger lines of this run.
-15. Run `uv run python -m tests.paid_run_copy files` in `server/`. Add each file that the run left at Anthropic to the cleanup list in `docs/local/owner-tasks.md`.
+15. Run `uv run python -m tests.paid_run_copy files` in `server/`. It also lists the files of the sessions that came with the copy, and `suro` still uses them. Add only each file that this run left at Anthropic to the cleanup list in `docs/local/owner-tasks.md`.
 
 Do not continue after a result that you did not expect. Each new request costs money.
 
@@ -73,7 +73,7 @@ The brief of the learner:
 - The test materials of earlier runs are in `server/materials/`. Git ignores that folder.
 - To try another model or effort level for a job, see the action `server` of `paid_run.py`. A conversation keeps the model, the effort, and the settings of its start.
 - An objective has one tutor conversation with turns, and nothing starts it again. After its quiz, the action `start` opens the next objective. A start that failed can leave a conversation with no turn.
-- To show what the tutor does after a pause with no wait of an hour, run `uv run python -m tests.paid_run_copy pause <id> <hours>` in `server/`. It moves all the times of the session together.
+- To show what the tutor does after a pause with no wait of an hour, run `uv run python -m tests.paid_run_copy pause <id> <hours>` in `server/`. It moves all the times of the session together. Wait until Suro writes and reads nothing.
 - A real refusal does not come on purpose. To show what the tutor does after one, run `uv run python -m tests.paid_run_copy refuse <concept id>` in `server/`, and then the action `again <id> <concept id>` of `paid_run.py`.
 - A material that you give a second time continues its session, and makes no call. For a new reading, change one character of the text, or delete the session of this run first.
 - `server/tests/paid_run.py` lists its actions. It has none for a PDF: send the file to `POST /api/materials/pdf`, and then run the action `wait <id>`. If the ticket needs another new request, add an action.
