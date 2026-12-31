@@ -1,7 +1,5 @@
 # Start a ticket
 
-These rules are for a ticket with the label `ready-for-agent`.
-
 ## Before the first edit
 
 - Ask the owner every question that the ticket, the code, or a build cannot answer. If you have none, start.

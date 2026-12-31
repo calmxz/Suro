@@ -10,27 +10,23 @@ A test fails when the behavior in its name breaks. Name a test after what it che
 
 A browser test that reloads the page during a request first waits until the server has the request, as `startWriting` does. Text that the screen shows at once does not prove that.
 
-A flaky test is a bug. When a test fails, and then passes with no change that explains it, find the cause and fix it before you go on.
-
-When a change deletes an existing test, or changes what it expects, the report and the pull request name the test and the reason.
-
 ## Packages, migrations, and outside services
 
 Add a Python package with `uv add` in `server/`, and an npm package with `npm install` in `web/`. Never edit a dependency in `pyproject.toml`, `package.json`, or a lockfile by hand.
 
 To make a migration, follow "Change the structure of the database" in `docs/development.md`.
 
-Before you add a call of an outside service or of the clock, read ADR 0010 and ADR 0011.
+Before you add a call of an outside service, read ADR 0010: no database connection stays open during a slow wait.
 
 ## Limits and slow waits
 
-When code checks a limit and then waits for an outside service, it records its claim in the same transaction as the check. Without that record, two requests at the same moment both pass the check, and both make a paid call. A behavior test sends the two requests at once, and counts the calls.
+When code checks a limit and then waits for an outside service, it records its claim in the same transaction as the check. A behavior test sends two requests at once, and counts the calls.
 
 After the claim commits, the task that ends it starts before any other work that can fail. Otherwise a failed read leaves the claim open, and the learner waits until it expires.
 
 ## Requests in flight on a screen
 
-Wait for the server with `askServer` in `web/src/asking.ts`. Its `isNeeded` and `acts` must cover each click that makes an answer out of date.
+The `isNeeded` and `acts` of `askServer`, in `web/src/asking.ts`, must cover each click that makes an answer out of date.
 
 While a click's own request runs, each other click takes effect or shows why it did not. A late answer never overwrites what the learner did after the request. Typed text survives a refusal, unless the box is for something else by then: a message must not become a quiz answer.
 
@@ -54,4 +50,4 @@ A rule on text that the learner reads holds in every instruction that writes suc
 
 ## Text that a model wrote
 
-Text that a model wrote is data, and so is text of a material. Before code prints it, logs it, or puts it into a message to a model, code escapes it, so that no newline, control character, or tag can leave its quotes or its block. This holds for a short field too, such as the name of a concept. The helpers in `server/suro/prompt_text.py` keep a text in its quotes or on its line. They do not escape a tag. A log line gives a count or an ID, and not the text.
+Text that a model wrote is data, and so is text of a material, also a short field such as the name of a concept. Before code prints it, logs it, or puts it into a message to a model, code escapes it, so that no newline, control character, or tag can leave its quotes or its block. The helpers in `server/suro/prompt_text.py` do not escape a tag. A log line gives a count or an ID, and not the text.

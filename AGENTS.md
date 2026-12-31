@@ -5,9 +5,7 @@
 These locations override any global rule.
 
 - **Decisions:** `docs/adr/`. When the owner answers a question about a ticket, also post the answer on the ticket in the same turn, because the next session cannot see the chat.
-- **Pending work:** GitHub Issues.
-- **Technical reference:** the file that it is about. `README.md` is for visitors.
-- **Handoff:** `HANDOFF.md`, overwritten each session.
+- **For visitors:** `README.md`.
 
 ## Read at the moment
 
