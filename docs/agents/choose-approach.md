@@ -1,6 +1,8 @@
 # Choose an approach
 
-Do this before you build a ticket, and before you fix a proven finding.
+Do this before you build a ticket. You are the manager: you explore the ideas, defend the ones worth building, and recommend a build. Blinded subagents build and review.
+
+A ticket that changes only documents or fixed text needs no builders, because there is nothing to compare. For the fix of a proven finding, choose the simplest approach yourself, and build it on the feature branch. Use builders for a fix only when it is a high risk.
 
 ## Set the risk level
 
@@ -10,26 +12,19 @@ The level comes from what can go wrong if the change is wrong, and not from its 
 |---|---|---|
 | Low | Nothing that a learner relies on, and a revert undoes it: docs, tests, a refactor, a small fix on a screen | Merges |
 | Medium | How the app behaves, where the ticket settles what it should do, and a revert undoes it fully | Reviews the evidence and the diff, and merges |
-| High | A new paid call, a write or a deletion of learner data, a migration that changes rows, access, anything hard to undo, or new behavior for the learner that the ticket does not settle | Chooses the approach, reviews, and merges |
+| High | A new paid call, a write or a deletion of learner data, a migration that changes rows, access, anything hard to undo, or new behavior for the learner that the ticket does not settle | Chooses the build, reviews, and merges |
 
 - Before the first edit, tell the owner the level and the reason, and post both as a comment on the ticket. When you are not sure, take the higher one.
 - When the work turns out to be riskier, raise the level, and follow the new one from there.
 - Each part of a ticket has its own level. The pull request takes the highest one.
 
-## Find the recommended approach
+## Find the ideas
 
 1. Write the cause of the problem, or the need behind a feature, in one sentence. Then list what the ticket and you take for granted, and check each assumption that would change the choice if it is wrong.
 2. Set the bar: turn the criteria into tests or checks that fail now. When the ticket relies on an outside guide, read the live guide first, and add each point that applies to the bar. A point that the code meets already gets a check that passes now.
-3. Research the problem, as "Research before you choose" describes.
-4. List the approaches that could pass, from the code, a library in use, an open issue, and the research.
-5. Decide which approaches to try:
-   - **Low:** choose from the code and the research, and build it on the feature branch. Build prototypes only when these cannot tell you which approach works.
-   - **Medium:** build a prototype of each approach that could really work, when there are two or more. When only one makes sense, say which others you ruled out and why.
-   - **High:** build a prototype of each approach that could really work, also when there is only one. Then start a second builder with the problem and the bar only, because it can find an approach that you missed.
-6. If you build prototypes, follow "Build and review the prototypes".
-7. Recommend the simplest approach that passes, and that the reviews accept. If the simplest one fails, take the next simplest one.
-8. For a high level, stop and ask the owner, as "Ask about a high-risk change" describes. For a low or medium level, go on without asking.
-9. Write the solution again on the feature branch. Do not merge or cherry-pick a `try/` branch. Copy the tests of the bar and of the reviewers, and run them on the final code.
+3. Explore widely, as "Research before you choose" describes. Take ideas from the code, a library in use, an open issue, and the research.
+4. Choose two ideas to build, or three when the third one is really different. When you can defend only one, use one builder, and say why the others fail.
+5. Defend each idea in writing: how it solves the ticket and fits the code, why it could be the best choice, and what could go wrong. Name no favorite, also not to the owner, until the last round of review ends.
 
 **Simple** means the least code and the fewest new parts that fix the cause. The approach also covers the same fault in other places, breaks no ADR, and leaves no special case to remember. A workaround hides the symptom and leaves the cause. Use one only when the cause is out of reach, or when the real fix costs far more than the problem. Call it a workaround, and name the real fix and when it is worth doing.
 
@@ -47,24 +42,23 @@ The code shows what Suro does now, and not what works best. Look outside it too,
 
 Keep the link of each source that changed the list of approaches, for the report.
 
-## Build and review the prototypes
+## Build and review
 
-Fresh subagents build and review the prototypes, and both are blinded. Each approach has one builder. The same two reviewers each review every build, so three approaches need three builders and two reviewers. You write the bar and compare the results. Name your preferred approach, also to the owner, only after the last round of review.
+Each builder builds one idea as the real change, and not as a sketch. The same two reviewers review every build.
 
 1. Commit the tests of the bar on a local branch `try/<ticket>-bar`.
-2. Give each approach a letter, and note which is which only for yourself. Make one worktree for each: `git worktree add -b try/<ticket>-a .claude/worktrees/<ticket>-a try/<ticket>-bar`.
-3. Start one builder for each worktree, and at most two at the same time. Give it the problem, the bar, its own approach, and the links. Do not tell it that other builders exist, or which approach you prefer.
+2. Give each idea a letter, and note which is which only for yourself. Make one worktree for each: `git worktree add -b try/<ticket>-a .claude/worktrees/<ticket>-a try/<ticket>-bar`.
+3. Start one builder for each worktree. Give it the problem, the bar, its own idea, and the links. Do not tell it that other builders exist. All builders can write code at the same time, but at most two can run tests.
 4. When all builders are done, make one worktree for each reviewer: `git worktree add --detach .claude/worktrees/<ticket>-review-1 try/<ticket>-a`. The reviewer goes to the next build with `git switch --detach try/<ticket>-b`, and its own new test file stays in place.
-5. **Round 1:** start the two reviewers at the same time, both on your own model. Give each one the problem, the bar, and the letters of the builds, in the opposite order for the second reviewer. Do not tell it who built them, which one you prefer, what a builder reported, or that there is another reviewer.
+5. **Round 1:** start the two reviewers at the same time, both on your own model. Give each one the problem, the bar, and the letters of the builds, in the opposite order for the second reviewer. Do not tell it who built them, what a builder reported, or that there is another reviewer.
 6. Prove each fault that a reviewer reports, and run its test on every build. A build is blocked by each proven fault that step 1 of `docs/agents/finish-ticket.md` says to fix.
 7. Give the builder of a blocked build the failing tests, without saying where they come from, and one chance to fix the faults.
-8. **Round 2,** only after such a fix: the same two reviewers review the changed builds, and run every test of round 1. A build that is still blocked is out. When no build is left, tell the owner what failed, and propose the next approach.
+8. **Round 2,** only after such a fix: the same two reviewers review the changed builds, and run every test of round 1. A build that is still blocked is out. When no build is left, tell the owner what failed, and propose the next idea.
 9. If the reviewers prefer different builds, find a test that settles it. If no test can, name the disagreement in the report.
-10. After the choice, remove the worktrees. Keep the `try/` branches until the merge.
 
 Rules for a builder:
 
-- It works only in its worktree, writes the least code that passes the bar, and commits there. It does not push, and it does not change the bar. If the bar is wrong, it says so.
+- It works only in its worktree, writes the least code that passes the bar, and commits there. It follows `CODING_STANDARDS.md`. It does not push, and it does not change the bar. If the bar is wrong, it says so.
 - It reports the result of each test of the bar, the number of changed lines, and what it could not solve.
 
 Rules for a reviewer:
@@ -75,21 +69,20 @@ Rules for a reviewer:
 
 Limits for both:
 
-- Two subagents that run tests at the same time each use their own slot. Name the slot in the brief, as "Two verifiers" in `docs/agents/verifier.md` describes. Only one of them can run browser tests at a time.
+- Two subagents that run tests at the same time each use their own slot. Name the slot in the brief, as "Two verifiers" in `docs/agents/verifier.md` describes. A third one waits until a slot is free. Only one of them can run browser tests at a time.
 - The first test run in a new worktree also installs the packages. It took more than 110 seconds in a trial, and the next one 27 seconds.
-- A worktree has no `.env`, so a prototype makes no paid call. If only a paid call can compare the approaches, ask the owner first, with the cost.
+- A worktree has no `.env`, so a build makes no paid call. If only a paid call can compare the builds, ask the owner first, with the cost.
 - Try a migration only on a copy, as ADR 0023 describes, and only one subagent at a time.
 
-## Ask about a high-risk change
+## Choose the build
 
-Ask before you write on the feature branch. Give the owner:
-
-1. The recommended approach, with its results and the reason.
-2. Each other approach that passed, with its main tradeoff and when it is the better choice.
-3. Each approach that failed, in one line.
-
-When the ticket or an ADR already settles the approach, do not ask again, unless a prototype shows a better one. Record the owner's choice on the ticket, with the reason when they choose another approach than the recommended one.
+1. Recommend the build that solves the ticket best. Compare the builds in this order: no proven fault is left, it fixes the whole cause, also in other places, and it fits the ADRs and the code. When they are about equal, take the simpler one.
+2. Aim for high confidence that comes from evidence. For each reason, name its proof: a test, a measurement, a line of code, or a source that you opened. A reason with no proof is a guess, so call it one, and run the check that would settle it before you recommend. If you cannot run it, say so, and lower your confidence. Then say how sure you are, high, medium, or low, and what would change your mind.
+3. For a low or medium level, go on without asking. For a high level, stop and ask the owner. Give the recommended build with the reason, each other accepted build with its main tradeoff and when it is the better choice, and each blocked build in one line. When the ticket or an ADR settles the approach already, ask only if another build is better. Record the owner's choice on the ticket.
+4. Make the feature branch from the chosen `try/` branch, and add the tests of the reviewers. When a losing build solves one part better, you can take that part over. Then run all these tests again, and name the part in the report.
+5. Remove the worktrees. Keep the `try/` branches until the merge.
+6. Go on with `docs/agents/finish-ticket.md`. Its reviews and `/simplify` improve the chosen build.
 
 ## Report the choice
 
-At every level, give the reason for the choice and the proof that it works: the cause, the approaches with the results of any prototypes, what the two reviewers said, the sources that changed the choice, and the check that failed before and passes now. For a low level, a few lines are enough.
+Give the reason for the choice and the proof that it works: the cause, the defense and the result of each idea, what the two reviewers said, the sources that changed the choice, and the check that failed before and passes now. For a low level, a few lines are enough.
