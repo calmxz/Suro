@@ -58,6 +58,8 @@ NEW_TRY_FIELDS = (
     f"mastery_criterion. For the mastery_criterion, {CRITERION_RULE} {NO_RATING}"
 )
 
+# Before the quotes for the learner's language, which call themselves the latest texts.
+MESSAGE_IS_NEWER = " The learner's message above is newer than the texts below."
 
 # For a concept with more than one open question.
 EACH_PART = (
@@ -192,8 +194,7 @@ async def read_history(
         return history, ""
     quotes = await language_quotes(db, claim.material_id)
     if quotes and said:
-        # The quotes call themselves the latest texts.
-        quotes = f" The learner's message above is newer than the texts below.{quotes}"
+        quotes = f"{MESSAGE_IS_NEWER}{quotes}"
     return history, quotes
 
 

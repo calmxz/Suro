@@ -16,6 +16,7 @@ For each of them:
 - Use a saved session on a short material. On the long materials of #61, a reply of the tutor cost about three times as much. A new material also costs money before the first message.
 - Send the calls directly, and not with the Batch API. A batch costs half, but it can take hours, and the work waits for it. The test set of the judge sends direct calls too: see ADR 0027.
 - Set the ceiling of a run of the test set of the judge to its likely cost with a margin. `judge_set estimate` shows the likely cost and the worst cost. A full run probably costs about $1.60, with a ceiling of $2.50. The run stops at its ceiling, and can continue with a higher one.
+- Set the ceiling of a run of the test set of the tutor in the same way, with `tutor_set estimate`. A normal run cost $1.15 on 2026-12-31, with a ceiling of $1.50.
 - Send calls with the same start one after the other within 5 minutes, so that they reuse the stored text. Then stop as soon as the answer is there.
 
 ## Do a paid run
