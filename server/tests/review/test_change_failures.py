@@ -29,7 +29,16 @@ from tests.review_support import (
     order,
     titles,
 )
-from tests.support import FixedClock, ScriptedAi, ai_reply, concept, ledger_lines, refuse, spend
+from tests.support import (
+    FixedClock,
+    ScriptedAi,
+    ai_reply,
+    concept,
+    ledger_lines,
+    off_schema,
+    refuse,
+    spend,
+)
 from tests.teaching_support import failing_after_commit, rows, rows_in, said, start_ended
 
 FAILURES = {
@@ -41,6 +50,7 @@ FAILURES = {
         "too_long",
     ),
     "broken off": (ai_reply(change_json(O1), stop_reason=BROKEN_OFF), "broken"),
+    "off schema": (off_schema(change_json(O1)), "broken"),
     "invalid JSON": (ai_reply("{not json"), "broken"),
     "no objectives": (ai_reply(change_json()), "broken"),
     "no known concept": (ai_reply(change_json(kept("O1", "C99"))), "broken"),

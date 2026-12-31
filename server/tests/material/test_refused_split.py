@@ -24,6 +24,7 @@ from tests.support import (
     give_pdf,
     give_text,
     ledger_lines,
+    off_schema,
     open_client,
     refuse,
     spend,
@@ -71,11 +72,12 @@ async def test_a_split_that_is_refused_again_can_be_tried_once_more(
     "broken",
     [
         ai_reply("", stop_reason=BROKEN_OFF),
+        off_schema(),
         RuntimeError("Something broke."),
         ai_reply("{not json"),
         ai_reply(split_json([])),
     ],
-    ids=["broken off", "raises", "invalid JSON", "no objectives"],
+    ids=["broken off", "off schema", "raises", "invalid JSON", "no objectives"],
 )
 async def test_after_a_first_split_that_breaks_the_learner_can_try_only_the_split_again(
     client: httpx.AsyncClient, ai: ScriptedAi, broken: Scripted

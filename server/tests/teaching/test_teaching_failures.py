@@ -33,6 +33,7 @@ from tests.support import (
     ai_reply,
     app_tasks_ended,
     ledger_lines,
+    off_schema,
     open_client,
     refuse,
 )
@@ -56,6 +57,7 @@ FAILURES = {
     "refusal": (ai_reply("", stop_reason="refusal", refusal_category="bio"), "other words"),
     "broken off": (Streamed(['{"message": "Cel'], ai_reply("", stop_reason=BROKEN_OFF)), "again"),
     "max_tokens": (ai_reply(tutor_json()[:20], stop_reason="max_tokens"), "too long"),
+    "off schema": (off_schema(tutor_json()), "again"),
     "invalid JSON": (ai_reply('{"message": "Cells"}'), "again"),
     "no words": (said(" "), "again"),
     "advisor pause": (ai_reply(tutor_json(), stop_reason="pause_turn"), "again"),
@@ -101,7 +103,9 @@ async def test_a_failed_reply_writes_a_ledger_line_for_each_call_and_adds_no_tur
     assert again[-1]["type"] == "replied"
 
 
-RATING_FAILURES = {name: FAILURES[name] for name in ("refusal", "broken off", "no reply")}
+RATING_FAILURES = {
+    name: FAILURES[name] for name in ("refusal", "broken off", "off schema", "no reply")
+}
 
 
 @pytest.mark.parametrize(("reply", "words"), RATING_FAILURES.values(), ids=RATING_FAILURES.keys())

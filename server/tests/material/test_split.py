@@ -13,6 +13,7 @@ from tests.support import (
     give_pdf,
     ledger_lines,
     objective,
+    off_schema,
     split_json,
 )
 
@@ -22,11 +23,12 @@ from tests.support import (
     [
         ai_reply(stop_reason="refusal", refusal_category="cyber"),
         ai_reply(stop_reason="max_tokens"),
+        off_schema(),
         ai_reply("{not json"),
         ai_reply(split_json([])),
         ai_reply(split_json([objective("O1", []), objective("O2", [])])),
     ],
-    ids=["refusal", "max_tokens", "invalid JSON", "no objectives", "no concepts"],
+    ids=["refusal", "max_tokens", "off schema", "invalid JSON", "no objectives", "no concepts"],
 )
 async def test_an_unusable_reply_saves_nothing_and_still_writes_a_ledger_line(
     client: httpx.AsyncClient, empty_database: Database, ai: ScriptedAi, reply: AiReply

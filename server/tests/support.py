@@ -131,6 +131,13 @@ def ai_reply(
     )
 
 
+def off_schema(text: str | None = None) -> AiReply:
+    """A reply that Anthropic says never matched the schema. Its text is a usable one, so that only
+    the stop reason can throw it away.
+    """
+    return ai_reply(text, stop_reason="schema_enforcement_failed")
+
+
 def check_reply(*found: tuple[int, str]) -> AiReply:
     return ai_reply(doubts_json(*found))
 
