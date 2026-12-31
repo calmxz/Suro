@@ -30,6 +30,7 @@ from tests.support import (
     Streamed,
     ai_reply,
     ledger_lines,
+    off_schema,
     open_client,
     refuse,
     spend,
@@ -40,6 +41,7 @@ BROKEN = ai_reply("", stop_reason=BROKEN_OFF, attempts=[Attempt("claude-sonnet-5
 FAILURES = {
     "refusal": REFUSED,
     "broken off": Streamed(['{"message": "Foo'], BROKEN),
+    "off schema": off_schema(tried().text()),
     "cut off": ai_reply(tutor_json()[:20], stop_reason="max_tokens"),
     "cancelled": CancelledWithReply(BROKEN),
 }

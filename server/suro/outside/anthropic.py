@@ -224,11 +224,7 @@ def broken_off(stream: BetaAsyncMessageStream[Any], request: AiRequest) -> AiRep
             )
         rest = Attempt(writer or request.model, read, _tokens(after), 0, 0)
         return replace(
-            reply,
-            stop_reason=BROKEN_OFF,
-            attempts=[*reply.attempts, rest],
-            output_estimated=True,
-            thinking_tokens=None,
+            reply, stop_reason=BROKEN_OFF, attempts=[*reply.attempts, rest], output_estimated=True
         )
     # Each model that ran read the input, and wrote the blocks up to its own fallback block.
     [counted] = reply.attempts
@@ -309,7 +305,8 @@ def reply_from_message(
     categories = [message.stop_details.category if message.stop_details else None] + [
         block.trigger.category for block in fallbacks
     ]
-    # The count covers only the last model after a fallback, and never the advisor.
+    # Like the rest of the top-level usage, the count is only the last model's after a fallback, and
+    # it leaves the advisor out.
     details = usage.output_tokens_details if len(attempts) == 1 else None
     return AiReply(
         content=[block.to_dict() for block in message.content],

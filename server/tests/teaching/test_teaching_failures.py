@@ -138,6 +138,7 @@ FIRST_FAILURES = {
         ai_reply("", stop_reason=BROKEN_OFF),
         "Suro's reply broke off. Try again.",
     ),
+    "off schema": (off_schema(tutor_json()), "Suro's reply broke off. Try again."),
     "too long": (
         ai_reply("", stop_reason=TOO_LONG),
         "The pages of this objective are more than Suro can read at once.",

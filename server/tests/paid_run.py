@@ -181,7 +181,7 @@ def stream(client: httpx.Client, action: str, url: str, body: dict[str, Any] | N
 def cost(since: int) -> None:
     """Prints each AI call after this line of the ledger, and what they cost together."""
     calls = (
-        "select id, material_id, job, model_served, input_tokens, output_tokens, thinking_tokens, "
+        "select id, material_id, job, model_served, effort, input_tokens, output_tokens, thinking_tokens, "
         "cache_write_tokens, cache_read_tokens, round(cost, 4) as cost, stop_reason "
         f"from ledger_lines where id > {since} order by id"
     )

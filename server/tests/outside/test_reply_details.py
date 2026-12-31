@@ -14,7 +14,7 @@ from suro.database import Database
 from suro.outside import BROKEN_OFF, AiReply, Attempt
 from suro.outside.anthropic import reply_from_message
 from tests.outside.test_anthropic_ai import FULL, START, TEXT_START, anthropic, text
-from tests.support import ScriptedAi, ai_reply, give_text, ledger_lines, split_request
+from tests.support import OFF_SCHEMA, ScriptedAi, ai_reply, give_text, ledger_lines, split_request
 from tests.test_spending import fallback_message
 
 THOUGHT = {"output_tokens_details": {"thinking_tokens": 163}}
@@ -67,11 +67,11 @@ async def test_a_reply_that_broke_off_does_not_keep_the_count_of_its_start() -> 
 async def test_a_reply_that_never_matched_its_schema_keeps_its_stop_reason_and_its_cost(
     content: list[dict],
 ) -> None:
-    events = [START, *content, *ended("schema_enforcement_failed")]
+    events = [START, *content, *ended(OFF_SCHEMA)]
 
     reply = await anthropic(events).send(split_request())
 
-    assert (reply.stop_reason, reply.output_estimated) == ("schema_enforcement_failed", False)
+    assert (reply.stop_reason, reply.output_estimated) == (OFF_SCHEMA, False)
     assert reply.attempts == [Attempt("claude-sonnet-5-5", 1_000_000, 900, 300, 200)]
 
 
