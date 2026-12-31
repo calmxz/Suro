@@ -191,7 +191,7 @@ def add_teaching_routes(
     @app.post(
         "/api/materials/{material_id}/teaching/start",
         operation_id="startTeaching",
-        responses={status: {"model": Problem} for status in (404, 409, 429)},
+        responses={status: {"model": Problem} for status in (404, 409, 429, 503)},
     )
     async def start_teaching(
         material_id: int, events: Annotated[Events, Depends(claim_start)]
@@ -206,7 +206,7 @@ def add_teaching_routes(
     @app.post(
         "/api/materials/{material_id}/teaching/messages",
         operation_id="sendMessage",
-        responses={status: {"model": Problem} for status in (400, 404, 409, 413, 429)},
+        responses={status: {"model": Problem} for status in (400, 404, 409, 413, 429, 503)},
     )
     async def send_message(
         material_id: int, events: Annotated[Events, Depends(claim_answer)]

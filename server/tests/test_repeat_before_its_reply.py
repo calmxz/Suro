@@ -5,6 +5,7 @@ import uuid
 from collections.abc import AsyncGenerator, Awaitable, Callable
 from contextlib import asynccontextmanager
 from contextvars import copy_context
+from datetime import timedelta
 from typing import Any
 
 import httpx
@@ -18,7 +19,7 @@ from suro.models import Learner
 from suro.outside import AiReply, OutsideServices
 from suro.outside.storage import LocalStorage
 from suro.teaching import teaching
-from suro.tutor import tutor
+from suro.tutor import tutor, tutor_reply
 from suro.tutor.tutor_events import Emit, Replied, TutorEvent
 from suro.tutor.tutor_reply import TutorReplies
 from tests.assessment_support import (
@@ -325,6 +326,35 @@ async def test_an_answer_of_a_try_is_taken_while_a_reply_on_another_material_sta
 
     assert events(await start)[-1]["type"] == "replied"
     assert answered.status_code == 200, answered.text
+
+
+async def test_a_request_behind_a_connection_that_hangs_is_refused_in_time(
+    client: httpx.AsyncClient,
+    empty_database: Database,
+    ai: ScriptedAi,
+    clock: FixedClock,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    path, body = await a_message(client, ai, clock)
+    headers = {"Message-Id": str(uuid.uuid4())}
+    asked = len(ai.requests)
+    monkeypatch.setattr(tutor_reply, "LONGEST_CLAIM_WAIT", timedelta(seconds=0.3))
+    held = HeldClaim(empty_database, monkeypatch, fails=True)
+    hangs = asyncio.ensure_future(client.post(path, json=body))
+    async with asyncio.timeout(5):
+        await held.reached.wait()
+
+        try:
+            refused = await client.post(path, json=body, headers=headers)
+        finally:
+            held.over.set()
+            await asyncio.wait([hangs])
+        again = await client.post(path, json=body, headers=headers)
+
+    assert (refused.status_code, refused.json()["detail"]) == (503, tutor_reply.NOT_NOW)
+    assert isinstance(hangs.exception(), OSError)
+    assert events(again)[-1]["type"] == "replied"
+    assert ai.jobs()[asked:] == ["tutor_rating", "tutor_move"]
 
 
 async def test_a_reply_cannot_look_for_an_earlier_one_with_the_mark_of_its_request(

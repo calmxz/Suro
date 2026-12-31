@@ -262,7 +262,7 @@ def add_gap_routes(
     @app.post(
         "/api/materials/{material_id}/gap/explain",
         operation_id="explainGap",
-        responses={status: {"model": Problem} for status in (400, 404, 409, 413, 429)},
+        responses={status: {"model": Problem} for status in (400, 404, 409, 413, 429, 503)},
     )
     async def explain_gap(
         material_id: int, events: Annotated[Events, Depends(claim_explain)]
@@ -307,7 +307,7 @@ def add_gap_routes(
     @app.post(
         "/api/materials/{material_id}/gap/again",
         operation_id="tryAgain",
-        responses={status: {"model": Problem} for status in (404, 409, 429)},
+        responses={status: {"model": Problem} for status in (404, 409, 429, 503)},
     )
     async def try_again(
         material_id: int, events: Annotated[Events, Depends(claim_again)]

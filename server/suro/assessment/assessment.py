@@ -103,7 +103,7 @@ def add_assessment_routes(
     @app.post(
         "/api/materials/{material_id}/assessment/start",
         operation_id="startAssessment",
-        responses={status: {"model": Problem} for status in (404, 409, 429)},
+        responses={status: {"model": Problem} for status in (404, 409, 429, 503)},
     )
     async def start_assessment(
         material_id: int, events: Annotated[Events, Depends(claim_start)]
@@ -150,7 +150,7 @@ def add_assessment_routes(
     @app.post(
         "/api/materials/{material_id}/assessment/check",
         operation_id="checkAgain",
-        responses={status: {"model": Problem} for status in (404, 409, 429)},
+        responses={status: {"model": Problem} for status in (404, 409, 429, 503)},
     )
     async def check_again(
         material_id: int, events: Annotated[Events, Depends(claim_check)]

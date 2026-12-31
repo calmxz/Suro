@@ -1,8 +1,8 @@
 """The random orders notice an app that is broken on purpose: see order_support."""
 
+import asyncio
 from collections.abc import AsyncIterator
-from contextlib import nullcontext
-from typing import Any
+from typing import Any, Literal
 
 import pytest
 from sqlalchemy import delete, update
@@ -45,6 +45,16 @@ WITH_OTHERS = [
 ]
 # Another message has the step.
 OTHER_MESSAGE = Order("teaching", (MESSAGE, Move("during", ("message", "repeat"))))
+
+
+class NoLock(asyncio.Lock):
+    """Lets each request in at once."""
+
+    async def acquire(self) -> Literal[True]:
+        return True
+
+    def release(self) -> None:
+        pass
 
 
 def name(order: Order) -> str:
@@ -119,7 +129,7 @@ async def test_a_repeat_between_the_claim_and_the_reply_breaks_a_rule_with_no_lo
     def has_no_lock(self: TutorReplies, *args: Any) -> None:
         init(self, *args)
         # Not `asyncio.Lock` itself: the connections that open meanwhile would lose theirs too.
-        monkeypatch.setattr(self, "_claiming", nullcontext())
+        monkeypatch.setattr(self, "_claiming", NoLock())
 
     monkeypatch.setattr(TutorReplies, "__init__", has_no_lock)
     # Seconds. A repeat that has to open its connection first can need more than the usual time.

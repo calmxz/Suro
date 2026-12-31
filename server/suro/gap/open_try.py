@@ -119,7 +119,7 @@ def add_open_try_routes(
     @app.post(
         "/api/materials/{material_id}/gap/ask",
         operation_id="askFirst",
-        responses={status: {"model": Problem} for status in (400, 404, 409, 413, 429)},
+        responses={status: {"model": Problem} for status in (400, 404, 409, 413, 429, 503)},
     )
     async def ask_first(
         material_id: int, events: Annotated[Events, Depends(claim_side_question)]

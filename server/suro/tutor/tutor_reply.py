@@ -13,9 +13,11 @@ from collections.abc import AsyncGenerator, Awaitable, Callable
 from contextlib import asynccontextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass
+from datetime import timedelta
 from typing import Any, Literal
 from uuid import UUID
 
+from fastapi import HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from suro.database import Database
@@ -49,6 +51,10 @@ _claimer: ContextVar[asyncio.Task[Any] | None] = ContextVar("claimer", default=N
 # After a refusal, a reply can go on with one more call, so the count of its calls has no fixed
 # limit. No call starts so late that it can still run when the step expires.
 LAST_CALL_AFTER = STEP_EXPIRY - CALL_TIME_LIMIT
+# As long as a request waits for a free connection. A claim takes this long only when the database
+# does not answer.
+LONGEST_CLAIM_WAIT = timedelta(seconds=10)
+NOT_NOW = "Suro cannot take this right now. Wait a minute, then try again."
 
 
 def assistant(reply: AiReply) -> dict[str, Any]:
@@ -133,14 +139,20 @@ class TutorReplies:
         look for the reply in between.
 
         Enter it before the transaction, never inside one: whoever holds it waits for a connection.
-        Never wait for an AI call or for the end of a reply inside it.
+        Never wait for an AI call or for the end of a reply inside it. It refuses a request that
+        waits too long, so that one connection that hangs does not hold all of them.
         """
-        async with self._claiming:
-            token = _claimer.set(asyncio.current_task())
-            try:
-                yield
-            finally:
-                _claimer.reset(token)
+        try:
+            async with asyncio.timeout(LONGEST_CLAIM_WAIT.total_seconds()):
+                await self._claiming.acquire()
+        except TimeoutError:
+            raise HTTPException(503, NOT_NOW) from None
+        token = _claimer.set(asyncio.current_task())
+        try:
+            yield
+        finally:
+            _claimer.reset(token)
+            self._claiming.release()
 
     def running_on(self, material_id: int) -> RunningReply | None:
         """The reply that Suro writes on the material now, if any."""
