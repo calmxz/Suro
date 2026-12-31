@@ -18,8 +18,8 @@ The level comes from what can go wrong if the change is wrong, and not from its 
 
 ## Find the recommended approach
 
-1. Write the cause of the problem, or the need behind a feature, in one sentence.
-2. Set the bar: turn the criteria into tests or checks that fail now.
+1. Write the cause of the problem, or the need behind a feature, in one sentence. Then list what the ticket and you take for granted, and check each assumption that would change the choice if it is wrong.
+2. Set the bar: turn the criteria into tests or checks that fail now. When the ticket relies on an outside guide, read the live guide first, and add each point that applies to the bar. A point that the code meets already gets a check that passes now.
 3. Research the problem, as "Research before you choose" describes.
 4. List the approaches that could pass, from the code, a library in use, an open issue, and the research.
 5. Decide which approaches to try:
