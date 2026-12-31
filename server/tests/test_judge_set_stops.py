@@ -13,7 +13,7 @@ import httpx2
 import pytest
 from anthropic import APIStatusError
 
-from judge_set import __main__ as command
+import set_runs
 from suro import saving
 from suro.judge import judge
 from suro.outside import BROKEN_OFF, AiRequest, CancelledWithReply
@@ -268,14 +268,14 @@ async def test_a_paid_reply_is_saved_after_a_write_that_failed(
 ) -> None:
     monkeypatch.setattr(saving, "RETRY_WAITS", (0, 0))
     failures = [PermissionError("Another program has the file.")] * 2
-    write = command.write_lines
+    write = set_runs.write_lines
 
     def fail_twice(*arguments: Any) -> None:
         if failures:
             raise failures.pop()
         write(*arguments)
 
-    monkeypatch.setattr(command, "write_lines", fail_twice)
+    monkeypatch.setattr(set_runs, "write_lines", fail_twice)
     ai = ScriptedJudge()
     await run(folder, ai, "run", "--ceiling", "1")
 
@@ -290,7 +290,7 @@ async def test_a_run_that_cannot_save_its_replies_stops(
     def fail(*_: Any) -> None:
         raise PermissionError("Another program has the file.")
 
-    monkeypatch.setattr(command, "write_lines", fail)
+    monkeypatch.setattr(set_runs, "write_lines", fail)
     ai = ScriptedJudge()
     with pytest.raises(SystemExit, match="could not save"):
         await run(folder, ai, "run", "--ceiling", "1")
@@ -347,7 +347,7 @@ class BreaksOff(ScriptedJudge):
 def test_ctrl_c_while_another_program_still_has_the_file_does_not_lose_the_paid_reply(
     folder: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    write = command.write_lines
+    write = set_runs.write_lines
     failures = [PermissionError("Another program has the file.") for _ in range(3)]
 
     def fail_often(*arguments: Any) -> None:
@@ -358,7 +358,7 @@ def test_ctrl_c_while_another_program_still_has_the_file_does_not_lose_the_paid_
         raise failures.pop()
 
     monkeypatch.setattr(saving, "RETRY_WAITS", (0.2, 0.2, 0.2))
-    monkeypatch.setattr(command, "write_lines", fail_often)
+    monkeypatch.setattr(set_runs, "write_lines", fail_often)
     ai = ScriptedJudge()
     with pytest.raises(KeyboardInterrupt):
         asyncio.run(run(folder, ai, "run", "--ceiling", "1"))
@@ -373,7 +373,7 @@ def test_ctrl_c_while_a_save_waits_for_its_next_try_does_not_lose_the_paid_reply
     def press_soon() -> None:
         asyncio.get_running_loop().call_later(0.05, signal.raise_signal, signal.SIGINT)
 
-    write = command.write_lines
+    write = set_runs.write_lines
     failures = [PermissionError("Another program has the file.")]
 
     def fail_once(*arguments: Any) -> None:
@@ -384,7 +384,7 @@ def test_ctrl_c_while_a_save_waits_for_its_next_try_does_not_lose_the_paid_reply
 
     # Only the key ends a wait this long.
     monkeypatch.setattr(saving, "RETRY_WAITS", (30,))
-    monkeypatch.setattr(command, "write_lines", fail_once)
+    monkeypatch.setattr(set_runs, "write_lines", fail_once)
 
     async def start(ai: ScriptedJudge) -> None:
         if reply != "finished":

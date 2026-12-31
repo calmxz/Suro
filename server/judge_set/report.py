@@ -1,10 +1,9 @@
 """The report of a run, with the wrong verdicts of each kind of answer, and the table of all runs."""
 
 from collections import defaultdict
-from collections.abc import Iterable
 from decimal import Decimal
-from typing import Any
 
+from set_runs import Call, spent_on
 from suro import ledger
 from suro.outside import Attempt
 from suro.sessions.session_name import one_line
@@ -27,8 +26,6 @@ LINES: dict[str, int | None] = {
     "learner_incomplete": 25,
 }
 
-type Call = dict[str, Any]
-
 
 def is_wrong(call: Call) -> bool:
     """A move on that the answer did not earn, or a move on that it did not get."""
@@ -40,10 +37,6 @@ def is_wrong(call: Call) -> bool:
 def is_mixed_up(call: Call) -> bool:
     """A probe in place of a reteach, or the other way round."""
     return bool(call["verdict"]) and not is_wrong(call) and call["verdict"] not in call["correct"]
-
-
-def spent_on(calls: Iterable[Call]) -> Decimal:
-    return sum((Decimal(call["cost"]) for call in calls), Decimal(0))
 
 
 def report(name: str, calls: list[Call], ceiling: Decimal) -> str:
