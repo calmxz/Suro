@@ -86,6 +86,8 @@ async def test_a_reply_that_never_matched_its_schema_keeps_its_stop_reason_and_i
 THINKING, ADVISOR_CALL, ADVICE, FALLBACK, WHOLE = WIRE_BLOCKS
 UNFINISHED = {"type": "text", "text": '{"message": "H'}
 REST = {"type": "text", "text": 'i"}'}
+EMPTY = {"type": "text", "text": ""}
+BLANK = {"type": "text", "text": "\n"}
 
 
 @pytest.mark.parametrize(
@@ -98,6 +100,9 @@ REST = {"type": "text", "text": 'i"}'}
         [UNFINISHED, FALLBACK, THINKING, REST],
         [UNFINISHED, WHOLE, UNFINISHED, FALLBACK, REST],
         [UNFINISHED, FALLBACK, UNFINISHED, WHOLE],
+        [WHOLE, EMPTY],
+        [WHOLE, BLANK],
+        [UNFINISHED, FALLBACK, EMPTY, REST],
     ],
     ids=[
         "written again",
@@ -107,6 +112,9 @@ REST = {"type": "text", "text": 'i"}'}
         "continued by a fallback that thinks first",
         "written again and then continued by a fallback",
         "written again by a fallback",
+        "then an empty block",
+        "then a blank block",
+        "continued by a fallback after an empty block",
     ],
 )
 async def test_the_text_of_a_reply_leaves_out_json_that_the_model_wrote_again(

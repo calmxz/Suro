@@ -61,12 +61,12 @@ def text_of(content: list[dict[str, Any]]) -> str:
     """The text of a reply, from its content blocks."""
     text = ""
     # After a fallback, the next model continues the text of the one before it. Any other text block
-    # starts the reply again, and the one before it can hold unfinished JSON.
+    # starts the reply again, and the one before it can hold unfinished JSON. A blank one holds nothing.
     continues = False
     for block in content:
         if block["type"] == "fallback":
             continues = True
-        elif block["type"] == "text":
+        elif block["type"] == "text" and block["text"].strip():
             text = text + block["text"] if continues else block["text"]
             continues = False
     return text
