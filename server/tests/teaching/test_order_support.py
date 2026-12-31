@@ -13,6 +13,7 @@ from suro.models import DoubtCheck, TutorTurn
 from suro.outside.storage import LocalStorage
 from suro.teaching import teaching_reply
 from suro.tutor.tutor_reply import TutorReplies
+from tests import order_support
 from tests.conftest import TEST_DATABASE
 from tests.order_starts import Orders
 from tests.order_support import CountingDatabase, Move, Order, RuleBroken
@@ -121,6 +122,8 @@ async def test_a_repeat_between_the_claim_and_the_reply_breaks_a_rule_with_no_lo
         monkeypatch.setattr(self, "_claiming", nullcontext())
 
     monkeypatch.setattr(TutorReplies, "__init__", has_no_lock)
+    # Seconds. A repeat that has to open its connection first can need more than the usual time.
+    monkeypatch.setattr(order_support, "SLOW_CLAIM", 0.3)
 
     with pytest.raises(RuleBroken, match="Rule 6: Suro was busy"):
         await orders.run(order)
