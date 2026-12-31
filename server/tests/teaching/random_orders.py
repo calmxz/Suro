@@ -46,7 +46,9 @@ def fitting(order: Order) -> Order:
 
     Before the teaching starts, Suro refuses everything but a start and a deletion.
     """
-    wrong, right = ("side question", "message")[:: -1 if order.at == "try" else 1]
+    wrong, right = "side question", "message"
+    if order.at == "new try":
+        wrong, right = right, wrong
     moves = tuple(
         replace(move, asks=tuple(right if ask == wrong else ask for ask in move.asks))
         for move in order.moves

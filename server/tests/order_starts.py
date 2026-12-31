@@ -3,7 +3,7 @@
 import asyncio
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 from typing import Any
 
@@ -31,7 +31,7 @@ STATES: dict[At, str | None] = {
     "teaching": "teaching",
     "offer": "offer_open",
     "ended": "ended",
-    "try": "gap_question",
+    "new try": "gap_question",
 }
 
 
@@ -69,14 +69,14 @@ async def opened(
             await asyncio.gather(*left, return_exceptions=True)
 
 
-async def reach_the_try(run: Run) -> None:
+async def reach_a_new_try(run: Run) -> None:
     """Answers the quiz, and works on the concept that it leaves open until its new question."""
     shown = await view(run.client, run.material_id)
     while shown["quiz"]["question"] is not None:
         await answer(run.client, run.material_id, "My answer.", shown)
         shown = await settled(run.client, run.material_id)
     await work(run.client, run.material_id, "Concept C1")
-    run.ai.asks_try = True
+    run.ai.asks_new_try = True
     [*_, replied] = await explain(run.client, run.material_id, None)
     run.question_id = replied["teaching"]["gap"]["question_id"]
 
@@ -96,7 +96,7 @@ class Orders:
             "teaching": ("start",),
             "offer": ("message", "message"),
             "ended": ("go on learning", "message"),
-            "try": ("start the quiz",),
+            "new try": ("start the quiz",),
         }
         self.database.slow_claim = False
         await empty(self.database)
@@ -106,8 +106,8 @@ class Orders:
                 for ask in more:
                     run.ask(ask)
                     await run.requests[-1]
-                if at == "try":
-                    await reach_the_try(run)
+                if at == "new try":
+                    await reach_a_new_try(run)
                 await app_tasks_ended()
                 async with self.database.transaction() as db:
                     conversation = await conversation_of(db, run.material_id)
@@ -121,7 +121,8 @@ class Orders:
                 self.starts[at] = Start(
                     run.material_id,
                     run.question_id,
-                    list(run.tries),
+                    # Their moments are of this run, and an order counts its own.
+                    [replace(t, sent=-1, answered=-1) for t in run.tries],
                     list(run.views),
                     dict(run.confirmed),
                     run.ai.jobs().count("doubt_check"),

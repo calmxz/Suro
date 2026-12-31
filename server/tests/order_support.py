@@ -54,7 +54,7 @@ from tests.teaching_support import MESSAGES, OFFER, START, TEACHING, events, sai
 # Two strong answers bring the offer of the quiz, and a third one ends the teaching.
 SPLIT = split_json([objective("O1", [concept("C1"), concept("C2"), concept("C3")])])
 
-# "repeat" sends the newest start or message again, with its ID, and "repeat older" the one before.
+# "repeat" sends the newest start, message, or side question again, with its ID, and "repeat older" the one before.
 Ask = Literal[
     "message",
     "side question",
@@ -67,8 +67,8 @@ Ask = Literal[
     "delete",
 ]
 # Where the session is before the first move.
-# "try": the question of a new try is open, so the learner can send a side question, and no message.
-At = Literal["new", "teaching", "offer", "ended", "try"]
+# "new try": the question of a new try is open, so the learner can send a side question, and no message.
+At = Literal["new", "teaching", "offer", "ended", "new try"]
 # How a call of the tutor ends. A call that rates no answer takes "weak" as "strong".
 End = Literal["strong", "weak", "refused", "broken off", "no connection"]
 # "after": no reply runs any more. "during": Suro waits for the AI. A number: the AI answers the
@@ -99,7 +99,7 @@ class Order:
     ends: tuple[End, ...] = ()
     # The check for doubted statements ends only after the last move.
     slow_check: bool = False
-    # Each request waits after its first transaction, which claims the step for its reply. Without
+    # Each request waits after its first transaction, which claims the step if a reply follows. Without
     # this, a repeat hardly ever arrives between the claim and the start of the reply.
     slow_claim: bool = False
 
@@ -148,7 +148,7 @@ class Try:
     # Suro had confirmed the message before this request.
     was_confirmed: bool = False
     calls: list[tuple[str, End]] = field(default_factory=list)
-    # Suro said that it is still working. Without it, the request had the step, or can have had it.
+    # Suro said that it is still working.
     is_busy: bool = False
     # Its first transaction has ended.
     has_claimed: bool = False
@@ -179,8 +179,8 @@ class OrderedAi(ScriptedAi):
         self.slow_check = order.slow_check
         # False until the session is where the order starts.
         self.holds = False
-        # The tutor writes the question of a new try, on the way to the start "try".
-        self.asks_try = False
+        # The tutor writes the question of a new try, on the way to that start.
+        self.asks_new_try = False
         self.held: list[asyncio.Event] = []
         self.check_ends = asyncio.Event()
 
@@ -211,7 +211,7 @@ class OrderedAi(ScriptedAi):
             return ai_reply("", stop_reason=BROKEN_OFF)
         if end == "no connection":
             return ConnectionError("The network is down.")
-        if self.asks_try:
+        if self.asks_new_try:
             return tried()
         return said("", end, asks=False) if job == "tutor_rating" else said()
 
@@ -228,7 +228,7 @@ class Run:
         self.clock = TickingClock()
         self.client: httpx.AsyncClient
         self.material_id = 0
-        # The open question at the start "try".
+        # The open question at the start "new try".
         self.question_id = 0
         self.moments = itertools.count()
         self.tries: list[Try] = []
@@ -406,14 +406,14 @@ class Run:
             raise self.broken(1, "Suro checked the same objective twice.")
 
     def check_busy(self) -> None:
-        with_reply = [t for t in self.tries if t.message_id is not None]
-        for refused in (t for t in with_reply if t.is_busy):
+        for refused in (t for t in self.tries if t.message_id is not None and t.is_busy):
+            # Only a request that called the AI had the step.
             if not any(
                 other.message_id != refused.message_id
-                and not other.is_busy
+                and other.calls
                 and other.sent < refused.answered
                 and refused.sent < other.answered
-                for other in with_reply
+                for other in self.tries
             ):
                 raise self.broken(
                     6, f"Suro was busy for {refused.message_id}, and no other message had the step."

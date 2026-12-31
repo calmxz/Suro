@@ -1,6 +1,7 @@
 """The random orders notice an app that is broken on purpose: see order_support."""
 
 from collections.abc import AsyncIterator
+from contextlib import nullcontext
 from typing import Any
 
 import pytest
@@ -11,6 +12,7 @@ from suro.doubt import doubting
 from suro.models import DoubtCheck, TutorTurn
 from suro.outside.storage import LocalStorage
 from suro.teaching import teaching_reply
+from suro.tutor import tutor_reply
 from suro.tutor.tutor_reply import TutorReplies
 from tests.conftest import TEST_DATABASE
 from tests.order_starts import Orders
@@ -28,13 +30,18 @@ ONE_MESSAGE = [
 # The repeat arrives while Suro asks the AI.
 DURING = [
     Order("teaching", (MESSAGE, Move("during", ("repeat",)))),
-    Order("try", (Move("after", ("side question",)), Move("during", ("repeat",)))),
+    Order("new try", (Move("after", ("side question",)), Move("during", ("repeat",)))),
 ]
 # The repeat arrives after the claim of the step, and before the reply runs.
 BEFORE_THE_REPLY = [
     Order("new", (Move("after", ("start", "repeat")),), slow_claim=True),
     Order("teaching", (Move("after", ("message", "repeat")),), slow_claim=True),
-    Order("try", (Move("after", ("side question", "repeat")),), slow_claim=True),
+    Order("new try", (Move("after", ("side question", "repeat")),), slow_claim=True),
+]
+# Suro refuses one more request for another reason, or some requests came before the order.
+WITH_OTHERS = [
+    Order("teaching", (Move("after", ("message", "repeat", "start")),), slow_claim=True),
+    Order("offer", (Move("after", ("message", "repeat", "repeat")),), slow_claim=True),
 ]
 # Another message has the step.
 OTHER_MESSAGE = Order("teaching", (MESSAGE, Move("during", ("message", "repeat"))))
@@ -61,7 +68,9 @@ def fast_retries(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 @pytest.mark.parametrize(
-    "order", [REPEAT, *ONE_MESSAGE, *DURING, *BEFORE_THE_REPLY, OTHER_MESSAGE], ids=name
+    "order",
+    [REPEAT, *ONE_MESSAGE, *DURING, *BEFORE_THE_REPLY, *WITH_OTHERS, OTHER_MESSAGE],
+    ids=name,
 )
 async def test_the_orders_keep_the_rules_on_the_unbroken_app(orders: Orders, order: Order) -> None:
     await orders.run(order)
@@ -96,6 +105,16 @@ async def test_a_repeat_that_misses_the_reply_that_runs_breaks_a_rule(
         return None if events is not None and events.empty() else events
 
     monkeypatch.setattr(TutorReplies, "earlier", misses_the_reply)
+
+    with pytest.raises(RuleBroken, match="Rule 6: Suro was busy"):
+        await orders.run(order)
+
+
+@pytest.mark.parametrize("order", [*BEFORE_THE_REPLY, *WITH_OTHERS], ids=name)
+async def test_a_repeat_between_the_claim_and_the_reply_breaks_a_rule_with_no_lock(
+    orders: Orders, order: Order, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(tutor_reply.asyncio, "Lock", nullcontext)
 
     with pytest.raises(RuleBroken, match="Rule 6: Suro was busy"):
         await orders.run(order)
