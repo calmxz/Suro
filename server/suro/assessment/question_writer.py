@@ -20,9 +20,9 @@ from suro.outside import AiReply, AiRequest, Effort
 from suro.prompt_text import quoted
 from suro.replies import ReadFailure, Text, lowercase
 
-# The settings of the split, because it does the same work: see ADR 0004.
-MODEL = "claude-sonnet-5-5"
-EFFORT: Effort = "high"
+# The settings of its own paid test: see ADR 0004.
+MODEL = "claude-sonnet-5-6"
+EFFORT: Effort = "medium"
 # Thinking counts toward the limit. An objective has at most 12 questions.
 MAX_TOKENS = 32000
 JOB = "question_writer"
