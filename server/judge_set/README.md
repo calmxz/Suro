@@ -33,7 +33,7 @@ Each reply is saved with its verdict and its cost as soon as it comes. The actio
 - **After a crash:** the calls in progress go out again, and they can be paid twice, because their replies were lost.
 - **After a refusal, or a reply that broke off:** the run goes on. The call counts as "no verdict", with its cost, and it does not go out again. When you stop the command with Ctrl+C, the replies that had started count as broken off too.
 
-A run tests one judge on one set of answers. If you change the judge or the set before the run has its report, `continue` refuses and sends nothing. Undo the change, or delete the folder of the run to give it up.
+A run tests one judge on one set of answers. If you change the judge or the set before the run has its report, `continue` refuses and sends nothing. Undo the change, or give the run up: delete its folder. The message of `continue` says to delete only `run.json`, which keeps the paid replies, but only the test set of the tutor uses such replies again.
 
 ## Compare models and effort levels
 
