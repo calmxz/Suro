@@ -66,7 +66,7 @@ The server uses the owner's budget of $20 a month, which starts again on the 11t
 
 This command runs the formatters, the linters, the type checkers, the behavior tests, and the browser tests. It takes about 4 minutes. On each pull request, CI runs the same checks in parts at the same time, and also the random orders below, which this command leaves out. CI skips the parts that a change cannot affect: see `server/ci_parts.py`. A pull request can be merged when its check "all checks" is green.
 
-Before you push, run `uv run check.py --part fast`. It takes less than 30 seconds, and needs no Docker. It runs every check, and the quick tests of the server. A new test that needs the database and does not use the fixture `database` fails there: mark it with `@pytest.mark.database`. Mark a test that takes seconds with `@pytest.mark.slow`. Both still run in the full check.
+Before you push, run `uv run check.py --part fast`. It takes less than 30 seconds, and needs no Docker. It runs every check, and the fast tests of the server. A new test that needs the database and does not use the fixture `database` fails there: mark it with `@pytest.mark.database`. Mark a test that takes seconds with `@pytest.mark.slow`. Both still run in the full check.
 
 The learner app has no unit test runner. A browser test checks each function of the learner app: see ADR 0011.
 

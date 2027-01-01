@@ -8,9 +8,9 @@ the behavior tests, --part browser-1-of-5 one fifth of the browser tests, --part
 orders of clicks and answers, --part server-orders the random orders of requests, and --part rest
 everything else. server/ci_parts.py chooses the parts that a change needs.
 
---part fast runs the checks and the quick tests at the same time, in less than 30 seconds. It needs
-no database and no browser. Run it before a push. --part quick runs only the format, lint, and type checks, in a few seconds.
-The local commit hook runs it.
+--part fast runs the checks and the fast tests at the same time, in less than 30 seconds. It needs
+no database and no browser. Run it before a push. --part quick runs only the format, lint, and type
+checks, in a few seconds. The local commit hook runs it.
 """
 
 import argparse
@@ -30,11 +30,11 @@ OCR = ROOT / "ocr"
 
 DATABASE = ("Test database", ROOT, "docker compose up --detach --wait")
 BEHAVIOR = ("Behavior tests", SERVER, "uv run pytest")
-FAST_BEHAVIOR = ("Quick behavior tests", SERVER, "uv run pytest --fast")
+FAST_BEHAVIOR = ("Fast behavior tests", SERVER, "uv run pytest --fast")
 # With no trace, because Playwright records one of each test, also of a test that passes. To get
 # the trace of a test that failed, run its file alone.
 BROWSER = ("Browser tests", WEB, "npm run test:browser -- --trace=off")
-# Only CI runs them each time: they need a minute of their own, and the ports of the browser tests.
+# Only CI runs them each time: they need time of their own, and the ports of the browser tests.
 ORDERS = ("Random orders", WEB, "npm run test:orders")
 SERVER_ORDERS = (
     "Random orders of requests",

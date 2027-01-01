@@ -37,12 +37,15 @@ def pytest_addoption(parser: pytest.Parser) -> None:
     parser.addoption(
         "--fast",
         action="store_true",
-        help="Run only the quick tests. They need no database, so Docker can be off.",
+        help="Run only the fast tests. They need no database, so Docker can be off.",
     )
 
 
 def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
-    """Keeps every second test for a part of 2, so that a slow file spreads over the parts."""
+    """Keeps the tests of --fast, or the ones of a shard.
+
+    A shard of 2 gets every second test, so that a slow file spreads over the shards.
+    """
     if config.option.fast:
         items[:] = [item for item in items if is_fast(item)]
     if shard := config.option.shard:
@@ -58,7 +61,10 @@ def is_fast(item: pytest.Item) -> bool:
 
 @pytest.hookimpl(wrapper=True)
 def pytest_cmdline_main(config: pytest.Config) -> Generator[None, object, object]:
-    """Limits the workers of a run with a slot, before xdist reads the limit."""
+    """Takes the database away from a fast run, and limits the workers of a run with a slot.
+
+    It does so before xdist reads the limit and starts the workers.
+    """
     if config.option.fast:
         # The workers get the environment of this process.
         os.environ["SURO_DATABASE_URL"] = NO_DATABASE_URL
@@ -77,7 +83,7 @@ def pytest_sessionstart(session: pytest.Session) -> None:
     # The run that started a worker holds the lock. A list of the tests deletes no database.
     if "PYTEST_XDIST_WORKER" in os.environ or config.option.collectonly:
         return
-    if config.option.fast:
+    if config.option.fast:  # Such a run reaches no database, so it has nothing to lock.
         return
     try:
         lock_name = f"suro tests{slot_suffix()}"
