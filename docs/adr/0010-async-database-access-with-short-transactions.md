@@ -18,6 +18,17 @@ The owner decided this on 2026-12-15, at the start of the work on [Build a walki
 
 A behavior test holds this rule. It gives the server one connection, and it sends two requests that wait for the AI at the same moment. Since 2026-12-15, the scripted AI also refuses a call inside a transaction, so the test of each later endpoint holds the rule too.
 
+## The limit for a command
+
+A database command that gets no answer for 10 seconds fails, and so does the opening of a connection. The owner decided this on 2027-01-01, in [the ticket on a database connection that hangs](https://github.com/calmxz/Suro/issues/250). Before, a connection that went silent held its request for ever, and with it the turn to claim a step: see ADR 0025. The limit covers every command of the server, but not the migrations. Its cost is that a valid command that takes longer than 10 seconds fails too. The closing of the silent connection can add about 2 seconds.
+
+- **The driver has the limit,** as the `command_timeout` of `asyncpg`. `asyncio.timeout` around the transaction is not enough: in a trial, it ended a wait for a query, but a wait for the commit still hung after 20 seconds.
+- **Postgres has a limit too.** It may not learn that Suro gave a connection up. Then it keeps the transaction and its locks, and the next claim waits for the lock of the learner. So `idle_in_transaction_session_timeout` is also 10 seconds.
+- **A new connection ends what that limit misses.** The driver sends a command in two parts. When only the first part arrives, the transaction is not idle for Postgres, and a trial showed that `statement_timeout` does not end it either. So each new connection ends the connections of Suro that wait for the rest of a command for more than 10 seconds. After a command reached the limit, the pool opens every connection again before its next use.
+- **Suro sets these with `SET`, after a connection opens.** [Another project reports](https://github.com/sss97133/nuke/pull/4256) that the session pooler of Supabase drops settings that a client sends at the start. [Supabase documents `SET`](https://supabase.com/docs/guides/database/postgres/timeouts) for session mode. Nobody has tried any of this on Supabase.
+
+We rejected a limit for claims only, because the save of a paid reply could then still hang. We rejected `transaction_timeout` of Postgres, because it also ends a slow transaction whose commands each stay inside the limit.
+
 ## Considered options
 
 - **Ordinary, sync calls.** The code is simpler to read. We rejected them because each request in progress holds a thread, and a long reply then holds it for minutes.

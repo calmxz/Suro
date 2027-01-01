@@ -4,6 +4,7 @@ import asyncio
 import hashlib
 import logging
 from collections.abc import Awaitable, Callable
+from contextvars import ContextVar
 from dataclasses import dataclass
 from datetime import datetime
 from functools import partial
@@ -77,6 +78,11 @@ class Claim:
     message_id: UUID | None = None
 
 
+# The step that this request claimed, as its learner and its start, until the task that ends it runs.
+# Only `claiming` of the tutor replies reads it.
+claimed_step: ContextVar[tuple[int, datetime] | None] = ContextVar("claimed_step", default=None)
+
+
 async def lock_learner(db: AsyncSession) -> Learner:
     # The lock makes a second request wait here until the first one has its step.
     learner = await db.scalar(select(Learner).where(Learner.spends_owner_budget).with_for_update())
@@ -121,6 +127,7 @@ async def claim_step(
     if step_held(learner, now):
         raise HTTPException(409, busy)
     learner.step_started_at = now
+    claimed_step.set((learner.id, now))
 
 
 async def end_step(db: AsyncSession, learner_id: int, started_at: datetime) -> None:

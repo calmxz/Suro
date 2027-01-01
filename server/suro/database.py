@@ -1,10 +1,30 @@
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from contextvars import ContextVar
+from datetime import timedelta
+from typing import Any
 
+from sqlalchemy import event
+from sqlalchemy.engine import ExceptionContext
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 _transaction_is_open: ContextVar[bool] = ContextVar("transaction_is_open", default=False)
+
+# A command that gets no answer for this long fails: see ADR 0010.
+LONGEST_COMMAND = timedelta(seconds=10)
+
+# Postgres may not learn that Suro gave a connection up, and would keep its locks. Its own limit ends
+# a transaction that waits for the next command. It does not end one that waits for the rest of a
+# command, because the driver sends a command in two parts. So each new connection ends those.
+# The pooler of Supabase may drop `server_settings`, so these are statements.
+_LIMIT_POSTGRES = """
+SET application_name = 'suro';
+SET idle_in_transaction_session_timeout = '{0}s';
+SELECT pg_terminate_backend(pid) FROM pg_stat_activity
+WHERE application_name = 'suro' AND datname = current_database() AND usename = current_user
+AND state = 'active' AND wait_event = 'ClientRead'
+AND state_change < clock_timestamp() - interval '{0}s';
+"""
 
 
 def refuse_inside_a_transaction() -> None:
@@ -17,6 +37,7 @@ class Database:
     """Suro's database. No connection opens until the first transaction."""
 
     def __init__(self, url: str, *, max_connections: int = 5) -> None:
+        limit = LONGEST_COMMAND.total_seconds()
         self._engine = create_async_engine(
             url,
             pool_size=max_connections,
@@ -25,7 +46,22 @@ class Database:
             pool_pre_ping=True,
             # A failed write must not log the material's text.
             hide_parameters=True,
+            # The first limit is for the opening of a connection.
+            connect_args={"timeout": limit, "command_timeout": limit},
         )
+
+        @event.listens_for(self._engine.sync_engine, "handle_error")
+        def renew_all(context: ExceptionContext) -> None:
+            # The other connections can be silent too, so the pool opens each one again before its
+            # next use. SQLAlchemy does this by itself only for a connection that closed.
+            if isinstance(context.original_exception, TimeoutError):
+                context.invalidate_pool_on_disconnect = True
+
+        @event.listens_for(self._engine.sync_engine, "connect")
+        def limit_postgres(connection: Any, _: Any) -> None:
+            # On the driver's own connection, because a rollback would undo a SET.
+            connection.run_async(lambda driver: driver.execute(_LIMIT_POSTGRES.format(limit)))
+
         self._transactions = async_sessionmaker(self._engine, expire_on_commit=False)
 
     @asynccontextmanager

@@ -1,12 +1,18 @@
 from collections.abc import Callable
+from datetime import timedelta
 from pathlib import Path
 
 import httpx
 import pytest
+from sqlalchemy import text, update
 
+from suro import database as suro_database
 from suro.database import Database
+from suro.material.materials import lock_learner
+from suro.models import Learner
 from suro.outside import AiReply, AiRequest, OutsideServices
 from suro.outside.storage import LocalStorage
+from tests.silent_connection_support import CLAIM, Proxy, Silence
 from tests.support import FixedClock, ScriptedAi, open_client, prepare_test_database
 
 pytestmark = pytest.mark.database
@@ -39,3 +45,27 @@ async def test_no_database_connection_is_held_during_an_ai_reply(tmp_path: Path)
 
     assert reply.status_code == 202
     assert ai.answer.status_code == 409
+
+
+async def test_the_lock_of_a_silent_connection_ends_while_other_connections_are_open(
+    empty_database: Database, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(suro_database, "LONGEST_COMMAND", timedelta(seconds=1))
+    proxy = Proxy(empty_database._engine.url.render_as_string(hide_password=False))
+    async with proxy.open():
+        database = Database(proxy.url)
+        try:
+            async with database.transaction() as one, database.transaction() as other:
+                await one.execute(text("SELECT 1"))
+                await other.execute(text("SELECT 1"))
+            # Postgres gets only the first part of the command, and waits for the rest.
+            proxy.silence = Silence(CLAIM, arrives=True, hides_close=True)
+            with pytest.raises(TimeoutError):
+                async with database.transaction() as db:
+                    await lock_learner(db)
+                    await db.execute(update(Learner).values(step_started_at=None))
+
+            async with database.transaction() as db:
+                await lock_learner(db)
+        finally:
+            await database.close()
