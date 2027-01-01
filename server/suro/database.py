@@ -63,6 +63,8 @@ class Database:
             url,
             pool_size=max_connections,
             max_overflow=0,
+            # The last used one first, so that few requests meet one that went silent.
+            pool_use_lifo=True,
             pool_timeout=10,
             # A failed write must not log the material's text.
             hide_parameters=True,
@@ -131,7 +133,7 @@ class Database:
             write,
             log,
             retry="Suro could not undo a claim whose commit failed. It tries again in %d s.",
-            lost="Suro could not undo a claim whose commit failed. It expires by itself.",
+            lost="Suro could not undo a claim whose commit failed. Its step expires by itself.",
         )
 
     async def close(self) -> None:
