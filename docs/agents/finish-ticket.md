@@ -16,7 +16,7 @@
    - When a review finds a fault that a fix caused, list every way that code can end, and then write one rule for all of them.
    - Give each fix its own commit and name it in the report, so that the owner can undo it.
    - Report each finding with its proof. List each claim that you could not prove under "Unproven", in one line with what you tried. Do not fix it, and open no issue for it. When you fix only part of a finding, report the rest as its own finding.
-   - When a fix of a finding changes the design, or touches a paid call, saved work of the learner, or access, run `/code-review medium` once more, handle its findings, and then stop.
+   - When a fix of a finding changes the design, or touches a paid call, saved work of the learner, or access, run `/code-review medium` once more, or `high` in place of `medium` for a high-risk change. Handle its findings, and then stop.
    - When a fix would remove or weaken something that the ticket asks for, leave the code alone and ask the owner.
    - Turn each proven mistake, and each correction of the owner, into a check in the same ticket: a design that makes it impossible, a type, a lint rule, or a test, whichever comes first in this list and can catch it. Show that it fails on the old mistake. If only a written rule can catch it, propose the text to the owner.
 2. Overwrite `HANDOFF.md`, as `docs/agents/write-handoff.md` describes. Add the name of each review, the commit that it read, and its result. `/code-review` hands back `(none)` when it finds nothing. Then decide on `/security-review`: it is needed for a high-risk change, for a big one, and for one that touches user input, learner data, or access.
