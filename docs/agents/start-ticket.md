@@ -8,8 +8,9 @@
 
 ## After the first edit
 
-Work through step 2 of `docs/agents/finish-ticket.md` without a stop. Stop only in these cases:
+Work through step 5 of `docs/agents/finish-ticket.md` without a stop. Stop only in these cases:
 
+- Step 2 of that file needs `/security-review`, which the owner starts in a fresh session.
 - You find a better approach, and the work would be thrown away. For any other better approach, build what the ticket says, and put the better approach first in your report.
 - A high-risk change needs the owner's choice of a build, as `docs/agents/choose-approach.md` describes.
 - The next step needs the owner's approval under "Guardrails" in `AGENTS.md`.

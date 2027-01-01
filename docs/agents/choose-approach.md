@@ -59,11 +59,13 @@ Each builder builds one idea as the real change, and not as a sketch. The same t
 Rules for a builder:
 
 - It works only in its worktree, writes the least code that passes the bar, and commits there. It follows `CODING_STANDARDS.md`. It does not push, and it does not change the bar. If the bar is wrong, it says so.
+- It runs the bar and the test files that cover its change, and leaves the full suite to CI.
+- It can use helpers only when its idea splits into parts that share no file, such as the server and a screen. It first settles what the parts agree on, such as the fields of a reply, and gives each helper one part in the same worktree. Helpers run no tests and commit nothing. The builder checks the parts together.
 - It reports the result of each test of the bar, the number of changed lines, and what it could not solve.
 
 Rules for a reviewer:
 
-- It runs the bar on each build, and tries to break each one with cases that the bar leaves out. It writes these cases only in a new test file of its own, and runs the same cases on every build.
+- It runs the bar on each build, and tries to break each one with cases that the bar leaves out. It writes these cases only in a new test file of its own, and runs the same cases on every build. It leaves the full suite to CI.
 - The first reviewer starts with requests at the same moment, failures, and repeats. The second one starts with what the learner sees and does, and with unusual input. Each one reports any fault that it finds.
 - It reports the faults of each build with the test that shows them, a simpler approach if it sees one, and the order in which it would choose the builds, with the reason.
 
