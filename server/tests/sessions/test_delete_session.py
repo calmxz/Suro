@@ -223,6 +223,7 @@ async def test_records_that_the_database_does_not_delete_leave_the_whole_session
     assert await rows(empty_database, FileToDelete) == []
 
 
+@pytest.mark.slow
 async def test_a_database_that_does_not_answer_says_that_the_session_is_not_deleted(
     ai: ScriptedAi, clock: FixedClock, storage: LocalStorage
 ) -> None:

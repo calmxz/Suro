@@ -4,11 +4,14 @@ import socket
 import subprocess
 import sys
 
+import pytest
 from sqlalchemy import NullPool, text
 from sqlalchemy.ext.asyncio import create_async_engine
 
 from suro.settings import database_url
 from tests.support import SERVER_FOLDER, prepare_test_database
+
+pytestmark = pytest.mark.database
 
 
 def run_second_server(port: int) -> subprocess.CompletedProcess[str]:

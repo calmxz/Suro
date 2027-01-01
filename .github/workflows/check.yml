@@ -14,53 +14,38 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # A change of only documents skips the server and browser tests and the random orders, because no
-  # test reads them.
+  # server/ci_parts.py names the parts of check.py that this change can affect.
   changes:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
-      only-docs: ${{ steps.files.outputs.only-docs }}
+      parts: ${{ steps.parts.outputs.parts }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           # A push can have several commits, and the comparison needs the commit before them.
           fetch-depth: 0
-      - id: files
+      - id: parts
         env:
           # A pull request is checked out as its merge into main, so its first parent is main.
           BASE: ${{ github.event_name == 'push' && github.event.before || 'HEAD^1' }}
-        # With --no-renames, code that moves into docs/ still counts as a change of code.
         run: |
-          files=$(git diff --name-only --no-renames "$BASE" HEAD)
-          echo "$files"
-          only_docs=true
-          if [ -z "$files" ] || grep -qvE '^(docs|prototypes)/|^[^/]+\.md$' <<< "$files"; then
-            only_docs=false
-          fi
-          echo "only-docs=$only_docs" | tee -a "$GITHUB_OUTPUT"
+          parts=$(python3 server/ci_parts.py "$BASE")
+          echo "parts=$parts" | tee -a "$GITHUB_OUTPUT"
 
   check:
     needs: changes
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    env:
+      # main and the nightly run look for longer: see orders.yml.
+      ORDERS_SECONDS: ${{ github.event_name == 'pull_request' && '30' || '60' }}
     strategy:
       # A failure in one part does not hide the results of the others.
       fail-fast: false
       matrix:
-        # check.py fails when a part of the tests is missing here.
-        part: >-
-          ${{ fromJSON(needs.changes.outputs.only-docs == 'true' && '["rest"]' || '[
-          "rest",
-          "server-1-of-2",
-          "server-2-of-2",
-          "browser-1-of-3",
-          "browser-2-of-3",
-          "browser-3-of-3",
-          "orders",
-          "server-orders"
-          ]') }}
+        part: ${{ fromJSON(needs.changes.outputs.parts) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

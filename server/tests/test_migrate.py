@@ -14,6 +14,8 @@ from sqlalchemy.ext import asyncio as sqlalchemy_asyncio
 import migrate
 from tests.support import SERVER_FOLDER, alembic_config, prepare_test_database, slot_suffix
 
+pytestmark = pytest.mark.database
+
 
 async def one_migration_behind(name: str) -> str:
     url = await prepare_test_database(name)
