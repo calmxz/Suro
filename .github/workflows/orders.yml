@@ -39,7 +39,8 @@ jobs:
 
   report:
     needs: orders
-    if: failure()
+    # A job that reaches its time limit counts as cancelled, and not as failed.
+    if: always() && needs.orders.result != 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -47,12 +48,12 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
-      TITLE: The nightly random orders found a fault
+      TITLE: The nightly random orders failed
       RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
     steps:
       # One open issue holds every failure until somebody closes it.
       - run: |
-          body="The log of $RUN shows the order that fails, and the command that repeats it."
+          body="The log of $RUN shows why. When an order broke a rule, the log also has that order, and the command that repeats it."
           open=$(gh issue list --state open --search "in:title \"$TITLE\"" --json number --jq '.[0].number // empty')
           if [ -n "$open" ]; then
             gh issue comment "$open" --body "$body"
