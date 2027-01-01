@@ -13,7 +13,7 @@ from collections.abc import AsyncGenerator, Awaitable, Callable
 from contextlib import asynccontextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import timedelta
 from typing import Any, Literal
 from uuid import UUID
 
@@ -24,7 +24,7 @@ from suro.database import Database
 from suro.doubt import doubting
 from suro.judge.judging import make_unavailable
 from suro.ledger import ask
-from suro.material.materials import STEP_EXPIRY, Claim, claimed_step, end_step
+from suro.material.materials import STEP_EXPIRY, Claim, end_step
 from suro.models import AfterRefusal, TutorConversation, TutorTurn
 from suro.outside import CALL_TIME_LIMIT, AiReply, OutsideServices
 from suro.replies import read
@@ -141,9 +141,6 @@ class TutorReplies:
         Enter it before the transaction, never inside one: whoever holds it waits for a connection.
         Never wait for an AI call or for the end of a reply inside it. It refuses a request that
         waits too long, so that one connection that hangs does not hold all of them.
-
-        A request that fails after it claimed a step, and before its reply started, ends that step
-        here. Its claim can be saved, also when the commit reported a failure.
         """
         try:
             async with asyncio.timeout(LONGEST_CLAIM_WAIT.total_seconds()):
@@ -151,29 +148,11 @@ class TutorReplies:
         except TimeoutError:
             raise HTTPException(503, NOT_NOW) from None
         token = _claimer.set(asyncio.current_task())
-        claimed_step.set(None)
         try:
             yield
-        # Also when the request is cancelled.
-        except BaseException:
-            if (step := claimed_step.get()) is not None:
-                await self._end_step(*step)
-            raise
         finally:
             _claimer.reset(token)
             self._claiming.release()
-
-    async def _end_step(self, learner_id: int, started_at: datetime) -> None:
-        async def write() -> None:
-            async with self.database.transaction() as db:
-                await end_step(db, learner_id, started_at)
-
-        await save(
-            write,
-            log,
-            retry="Suro could not end the step of a tutor reply. It tries again in %d s.",
-            lost="The step of a tutor reply did not end. It expires by itself.",
-        )
 
     def running_on(self, material_id: int) -> RunningReply | None:
         """The reply that Suro writes on the material now, if any."""
@@ -225,7 +204,17 @@ class TutorReplies:
             except Exception:
                 log.exception("A tutor step on the material %d failed.", claim.material_id)
             finally:
-                await self._end_step(claim.learner_id, claim.started_at)
+
+                async def write() -> None:
+                    async with self.database.transaction() as db:
+                        await end_step(db, claim.learner_id, claim.started_at)
+
+                await save(
+                    write,
+                    log,
+                    retry="Suro could not end the step of a tutor reply. It tries again in %d s.",
+                    lost="The step of a tutor reply did not end. It expires by itself.",
+                )
                 if isinstance(event, Failed):
                     self.failed[claim.material_id] = FailedReply(
                         event.detail, claim.message_id, said
@@ -239,8 +228,6 @@ class TutorReplies:
 
         self.failed.pop(claim.material_id, None)
         task = asyncio.create_task(reply())
-        # From here, the task ends the step.
-        claimed_step.set(None)
         self.running[task] = running
         task.add_done_callback(lambda ended: self.running.pop(ended, None))
         return events

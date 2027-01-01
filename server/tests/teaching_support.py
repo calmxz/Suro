@@ -6,6 +6,7 @@ from contextlib import AbstractAsyncContextManager, asynccontextmanager
 from typing import Any
 
 import httpx
+import pytest
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -181,3 +182,16 @@ def failing_after_commit(
             raise OSError("The connection dropped after the commit.")
 
     return transaction, reported
+
+
+def lose_the_answer_to_the_next_commit(database: Database, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The next commit succeeds and reports an OSError, inside the transaction of Suro."""
+    dialect = database._engine.sync_engine.dialect
+    real, failures = dialect.do_commit, [OSError("The answer to the commit got lost.")]
+
+    def commit(connection: Any) -> None:
+        real(connection)
+        if failures:
+            raise failures.pop()
+
+    monkeypatch.setattr(dialect, "do_commit", commit)

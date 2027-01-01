@@ -213,31 +213,6 @@ async def test_a_repeat_runs_by_itself_when_the_claim_of_the_first_request_fails
     assert [job for job in ai.jobs()[asked:] if job != "doubt_check"] == calls
 
 
-async def test_a_request_cancelled_after_its_claim_is_saved_leaves_no_step(
-    client: httpx.AsyncClient,
-    empty_database: Database,
-    ai: ScriptedAi,
-    clock: FixedClock,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    path, body = await a_message(client, ai, clock)
-    held = HeldClaim(empty_database, monkeypatch)
-    request = asyncio.ensure_future(client.post(path, json=body))
-    async with asyncio.timeout(5):
-        await held.reached.wait()
-        # The commit ends.
-        await asyncio.sleep(0.3)
-        [claimed] = await rows(empty_database, Learner)
-
-        request.cancel()
-        await asyncio.wait([request])
-
-    assert claimed.step_started_at is not None
-    assert request.cancelled()
-    [learner] = await rows(empty_database, Learner)
-    assert learner.step_started_at is None
-
-
 async def test_another_message_before_the_reply_runs_is_still_refused(
     client: httpx.AsyncClient,
     empty_database: Database,

@@ -25,6 +25,7 @@ from tests.support import (
     reading_page,
     refuse,
 )
+from tests.teaching_support import lose_the_answer_to_the_next_commit, rows
 
 
 async def test_two_requests_at_once_read_one_material(
@@ -181,3 +182,41 @@ async def test_the_server_answers_while_it_reads_a_text_of_the_largest_size(
 
     assert (await client.get(f"/api/materials/{material_id}")).json()["state"] == "ready"
     assert longest < 2
+
+
+async def test_a_material_whose_saved_claim_reports_a_failure_can_be_given_again(
+    client: httpx.AsyncClient, empty_database: Database, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    lose_the_answer_to_the_next_commit(empty_database, monkeypatch)
+    with pytest.raises(OSError, match="got lost"):
+        await client.post("/api/materials/text", json={"text": "Cells."})
+    [cut_off] = await rows(empty_database, Material)
+    shown = (await client.get(f"/api/materials/{cut_off.id}")).json()["state"]
+
+    material_id = await give_text(client, "Cells.")
+
+    assert (shown, material_id) == ("failed", cut_off.id)
+    assert (await client.get(f"/api/materials/{material_id}")).json()["state"] == "ready"
+
+
+async def test_a_request_that_is_cancelled_during_its_commit_holds_no_step(
+    client: httpx.AsyncClient, empty_database: Database, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    dialect = empty_database._engine.sync_engine.dialect
+    real = dialect.do_commit
+    given: list[asyncio.Task[httpx.Response]] = []
+
+    def commit(connection: Any) -> None:
+        if given:
+            given.pop().cancel()
+        real(connection)
+
+    monkeypatch.setattr(dialect, "do_commit", commit)
+    request = asyncio.create_task(client.post("/api/materials/text", json={"text": "Cells."}))
+    given.append(request)
+    with pytest.raises(asyncio.CancelledError):
+        await request
+
+    # The commit went on, so the claim was saved.
+    assert len(await rows(empty_database, Material)) == 1
+    assert (await rows(empty_database, Learner))[0].step_started_at is None

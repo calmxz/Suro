@@ -39,7 +39,14 @@ from tests.support import (
     refuse,
     spend,
 )
-from tests.teaching_support import failing_after_commit, rows, rows_in, said, start_ended
+from tests.teaching_support import (
+    failing_after_commit,
+    lose_the_answer_to_the_next_commit,
+    rows,
+    rows_in,
+    said,
+    start_ended,
+)
 
 FAILURES = {
     "refusal": (ai_reply(change_json(O1), stop_reason="refusal"), "refused"),
@@ -241,3 +248,21 @@ async def test_a_nul_a_lone_surrogate_and_a_page_outside_the_material_do_not_los
     [saved] = [c for c in await rows(empty_database, Concept) if c.name.startswith("New")]
     assert (saved.name, saved.pages) == ("New", [1])
     assert refused["change"] == {"state": "declined", "message_ids": ANY, "reason": "Not there."}
+
+
+async def test_a_change_whose_saved_claim_reports_a_failure_is_broken_and_the_next_one_runs(
+    client: httpx.AsyncClient,
+    empty_database: Database,
+    ai: ScriptedAi,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    material_id = await in_review(client, ai)
+    lose_the_answer_to_the_next_commit(empty_database, monkeypatch)
+    with pytest.raises(OSError, match="got lost"):
+        await client.post(CHANGE.format(material_id), json={"text": "Change."})
+
+    shown = await material(client, material_id)
+    again = await ask_change(client, ai, material_id, change_json(O2, O1, O3))
+
+    assert shown["change"]["state"] == "broken"
+    assert (again["change"]["state"], titles(again)) == ("changed", ["O2", "O1", "O3"])
