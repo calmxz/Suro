@@ -40,5 +40,6 @@ The full check is CI on the pull request.
 1. Push the branch, and open the pull request as a draft if there is none. Push when no review is running and no finding is open, because a new push stops the run before it.
 2. Wait for the result, as "Verify after the last push" in `docs/agents/pull-request.md` describes.
 3. If the fix of a CI failure changes what a learner sees, click through it again.
+4. If a run fails and a rerun of the same commit passes, find the cause before you go on. If you cannot find it, search the open issues for the test, and add the link of the failed run there. If no issue fits, open one with that link.
 
 Run the full check on this computer, with `uv run check.py` from the repo root, only for code that goes straight to `main`, or when CI does not work. It takes about 4 minutes, and Docker must be running. Make it the whole command, and edit nothing while it runs.

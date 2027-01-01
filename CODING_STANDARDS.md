@@ -8,6 +8,8 @@ The ADRs in `docs/adr/` and the words in `GLOSSARY.md` are standards too. Check 
 
 A test fails when the behavior in its name breaks. Name a test after what it checks, and no more.
 
+Before you add a test, name the fault that only this test would catch. If an existing test can cover that fault, extend that one.
+
 A browser test that reloads the page during a request first waits until the server has the request, as `startWriting` does. Text that the screen shows at once does not prove that.
 
 ## Packages, migrations, and outside services
