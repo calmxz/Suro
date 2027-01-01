@@ -36,7 +36,7 @@ AND state = 'active' AND wait_event = 'ClientRead'
 AND state_change < clock_timestamp() - interval '{0}s';
 """
 
-# What undoes a transaction, in the `info` of its session.
+# The key of what undoes a transaction, in the `info` of its AsyncSession.
 _UNDO = "undo"
 
 
@@ -46,14 +46,15 @@ def refuse_inside_a_transaction() -> None:
         raise RuntimeError("An outside service was called inside a transaction: see ADR 0010.")
 
 
-# A write in the transaction that it gets.
-type Work = Callable[[AsyncSession], Awaitable[None]]
+# A write in the new transaction that it gets.
+type Undo = Callable[[AsyncSession], Awaitable[None]]
 
 
-def undo_if_commit_fails(db: AsyncSession, undo: Work) -> None:
+def undo_if_commit_fails(db: AsyncSession, undo: Undo) -> None:
     """Leaves with the transaction what undoes it, in a new transaction, when its commit fails.
 
-    A commit that reports a failure can still be saved, so the undo must fit both cases.
+    A commit that reports a failure can still be saved, so the undo must fit both cases. A transaction has one undo:
+    a second call replaces the first.
     """
     db.info[_UNDO] = undo
 
@@ -76,18 +77,20 @@ def _check_before_use(connection: Any, *_: Any) -> None:
         raise InvalidatePoolError from error
 
 
-async def _set_limits(limit: float, driver: asyncpg.Connection) -> None:
+async def _run_setup(limit: float, driver: asyncpg.Connection) -> None:
     for command in (_LIMIT_POSTGRES, _END_STUCK):
         try:
             await driver.execute(command.format(limit))
         except asyncpg.PostgresError:
             # The connection works without it, and only a silent one keeps its locks.
-            log.warning("Postgres refused a limit of Suro: see ADR 0010.", exc_info=True)
+            log.warning(
+                "Postgres refused a part of the setup of a connection: see ADR 0010.", exc_info=True
+            )
 
 
-def _limit_postgres(limit: float, connection: Any, _: Any) -> None:
+def _on_connect(limit: float, connection: Any, _: Any) -> None:
     # On the driver's own connection, because a rollback would undo a SET.
-    connection.run_async(partial(_set_limits, limit))
+    connection.run_async(partial(_run_setup, limit))
 
 
 class Database:
@@ -111,7 +114,7 @@ class Database:
         engine = self._engine.sync_engine
         event.listen(engine, "handle_error", _renew_all)
         event.listen(engine, "checkout", _check_before_use)
-        event.listen(engine, "connect", partial(_limit_postgres, limit))
+        event.listen(engine, "connect", partial(_on_connect, limit))
         self._transactions = async_sessionmaker(self._engine, expire_on_commit=False)
 
     @asynccontextmanager
@@ -122,7 +125,7 @@ class Database:
         Only for a block that reads: a write could fail on a write that another one committed.
         Never wait for an outside service inside the block: see ADR 0010.
         """
-        undo: Work | None = None
+        undo: Undo | None = None
         try:
             async with self._transactions.begin() as db:
                 if snapshot:
@@ -142,7 +145,7 @@ class Database:
                 await self._run_undo(undo)
             raise
 
-    async def _run_undo(self, undo: Work) -> None:
+    async def _run_undo(self, undo: Undo) -> None:
         async def write() -> None:
             async with self.transaction() as db:
                 await undo(db)
