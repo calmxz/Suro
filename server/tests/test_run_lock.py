@@ -10,6 +10,8 @@ import pytest
 
 from tests.support import SERVER_FOLDER, name_for_this_run, prepare_test_database, slot_suffix
 
+pytestmark = pytest.mark.database
+
 # The only test of the runs that this file starts. It says that it runs, and then it waits.
 WAITING_TEST = """
 import pathlib, time

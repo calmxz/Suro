@@ -48,6 +48,7 @@ async def test_the_real_ai_with_no_key_says_that_the_key_is_not_set() -> None:
         await AnthropicAi().send(split_request())
 
 
+@pytest.mark.database
 async def test_the_migrations_build_what_the_models_describe() -> None:
     url = await prepare_test_database("suro_migrations_test")
     await asyncio.to_thread(command.check, alembic_config(url))

@@ -2,7 +2,7 @@
 
 ## Quick checks on this computer
 
-Before a push, run the test files that the change touched: `uv run pytest <files>` in `server/` or `ocr/`, and `npm run test:browser -- <file>` in `web/`. If they take more than about a minute, run the ones that cover the change best, and leave the others to CI. When these pass, you can push the feature branch.
+Before a push, run `uv run check.py --part fast` from the repo root, which takes less than 30 seconds and needs no Docker. Then run the test files that the change touched, also when they need the database or a browser: `uv run pytest <files>` in `server/` or `ocr/`, and `npm run test:browser -- <file>` in `web/`. If they take more than about a minute, run the ones that cover the change best, and leave the others to CI. When these pass, you can push the feature branch.
 
 For work on a feature branch, only CI runs the full server suite, also when a skill such as `/implement` asks for it. This covers you and each builder, reviewer, and verifier. A full run with a slot took about 6 minutes on #243, and CI runs the same tests.
 

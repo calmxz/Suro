@@ -3,6 +3,7 @@
 import asyncio
 
 import httpx
+import pytest
 from alembic import command
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import create_async_engine
@@ -29,6 +30,7 @@ async def test_the_turn_of_a_quiz_answer_is_marked_and_the_answer_to_a_new_try_i
     assert marks["Strong."] is None
 
 
+@pytest.mark.database
 async def test_the_migration_marks_only_the_saved_answers_to_quiz_questions() -> None:
     url = await prepare_test_database("suro_marks_test")
     config = alembic_config(url)

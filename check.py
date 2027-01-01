@@ -3,11 +3,14 @@
 # ///
 """Runs every check and every test but the random orders: uv run check.py
 
-CI runs eight parts at the same time, each on its own computer: --part server-1-of-2 runs one half
-of the behavior tests, --part browser-1-of-3 one third of the browser tests, --part orders a minute
-of random orders of clicks and answers, --part server-orders a minute of random orders of requests,
-and --part rest everything else. --part quick runs only the format, lint, and type checks, in a few
-seconds. The local commit hook runs it.
+CI runs parts at the same time, each on its own computer: --part server-1-of-4 runs one quarter of
+the behavior tests, --part browser-1-of-5 one fifth of the browser tests, --part orders the random
+orders of clicks and answers, --part server-orders the random orders of requests, and --part rest
+everything else. server/ci_parts.py chooses the parts that a change needs.
+
+--part fast runs the checks and the quick tests at the same time, in less than 30 seconds. It needs
+no database and no browser. Run it before a push. --part quick runs only the format, lint, and type checks, in a few seconds.
+The local commit hook runs it.
 """
 
 import argparse
@@ -27,6 +30,7 @@ OCR = ROOT / "ocr"
 
 DATABASE = ("Test database", ROOT, "docker compose up --detach --wait")
 BEHAVIOR = ("Behavior tests", SERVER, "uv run pytest")
+FAST_BEHAVIOR = ("Quick behavior tests", SERVER, "uv run pytest --fast")
 # With no trace, because Playwright records one of each test, also of a test that passes. To get
 # the trace of a test that failed, run its file alone.
 BROWSER = ("Browser tests", WEB, "npm run test:browser -- --trace=off")
@@ -37,7 +41,6 @@ SERVER_ORDERS = (
     SERVER,
     "uv run pytest tests/teaching/random_orders.py -rP --show-capture=stdout",
 )
-WORKFLOW = ROOT / ".github" / "workflows" / "check.yml"
 SHARD = re.compile(r"(server|browser)-(\d+)-of-(\d+)")
 # Git ignores .claude, so CI and a new copy of the repo do not have this test.
 HOOK_TEST = ".claude/hooks/command-guard.test.mjs"
@@ -102,24 +105,12 @@ def files_near_limit() -> list[tuple[int, str]]:
     return sorted(near, reverse=True)
 
 
-def missing_parts() -> list[str]:
-    """The parts that CI must run and does not. Without this check, their tests run nowhere."""
-    workflow = WORKFLOW.read_text(encoding="utf-8")
-    parts = set(re.findall(r"[\w-]+-of-\d+", workflow))
-    counts = {(m[1], int(m[3])) for part in parts if (m := SHARD.fullmatch(part))}
-    kinds = [kind for kind, _ in counts]
-    missing = [f"{kind}-1-of-1" for kind in ("server", "browser") if kinds.count(kind) != 1]
-    missing += [part for part in ("orders", "server-orders") if f'"{part}"' not in workflow]
-    needed = {f"{kind}-{n}-of-{count}" for kind, count in counts for n in range(1, count + 1)}
-    return [*missing, *sorted(needed - parts)]
-
-
 def part_name(text: str) -> str:
     match = SHARD.fullmatch(text)
-    named = ("quick", "rest", "orders", "server-orders")
+    named = ("quick", "fast", "rest", "orders", "server-orders")
     if text in named or (match and 1 <= int(match[2]) <= int(match[3])):
         return text
-    message = f"use {', '.join(named)}, server-1-of-2, or browser-1-of-3"
+    message = f"use {', '.join(named)}, server-1-of-4, or browser-1-of-5"
     raise argparse.ArgumentTypeError(message)
 
 
@@ -161,6 +152,8 @@ def main() -> int:
     steps, tests = STEPS, TESTS
     if part == "quick":
         steps, tests = QUICK, []
+    elif part == "fast":
+        steps, tests = [], [*(step for step in STEPS if step is not DATABASE), FAST_BEHAVIOR]
     elif part == "rest":
         steps, tests = [step for step in STEPS if step is not DATABASE], []
     elif part == "orders":
@@ -182,9 +175,6 @@ def main() -> int:
         print("Split each file over the limit by its jobs. Do not trim it to fit.")
         print("\n[ERROR] Failed: File sizes. The later steps did not run.")
         return 1
-    if part in (None, "rest") and (missing := missing_parts()):
-        print(f"\n[ERROR] Failed: {WORKFLOW.name} does not run {', '.join(missing)}.")
-        return 1
     # The quick steps come first, so a failure costs seconds and not the time of the tests.
     times = []
     for place, (name, folder, command) in enumerate(steps, 1):
@@ -201,7 +191,7 @@ def main() -> int:
     if not tests:
         return finish(start, times, "")
     print(f"\n== Start: {' and '.join(name for name, _, _ in tests)}", flush=True)
-    with ThreadPoolExecutor() as pool:
+    with ThreadPoolExecutor(len(tests)) as pool:
         results = list(pool.map(lambda test: run_step(*test[1:], quiet=True), tests))
     failed = []
     for (name, _, _), (passed, output, seconds) in zip(tests, results, strict=True):
@@ -210,6 +200,8 @@ def main() -> int:
         times.append(f"{seconds:7.1f} s  {name}")
         if not passed:
             failed.append(name)
+            if name in REPAIRS:
+                print(f"To repair it, run {REPAIRS[name]}")
     return finish(start, times, " and ".join(failed))
 
 

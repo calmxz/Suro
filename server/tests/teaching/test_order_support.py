@@ -19,6 +19,8 @@ from tests.order_starts import Orders
 from tests.order_support import CountingDatabase, Move, Order, RuleBroken
 from tests.support import prepare_test_database
 
+pytestmark = pytest.mark.database
+
 MESSAGE = Move("after", ("message",))
 REPEAT = Order("teaching", (MESSAGE, Move("after", ("repeat",))))
 ONE_MESSAGE = [

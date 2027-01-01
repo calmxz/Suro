@@ -15,6 +15,8 @@ from suro.outside import OutsideServices
 from suro.outside.storage import LocalStorage
 from tests.support import SERVER_FOLDER, FixedClock, ScriptedAi
 
+pytestmark = pytest.mark.slow
+
 ONLINE = {
     "K_SERVICE": "suro",
     "SURO_DATABASE_URL": "postgresql+asyncpg://nobody@127.0.0.1:1/none",
