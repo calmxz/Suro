@@ -18,7 +18,7 @@ from suro.outside import OutsideServices
 from suro.outside.storage import LocalStorage
 from tests.silent_connection_support import CLAIM, COMMIT, Proxy, Silence
 from tests.support import FixedClock, ScriptedAi, open_client
-from tests.teaching_support import events, rows
+from tests.teaching_support import events, lose_the_answer_to_the_next_commit, rows
 from tests.test_repeat_before_its_reply import ROUTES, Prepare, a_message
 
 LIMIT = 1.0
@@ -30,7 +30,7 @@ IN_TIME = LIMIT + 2 + 3
 def short_limit(monkeypatch: pytest.MonkeyPatch) -> None:
     # Before a Database is made, which reads it.
     limit = timedelta(seconds=LIMIT)
-    monkeypatch.setattr(suro_database, "LONGEST_COMMAND", limit, raising=False)
+    monkeypatch.setattr(suro_database, "LONGEST_COMMAND", limit)
 
 
 @pytest.fixture
@@ -115,15 +115,7 @@ async def test_the_next_request_can_claim_when_a_saved_claim_reports_a_failure(
     path, body = await prepare(client, ai, clock)
     headers = {"Message-Id": str(uuid.uuid4())}
     asked = len(ai.requests)
-    dialect = empty_database._engine.sync_engine.dialect
-    real, failures = dialect.do_commit, [OSError("The answer to the commit got lost.")]
-
-    def commit(connection: Any) -> None:
-        real(connection)
-        if failures:
-            raise failures.pop()
-
-    monkeypatch.setattr(dialect, "do_commit", commit)
+    lose_the_answer_to_the_next_commit(empty_database, monkeypatch)
 
     with pytest.raises(OSError, match="got lost"):
         await client.post(path, json=body, headers=headers)
@@ -205,7 +197,7 @@ async def test_a_connection_works_when_postgres_refuses_a_limit(
     caplog: pytest.LogCaptureFixture,
     refused: str,
 ) -> None:
-    monkeypatch.setattr(suro_database, refused, "SET ROLE nobody_with_this_name", raising=False)
+    monkeypatch.setattr(suro_database, refused, "SET ROLE nobody_with_this_name")
     database = Database(empty_database._engine.url.render_as_string(hide_password=False))
     try:
         async with database.transaction() as db:

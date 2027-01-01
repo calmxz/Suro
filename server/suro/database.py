@@ -3,6 +3,7 @@ from collections.abc import AsyncGenerator, Awaitable, Callable
 from contextlib import asynccontextmanager
 from contextvars import ContextVar
 from datetime import timedelta
+from functools import partial
 from typing import Any
 
 import asyncpg
@@ -57,6 +58,38 @@ def undo_if_commit_fails(db: AsyncSession, undo: Work) -> None:
     db.info[_UNDO] = undo
 
 
+def _renew_all(context: ExceptionContext) -> None:
+    """After a command with no answer, the pool opens each connection again before its next use.
+
+    The others can be silent too. SQLAlchemy does this by itself only for a connection that closed.
+    """
+    if isinstance(context.original_exception, TimeoutError):
+        context.invalidate_pool_on_disconnect = True
+
+
+def _check_before_use(connection: Any, *_: Any) -> None:
+    """Takes the place of `pool_pre_ping`, which lets a TimeoutError fail the request, and keeps the
+    other silent connections for the next ones."""
+    try:
+        connection.ping()
+    except Exception as error:
+        raise InvalidatePoolError from error
+
+
+async def _set_limits(limit: float, driver: asyncpg.Connection) -> None:
+    for command in (_LIMIT_POSTGRES, _END_STUCK):
+        try:
+            await driver.execute(command.format(limit))
+        except asyncpg.PostgresError:
+            # The connection works without it, and only a silent one keeps its locks.
+            log.warning("Postgres refused a limit of Suro: see ADR 0010.", exc_info=True)
+
+
+def _limit_postgres(limit: float, connection: Any, _: Any) -> None:
+    # On the driver's own connection, because a rollback would undo a SET.
+    connection.run_async(partial(_set_limits, limit))
+
+
 class Database:
     """Suro's database. No connection opens until the first transaction."""
 
@@ -75,38 +108,10 @@ class Database:
             connect_args={"timeout": limit, "command_timeout": limit},
         )
 
-        @event.listens_for(self._engine.sync_engine, "handle_error")
-        def renew_all(context: ExceptionContext) -> None:
-            # The other connections can be silent too, so the pool opens each one again before its
-            # next use. SQLAlchemy does this by itself only for a connection that closed.
-            if isinstance(context.original_exception, TimeoutError):
-                context.invalidate_pool_on_disconnect = True
-
-        # In place of `pool_pre_ping`, which lets a TimeoutError fail the request, and keeps the other
-        # silent connections for the next ones.
-        @event.listens_for(self._engine.sync_engine, "checkout")
-        def check_before_use(connection: Any, *_: Any) -> None:
-            try:
-                connection.ping()
-            except Exception as error:
-                # The pool opens each connection again, and goes on with a new one.
-                raise InvalidatePoolError from error
-
-        @event.listens_for(self._engine.sync_engine, "connect")
-        def limit_postgres(connection: Any, _: Any) -> None:
-            # On the driver's own connection, because a rollback would undo a SET.
-            async def run(driver: asyncpg.Connection) -> None:
-                for command in (_LIMIT_POSTGRES, _END_STUCK):
-                    try:
-                        await driver.execute(command.format(limit))
-                    except asyncpg.PostgresError:
-                        # The connection works without it, and only a silent one keeps its locks.
-                        log.warning(
-                            "Postgres refused a limit of Suro: see ADR 0010.", exc_info=True
-                        )
-
-            connection.run_async(run)
-
+        engine = self._engine.sync_engine
+        event.listen(engine, "handle_error", _renew_all)
+        event.listen(engine, "checkout", _check_before_use)
+        event.listen(engine, "connect", partial(_limit_postgres, limit))
         self._transactions = async_sessionmaker(self._engine, expire_on_commit=False)
 
     @asynccontextmanager
@@ -145,8 +150,8 @@ class Database:
         await save(
             write,
             log,
-            retry="Suro could not undo a claim whose commit failed. It tries again in %d s.",
-            lost="Suro could not undo a claim whose commit failed. Its step expires by itself.",
+            retry="Suro could not undo a transaction whose commit failed. It tries again in %d s.",
+            lost="Suro could not undo a transaction whose commit failed.",
         )
 
     async def close(self) -> None:
