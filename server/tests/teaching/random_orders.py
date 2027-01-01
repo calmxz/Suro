@@ -6,6 +6,7 @@ failure prints the order, and the command that repeats it. For a race, the order
 cut down.
 """
 
+import faulthandler
 import os
 import time
 from collections.abc import AsyncIterator, Iterator
@@ -86,6 +87,12 @@ def fast_retries() -> Iterator[None]:
     with pytest.MonkeyPatch.context() as patch:
         patch.setattr(saving, "RETRY_WAITS", (0, 0, 0))
         yield
+
+
+@pytest.fixture(autouse=True)
+def no_time_limit() -> None:
+    """A part runs for longer than the limit of pytest.ini on purpose."""
+    faulthandler.cancel_dump_traceback_later()
 
 
 class Search:
