@@ -5,6 +5,7 @@ from contextvars import ContextVar
 from datetime import timedelta
 from typing import Any
 
+import asyncpg
 from sqlalchemy import event
 from sqlalchemy.engine import ExceptionContext
 from sqlalchemy.exc import InvalidatePoolError
@@ -26,6 +27,8 @@ LONGEST_COMMAND = timedelta(seconds=10)
 _LIMIT_POSTGRES = """
 SET application_name = 'suro';
 SET idle_in_transaction_session_timeout = '{0}s';
+"""
+_END_STUCK = """
 SELECT pg_terminate_backend(pid) FROM pg_stat_activity
 WHERE application_name = 'suro' AND datname = current_database() AND usename = current_user
 AND state = 'active' AND wait_event = 'ClientRead'
@@ -92,7 +95,17 @@ class Database:
         @event.listens_for(self._engine.sync_engine, "connect")
         def limit_postgres(connection: Any, _: Any) -> None:
             # On the driver's own connection, because a rollback would undo a SET.
-            connection.run_async(lambda driver: driver.execute(_LIMIT_POSTGRES.format(limit)))
+            async def run(driver: asyncpg.Connection) -> None:
+                for command in (_LIMIT_POSTGRES, _END_STUCK):
+                    try:
+                        await driver.execute(command.format(limit))
+                    except asyncpg.PostgresError:
+                        # The connection works without it, and only a silent one keeps its locks.
+                        log.warning(
+                            "Postgres refused a limit of Suro: see ADR 0010.", exc_info=True
+                        )
+
+            connection.run_async(run)
 
         self._transactions = async_sessionmaker(self._engine, expire_on_commit=False)
 

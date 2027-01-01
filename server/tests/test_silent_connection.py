@@ -182,3 +182,35 @@ async def test_a_command_over_the_limit_fails_and_the_next_one_works(proxied: Da
                 await db.execute(text("SELECT pg_sleep(30)"))
         async with proxied.transaction() as db:
             assert await db.scalar(text("SELECT 1")) == 1
+
+
+async def test_requests_after_every_idle_connection_went_silent_all_work(
+    proxied: Database, proxy: Proxy
+) -> None:
+    async def use() -> Any:
+        async with proxied.transaction() as db:
+            return await db.scalar(text("SELECT 1 FROM pg_sleep(0.2)"))
+
+    await asyncio.gather(*(use() for _ in range(5)))
+    proxy.freeze()
+
+    async with asyncio.timeout(IN_TIME):
+        assert await asyncio.gather(*(use() for _ in range(5))) == [1] * 5
+
+
+@pytest.mark.parametrize("refused", ["_LIMIT_POSTGRES", "_END_STUCK"])
+async def test_a_connection_works_when_postgres_refuses_a_limit(
+    empty_database: Database,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    refused: str,
+) -> None:
+    monkeypatch.setattr(suro_database, refused, "SET ROLE nobody_with_this_name", raising=False)
+    database = Database(empty_database._engine.url.render_as_string(hide_password=False))
+    try:
+        async with database.transaction() as db:
+            assert await db.scalar(text("SELECT 1")) == 1
+    finally:
+        await database.close()
+
+    assert "Postgres refused a limit of Suro" in caplog.text

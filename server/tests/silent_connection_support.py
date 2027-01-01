@@ -35,18 +35,24 @@ class Proxy:
         # Seconds that each answer of Postgres takes longer.
         self.delay = 0.0
         self._tasks: set[asyncio.Task[None]] = set()
+        self._opened = self._frozen = 0
+
+    def freeze(self) -> None:
+        """Each connection that is open now goes silent, as in a network that dropped them."""
+        self._frozen = self._opened
 
     async def _connect(self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
         task = asyncio.current_task()
         assert task is not None
         self._tasks.add(task)
+        number, self._opened = self._opened, self._opened + 1
         up_reader, up_writer = await asyncio.open_connection(self._url.host, self._url.port or 5432)
         silence: Silence | None = None
 
         async def answers() -> None:
             while data := await up_reader.read(65536):
                 await asyncio.sleep(self.delay)
-                if silence is None:
+                if silence is None and number >= self._frozen:
                     writer.write(data)
                     await writer.drain()
             if silence is None:
@@ -55,7 +61,7 @@ class Proxy:
         back = asyncio.create_task(answers())
         try:
             while data := await reader.read(65536):
-                if silence is not None:
+                if silence is not None or number < self._frozen:
                     continue
                 wanted = self.silence
                 if wanted is not None and wanted.began.is_set() and wanted.hides_close:
