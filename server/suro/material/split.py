@@ -3,6 +3,7 @@
 The prompt and the schema are form a of the test of 2026-12-03 (issue #32), word for word, but for
 the rule on the language, the rule for a mastery criterion, and the rule against a question that
 gives away the answer to another one: see ADR 0021, ADR 0033, and ADR 0015.
+The schema also leaves out two fields that no code read: see issue #241.
 """
 
 import logging
@@ -116,7 +117,6 @@ SCHEMA = {
     "type": "object",
     "properties": {
         "session_name": {"type": "string"},
-        "material_states_objectives": {"type": "boolean"},
         "stated_objectives_found": {"type": "array", "items": {"type": "string"}},
         "objectives": {
             "type": "array",
@@ -137,15 +137,12 @@ SCHEMA = {
             },
         },
         "conflicts": {"type": "array", "items": {"type": "string"}},
-        "notes": {"type": "string"},
     },
     "required": [
         "session_name",
-        "material_states_objectives",
         "stated_objectives_found",
         "objectives",
         "conflicts",
-        "notes",
     ],
     "additionalProperties": False,
 }

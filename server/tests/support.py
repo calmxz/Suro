@@ -94,11 +94,9 @@ def split_json(objectives: list[dict[str, Any]] | None = None, **fields: Any) ->
         ]
     reply = {
         "session_name": "The test material",
-        "material_states_objectives": False,
         "stated_objectives_found": [],
         "objectives": objectives,
         "conflicts": [],
-        "notes": "",
     }
     return json.dumps(reply | fields)
 

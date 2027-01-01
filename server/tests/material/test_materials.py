@@ -81,6 +81,11 @@ async def test_a_pdf_is_saved_uploaded_once_and_split(
     request = ai.requests[1]
     assert (request.job, request.model, request.effort) == ("split", "claude-sonnet-5-6", "medium")
     assert request.max_tokens == 64_000
+    assert request.output_schema is not None
+    # The reply keeps the order of the properties.
+    fields = ["session_name", "stated_objectives_found", "objectives", "conflicts"]
+    assert list(request.output_schema["properties"]) == fields
+    assert request.output_schema["required"] == fields
     assert "[Page N]" not in request.messages[0]["content"][1]["text"]
 
 
