@@ -17,7 +17,7 @@ from sqlalchemy import case, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from suro import replies
-from suro.database import Database
+from suro.database import Database, undo_if_commit_fails
 from suro.ledger import OWNER_BUDGET, next_reset, owner_spending
 from suro.material import intake, photos, split
 from suro.material.material_reading import MaterialReader
@@ -116,11 +116,30 @@ async def claim_step(
     used_up: str = "It can read a new material again on",
     busy: str = BUSY_READING,
 ) -> None:
-    """Checks the limits and records the start of a step, in the caller's transaction."""
+    """Checks the limits and records the start of a step, in the caller's transaction.
+
+    When the commit of that transaction fails, its step ends, also if the claim was saved.
+    """
     await check_budget(db, now, used_up=used_up)
     if step_held(learner, now):
         raise HTTPException(409, busy)
     learner.step_started_at = now
+    undo_if_commit_fails(db, partial(_undo_claim, learner_id=learner.id, started_at=now))
+
+
+async def _undo_claim(db: AsyncSession, *, learner_id: int, started_at: datetime) -> None:
+    """Ends the step that started at this time, if it was saved, and lets its material expire.
+
+    No task works on the step. Otherwise the material would show that Suro works, for 2 hours.
+    """
+    # Postgres can still work on the commit that failed for Suro. The lock waits for its end.
+    await lock_learner(db)
+    await end_step(db, learner_id, started_at)
+    await db.execute(
+        update(Material)
+        .where(Material.learner_id == learner_id, Material.step_started_at == started_at)
+        .values(step_started_at=started_at - STEP_EXPIRY)
+    )
 
 
 async def end_step(db: AsyncSession, learner_id: int, started_at: datetime) -> None:
