@@ -12,7 +12,7 @@ Step 1 of `docs/agents/finish-ticket.md` says when to read this, which findings 
 
 - For each finding, it reports CONFIRMED, with the test that fails for the reason in the claim, REJECTED, with the code or the test run that disproves it, or UNCERTAIN, with what it tried.
 - It works only in its worktree. It edits only test files, and leaves each failing test in place. When it breaks the code for a moment to prove a weak test, it puts the code back at once.
-- To prove a weak or missing test, it first searches the tests for the name of the code. Then it breaks the code once, and runs only the test files that reach that line, with `timeout 90` before the command, because broken code can make a test hang. CI runs the rest.
+- To prove a weak or missing test, it first searches the tests for the name of the code. Then it breaks the code once, and runs only the test files that reach that line. A test that hangs fails after 60 s, as `server/pytest.ini` sets. CI runs the rest.
 - It checks only the findings that it got.
 
 ## Two verifiers
