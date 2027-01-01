@@ -13,17 +13,24 @@ from sqlalchemy import text, update
 
 from suro import database as suro_database
 from suro.database import Database
-from suro.models import Learner
-from suro.outside import OutsideServices
+from suro.material.materials import lock_learner
+from suro.models import Learner, Material
+from suro.outside import AiRequest, OutsideServices
 from suro.outside.storage import LocalStorage
 from tests.silent_connection_support import CLAIM, COMMIT, Proxy, Silence
-from tests.support import FixedClock, ScriptedAi, open_client
-from tests.teaching_support import events, lose_the_answer_to_the_next_commit, rows
+from tests.support import FixedClock, Scripted, ScriptedAi, open_client
+from tests.teaching_support import events, lose_the_answer_to_the_next_commit, rated, rows
 from tests.test_repeat_before_its_reply import ROUTES, Prepare, a_message
 
 LIMIT = 1.0
-# The limit, the 2 seconds in which the driver closes a connection, and the time of a slow computer.
+# The limit, the 2 seconds in which SQLAlchemy closes a connection, and the time of a slow computer.
 IN_TIME = LIMIT + 2 + 3
+
+
+async def run_commands(database: Database, *commands: str) -> None:
+    async with database.transaction() as db:
+        for command in commands:
+            await db.execute(text(command))
 
 
 @pytest.fixture
@@ -43,7 +50,8 @@ async def proxy(empty_database: Database) -> AsyncIterator[Proxy]:
 
 @pytest.fixture
 async def proxied(short_limit: None, proxy: Proxy) -> AsyncIterator[Database]:
-    database = Database(proxy.url)
+    # The fixture `database` has a pool too, and Postgres allows 100 connections: see ADR 0018.
+    database = Database(proxy.url, max_connections=3)
     yield database
     await database.close()
 
@@ -144,7 +152,7 @@ async def test_the_cleanup_of_a_failed_claim_leaves_a_later_step(
     proxy.silence = Silence(COMMIT, arrives=True, hides_close=False, then=another_claims)
 
     async with asyncio.timeout(IN_TIME):
-        with pytest.raises(Exception):  # noqa: B017
+        with pytest.raises(TimeoutError):
             await through_proxy.post(path, json=body)
 
     [learner] = await rows(empty_database, Learner)
@@ -159,17 +167,29 @@ async def test_a_slow_claim_inside_the_limit_gets_its_reply(
     clock: FixedClock,
 ) -> None:
     path, body = await a_message(client, ai, clock)
-    # The claim alone has more than ten commands, so it takes longer than the limit of each one.
+    [rating] = rated("weak")
+    claimed: list[float] = []
+
+    def rate(_: AiRequest) -> Scripted:
+        claimed.append(time.monotonic() - began)
+        # Only the claim is slow, so that the test is not.
+        proxy.delay = 0
+        return rating
+
+    ai.scripts["tutor_rating"] = [rate]
     proxy.delay = LIMIT / 5
 
+    began = time.monotonic()
     reply = await through_proxy.post(path, json=body)
 
+    # Each command stays inside the limit, and the claim as a whole does not.
+    assert claimed[0] > LIMIT
     assert events(reply)[-1]["type"] == "replied"
 
 
 async def test_a_command_over_the_limit_fails_and_the_next_one_works(proxied: Database) -> None:
     async with asyncio.timeout(IN_TIME):
-        with pytest.raises(Exception):  # noqa: B017
+        with pytest.raises(TimeoutError):
             async with proxied.transaction() as db:
                 await db.execute(text("SELECT pg_sleep(30)"))
         async with proxied.transaction() as db:
@@ -183,11 +203,11 @@ async def test_requests_after_every_idle_connection_went_silent_all_work(
         async with proxied.transaction() as db:
             return await db.scalar(text("SELECT 1 FROM pg_sleep(0.2)"))
 
-    await asyncio.gather(*(use() for _ in range(5)))
+    await asyncio.gather(*(use() for _ in range(3)))
     proxy.freeze()
 
     async with asyncio.timeout(IN_TIME):
-        assert await asyncio.gather(*(use() for _ in range(5))) == [1] * 5
+        assert await asyncio.gather(*(use() for _ in range(3))) == [1] * 3
 
 
 @pytest.mark.parametrize("refused", ["_LIMIT_POSTGRES", "_END_STUCK"])
@@ -205,4 +225,58 @@ async def test_a_connection_works_when_postgres_refuses_a_limit(
     finally:
         await database.close()
 
-    assert "Postgres refused a limit of Suro" in caplog.text
+    assert "Postgres refused a part of the setup" in caplog.text
+
+
+async def test_the_lock_of_a_silent_connection_ends_while_another_connection_works(
+    proxied: Database, proxy: Proxy
+) -> None:
+    started, over = asyncio.Event(), asyncio.Event()
+
+    async def work() -> None:
+        async with proxied.transaction() as db:
+            while not over.is_set():
+                await db.execute(text("SELECT pg_sleep(0.1)"))
+                started.set()
+
+    working = asyncio.create_task(work())
+    await started.wait()
+    # Postgres gets only the first part of the command, and waits for the rest.
+    proxy.silence = Silence(CLAIM, arrives=True, hides_close=True)
+    with pytest.raises(TimeoutError):
+        async with proxied.transaction() as db:
+            await lock_learner(db)
+            await db.execute(update(Learner).values(step_started_at=None))
+    over.set()
+    # Its connection works, and it is the next one that the pool gives out.
+    await working
+
+    async with proxied.transaction() as db:
+        await lock_learner(db)
+
+
+async def test_a_claim_whose_commit_ends_after_the_limit_holds_no_step(
+    through_proxy: httpx.AsyncClient, proxy: Proxy, empty_database: Database
+) -> None:
+    # Postgres works on the commit of the claim for longer than the request waits for it.
+    await run_commands(
+        empty_database,
+        "CREATE FUNCTION slow_commit() RETURNS trigger LANGUAGE plpgsql"
+        " AS $$ BEGIN PERFORM pg_sleep(4); RETURN NULL; END $$",
+        "CREATE CONSTRAINT TRIGGER slow_commit AFTER UPDATE ON learners"
+        " DEFERRABLE INITIALLY DEFERRED FOR EACH ROW"
+        " WHEN (NEW.step_started_at IS NOT NULL) EXECUTE FUNCTION slow_commit()",
+    )
+    try:
+        proxy.silence = Silence(COMMIT, arrives=True, hides_close=True)
+        with pytest.raises(TimeoutError):
+            await through_proxy.post("/api/materials/text", json={"text": "Cells."})
+
+        # It waits for the lock until the commit ends.
+        async with empty_database.transaction() as db:
+            learner = await lock_learner(db)
+    finally:
+        await run_commands(empty_database, "DROP FUNCTION slow_commit CASCADE")
+
+    assert len(await rows(empty_database, Material)) == 1
+    assert learner.step_started_at is None
