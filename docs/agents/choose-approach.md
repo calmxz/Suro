@@ -81,9 +81,10 @@ Limits for both:
 1. Recommend the build that solves the ticket best. Compare the builds in this order: no proven fault is left, it fixes the whole cause, also in other places, and it fits the ADRs and the code. When they are about equal, take the simpler one.
 2. Aim for high confidence that comes from evidence. For each reason, name its proof: a test, a measurement, a line of code, or a source that you opened. A reason with no proof is a guess, so call it one, and run the check that would settle it before you recommend. If you cannot run it, say so, and lower your confidence. Then say how sure you are, high, medium, or low, and what would change your mind.
 3. For a low or medium level, go on without asking. For a high level, stop and ask the owner. Give the recommended build with the reason, each other accepted build with its main tradeoff and when it is the better choice, and each blocked build in one line. When the ticket or an ADR settles the approach already, ask only if another build is better. Record the owner's choice on the ticket.
-4. Make the feature branch from the chosen `try/` branch, and add the tests of the reviewers. When a losing build solves one part better, you can take that part over. Then run all these tests again, and name the part in the report.
-5. Remove the worktrees. Keep the `try/` branches until the merge.
-6. Go on with `docs/agents/finish-ticket.md`. Its reviews and `/simplify` improve the chosen build.
+4. Before you make the feature branch, post the choice on the ticket at every level: the chosen approach, the reason with its proof, why each other build lost, and any part that you take over from one. When the choice sets a rule that later code must follow, also write it in an ADR, in the same pull request.
+5. Make the feature branch from the chosen `try/` branch, and add the tests of the reviewers. When a losing build solves one part better, you can take that part over. Then run all these tests again, and name the part in the report.
+6. Remove the worktrees. Keep the `try/` branches until the merge.
+7. Go on with `docs/agents/finish-ticket.md`. Its reviews and `/simplify` improve the chosen build.
 
 ## Report the choice
 
