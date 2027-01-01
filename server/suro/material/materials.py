@@ -132,6 +132,8 @@ async def _undo_claim(db: AsyncSession, *, learner_id: int, started_at: datetime
 
     No task works on the step. Otherwise the material would show that Suro works, for 2 hours.
     """
+    # Postgres can still work on the commit that failed for Suro. The lock waits for its end.
+    await lock_learner(db)
     await end_step(db, learner_id, started_at)
     await db.execute(
         update(Material)
