@@ -27,6 +27,7 @@ These locations override any global rule.
 ## Commands
 
 - When you send several commands at once, put each one in parentheses with the full path of its folder: `(cd <full path> && <command>)`. They share one shell, and a bare `cd` moves it for the others, so auto mode sends them back.
+- Start a command that you expect to take more than 10 minutes with `timeout` and twice your estimate, such as `timeout 50m <command>`, and tell the owner when it should end. If you have no result at that time, look at its progress.
 - When output is cut off, read the rest before you draw a conclusion.
 
 ## Agent skills
