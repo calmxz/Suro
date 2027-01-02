@@ -140,6 +140,9 @@ class OcrPage:
 
     text: str
     confidence: float
+    # Where each line of the text is: left, top, right, and bottom, as parts of the image from 0 to
+    # 1. Empty when the service sends no positions.
+    boxes: tuple[tuple[float, float, float, float], ...] = ()
 
 
 class Ocr(Protocol):
