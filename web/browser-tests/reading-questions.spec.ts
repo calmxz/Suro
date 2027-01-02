@@ -30,7 +30,9 @@ test('the review shows what Suro read, why it asks, and the part of the page', a
   await expect(first).toContainText('did not find it');
   const picture = first.getByRole('img');
   await expect(picture).toBeVisible();
-  await expect.poll(() => picture.evaluate('(image) => image.naturalWidth')).toBeGreaterThan(0);
+  // As a text, because these tests have no types of the browser.
+  const width = () => page.evaluate<number>('document.images[0].naturalWidth');
+  await expect.poll(width).toBeGreaterThan(0);
   // Nothing waits, and the learner knows when the questions end.
   await expect(questions(page)).toContainText('You can start learning without');
   await expect(questions(page)).toContainText('after you start');
