@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { use, useEffect, useRef, useState } from 'react';
 import { getMaterial, noAnswer, skipReadings } from '../api.ts';
 import type { Answer, Material, Teaching } from '../api.ts';
 import type { Drafts } from '../box.ts';
+import { LostAnswersContext } from './LostAnswers.tsx';
 import { Readings } from './Readings.tsx';
 import { notSaved, useSteps, useTypedReadings } from './useReadings.ts';
 import './review.css';
@@ -38,6 +39,9 @@ export function SessionReadings({
   const [alert, setAlert] = useState<string | null>(null);
   const typed = useTypedReadings(drafts.get(materialId)?.readings);
   const { inTurn } = useSteps();
+  const { tell, forget } = use(LostAnswersContext);
+  // The learner left the session, and an answer can still be on its way.
+  const hasLeft = useRef(false);
   // The newest answers, for a click that waited for the request before it.
   const latest = useRef<Material | null>(null);
   const button = useRef<HTMLButtonElement>(null);
@@ -59,6 +63,13 @@ export function SessionReadings({
     }
   }, [drafts, materialId, typed.texts]);
 
+  useEffect(() => {
+    hasLeft.current = false;
+    return () => {
+      hasLeft.current = true;
+    };
+  }, []);
+
   function show(now: Material) {
     latest.current = now;
     setMaterial(now);
@@ -79,7 +90,13 @@ export function SessionReadings({
       if (now?.ok === true) {
         show(now.value);
       }
-      setAlert(answer === null ? noAnswer : answer.message);
+      const problem = answer === null ? noAnswer : answer.message;
+      setAlert(problem);
+      if (hasLeft.current) {
+        const name = latest.current?.session_name ?? '';
+        const words = `Suro may not have all your answers on the readings of “${name}”. ${problem}`;
+        tell({ materialId, words });
+      }
       return false;
     });
   }
@@ -92,6 +109,7 @@ export function SessionReadings({
       const now = await getMaterial(materialId).catch(() => null);
       if (now?.ok === true) {
         show(now.value);
+        forget(materialId);
       } else if (dialog.current?.open === true) {
         setAlert(now === null ? noAnswer : now.message);
       }

@@ -213,3 +213,41 @@
   border-top: 1px solid var(--line);
   color: var(--problem);
 }
+
+/* Above every screen. The screen of the teaching fills the window, so it then gets the rest of it. */
+.lost-answers {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: #fff;
+}
+
+.lost-answers > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.5rem 1rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.lost-answers p {
+  flex: 1 1 14rem;
+  margin: 0;
+  color: var(--problem);
+  overflow-wrap: anywhere;
+}
+
+#root:has(> .lost-answers):has(> .teaching) {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.lost-answers ~ .teaching {
+  position: static;
+  flex: 1;
+  min-height: 0;
+}

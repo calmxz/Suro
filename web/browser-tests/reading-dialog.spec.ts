@@ -1,7 +1,7 @@
 import { expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { answerSlowly, box, givePhoto, question, questions } from './reading-support.ts';
-import { button, messageBox } from './support.ts';
+import { button, hold, messageBox, sessions, toSessions } from './support.ts';
 import { test } from './worker.ts';
 
 const title = (page: Page) => page.getByRole('heading', { name: 'Readings of your pages' });
@@ -60,6 +60,27 @@ test('an answer that gets no reply ends with a reason, and the next one is saved
   await expect(page.getByRole('alert')).toHaveText('Suro did not answer. Try again.');
   await question(page, '25').getByRole('button', { name: 'It says 25' }).click();
   await expect(question(page, '25')).toContainText('You confirmed this.');
+});
+
+test('an answer that fails after the learner left the session is told on each screen', async ({
+  page,
+}) => {
+  await openReadings(page);
+  const held = await hold(page, /\/readings\/\d+$/);
+  await question(page, '1341').getByRole('button', { name: 'It says 1341' }).click();
+  const route = await held();
+  await button(page, 'Back to the session').click();
+  await toSessions(page);
+  await route.abort();
+  const told = page.getByRole('alert');
+  await expect(told).toContainText('Suro may not have all your answers on the readings of “');
+  await sessions(page).getByRole('button', { name: 'Open' }).first().click();
+  await expect(messageBox(page)).toBeVisible();
+  await expect(told).toBeVisible();
+  // The learner sees there what Suro has.
+  await button(page, 'Check readings').click();
+  await expect(question(page, '1341')).toBeVisible();
+  await expect(told).toHaveCount(0);
 });
 
 test('with a removed objective, the text does not say that Suro started each one', async ({

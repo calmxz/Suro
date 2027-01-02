@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App.tsx';
+import { LostAnswers } from './review/LostAnswers.tsx';
 
 const root = document.querySelector('#root');
 if (root === null) {
@@ -9,6 +10,8 @@ if (root === null) {
 
 createRoot(root).render(
   <StrictMode>
-    <App />
+    <LostAnswers>
+      <App />
+    </LostAnswers>
   </StrictMode>,
 );
