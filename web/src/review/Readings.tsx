@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import type { ReactNode, RefObject } from 'react';
-import { answerReading, readingPicture, skipReadings } from '../api.ts';
+import { answerReading, readingPicture } from '../api.ts';
 import type { Answer, Material } from '../api.ts';
 
 type Reading = Material['readings'][number];
@@ -54,6 +54,7 @@ export function Readings({
   material,
   disabled,
   act,
+  onSkipAll,
   texts,
   onType,
   after,
@@ -62,9 +63,12 @@ export function Readings({
   disabled: boolean;
   /** Sends a request after the ones before it, and then shows its reply or the problem. */
   act: (request: () => Promise<Answer<Material>>, done?: () => void) => void;
+  /** Skips every open question, unless a typed answer is not saved. */
+  onSkipAll: () => void;
   /** What the learner typed for each reading, also when it is not saved. */
   texts: Record<number, string>;
-  onType: (id: number, text: string) => void;
+  /** Undefined once Suro saved it. */
+  onType: (id: number, text: string | undefined) => void;
   /** What gets the focus when the list closes. */
   after: RefObject<HTMLElement | null>;
 }) {
@@ -75,12 +79,38 @@ export function Readings({
   const [changing, setChanging] = useState<Array<number>>([]);
   // What the learner did in each question. An answer from before it does not close the box.
   const acts = useRef<Record<number, number>>({});
+  // The learner opened the list again after "Skip all".
+  const [isBack, setIsBack] = useState(false);
   const title = useRef<HTMLHeadingElement>(null);
-  useKeptFocus(closed, after);
-  if (closed || readings.length === 0) {
+  const isAway = closed && !isBack;
+  useKeptFocus(isAway, isAway ? after : title);
+  const skipped = readings.filter(({ answer }) => answer === 'skipped').map(({ id }) => id);
+  if (readings.length === 0) {
     return null;
   }
-  const unsure = readings.filter(({ answer }) => answer === null || answer === 'skipped').length;
+  if (isAway) {
+    return (
+      <div className="readings-closed">
+        <p>
+          {skipped.length === 0
+            ? 'You checked each reading that Suro was not sure of.'
+            : `You skipped ${skipped.length} ${skipped.length === 1 ? 'reading' : 'readings'}. Suro keeps what it read, and some of it may be wrong. Compare it with your page when you study.`}{' '}
+          You can still check them until you start learning.
+        </p>
+        <button
+          type="button"
+          onClick={() => {
+            setIsBack(true);
+            setFirst(0);
+            setChanging(skipped);
+          }}
+        >
+          Show them again
+        </button>
+      </div>
+    );
+  }
+  const unsure = readings.filter(({ answer }) => answer === null).length + skipped.length;
   const shown = readings.slice(first, first + shownAtOnce);
 
   function turnTo(next: number) {
@@ -96,11 +126,16 @@ export function Readings({
     const before = acts.current[id];
     act(
       () => answerReading(material.id, id, answer, typed),
-      () =>
+      () => {
+        const isLast = acts.current[id] === before;
         setChanging((now) => {
           const others = now.filter((other) => other !== id);
-          return acts.current[id] === before ? others : [...others, id];
-        }),
+          return isLast ? others : [...others, id];
+        });
+        if (isLast) {
+          onType(id, undefined);
+        }
+      },
     );
   }
 
@@ -213,11 +248,7 @@ export function Readings({
           </>
         )}
         {hasOpen && (
-          <button
-            type="button"
-            disabled={disabled}
-            onClick={() => act(() => skipReadings(material.id))}
-          >
+          <button type="button" disabled={disabled} onClick={onSkipAll}>
             Skip all
           </button>
         )}

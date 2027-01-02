@@ -1,6 +1,6 @@
 import { expect } from '@playwright/test';
 import { answerSlowly, box, confirm, givePhoto, question, questions } from './reading-support.ts';
-import { button, changeBox, sessions, toSessions } from './support.ts';
+import { button, changeBox, sessions, toSessions, tutor } from './support.ts';
 import { test } from './worker.ts';
 
 test('"Skip all" right after the answer to the last question closes the list', async ({ page }) => {
@@ -50,6 +50,8 @@ test('typed text stays when a start fails and the learner comes back', async ({ 
   await givePhoto(page);
   await box(page, '1341').fill('1347');
   await page.route('**/teaching/start', (route) => route.abort());
+  await button(page, 'Start learning').click();
+  // The first click says that the text is not saved.
   await button(page, 'Start learning').click();
   await expect(page.getByRole('alert')).toBeVisible();
   await toSessions(page);
@@ -102,4 +104,69 @@ test('the second reply of a double click leaves the box of "Change" open', async
 
   await expect.poll(() => answers).toBe(2);
   await expect(box(page, '1341')).toBeVisible();
+});
+
+const notSaved =
+  'You typed an answer that is not saved. Save it, or click again to go on without it.';
+
+test('"Skip all" says what it did, and the learner can open the list again', async ({ page }) => {
+  await givePhoto(page);
+  await confirm(page, ['1341']);
+
+  await button(page, 'Skip all').click();
+
+  const note = page.locator('.readings-closed');
+  await expect(note).toContainText('You skipped 6 readings.');
+  await expect(note).toContainText('Suro keeps what it read, and some of it may be wrong.');
+  await page.reload();
+  await expect(note).toContainText('You skipped 6 readings.');
+  await button(page, 'Show them again').focus();
+  await page.keyboard.press('Enter');
+  await expect(note).toHaveCount(0);
+  await expect(questions(page).getByRole('heading')).toBeFocused();
+  // The skipped ones are open again, and the answered one can change.
+  await confirm(page, ['25']);
+  await question(page, '1341').getByRole('button', { name: 'Change' }).click();
+  await box(page, '1341').fill('1347');
+  await question(page, '1341').getByRole('button', { name: 'Save' }).click();
+  await expect(question(page, '1341')).toContainText('You typed 1347.');
+});
+
+test('"Skip all" after an answer to each question does not speak of skipped ones', async ({
+  page,
+}) => {
+  await givePhoto(page);
+  await confirm(page, ['1341', '25', 'Milan', 'Genoa', 'Siena']);
+  await button(page, 'Next').click();
+  await confirm(page, ['fleas']);
+  await answerSlowly(page);
+  await question(page, 'rats').getByRole('button', { name: 'It says' }).click();
+  await button(page, 'Skip all').click();
+
+  const note = page.locator('.readings-closed');
+  await expect(note).toContainText('You checked each reading that Suro was not sure of.');
+  await expect(note).not.toContainText('skipped');
+});
+
+for (const name of ['Skip all', 'Start learning', 'I know this. Go to its quiz']) {
+  test(`"${name}" stops once when a typed answer is not saved`, async ({ page }) => {
+    await givePhoto(page);
+    await box(page, '1341').fill('1347');
+
+    await button(page, name).first().click();
+
+    await expect(page.getByRole('alert')).toHaveText(notSaved);
+    await expect(box(page, '1341')).toHaveValue('1347');
+    await button(page, name).first().click();
+    await expect(questions(page)).toHaveCount(0);
+  });
+}
+
+test('a saved answer does not stop the start', async ({ page }) => {
+  await givePhoto(page);
+  await answerSlowly(page);
+  await box(page, '1341').fill('1347');
+  await question(page, '1341').getByRole('button', { name: 'Save' }).click();
+  await button(page, 'Start learning').click();
+  await expect(tutor(page)).toHaveCount(1);
 });

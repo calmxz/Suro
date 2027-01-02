@@ -9,6 +9,7 @@ import {
   orderObjectives,
   preferQuestionTypes,
   removeObjective,
+  skipReadings,
   unreachable,
 } from '../api.ts';
 import type { Answer, Material, PracticeType } from '../api.ts';
@@ -37,6 +38,8 @@ const typeWords: Record<PracticeType, string> = {
 const practiceTypes = Object.keys(typeWords) as Array<PracticeType>;
 
 const stay = 'The objectives stay as they are.';
+const notSaved =
+  'You typed an answer that is not saved. Save it, or click again to go on without it.';
 const clickNotTaken =
   'Suro did not take your last click, because it changes the objectives now. Click again after that.';
 
@@ -137,7 +140,11 @@ export function Review({
   );
   // Each request for a change that the screen sent. Suro can have taken it since.
   const [unended, setUnended] = useState(draft?.box === 'change' ? draft.unended : []);
+  // What the learner typed on a reading and did not save.
   const [readingTexts, setReadingTexts] = useState(draft?.readings ?? {});
+  const typed = useRef(readingTexts);
+  // The typed texts that the screen named already, so that the next click goes on.
+  const named = useRef('');
   const title = useRef<HTMLHeadingElement>(null);
   const [opening, setOpening] = useState(false);
   // The newest objectives, for a click that waited for the request before it.
@@ -291,6 +298,27 @@ export function Review({
     });
   }
 
+  function type(id: number, words: string | undefined) {
+    const { [id]: _, ...others } = typed.current;
+    typed.current = words === undefined ? others : { ...others, [id]: words };
+    setReadingTexts(typed.current);
+  }
+
+  /** Runs the step, unless a typed answer is not saved. It says so once for the same texts. */
+  function unlessUnsaved(step: () => void) {
+    void inTurn(() => {
+      const left = Object.entries(typed.current).filter(([, words]) => words.trim() !== '');
+      const texts = JSON.stringify(left);
+      if (left.length === 0 || texts === named.current) {
+        return Promise.resolve(true);
+      }
+      named.current = texts;
+      setAlert(notSaved);
+      return Promise.resolve(false);
+    });
+    step();
+  }
+
   function setTold() {
     setSent((now) => now && { ...now, told: true });
   }
@@ -374,7 +402,8 @@ export function Review({
           })
         }
         texts={readingTexts}
-        onType={(id, typed) => setReadingTexts((now) => ({ ...now, [id]: typed }))}
+        onSkipAll={() => unlessUnsaved(() => void act((now) => skipReadings(now.id), show))}
+        onType={type}
         after={title}
       />
       <p>
@@ -416,7 +445,11 @@ export function Review({
                 Remove
               </button>
               {objective.can_quiz && (
-                <button type="button" disabled={running} onClick={() => know(objective)}>
+                <button
+                  type="button"
+                  disabled={running}
+                  onClick={() => unlessUnsaved(() => know(objective))}
+                >
                   I know this. Go to its quiz
                 </button>
               )}
@@ -484,7 +517,7 @@ export function Review({
       <div className="start">
         {alert !== null && <p role="alert">{alert}</p>}
         <div aria-live="polite">{opening && <p>Suro is opening the quiz.</p>}</div>
-        <button type="button" disabled={running} onClick={start}>
+        <button type="button" disabled={running} onClick={() => unlessUnsaved(start)}>
           Start learning
         </button>
       </div>

@@ -130,6 +130,10 @@
   margin: 0 0 1.5rem;
 }
 
+.review .readings-closed {
+  margin: 0 0 1.5rem;
+}
+
 .review .reading p {
   margin: 0 0 0.5rem;
   overflow-wrap: anywhere;
