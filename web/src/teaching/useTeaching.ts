@@ -112,7 +112,9 @@ export function useTeaching(materialId: number, start: boolean, drafts: Drafts) 
   const loaded = teaching !== null;
   useEffect(() => {
     if (loaded) {
-      drafts.set(materialId, { box: textBox, text, sent, unended });
+      // What the learner typed on a reading stays: after a failed start, the review opens again.
+      const readings = drafts.get(materialId)?.readings;
+      drafts.set(materialId, { box: textBox, text, sent, unended, readings });
     }
   }, [drafts, materialId, loaded, textBox, text, sent, unended]);
 

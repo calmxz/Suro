@@ -358,10 +358,6 @@ export function Review({
       <h2 ref={title} id="session-name" tabIndex={-1}>
         {material.session_name}
       </h2>
-      <p>
-        Suro teaches these objectives in this order. Start learning if they suit you, or change them
-        first. You cannot change them after you start.
-      </p>
       <Readings
         material={material}
         disabled={running}
@@ -375,6 +371,10 @@ export function Review({
         onType={(id, typed) => setReadingTexts((now) => ({ ...now, [id]: typed }))}
         after={title}
       />
+      <p>
+        Suro teaches these objectives in this order. Start learning if they suit you, or change them
+        first. You cannot change them after you start.
+      </p>
       <ol className="kept">
         {kept.map((objective, place) => (
           <li key={objective.id}>

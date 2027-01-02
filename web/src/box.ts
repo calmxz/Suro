@@ -76,8 +76,8 @@ export type Draft = {
   text: string;
   sent: Sent | null;
   unended: Array<Request>;
-  /** At the review: what the learner typed for each question on a reading, by its ID. */
-  readings?: Record<number, string>;
+  /** What the learner typed at the review for each question on a reading, by its ID. */
+  readings?: Record<number, string> | undefined;
 };
 
 /**

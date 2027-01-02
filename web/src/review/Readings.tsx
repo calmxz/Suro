@@ -15,15 +15,19 @@ function answerWords({ answer, typed }: Reading): string {
 }
 
 /** Gives the focus a place when this change removed the button or the box that had it. */
-function useKeptFocus(state: boolean, place: RefObject<HTMLElement | null>) {
+function useKeptFocus(
+  state: boolean,
+  place: RefObject<HTMLElement | null>,
+  options?: FocusOptions,
+) {
   const before = useRef(state);
   useLayoutEffect(() => {
     // The learner can have gone on to something else, which keeps the focus.
     if (before.current !== state && document.activeElement === document.body) {
-      place.current?.focus();
+      place.current?.focus(options);
     }
     before.current = state;
-  }, [state, place]);
+  });
 }
 
 function Question({
@@ -36,7 +40,8 @@ function Question({
   children: ReactNode;
 }) {
   const place = useRef<HTMLDivElement>(null);
-  useKeptFocus(isOpen, place);
+  // The learner looks at the question already, so the page does not move.
+  useKeptFocus(isOpen, place, { preventScroll: true });
   return (
     <div ref={place} tabIndex={-1} className="reading" role="group" aria-labelledby={label}>
       {children}
@@ -107,13 +112,16 @@ export function Readings({
         const url = readingPicture(material.id, reading.id);
         return (
           <Question key={reading.id} label={label} isOpen={isOpen}>
-            <h4 id={label}>
-              Page {reading.page}: “{reading.read}”
-            </h4>
             <p>
-              Suro read “{reading.read}” on this page, but its check of the text did not find it.
+              Page {reading.page}.{' '}
+              <strong id={label}>
+                Suro read the {reading.kind} “{reading.read}”.
+              </strong>{' '}
+              It asks because a second check of the page did not find it.
             </p>
-            <img src={url} alt={`Where “${reading.read}” can be on page ${reading.page}`} />
+            <div className="picture">
+              <img src={url} alt={`Where “${reading.read}” can be on page ${reading.page}`} />
+            </div>
             <p>
               <a href={`${url}?whole=true`} target="_blank" rel="noreferrer">
                 See the whole page
@@ -137,9 +145,6 @@ export function Readings({
                 >
                   It says {reading.read}
                 </button>
-                <button type="button" disabled={disabled} onClick={() => give(reading, 'skipped')}>
-                  Skip
-                </button>
                 <label>
                   Or type what it says{' '}
                   <input
@@ -151,6 +156,9 @@ export function Readings({
                 </label>
                 <button type="submit" disabled={disabled}>
                   Save
+                </button>
+                <button type="button" disabled={disabled} onClick={() => give(reading, 'skipped')}>
+                  Skip
                 </button>
               </form>
             ) : (
