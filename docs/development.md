@@ -17,7 +17,7 @@ To install and start Suro, follow [Run Suro on your computer](../README.md#run-s
 |---|---|
 | `sessions/` | The list of sessions, and the name, the archive, and the deletion of one |
 | `material/` | From a new material to its saved objectives: the checks, the reading, and the split. Also the claim of the learner's step and the check of the budget, which other features use |
-| `review/` | The learner reviews the objectives and asks for a change |
+| `review/` | The learner reviews the objectives, asks for a change, and answers the questions on a reading |
 | `teaching/` | The conversation on an objective, what its screen shows, and the handoff after a pause |
 | `tutor/` | The tutor's model call, and what runs and saves each reply |
 | `quiz/` | The quiz of an objective |
@@ -90,7 +90,7 @@ The database `suro` holds your materials and the ledger. Make and try each migra
 
 1. Run `uv run migrate.py copy` in `server/`. This command writes a dump of `suro_dev` to `docs/local/backups/`, and then makes it again from `suro`. It keeps the newest 10 of these dumps.
 2. Run `uv run alembic upgrade head`.
-3. Change the models in `server/suro/models.py`, in `server/suro/assessment/assessment_models.py` for the final assessment, or in `server/suro/gap/gap_models.py` for the new tries.
+3. Change the models in `server/suro/models.py`, in `server/suro/assessment/assessment_models.py` for the final assessment, in `server/suro/gap/gap_models.py` for the new tries, in `server/suro/material/reading_questions.py` for the questions on a reading, or in `server/suro/material/ocr_models.py` for the OCR.
 4. Run `uv run alembic revision --autogenerate -m "<what changes>"`.
 5. Read the new file in `server/migrations/versions/`, and correct it.
 6. Run `uv run alembic upgrade head`.
