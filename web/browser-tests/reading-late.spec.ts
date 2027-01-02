@@ -73,7 +73,7 @@ test('an answer that waited in turn since before the learner left does not repla
   const waiting = page.waitForResponse(answers);
   await first.fulfill({ response: await first.fetch() });
   await waiting;
-  await expect(page.getByRole('dialog').getByRole('alert')).toContainText('newer answer');
+  await expect(page.getByRole('dialog').getByRole('alert')).toContainText('Suro may not have');
 
   await button(page, 'Back to the session').click();
   await openReadings(page);

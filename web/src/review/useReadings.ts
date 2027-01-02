@@ -3,6 +3,8 @@ import type { GivenAnswer, Material } from '../api.ts';
 
 type Reading = Material['readings'][number];
 
+/** What the alert adds when a problem dropped the clicks that waited. */
+export const restNotTaken = 'Suro did not take what you clicked after that.';
 /** What the alert says when a typed answer stops a click once. */
 const notSaved =
   'You typed an answer that is not saved. Save it, or click again to go on without it.';
@@ -82,7 +84,7 @@ export function useTypedReadings(first: Record<number, string> | undefined) {
     return true;
   }
 
-  return { texts, acts, note, type, stops };
+  return { texts, now: () => latest.current, acts, note, type, stops };
 }
 
 export type TypedReadings = ReturnType<typeof useTypedReadings>;

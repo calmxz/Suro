@@ -99,7 +99,7 @@ export function Readings({
             ? 'You checked each reading that Suro was not sure of.'
             : `You skipped ${skipped.length} ${skipped.length === 1 ? 'reading' : 'readings'}. Suro keeps what it read, and some of it may be wrong. Compare it with your page when you study.`}{' '}
           You can still check them
-          {usedFrom === undefined ? ', also during the session.' : `. ${usedFrom}`}
+          {usedFrom === undefined ? ', also after you start learning.' : `. ${usedFrom}`}
         </p>
         <button
           type="button"
@@ -164,7 +164,7 @@ export function Readings({
         Suro reads a scan or a photo in two ways, and the two did not agree here. Compare each
         reading with your page.{' '}
         {usedFrom ??
-          'You can start learning without an answer, and you can still answer or change these questions during the session.'}
+          'You can start learning without an answer, and you can still answer or change these questions later. Suro uses what you answer now from the start.'}
       </p>
       {shown.map((reading) => {
         const text = texts[reading.id] ?? reading.typed ?? '';

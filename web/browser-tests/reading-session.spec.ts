@@ -55,7 +55,7 @@ test('the learner types, confirms, skips, and changes an answer during the sessi
 test('the learner can answer after "Skip all" at the review', async ({ page }) => {
   await givePhoto(page);
   await button(page, 'Skip all').click();
-  await expect(page.locator('.readings-closed')).toContainText('also during the session');
+  await expect(page.locator('.readings-closed')).toContainText('also after you start learning');
   await button(page, 'Start learning').click();
   await expect(tutor(page)).toHaveCount(1);
 
@@ -116,6 +116,7 @@ test('on the last objective, the screen does not promise a next one', async ({ p
   await open(page).click();
 
   await expect(question(page, '1341')).toBeVisible();
+  await expect(questions(page)).toContainText('No objective of this material is left to start.');
   await expect(questions(page)).not.toContainText('from the next objective on');
 });
 

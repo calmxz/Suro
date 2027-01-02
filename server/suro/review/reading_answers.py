@@ -28,8 +28,8 @@ NO_QUESTION = "Suro has no such question on a reading."
 NOTHING_TYPED = "Type what the page says first."
 TYPED_LIMIT = 200
 TOO_LONG_TYPED = f"This is longer than {TYPED_LIMIT} characters. Type only what the page says here."
-NEWER_ANSWER = (
-    "Suro has a newer answer to this question already. Check it, and change it if it is wrong."
+OTHER_ANSWER = (
+    "Suro has another answer on “{read}” already. Check it, and change it if it is wrong."
 )
 # Below this likeness, no line of the OCR is about the item, and a part of the page would mislead. One
 # wrong letter of four gives 0.75, and "Milan" gets 0.6 from "killed many".
@@ -136,7 +136,7 @@ def add_reading_routes(app: FastAPI, database: Database, outside: OutsideService
             if body.seen is not None and now != (body.answer, typed):
                 seen_text = None if body.seen.typed is None else one_line(body.seen.typed)
                 if now != (body.seen.answer, seen_text):
-                    raise HTTPException(409, NEWER_ANSWER)
+                    raise HTTPException(409, OTHER_ANSWER.format(read=question.read))
             question.answer, question.typed = body.answer, typed
         return await material_view(database, outside.clock, material_id)
 

@@ -124,13 +124,15 @@ async def test_an_answer_while_suro_writes_is_saved_and_the_reply_goes_on(
     assert (await view(client, material_id))["state"] == "teaching"
 
 
-async def test_an_answer_reaches_the_same_objective_after_a_pause(
-    client: httpx.AsyncClient, ai: HeldAi, ocr: ScriptedOcr, clock: FixedClock
+@pytest.mark.parametrize("pause_first", [False, True])
+async def test_an_answer_before_or_after_a_pause_reaches_the_same_objective(
+    client: httpx.AsyncClient, ai: HeldAi, ocr: ScriptedOcr, clock: FixedClock, *, pause_first: bool
 ) -> None:
     material_id = await two_objectives(client, ai, ocr)
     await start_ended(client, material_id)
+    clock.time += timedelta(hours=pause_first)
     assert (await correct(client, material_id)).status_code == 200
-    clock.time += timedelta(hours=1)
+    clock.time += timedelta(hours=not pause_first)
 
     await send(client, material_id, "I am back.")
 

@@ -114,6 +114,8 @@ export function App() {
   const latest = useRef(view);
   // An answer on a reading failed after the learner left its session.
   const [lost, setLost] = useState<{ id: number; words: string } | null>(null);
+  // An answer on its way can fail after the learner deleted its session.
+  const deleted = useRef(new Set<number>());
   // It changes when the list of sessions is out of date.
   const [listAge, setListAge] = useState(0);
   // The session that the learner asked to delete after a split that did not end. Each click on
@@ -214,6 +216,9 @@ export function App() {
   }
 
   function onLost(id: number, words: string | null) {
+    if (deleted.current.has(id)) {
+      return;
+    }
     setLost((now) => (words === null ? (now?.id === id ? null : now) : { id, words }));
   }
 
@@ -226,6 +231,7 @@ export function App() {
   /** A deleted session leaves no message about it, and no address that a reload opens. */
   function onDeleted(id: number) {
     onLost(id, null);
+    deleted.current.add(id);
     if (addressed() !== id) {
       return;
     }
@@ -497,6 +503,7 @@ export function App() {
             key={view.material.id}
             first={view.material}
             drafts={drafts}
+            onReadingSaved={() => onLost(view.material.id, null)}
             onStart={() => setView({ name: 'teaching', id: view.material.id, start: true })}
             onStarted={() =>
               // The answer can come after the learner left this review.

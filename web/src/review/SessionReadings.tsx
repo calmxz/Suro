@@ -3,18 +3,20 @@ import { getMaterial, noAnswer, skipReadings } from '../api.ts';
 import type { Answer, Material, Teaching } from '../api.ts';
 import type { Drafts } from '../box.ts';
 import { Readings } from './Readings.tsx';
-import { useSteps, useTypedReadings } from './useReadings.ts';
+import { restNotTaken, useSteps, useTypedReadings } from './useReadings.ts';
 import './review.css';
 
 /** From when Suro uses an answer that the learner gives now. */
 function usedFrom({ state, next, late_readings: late }: Teaching, busy: boolean): string {
+  // The server counts the pause in each objective: see handoff.py.
+  const later = 'once there has been a pause of an hour or more since its last reply there.';
   // Suro can be starting the next objective now, and the screen does not know whether it did.
   if (state === 'not_started' || (busy && next !== null)) {
-    return 'Suro uses your answer in each objective that it has not started yet, and after a pause of an hour or more also in the others.';
+    return `Suro uses your answer in each objective that it has not started yet, and in the others ${later}`;
   }
   return late === 'next_objective'
-    ? 'Suro uses your answer from the next objective on. In an objective that it has started, it uses your answer only after a pause of an hour or more.'
-    : 'No objective of this material is left to start. So Suro uses your answer only in what it explains after a pause of an hour or more.';
+    ? `Suro uses your answer from the next objective on. In an objective that it has started, it uses your answer ${later}`
+    : `No objective of this material is left to start. In one that it has started, Suro uses your answer ${later}`;
 }
 
 /**
@@ -43,7 +45,7 @@ export const SessionReadings = memo(function SessionReadings({
   const [material, setMaterial] = useState<Material | null>(null);
   const [alert, setAlert] = useState<string | null>(null);
   const typed = useTypedReadings(drafts.get(materialId)?.readings);
-  const { inTurn, given } = useSteps();
+  const { steps, inTurn, given } = useSteps();
   // The learner left the session, and an answer can still be on its way.
   const hasLeft = useRef(false);
   // The newest answers, for a click that waited for the request before it.
@@ -79,14 +81,22 @@ export const SessionReadings = memo(function SessionReadings({
     setMaterial(now);
   }
 
+  /** The learner sees in the dialog what Suro has, so an older message has done its work. */
+  function seen() {
+    if (dialog.current?.open === true) {
+      onLost(materialId, null);
+    }
+  }
+
   /** Says why Suro did not take a click, also when this screen is gone. */
   function tell(problem: string) {
     setAlert(problem);
     if (hasLeft.current) {
+      // Not the problem: its words can ask for a click that the other screens do not have.
       const name = latest.current?.session_name ?? '';
       onLost(
         materialId,
-        `Suro may not have all your answers on the readings of “${name}”. ${problem}`,
+        `Suro may not have all your answers on the readings of “${name}”. Check them again.`,
       );
     }
   }
@@ -99,9 +109,11 @@ export const SessionReadings = memo(function SessionReadings({
       if (answer?.ok === true) {
         done?.();
         show(answer.value);
-        if (!hasLeft.current) {
-          // The learner sees here what Suro has.
-          onLost(materialId, null);
+        seen();
+        const draft = drafts.get(materialId);
+        if (hasLeft.current && draft !== undefined && draft.readings === typed.texts) {
+          // The effect above does not run any more, and the saved text must not come back.
+          drafts.set(materialId, { ...draft, readings: typed.now() });
         }
         return true;
       }
@@ -110,10 +122,8 @@ export const SessionReadings = memo(function SessionReadings({
       if (now?.ok === true) {
         show(now.value);
       }
-      // The learner can have deleted the session since.
-      if (now?.ok !== false || !hasLeft.current) {
-        tell(answer === null ? noAnswer : answer.message);
-      }
+      const problem = answer === null ? noAnswer : answer.message;
+      tell(steps.current.length > 1 ? `${problem} ${restNotTaken}` : problem);
       return false;
     });
   }
@@ -126,7 +136,7 @@ export const SessionReadings = memo(function SessionReadings({
       const now = await getMaterial(materialId).catch(() => null);
       if (now?.ok === true) {
         show(now.value);
-        onLost(materialId, null);
+        seen();
       } else if (dialog.current?.open === true) {
         setAlert(now === null ? noAnswer : now.message);
       }
@@ -186,7 +196,7 @@ export const SessionReadings = memo(function SessionReadings({
               )}
             </div>
             {(alert ?? lost) !== null && (
-              <p className="problem" role="alert">
+              <p className="problem lost" role="alert">
                 {alert ?? lost}
               </p>
             )}

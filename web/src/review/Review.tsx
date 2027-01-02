@@ -17,7 +17,7 @@ import { askEvery, askServer } from '../asking.ts';
 import { requestFor, sentOf, withRequest } from '../box.ts';
 import type { Drafts, Sent } from '../box.ts';
 import { Readings } from './Readings.tsx';
-import { useSteps, useTypedReadings } from './useReadings.ts';
+import { restNotTaken, useSteps, useTypedReadings } from './useReadings.ts';
 import '../base.css';
 import './review.css';
 
@@ -122,12 +122,15 @@ export function Review({
   drafts,
   onStart,
   onStarted,
+  onReadingSaved,
 }: {
   first: Material;
   drafts: Drafts;
   onStart: () => void;
   /** The teaching or a quiz has started already. */
   onStarted: () => void;
+  /** Suro saved an answer here, and the learner sees all of them. */
+  onReadingSaved: () => void;
 }) {
   const [material, setMaterial] = useState(first);
   const [alert, setAlert] = useState<string | null>(null);
@@ -274,7 +277,8 @@ export function Review({
         show(now.value);
       }
       // Last: a click after the learner reads this must not be dropped with the steps before it.
-      setAlert(answer === null ? noAnswer : answer.message);
+      const problem = answer === null ? noAnswer : answer.message;
+      setAlert(steps.current.length > 1 ? `${problem} ${restNotTaken}` : problem);
       failed();
       return false;
     });
@@ -365,6 +369,7 @@ export function Review({
         act={(request, done) =>
           void act(request, (now) => {
             done?.();
+            onReadingSaved();
             return show(now);
           })
         }
