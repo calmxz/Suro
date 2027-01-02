@@ -73,6 +73,8 @@ export function Readings({
   const [first, setFirst] = useState(0);
   // The answered questions that the learner opened again.
   const [changing, setChanging] = useState<Array<number>>([]);
+  // What the learner did in each question. An answer from before it does not close the box.
+  const acts = useRef<Record<number, number>>({});
   const title = useRef<HTMLHeadingElement>(null);
   useKeptFocus(closed, after);
   if (closed || readings.length === 0) {
@@ -86,10 +88,19 @@ export function Readings({
     title.current?.focus();
   }
 
-  function give(reading: Reading, answer: NonNullable<Reading['answer']>, typed?: string) {
+  function note(id: number) {
+    acts.current[id] = (acts.current[id] ?? 0) + 1;
+  }
+
+  function give({ id }: Reading, answer: NonNullable<Reading['answer']>, typed?: string) {
+    const before = acts.current[id];
     act(
-      () => answerReading(material.id, reading.id, answer, typed),
-      () => setChanging((now) => now.filter((id) => id !== reading.id)),
+      () => answerReading(material.id, id, answer, typed),
+      () =>
+        setChanging((now) => {
+          const others = now.filter((other) => other !== id);
+          return acts.current[id] === before ? others : [...others, id];
+        }),
     );
   }
 
@@ -128,7 +139,7 @@ export function Readings({
               </a>
             </p>
             <div aria-live="polite">
-              {!isOpen && <p className="answer">{answerWords(reading)}</p>}
+              {reading.answer !== null && <p className="answer">{answerWords(reading)}</p>}
             </div>
             {isOpen ? (
               <form
@@ -151,7 +162,10 @@ export function Readings({
                     maxLength={200}
                     value={text}
                     readOnly={disabled}
-                    onChange={(event) => onType(reading.id, event.target.value)}
+                    onChange={(event) => {
+                      note(reading.id);
+                      onType(reading.id, event.target.value);
+                    }}
                   />
                 </label>
                 <button type="submit" disabled={disabled}>
@@ -165,7 +179,10 @@ export function Readings({
               <button
                 type="button"
                 disabled={disabled}
-                onClick={() => setChanging((now) => [...now, reading.id])}
+                onClick={() => {
+                  note(reading.id);
+                  setChanging((now) => [...now, reading.id]);
+                }}
               >
                 Change
               </button>

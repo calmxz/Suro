@@ -97,14 +97,13 @@ test('a start right after an answer waits for it', async ({ page }) => {
   expect(order[0]).toBe('answer');
 });
 
-test('text typed after "Save" stays in the box of "Change"', async ({ page }) => {
+test('text typed after "Save" stays in the open box', async ({ page }) => {
   await givePhoto(page);
   await answerSlowly(page);
   await box(page, '1341').fill('1347');
   await question(page, '1341').getByRole('button', { name: 'Save' }).click();
   await box(page, '1341').fill('1348');
   await expect(question(page, '1341')).toContainText('You typed 1347.');
-  await question(page, '1341').getByRole('button', { name: 'Change' }).click();
   await expect(box(page, '1341')).toHaveValue('1348');
 });
 

@@ -1,6 +1,6 @@
 import { expect } from '@playwright/test';
 import { answerSlowly, box, confirm, givePhoto, question, questions } from './reading-support.ts';
-import { button, sessions, toSessions } from './support.ts';
+import { button, changeBox, sessions, toSessions } from './support.ts';
 import { test } from './worker.ts';
 
 test('"Skip all" right after the answer to the last question closes the list', async ({ page }) => {
@@ -56,4 +56,50 @@ test('typed text stays when a start fails and the learner comes back', async ({ 
   await sessions(page).getByRole('button', { name: 'Open' }).first().click();
   await expect(button(page, 'Start learning')).toBeVisible();
   await expect(box(page, '1341')).toHaveValue('1347');
+});
+
+test('an answer that waits for a change of the objectives says that Suro did not take it', async ({
+  page,
+}) => {
+  await givePhoto(page);
+  await page.route('**/objectives/change', async (route) => {
+    await new Promise((resolve) => {
+      setTimeout(resolve, 500);
+    });
+    await route.continue();
+  });
+  await changeBox(page).fill('Leave out the rats.');
+  await button(page, 'Ask for this change').click();
+  await question(page, '1341').getByRole('button', { name: 'It says 1341' }).click();
+
+  await expect(page.getByRole('alert')).toHaveText(
+    'Suro did not take your last click, because it changes the objectives now. Click again after that.',
+  );
+});
+
+test('the learner can go on typing after "Save", and the box stays open', async ({ page }) => {
+  await givePhoto(page);
+  await answerSlowly(page);
+  await box(page, '1341').fill('1347');
+  await question(page, '1341').getByRole('button', { name: 'Save' }).click();
+  await box(page, '1341').click();
+  await page.keyboard.press('End');
+  await page.keyboard.type(' or maybe 1348', { delay: 80 });
+
+  await expect(question(page, '1341')).toContainText('You typed 1347.');
+  await expect(box(page, '1341')).toHaveValue('1347 or maybe 1348');
+});
+
+test('the second reply of a double click leaves the box of "Change" open', async ({ page }) => {
+  await givePhoto(page);
+  await answerSlowly(page);
+  let answers = 0;
+  page.on('requestfinished', (request) => {
+    answers += /\/readings\/\d+$/.test(request.url()) ? 1 : 0;
+  });
+  await question(page, '1341').getByRole('button', { name: 'It says 1341' }).dblclick();
+  await question(page, '1341').getByRole('button', { name: 'Change' }).click();
+
+  await expect.poll(() => answers).toBe(2);
+  await expect(box(page, '1341')).toBeVisible();
 });

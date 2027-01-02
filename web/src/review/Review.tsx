@@ -37,6 +37,8 @@ const typeWords: Record<PracticeType, string> = {
 const practiceTypes = Object.keys(typeWords) as Array<PracticeType>;
 
 const stay = 'The objectives stay as they are.';
+const clickNotTaken =
+  'Suro did not take your last click, because it changes the objectives now. Click again after that.';
 
 /** What Suro tells the learner about the last request to change the objectives. */
 function changeWords(change: Change): string {
@@ -347,7 +349,11 @@ export function Review({
       },
       (now) => {
         setTold();
-        return show(now);
+        const isOpen = show(now);
+        if (!isOpen && steps.current.length > 1) {
+          setAlert(clickNotTaken);
+        }
+        return isOpen;
       },
       setTold,
     );
