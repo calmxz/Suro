@@ -15,4 +15,4 @@ Work through step 5 of `docs/agents/finish-ticket.md` without a stop. Stop only 
 - A high-risk change needs the owner's choice of a build, as `docs/agents/choose-approach.md` describes.
 - The next step needs the owner's approval under "Guardrails" in `AGENTS.md`.
 
-When something is unclear, choose the reading that fits the ticket best, and list each choice at the end. A small choice that you list does not stop a commit or a push to the feature branch.
+When something is unclear, choose the reading that fits the ticket best, and list each choice at the end, in your report. The most important ones also go under "What I decided" in the pull request. A small choice that you list does not stop a commit or a push to the feature branch.

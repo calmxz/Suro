@@ -5,10 +5,10 @@ The owner reviews from the pull request, and wants to see what changed without r
 Keep the text short, so that the owner can review it in a few minutes:
 
 - **Summary:** one diagram and at most 100 words. Describe the final change, and leave out its history, such as what a review found and the hashes of commits.
-- **Whole text:** at most 300 words that show, without the diagrams and the collapsed block. Before you post it, run `uv run pr_words.py <file>` in `server/`.
+- **Whole text:** at most 300 words that show, without the diagrams and the collapsed block. "How it works now" and "What I decided" do not count either. Before you post it, run `uv run pr_words.py <file>` in `server/`, on a copy without these two.
 - **Approach:** give the risk level, the chosen approach, and the reason in one or two sentences, as `docs/agents/choose-approach.md` describes.
 - **Collapsed block:** one `<details>` block at the end of "Evidence", with the summary line "Acceptance criteria and changed tests". It holds the table of the ticket, the table of the approaches if you compared some, and the details of changed tests. Leave an empty line after the `<summary>` line, because GitHub does not show the table without it.
-- **Always visible:** the pictures, "Try it yourself", and "Not verified".
+- **Always visible:** the pictures, "How it works now", "What I decided", "Try it yourself", and "Not verified".
 
 Show the proof that fits the change:
 
@@ -20,8 +20,10 @@ Show the proof that fits the change:
 - **A change only to tests:** break the code that the test guards, and show the lines of the test that fail. Then restore the code, and show the test passing.
 - **A cleanup that keeps the behavior:** the existing tests that cover the code, passing with no edit. If a test had to change, name it and give the reason.
 - **The ticket:** in the collapsed block, a table with one row for each acceptance criterion, and its proof: the name of the test, the picture, or the output. Write "not verified", with the reason, for a criterion that has no proof.
+- **How it works now:** when the change affects what a learner sees or what Suro saves, a table of 3 to 5 rows: what the learner does, and what Suro does. Start with what the owner might not expect, such as something that is lost, deleted, or still wrong. Give the same table in chat when the pull request is ready.
+- **What I decided:** up to 5 of the choices that the owner did not make, with the hardest one to undo first. Do not record a choice of yours as a decision of the owner.
 - **Try it yourself:** one to three steps that show the change in the app, when the owner can see it there.
-- **Not verified:** end the visible text of "Evidence" with one line that names each criterion that is not verified and what nobody tried, with the reason, or says that nothing is left.
+- **Not verified:** end the visible text of "Evidence" with one line that names each criterion that is not verified and what nobody tried, with the reason, or says that nothing is left. Add the kind of fault that could still pass every test.
 
 Give each picture and chart a caption that says what to look at. Choose the few that show the point of the ticket, and not every state.
 
