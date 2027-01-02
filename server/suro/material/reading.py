@@ -302,9 +302,7 @@ def check(reading: PageReading | None, page: PageText) -> Checked:
     text = _alike(page.text)
     # A hyphen at a line break can join the parts of one word, or two words.
     texts = list(dict.fromkeys(_spaced(_BREAK_AFTER_HYPHEN.sub(j, text)) for j in ("", "-")))
-    # As the line and the page write them: made alike, the ½ of 12½ and the ⁶ of 10⁶ would be digits.
-    written = set(_NUMBER.findall(page.text))
-    numbers = [*reading.numbers, *(n for n in _NUMBER.findall(reading.line) if n not in written)]
+    numbers = [*reading.numbers, *_numbers_missing(reading.line, page.text, texts)]
     not_found = [
         item
         for item in [*reading.names, *reading.terms]
@@ -318,6 +316,21 @@ def check(reading: PageReading | None, page: PageText) -> Checked:
         not_found = [item for item in not_found if not any(_has_each_word(t, item) for t in texts)]
     item_count = len(reading.names) + len(reading.terms) + len(reading.dates) + len(numbers)
     return Checked(reading, not_found, item_count)
+
+
+def _numbers_missing(line: str, page: str, texts: list[str]) -> list[str]:
+    """Each number of the line that the page does not write in the same way.
+
+    Made alike, the ½ of 12½ and the ⁶ of 10⁶ become digits. So the number counts without them, and
+    with the exponent only where the page has it as a plain digit: 106 for 10⁶.
+    """
+    written = set(_NUMBER.findall(page))
+    return [
+        number
+        for number, raised in re.findall(rf"({_NUMBER.pattern})([⁰¹²³⁴-⁹]*)", line)
+        if number not in written
+        and not (raised and any(_has_number(t, number + raised, date=False) for t in texts))
+    ]
 
 
 def _has_each_word(text: str, item: str) -> bool:
@@ -345,8 +358,9 @@ def _has_each_word(text: str, item: str) -> bool:
     )
 
 
-# Between two words of an item. Another number there belongs to something else.
-_NEAR = r"\D{0,30}?"
+# Between two words of an item. Another number there belongs to something else, and 600 million is
+# not 600 thousand.
+_NEAR = r"(?:(?!\b(?:thousand|million|billion|trillion|libo|milyon|bilyon)\b)\D){0,30}?"
 
 
 def _has_words(text: str, item: str, *, plural: bool) -> bool:

@@ -129,13 +129,7 @@ async def answered_pages(
 
 def _answered(page: Page, questions: list[ReadingQuestion]) -> AnsweredPage:
     said = {q.read: q.page_says for q in questions if q.page_says is not None}
-    # The number is the same one inside a longer item with no answer, as 1341 in "March 1341".
-    numbers = {read: word for read, word in said.items() if read[0].isdigit()}
-    settled = said | {
-        item: _corrected(item, [], numbers)
-        for item in page.not_confirmed
-        if numbers and item not in said
-    }
+    settled = said | _inside_longer_items(page, said)
 
     def each(items: list[str]) -> list[str]:
         # Two items can be the same one after an answer.
@@ -148,12 +142,39 @@ def _answered(page: Page, questions: list[ReadingQuestion]) -> AnsweredPage:
         read_from=page.read_from,
         # After the text, because nobody knows which words of the OCR are the wrong ones.
         text="\n".join([page.text, *_missing_in(page.text, said.values())]),
-        line=_corrected(page.line, items, settled) if page.line and said else page.line,
+        line=(
+            _corrected(page.line, items, _with_plurals(settled, page.terms))
+            if page.line and said
+            else page.line
+        ),
         names=each(page.names),
         terms=each(page.terms),
         dates=each(page.dates),
         numbers=each(page.numbers),
     )
+
+
+def _inside_longer_items(page: Page, said: dict[str, str]) -> dict[str, str]:
+    """Each longer item with no answer, with the corrected number in it, as 1341 in "March 1341".
+
+    The number must be a question only because of that item. The 25 of "25 people" is in a list of
+    its own, so it says nothing about "25 March".
+    """
+    listed = {*page.names, *page.terms, *page.dates, *page.numbers}
+    numbers = {r: word for r, word in said.items() if r[0].isdigit() and r not in listed}
+    open_items = [item for item in page.not_confirmed if item not in said]
+    return {item: _corrected(item, [], numbers) for item in open_items} if numbers else {}
+
+
+def _with_plurals(settled: dict[str, str], terms: list[str]) -> dict[str, str]:
+    """The corrections, also for the plural of a term, which the line can write."""
+    return {_plural(t): _plural(settled[t]) for t in terms if t in settled} | settled
+
+
+def _plural(term: str) -> str:
+    if re.search(r"(?:[sxz]|[cs]h)$", term):
+        return term + "es"
+    return term[:-1] + "ies" if re.search(r"[^aeiou]y$", term) else term + "s"
 
 
 def _corrected(line: str, items: list[str], said: dict[str, str]) -> str:
@@ -180,10 +201,11 @@ def _missing_in(text: str, words: Iterable[str]) -> list[str]:
 
 
 # What can stand before a number with no space. After any other letter, as in CO2, COVID-2, and the
-# label P1 of a graph, the number is part of a name.
+# label P1 of a graph, the number is part of a name. P50 is an amount.
 _BEFORE_A_NUMBER = (
-    r"(?i:(?<=\bphp)|(?<=\busd)|(?<=\bmid-)|(?<=\bpre-)|(?<=\bpost-)|(?<=\bika-))"
-    r"|(?<=\bP)(?=\d[\d,.]{2})"
+    r"(?i:(?<=\bphp)|(?<=\busd)|(?<=\bmid-)|(?<=\bpre-)|(?<=\bpost-)|(?<=\bika-)"
+    r"|(?<=\blate-)|(?<=\bearly-))"
+    r"|(?<=\bP)(?=\d\d|\d,\d)"
 )
 # What cannot stand before and after a number, and a word. A unit can follow a number, as in 25kg.
 # The 5 in 1.5 is part of a number. An accent can be a character of its own.
