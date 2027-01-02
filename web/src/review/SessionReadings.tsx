@@ -14,7 +14,7 @@ function usedFrom({ state, next, late_readings: late }: Teaching, busy: boolean)
   }
   return late === 'next_objective'
     ? 'Suro uses your answer from the next objective on. In an objective that it has started, it uses your answer only after a pause of an hour or more.'
-    : 'Suro has started every objective of this material. So it uses your answer only in what it explains after a pause of an hour or more.';
+    : 'No objective of this material is left to start. So Suro uses your answer only in what it explains after a pause of an hour or more.';
 }
 
 /**

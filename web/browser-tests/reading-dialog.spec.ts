@@ -1,6 +1,6 @@
 import { expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
-import { answerSlowly, box, givePhoto, question } from './reading-support.ts';
+import { answerSlowly, box, givePhoto, question, questions } from './reading-support.ts';
 import { button, messageBox } from './support.ts';
 import { test } from './worker.ts';
 
@@ -60,4 +60,15 @@ test('an answer that gets no reply ends with a reason, and the next one is saved
   await expect(page.getByRole('alert')).toHaveText('Suro did not answer. Try again.');
   await question(page, '25').getByRole('button', { name: 'It says 25' }).click();
   await expect(question(page, '25')).toContainText('You confirmed this.');
+});
+
+test('with a removed objective, the text does not say that Suro started each one', async ({
+  page,
+}) => {
+  await givePhoto(page);
+  await button(page, 'Remove').last().click();
+  await expect(button(page, 'Put back')).toBeVisible();
+  await button(page, 'Start learning').click();
+  await button(page, 'Check readings').click();
+  await expect(questions(page)).toContainText('No objective of this material is left to start.');
 });
