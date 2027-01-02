@@ -13,7 +13,8 @@ import {
 import type { Answer, Material } from './api.ts';
 import { askEvery, askServer, wakeFailures } from './asking.ts';
 import type { Drafts } from './box.ts';
-import { isPdfName, problemOfChoice } from './photos/chosen.ts';
+import { countWords, problemOf } from './given.ts';
+import { problemOfChoice } from './photos/chosen.ts';
 import { isPhotoName, photoTypes } from './photos/photo.ts';
 import { PhotoList } from './photos/PhotoList.tsx';
 import { usePhotos } from './photos/usePhotos.ts';
@@ -47,12 +48,6 @@ type View =
   // Start is true when the learner asked to start the teaching on this page.
   | { name: 'teaching'; id: number; start: boolean };
 
-// The server's limit and messages. The server is the real check: this one only answers fast.
-const sizeLimit = 25 * 1024 * 1024;
-const tooLargeFile = 'This file is larger than 25 MB. Choose a file of 25 MB or less.';
-const tooLongText = 'This text is larger than 25 MB. Paste a shorter text.';
-const notAFileName =
-  'Suro cannot open this type of file. Choose a PDF, or JPG, PNG, or WebP photos, or paste the text.';
 const notTaken = 'Suro did not take the material that you gave.';
 const lostMaterial =
   'Suro did not answer about the material that you gave. Look for it in your sessions, or give it again.';
@@ -61,21 +56,6 @@ const activities: Record<NonNullable<Progress['activity']>, string> = {
   checking_pages: 'Suro is checking the pages.',
   writing_objectives: 'Suro is writing the objectives.',
 };
-
-function countWords(text: string): number {
-  return text.split(/\s+/).filter((word) => word !== '').length;
-}
-
-/** The problem of a file or a text. The server checks the content: this only answers fast. */
-function problemOf(file: File | null, text: string): string | null {
-  if (file === null) {
-    return new TextEncoder().encode(text).length > sizeLimit ? tooLongText : null;
-  }
-  if (!isPdfName(file.name)) {
-    return notAFileName;
-  }
-  return file.size > sizeLimit ? tooLargeFile : null;
-}
 
 /** The material in the address, or 0. A reload finds it again. */
 function addressed(): number {
@@ -132,6 +112,8 @@ export function App() {
   const inForm = useRef<{ session: number | null }>({ session: null });
   // The view on the screen now, for an answer that comes late.
   const latest = useRef(view);
+  // An answer on a reading failed after the learner left its session.
+  const [lost, setLost] = useState<{ id: number; words: string } | null>(null);
   // It changes when the list of sessions is out of date.
   const [listAge, setListAge] = useState(0);
   // The session that the learner asked to delete after a split that did not end. Each click on
@@ -231,6 +213,10 @@ export function App() {
     setView({ name: 'reading', id, wait: 0, opening });
   }
 
+  function onLost(id: number, words: string | null) {
+    setLost((now) => (words === null ? (now?.id === id ? null : now) : { id, words }));
+  }
+
   function showSessions() {
     window.history.replaceState(null, '', window.location.pathname);
     setNotice(null);
@@ -239,6 +225,7 @@ export function App() {
 
   /** A deleted session leaves no message about it, and no address that a reload opens. */
   function onDeleted(id: number) {
+    onLost(id, null);
     if (addressed() !== id) {
       return;
     }
@@ -351,6 +338,8 @@ export function App() {
         start={view.start}
         drafts={drafts}
         notice={notice}
+        lost={lost?.words ?? null}
+        onLost={onLost}
         onSessions={showSessions}
         onReview={() => setView({ name: 'reading', id: view.id, wait: 0, opening: true })}
       />
@@ -360,6 +349,11 @@ export function App() {
   return (
     <main>
       <h1>Suro</h1>
+      {lost !== null && (
+        <p role="alert" className="lost">
+          {lost.words}
+        </p>
+      )}
       {isOpen && view.name !== 'sending' && !giving && (
         <button type="button" onClick={showSessions}>
           Your sessions

@@ -1,8 +1,7 @@
-import { use, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { getMaterial, noAnswer, skipReadings } from '../api.ts';
 import type { Answer, Material, Teaching } from '../api.ts';
 import type { Drafts } from '../box.ts';
-import { LostAnswersContext } from './LostAnswers.tsx';
 import { Readings } from './Readings.tsx';
 import { notSaved, useSteps, useTypedReadings } from './useReadings.ts';
 import './review.css';
@@ -28,18 +27,23 @@ export function SessionReadings({
   teaching,
   busy,
   drafts,
+  lost,
+  onLost,
 }: {
   materialId: number;
   teaching: Teaching;
   busy: boolean;
   drafts: Drafts;
+  /** What Suro says about an answer that failed after the learner left. */
+  lost: string | null;
+  /** The screen that sent an answer is gone. Null: the learner saw the readings again. */
+  onLost: (id: number, words: string | null) => void;
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const [material, setMaterial] = useState<Material | null>(null);
   const [alert, setAlert] = useState<string | null>(null);
   const typed = useTypedReadings(drafts.get(materialId)?.readings);
-  const { inTurn } = useSteps();
-  const { tell, forget } = use(LostAnswersContext);
+  const { inTurn, given } = useSteps();
   // The learner left the session, and an answer can still be on its way.
   const hasLeft = useRef(false);
   // The newest answers, for a click that waited for the request before it.
@@ -75,6 +79,18 @@ export function SessionReadings({
     setMaterial(now);
   }
 
+  /** Says why Suro did not take a click, also when this screen is gone. */
+  function tell(problem: string) {
+    setAlert(problem);
+    if (hasLeft.current) {
+      const name = latest.current?.session_name ?? '';
+      onLost(
+        materialId,
+        `Suro may not have all your answers on the readings of “${name}”. ${problem}`,
+      );
+    }
+  }
+
   /** Sends one request in its turn, and shows its reply or the problem. */
   function act(request: () => Promise<Answer<Material>>, done?: () => void) {
     void inTurn(async () => {
@@ -83,6 +99,10 @@ export function SessionReadings({
       if (answer?.ok === true) {
         done?.();
         show(answer.value);
+        if (!hasLeft.current) {
+          // The learner sees here what Suro has.
+          onLost(materialId, null);
+        }
         return true;
       }
       // The answer can be saved, and only the reply was lost.
@@ -90,12 +110,9 @@ export function SessionReadings({
       if (now?.ok === true) {
         show(now.value);
       }
-      const problem = answer === null ? noAnswer : answer.message;
-      setAlert(problem);
-      if (hasLeft.current) {
-        const name = latest.current?.session_name ?? '';
-        const words = `Suro may not have all your answers on the readings of “${name}”. ${problem}`;
-        tell({ materialId, words });
+      // The learner can have deleted the session since.
+      if (now?.ok !== false || !hasLeft.current) {
+        tell(answer === null ? noAnswer : answer.message);
       }
       return false;
     });
@@ -109,7 +126,7 @@ export function SessionReadings({
       const now = await getMaterial(materialId).catch(() => null);
       if (now?.ok === true) {
         show(now.value);
-        forget(materialId);
+        onLost(materialId, null);
       } else if (dialog.current?.open === true) {
         setAlert(now === null ? noAnswer : now.message);
       }
@@ -121,7 +138,7 @@ export function SessionReadings({
     void inTurn(() => {
       const isStopped = typed.stops(latest.current?.readings ?? []);
       if (isStopped) {
-        setAlert(notSaved);
+        tell(notSaved);
       }
       return Promise.resolve(!isStopped);
     });
@@ -166,6 +183,7 @@ export function SessionReadings({
                   material={material}
                   disabled={false}
                   act={act}
+                  given={given}
                   typed={typed}
                   onSkipAll={skipAll}
                   after={title}
@@ -173,9 +191,9 @@ export function SessionReadings({
                 />
               )}
             </div>
-            {alert !== null && (
+            {(alert ?? lost) !== null && (
               <p className="problem" role="alert">
-                {alert}
+                {alert ?? lost}
               </p>
             )}
           </>

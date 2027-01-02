@@ -69,6 +69,8 @@ export function Teaching({
   start,
   drafts,
   notice,
+  lost,
+  onLost,
   onSessions,
   onReview,
 }: {
@@ -77,6 +79,9 @@ export function Teaching({
   drafts: Drafts;
   /** What Suro says about the material that the learner gave again. */
   notice: string | null;
+  /** What Suro says about an answer on a reading that failed after the learner left. */
+  lost: string | null;
+  onLost: (id: number, words: string | null) => void;
   onSessions: () => void;
   /** Back to the objectives, which stay open to a change until the teaching has started. */
   onReview: () => void;
@@ -216,9 +221,16 @@ export function Teaching({
             teaching={teaching}
             busy={busy}
             drafts={drafts}
+            lost={lost}
+            onLost={onLost}
           />
         )}
       </header>
+      {lost !== null && (
+        <p className="next notice problem lost" role="alert">
+          {lost}
+        </p>
+      )}
       {notice !== null && (
         <p className="next notice" role="status">
           {notice}
