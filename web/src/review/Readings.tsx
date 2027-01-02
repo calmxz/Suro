@@ -14,6 +14,11 @@ function answerWords({ answer, typed }: Reading): string {
   return answer === 'confirmed' ? 'You confirmed this.' : 'You skipped this.';
 }
 
+/** Whether the learner typed something here that Suro does not have. */
+export function isUnsaved({ typed }: Reading, text: string | undefined): boolean {
+  return text !== undefined && text.trim() !== '' && text.trim() !== typed;
+}
+
 /** Gives the focus a place when this change removed the button or the box that had it. */
 function useKeptFocus(
   state: boolean,
@@ -153,7 +158,11 @@ export function Readings({
       </p>
       {shown.map((reading) => {
         const text = texts[reading.id] ?? reading.typed ?? '';
-        const isOpen = reading.answer === null || changing.includes(reading.id);
+        const isOpen =
+          reading.answer === null ||
+          changing.includes(reading.id) ||
+          // The learner left the review with this text, and came back.
+          isUnsaved(reading, texts[reading.id]);
         const label = `reading-${reading.id}`;
         const url = readingPicture(material.id, reading.id);
         return (

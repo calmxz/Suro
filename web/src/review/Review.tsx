@@ -16,7 +16,7 @@ import type { Answer, Material, PracticeType } from '../api.ts';
 import { askEvery, askServer } from '../asking.ts';
 import { requestFor, sentOf, withRequest } from '../box.ts';
 import type { Drafts, Sent } from '../box.ts';
-import { Readings } from './Readings.tsx';
+import { isUnsaved, Readings } from './Readings.tsx';
 import '../base.css';
 import './review.css';
 
@@ -307,7 +307,9 @@ export function Review({
   /** Runs the step, unless a typed answer is not saved. It says so once for the same texts. */
   function unlessUnsaved(step: () => void) {
     void inTurn(() => {
-      const left = Object.entries(typed.current).filter(([, words]) => words.trim() !== '');
+      const left = latest.current.readings
+        .filter((reading) => isUnsaved(reading, typed.current[reading.id]))
+        .map(({ id }) => [id, typed.current[id]]);
       const texts = JSON.stringify(left);
       if (left.length === 0 || texts === named.current) {
         return Promise.resolve(true);
