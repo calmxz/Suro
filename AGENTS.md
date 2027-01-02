@@ -22,7 +22,6 @@ These locations override any global rule.
 - Get the owner's approval before a paid run, other than the learner run of `docs/agents/finish-ticket.md` and the picture calls of `docs/agents/pull-request.md`, and before a step that is hard to undo and that the ticket does not name.
 - Before you create or change an online service, such as a bucket, a database, or a scheduled job, tell the owner what it deletes for good, what it can cost at most and which limit stops it, and which data has no backup.
 - Before code goes straight to `main`, run the full check on this computer, as `docs/agents/checks.md` describes.
-- Use `claude-mem:do`, `claude-mem:build`, and `claude-mem:handoff` only when the owner types the command.
 
 ## Commands
 
