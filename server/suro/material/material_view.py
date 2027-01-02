@@ -75,6 +75,8 @@ class MaterialView(BaseModel):
     unchecked_pages: list[int]
     # The readings that Suro asks the learner about, in the order of the screen.
     readings: list[ReadingView]
+    # The learner chose "Skip all", so the screen does not show the questions any more.
+    readings_closed: bool
     # The types of practice question that the learner prefers. Empty: Suro chooses.
     question_types: list[PracticeType]
     # The learner's last request to change the objectives. None before the first one.
@@ -117,6 +119,7 @@ async def material_view_in(db: AsyncSession, now: datetime, material_id: int) ->
     if material is None:
         raise HTTPException(404, NO_MATERIAL)
     objectives = await review_objectives(db, material_id)
+    questions = await questions_of(db, material_id)
     pages = (
         await db.execute(
             select(Page.number, Page.unreadable_reason, Page.read_from)
@@ -147,9 +150,9 @@ async def material_view_in(db: AsyncSession, now: datetime, material_id: int) ->
         has_readable_pages=await has_readable_pages(db, material_id),
         unchecked_pages=[page.number for page in to_read if page.read_from == "picture"],
         readings=[
-            ReadingView.model_validate(question, from_attributes=True)
-            for question in await questions_of(db, material_id)
+            ReadingView.model_validate(question, from_attributes=True) for question in questions
         ],
+        readings_closed=any(question.closed for question in questions),
         question_types=cast("list[PracticeType]", material.question_types),
         change=change_view(material, expired=step_expired(material, now)),
     )

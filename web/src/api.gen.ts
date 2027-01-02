@@ -230,7 +230,7 @@ export interface paths {
         put?: never;
         /**
          * Skip Readings
-         * @description Skips each question that has no answer.
+         * @description Skips each question that has no answer, and closes the list.
          */
         post: operations["skipReadings"];
         delete?: never;
@@ -269,7 +269,7 @@ export interface paths {
         };
         /**
          * Reading Picture
-         * @description The part of the page around the closest line of the OCR, or the whole page.
+         * @description The part of the page around a line of the OCR that is like the item, or the whole page.
          */
         get: operations["readingPicture"];
         put?: never;
@@ -937,6 +937,8 @@ export interface components {
             unchecked_pages: number[];
             /** Readings */
             readings: components["schemas"]["ReadingView"][];
+            /** Readings Closed */
+            readings_closed: boolean;
             /** Question Types */
             question_types: ("explain" | "apply" | "work_a_problem" | "compare" | "choose_and_give_reason" | "multiple_choice" | "identification")[];
             change: components["schemas"]["ChangeView"] | null;
@@ -2125,7 +2127,9 @@ export interface operations {
     };
     readingPicture: {
         parameters: {
-            query?: never;
+            query?: {
+                whole?: boolean;
+            };
             header?: never;
             path: {
                 material_id: number;

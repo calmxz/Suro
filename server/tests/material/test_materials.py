@@ -182,6 +182,7 @@ async def test_a_full_split_is_saved_and_returned_in_suros_order(
         "has_readable_pages": True,
         "unchecked_pages": [],
         "readings": [],
+        "readings_closed": False,
         "question_types": [],
         "change": None,
     }

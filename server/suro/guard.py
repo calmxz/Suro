@@ -43,12 +43,16 @@ BODY_LIMITS_BY_END = {
     "/gap/ask": (6 * teaching.MESSAGE_LIMIT + 1024, teaching.TOO_LONG_MESSAGE),
     "/gap/answers": (6 * teaching.MESSAGE_LIMIT + 1024, teaching.TOO_LONG_MESSAGE),
 }
+# An answer to a question on a reading, whose path ends with the number of the question.
+READING_LIMIT = (6 * 1024, teaching.TOO_LONG_MESSAGE)
 DEFAULT_BODY_LIMIT = (intake.SIZE_LIMIT + 1024 * 1024, intake.TOO_LARGE_FILE)
 
 
 def body_limit(path: str) -> tuple[int, tuple[int, str]]:
     if path in BODY_LIMITS:
         return BODY_LIMITS[path]
+    if "/readings/" in path:
+        return READING_LIMIT
     ends = (limit for end, limit in BODY_LIMITS_BY_END.items() if path.endswith(end))
     return next(ends, DEFAULT_BODY_LIMIT)
 

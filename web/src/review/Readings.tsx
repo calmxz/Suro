@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
+import type { ReactNode, RefObject } from 'react';
 import { answerReading, readingPicture, skipReadings } from '../api.ts';
 import type { Answer, Material } from '../api.ts';
 
@@ -13,33 +14,72 @@ function answerWords({ answer, typed }: Reading): string {
   return answer === 'confirmed' ? 'You confirmed this.' : 'You skipped this.';
 }
 
+/** Gives the focus a place when this change removed the button or the box that had it. */
+function useKeptFocus(state: boolean, place: RefObject<HTMLElement | null>) {
+  const before = useRef(state);
+  useLayoutEffect(() => {
+    // The learner can have gone on to something else, which keeps the focus.
+    if (before.current !== state && document.activeElement === document.body) {
+      place.current?.focus();
+    }
+    before.current = state;
+  }, [state, place]);
+}
+
+function Question({
+  label,
+  isOpen,
+  children,
+}: {
+  label: string;
+  isOpen: boolean;
+  children: ReactNode;
+}) {
+  const place = useRef<HTMLDivElement>(null);
+  useKeptFocus(isOpen, place);
+  return (
+    <div ref={place} tabIndex={-1} className="reading" role="group" aria-labelledby={label}>
+      {children}
+    </div>
+  );
+}
+
 /** The readings of a scan or a photo that the learner can correct before the teaching starts. */
 export function Readings({
   material,
   disabled,
   act,
+  texts,
+  onType,
+  after,
 }: {
   material: Material;
   disabled: boolean;
   /** Sends a request after the ones before it, and then shows its reply or the problem. */
   act: (request: () => Promise<Answer<Material>>, done: () => void) => void;
+  /** What the learner typed for each reading, also when it is not saved. */
+  texts: Record<number, string>;
+  onType: (id: number, text: string) => void;
+  /** What gets the focus when the list closes. */
+  after: RefObject<HTMLElement | null>;
 }) {
-  const { readings } = material;
+  const { readings, readings_closed: closed } = material;
   const open = readings.filter((reading) => reading.answer === null);
-  // "Skip all" leaves no open question and a skipped one, also after a reload.
-  const [closed, setClosed] = useState(
-    open.length === 0 && readings.some((reading) => reading.answer === 'skipped'),
-  );
   const [first, setFirst] = useState(0);
-  // What the learner typed for each reading. It stays after a refusal and on the other pages.
-  const [texts, setTexts] = useState<Record<number, string>>({});
   // The answered questions that the learner opened again.
   const [changing, setChanging] = useState<Array<number>>([]);
+  const title = useRef<HTMLHeadingElement>(null);
+  useKeptFocus(closed, after);
   if (closed || readings.length === 0) {
     return null;
   }
   const unsure = readings.filter(({ answer }) => answer === null || answer === 'skipped').length;
   const shown = readings.slice(first, first + shownAtOnce);
+
+  function turnTo(next: number) {
+    setFirst(next);
+    title.current?.focus();
+  }
 
   function give(reading: Reading, answer: NonNullable<Reading['answer']>, typed?: string) {
     act(
@@ -50,7 +90,7 @@ export function Readings({
 
   return (
     <section className="readings" aria-labelledby="readings-title">
-      <h3 id="readings-title">
+      <h3 ref={title} id="readings-title" tabIndex={-1}>
         {unsure === 0
           ? 'You checked each reading that Suro was not sure of'
           : `Suro is not sure of ${unsure} ${unsure === 1 ? 'reading' : 'readings'}`}
@@ -66,16 +106,19 @@ export function Readings({
         const label = `reading-${reading.id}`;
         const url = readingPicture(material.id, reading.id);
         return (
-          <div key={reading.id} className="reading" role="group" aria-labelledby={label}>
+          <Question key={reading.id} label={label} isOpen={isOpen}>
             <h4 id={label}>
               Page {reading.page}: “{reading.read}”
             </h4>
             <p>
               Suro read “{reading.read}” on this page, but its check of the text did not find it.
             </p>
-            <a href={url} target="_blank" rel="noreferrer">
-              <img src={url} alt={`Where “${reading.read}” can be on page ${reading.page}`} />
-            </a>
+            <img src={url} alt={`Where “${reading.read}” can be on page ${reading.page}`} />
+            <p>
+              <a href={`${url}?whole=true`} target="_blank" rel="noreferrer">
+                See the whole page
+              </a>
+            </p>
             <div aria-live="polite">
               {!isOpen && <p className="answer">{answerWords(reading)}</p>}
             </div>
@@ -103,10 +146,7 @@ export function Readings({
                     maxLength={200}
                     value={text}
                     readOnly={disabled}
-                    onChange={(event) => {
-                      const { value } = event.target;
-                      setTexts((now) => ({ ...now, [reading.id]: value }));
-                    }}
+                    onChange={(event) => onType(reading.id, event.target.value)}
                   />
                 </label>
                 <button type="submit" disabled={disabled}>
@@ -122,7 +162,7 @@ export function Readings({
                 Change
               </button>
             )}
-          </div>
+          </Question>
         );
       })}
       <div className="actions">
@@ -131,7 +171,7 @@ export function Readings({
             <button
               type="button"
               disabled={first === 0}
-              onClick={() => setFirst(first - shownAtOnce)}
+              onClick={() => turnTo(first - shownAtOnce)}
             >
               Previous
             </button>
@@ -141,7 +181,7 @@ export function Readings({
             <button
               type="button"
               disabled={first + shownAtOnce >= readings.length}
-              onClick={() => setFirst(first + shownAtOnce)}
+              onClick={() => turnTo(first + shownAtOnce)}
             >
               Next
             </button>
@@ -154,7 +194,7 @@ export function Readings({
             onClick={() =>
               act(
                 () => skipReadings(material.id),
-                () => setClosed(true),
+                () => {},
               )
             }
           >

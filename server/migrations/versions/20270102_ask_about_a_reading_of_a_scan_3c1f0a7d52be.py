@@ -29,6 +29,7 @@ def upgrade() -> None:
         sa.Column("read", sa.String(), nullable=False),
         sa.Column("answer", sa.String(), nullable=True),
         sa.Column("typed", sa.String(), nullable=True),
+        sa.Column("closed", sa.Boolean(), server_default=sa.text("false"), nullable=False),
         sa.ForeignKeyConstraint(
             ["material_id"],
             ["materials.id"],

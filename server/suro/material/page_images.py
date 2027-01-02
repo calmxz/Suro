@@ -109,11 +109,12 @@ def _jpeg(document: pypdfium2.PdfDocument, number: int) -> bytes:
 
 
 def part_of(image: bytes, box: Box) -> bytes:
-    """A JPEG of this place on the image, with about two lines around it."""
+    """A JPEG of this place on the image, with some lines around it."""
     page = Image.open(io.BytesIO(image))
     left, right = box[0] * page.width, box[2] * page.width
     top, bottom = box[1] * page.height, box[3] * page.height
-    margin = max(2 * (bottom - top), LONGEST_SIDE / 50)
+    # About two lines, and less around a very large one, which would bring the whole page.
+    margin = min(max(2 * (bottom - top), LONGEST_SIDE / 50), LONGEST_SIDE / 10)
     part = page.crop(
         (
             max(0, int(left - margin)),

@@ -135,6 +135,8 @@ export function Review({
   );
   // Each request for a change that the screen sent. Suro can have taken it since.
   const [unended, setUnended] = useState(draft?.box === 'change' ? draft.unended : []);
+  const [readingTexts, setReadingTexts] = useState(draft?.readings ?? {});
+  const title = useRef<HTMLHeadingElement>(null);
   const [opening, setOpening] = useState(false);
   // The newest objectives, for a click that waited for the request before it.
   const latest = useRef(first);
@@ -157,8 +159,8 @@ export function Review({
   }
 
   useEffect(() => {
-    drafts.set(first.id, { box: 'change', text, sent, unended });
-  }, [drafts, first.id, text, sent, unended]);
+    drafts.set(first.id, { box: 'change', text, sent, unended, readings: readingTexts });
+  }, [drafts, first.id, text, sent, unended, readingTexts]);
 
   useEffect(() => {
     if (sent === null || sent.told) {
@@ -353,7 +355,9 @@ export function Review({
 
   return (
     <section className="review" aria-labelledby="session-name">
-      <h2 id="session-name">{material.session_name}</h2>
+      <h2 ref={title} id="session-name" tabIndex={-1}>
+        {material.session_name}
+      </h2>
       <p>
         Suro teaches these objectives in this order. Start learning if they suit you, or change them
         first. You cannot change them after you start.
@@ -367,6 +371,9 @@ export function Review({
             return show(now);
           })
         }
+        texts={readingTexts}
+        onType={(id, typed) => setReadingTexts((now) => ({ ...now, [id]: typed }))}
+        after={title}
       />
       <ol className="kept">
         {kept.map((objective, place) => (

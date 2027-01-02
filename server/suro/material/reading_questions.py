@@ -9,7 +9,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Literal
 
-from sqlalchemy import ForeignKey, String, select
+from sqlalchemy import ForeignKey, String, false, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -35,6 +35,8 @@ class ReadingQuestion(Base):
     answer: Mapped[Answer | None] = mapped_column(String)
     # What the page says, for the answer "typed".
     typed: Mapped[str | None]
+    # "Skip all" skipped it, which closes the list for good.
+    closed: Mapped[bool] = mapped_column(default=False, server_default=false())
 
     @property
     def confirmed(self) -> str | None:
@@ -126,16 +128,18 @@ async def answered_pages(
 def _answered(page: Page, questions: list[ReadingQuestion]) -> AnsweredPage:
     said = {q.read: q.confirmed for q in questions if q.confirmed is not None}
 
-    def each(texts: list[str]) -> list[str]:
-        return [_corrected(text, said) for text in texts]
+    def each(items: list[str]) -> list[str]:
+        # Two items can be the same one after an answer.
+        return list(dict.fromkeys(said.get(item, item) for item in items)) if said else items
 
+    items = [*page.names, *page.terms, *page.dates, *page.numbers, *page.not_confirmed]
     return AnsweredPage(
         number=page.number,
         unreadable_reason=page.unreadable_reason,
         read_from=page.read_from,
         # After the text, because nobody knows which words of the OCR are the wrong ones.
         text="\n".join([page.text, *said.values()]),
-        line=page.line and _corrected(page.line, said),
+        line=_corrected(page.line, items, said) if page.line and said else page.line,
         names=each(page.names),
         terms=each(page.terms),
         dates=each(page.dates),
@@ -144,24 +148,30 @@ def _answered(page: Page, questions: list[ReadingQuestion]) -> AnsweredPage:
     )
 
 
-def _corrected(text: str, said: dict[str, str]) -> str:
-    """The text with what the page says in place of each reading, as whole words.
+def _corrected(line: str, items: list[str], said: dict[str, str]) -> str:
+    """The line with what the page says in place of each item that the learner answered.
 
-    It is one pass, the longest reading first: no correction changes another one, and a confirmed
-    "March 1341" stays when "1341" alone is corrected.
+    It is one pass over every item of the page, the longest first. So no correction changes
+    another one, or another item, such as "Juan Luna" when only "Luna" is corrected.
     """
-    if not said:
-        return text
-    # A term can start a sentence.
-    forms = {_capital(read): _capital(word) for read, word in said.items()} | said
+    # An item can start a sentence.
+    forms = {_capital(read): _capital(word) for read, word in said.items()}
+    forms |= {item: item for item in items if item} | said
     pattern = "|".join(
-        # A number never stands inside a longer one, such as 5 in 1.5.
-        (r"(?<!\w)(?<!\d[.,])" if form[:1].isalnum() else "")
+        _EDGES[form[0].isdigit()][0] * form[0].isalnum()
         + re.escape(form)
-        + (r"(?!\w)(?![.,]\d)" if form[-1:].isalnum() else "")
+        + _EDGES[form[-1].isdigit()][1] * form[-1].isalnum()
         for form in sorted(forms, key=len, reverse=True)
     )
-    return re.sub(pattern, lambda found: forms[found[0]], text)
+    return re.sub(pattern, lambda found: forms[found[0]], line)
+
+
+# What cannot stand before and after an item in the line. A letter can stand beside a number, as in
+# 25kg, but no number stands inside a longer one, as 5 in 1.5. An accent can be its own character.
+_EDGES = {
+    True: (r"(?<!\d)(?<!\d[.,])", r"(?!\d)(?![.,]\d)"),
+    False: (r"(?<!\w)", r"(?![\w\u0300-\u036f])"),
+}
 
 
 def _capital(text: str) -> str:

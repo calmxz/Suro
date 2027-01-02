@@ -23,8 +23,9 @@ NO_QUESTION = "Suro has no such question on a reading."
 NOTHING_TYPED = "Type what the page says first."
 TYPED_LIMIT = 200
 TOO_LONG_TYPED = f"This is longer than {TYPED_LIMIT} characters. Type only what the page says here."
-# Below this likeness, no line of the OCR is about the item, and a part of the page would mislead.
-ALIKE = 0.5
+# Below this likeness, no line of the OCR is about the item, and a part of the page would mislead. One
+# wrong letter of four gives 0.75, and "Milan" gets 0.6 from "killed many".
+ALIKE = 0.7
 
 
 class ReadingAnswer(BaseModel):
@@ -45,6 +46,12 @@ def closest_box(read: str, text: str, boxes: list[Box]) -> Box | None:
         line = line.casefold()
         best = 0.0
         for start in range(max(1, len(line) - len(read) + 1)):
+            # The 80 in 1800 is not the number 80.
+            ends = (start, start + len(read))
+            if any(
+                line[max(0, end - 1) : end + 1].isdecimal() and 0 < end < len(line) for end in ends
+            ):
+                continue
             matcher.set_seq1(line[start : start + len(read)])
             best = max(best, matcher.ratio())
         return best
@@ -68,13 +75,13 @@ def add_reading_routes(app: FastAPI, database: Database, outside: OutsideService
         responses={status: refusals[status] for status in (404, 409)},
     )
     async def skip_readings(material_id: int) -> MaterialView:
-        """Skips each question that has no answer."""
+        """Skips each question that has no answer, and closes the list."""
         async with database.transaction() as db:
             await open_review(db, outside, material_id)
             await db.execute(
                 update(ReadingQuestion)
                 .where(ReadingQuestion.material_id == material_id, ReadingQuestion.answer.is_(None))
-                .values(answer="skipped")
+                .values(answer="skipped", closed=True)
             )
         return await material_view(database, outside.clock, material_id)
 
@@ -109,8 +116,10 @@ def add_reading_routes(app: FastAPI, database: Database, outside: OutsideService
         response_class=Response,
         responses={200: {"content": {"image/jpeg": {}}}, 404: refusals[404]},
     )
-    async def reading_picture(material_id: int, reading_id: int) -> Response:
-        """The part of the page around the closest line of the OCR, or the whole page."""
+    async def reading_picture(
+        material_id: int, reading_id: int, *, whole: bool = False
+    ) -> Response:
+        """The part of the page around a line of the OCR that is like the item, or the whole page."""
         async with database.transaction() as db:
             found = (
                 await db.execute(
@@ -132,7 +141,9 @@ def add_reading_routes(app: FastAPI, database: Database, outside: OutsideService
             raise HTTPException(404, NO_QUESTION)
         data = await outside.storage.load(found.Material.copy_path)
         [image] = await page_images(data, [found.number])
-        box = await asyncio.to_thread(closest_box, found.read, found.text, found.boxes)
+        box = None
+        if not whole:
+            box = await asyncio.to_thread(closest_box, found.read, found.text, found.boxes)
         if box is not None:
             image = await asyncio.to_thread(part_of, image, box)
         return Response(image, media_type="image/jpeg")
