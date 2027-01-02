@@ -70,13 +70,13 @@ export function Readings({
   given: Map<number, GivenAnswer>;
   /** Skips every open question, unless a typed answer is not saved. */
   onSkipAll: () => void;
-  typed: Pick<TypedReadings, 'texts' | 'acts' | 'note' | 'type'>;
+  typed: Pick<TypedReadings, 'texts' | 'acts' | 'note' | 'type' | 'forget'>;
   /** What gets the focus when the list closes. */
   after: RefObject<HTMLElement | null>;
   /** During the session: from when Suro uses an answer. The learner then asked for the list. */
   usedFrom?: string;
 }) {
-  const { texts, acts, note, type } = typed;
+  const { texts, acts, note, type, forget } = typed;
   const { readings, readings_closed: closed } = material;
   const hasOpen = readings.some(({ answer }) => answer === null);
   const [first, setFirst] = useState(0);
@@ -132,13 +132,17 @@ export function Readings({
     act(
       () => answerReading(material.id, id, now, seen),
       () => {
+        // Its reply shows it, so the next click sees the reading on the screen again.
+        if (given.get(id) === now) {
+          given.delete(id);
+        }
         const isLast = acts.current[id] === before;
         setChanging((now) => {
           const others = now.filter((other) => other !== id);
           return isLast ? others : [...others, id];
         });
         if (isLast) {
-          type(id, undefined);
+          forget(id, texts[id]);
         }
       },
     );

@@ -503,7 +503,7 @@ export function App() {
             key={view.material.id}
             first={view.material}
             drafts={drafts}
-            onReadingSaved={() => onLost(view.material.id, null)}
+            onLost={onLost}
             onStart={() => setView({ name: 'teaching', id: view.material.id, start: true })}
             onStarted={() =>
               // The answer can come after the learner left this review.

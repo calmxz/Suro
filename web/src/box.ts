@@ -76,8 +76,6 @@ export type Draft = {
   text: string;
   sent: Sent | null;
   unended: Array<Request>;
-  /** What the learner typed for each question on a reading and did not save, by its ID. */
-  readings?: Record<number, string>;
 };
 
 /**

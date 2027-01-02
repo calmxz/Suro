@@ -220,7 +220,6 @@ export function Teaching({
             materialId={materialId}
             teaching={teaching}
             busy={busy}
-            drafts={drafts}
             lost={lost}
             onLost={onLost}
           />

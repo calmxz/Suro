@@ -1,7 +1,13 @@
-import { useRef, useState } from 'react';
+import { useRef, useState, useSyncExternalStore } from 'react';
 import type { GivenAnswer, Material } from '../api.ts';
 
 type Reading = Material['readings'][number];
+
+/** What the other screens say when an answer failed after the learner left the readings. */
+export function lostWords(sessionName: string): string {
+  // Not why it failed: those words can ask for a click that the other screens do not have.
+  return `Suro may not have all your answers on the readings of “${sessionName}”. Check them again.`;
+}
 
 /** What the alert adds when a problem dropped the clicks that waited. */
 export const restNotTaken = 'Suro did not take what you clicked after that.';
@@ -44,10 +50,24 @@ export function isUnsaved({ typed }: Reading, text: string | undefined): boolean
   return text !== undefined && text.trim() !== '' && text.trim() !== typed;
 }
 
-/** What the learner typed for each reading and did not save, by its ID. */
-export function useTypedReadings(first: Record<number, string> | undefined) {
-  const [texts, setTexts] = useState(first ?? {});
-  const latest = useRef(texts);
+type Texts = Record<number, string>;
+
+// What the learner typed for each reading of a material and did not save, by their IDs. The review
+// and the dialog of the session share it, and so does a screen that the learner left: a copy in
+// each of them would bring a replaced text back. A reload of the page loses it.
+const kept = new Map<number, Texts>();
+const noTexts: Texts = {};
+const listeners = new Set<() => void>();
+
+function listen(listener: () => void) {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+/** What the learner typed for the readings of this material, and what they did with it. */
+export function useTypedReadings(materialId: number) {
+  const now = () => kept.get(materialId) ?? noTexts;
+  const texts = useSyncExternalStore(listen, now);
   // What the learner did in each question. An answer from before it does not close the box, also
   // when the list closed and opened again since.
   const acts = useRef<Record<number, number>>({});
@@ -59,32 +79,43 @@ export function useTypedReadings(first: Record<number, string> | undefined) {
     acts.current[id] = (acts.current[id] ?? 0) + 1;
   }
 
-  /** What is in the box now. Undefined once Suro saved the text. */
-  function type(id: number, words: string | undefined) {
-    if (words !== undefined) {
-      note(id);
+  function keep(next: Texts) {
+    kept.set(materialId, next);
+    for (const listener of listeners) {
+      listener();
     }
-    const { [id]: _, ...others } = latest.current;
-    latest.current = words === undefined ? others : { ...others, [id]: words };
-    setTexts(latest.current);
+  }
+
+  /** What is in the box now. */
+  function type(id: number, words: string) {
+    note(id);
+    keep({ ...now(), [id]: words });
+  }
+
+  /** Suro saved an answer in place of this text. A newer text stays, also one of another screen. */
+  function forget(id: number, words: string | undefined) {
+    const { [id]: text, ...others } = now();
+    if (text !== undefined && text === words) {
+      keep(others);
+    }
   }
 
   /** Stops a click when a typed answer is not saved. It says so once for the same texts. */
   function stops(readings: Array<Reading>, tell: (problem: string) => void): boolean {
     const left = readings.flatMap((reading) => {
-      const text = latest.current[reading.id];
+      const text = now()[reading.id];
       return isUnsaved(reading, text) ? [[reading.id, text]] : [];
     });
-    const now = JSON.stringify(left);
-    if (left.length === 0 || now === named.current) {
+    const names = JSON.stringify(left);
+    if (left.length === 0 || names === named.current) {
       return false;
     }
-    named.current = now;
+    named.current = names;
     tell(notSaved);
     return true;
   }
 
-  return { texts, now: () => latest.current, acts, note, type, stops };
+  return { texts, acts, note, type, forget, stops };
 }
 
 export type TypedReadings = ReturnType<typeof useTypedReadings>;

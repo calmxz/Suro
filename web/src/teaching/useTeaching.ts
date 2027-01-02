@@ -112,8 +112,7 @@ export function useTeaching(materialId: number, start: boolean, drafts: Drafts) 
   const loaded = teaching !== null;
   useEffect(() => {
     if (loaded) {
-      // The typed answers on readings stay: the review and the dialog have them.
-      drafts.set(materialId, { ...drafts.get(materialId), box: textBox, text, sent, unended });
+      drafts.set(materialId, { box: textBox, text, sent, unended });
     }
   }, [drafts, materialId, loaded, textBox, text, sent, unended]);
 

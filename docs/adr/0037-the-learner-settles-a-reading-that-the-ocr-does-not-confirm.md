@@ -19,7 +19,7 @@ The owner decided points 1 to 6, and 10, on 2027-01-02. The other points are the
 7. **The text layer gets an answer at its end.** No code knows which words of the OCR are the wrong ones, and a first version that replaced similar words deleted right ones.
 8. **The picture is the part of the page around the line of the OCR that is most like the item.** With no similar line, it is the whole page. Each question has a link to the whole page, because the part is only a guess.
 9. **An answer never replaces a newer one that the learner did not see.** Each request says which answer it replaces, as the learner saw it at the click. The server refuses it when it has another one by then. A request can hang and arrive after the learner has answered again, also from a screen that they left.
-10. **When an answer fails after the learner left the session,** a message says so on each screen, until the learner sees the readings again, deletes the session, or reloads the page. It shows only the latest failure.
+10. **When an answer fails after the learner left the session or the review,** a message says so on each screen, until the learner sees the readings again, deletes the session, or reloads the page. It shows only the latest failure.
 
 ## Considered options
 
@@ -36,7 +36,7 @@ The owner decided points 1 to 6, and 10, on 2027-01-02. The other points are the
 - After the last objective has started, a new answer reaches the tutor only after a pause of an hour in the conversation of an objective.
 - An answer that hangs, while the learner changes the question to another answer and back to the one before, can still replace it. Nobody has seen this.
 - A tab from before this change sends no answer that it saw, so its late answer can still replace a newer one.
-- At the review, no message says that an answer failed after the learner left. The session has this message.
+- At the review, an answer that still waits for its turn behind another one is dropped without a message when the learner leaves.
 - An answer while Suro starts an objective can come before or after Suro reads the index for its first message. The saved message shows which one Suro used.
 - The tutor and the judge still look at the photo, and can misread it again. An answer mainly helps Suro to find a page.
 - On 14 simulated photos, all 15 readings that Suro asked about were right. Most often, the OCR had missed or misread something. With point 6, 11 questions are left, and 409 of 430 planted wrong digits still bring a question. On 69 real pages, point 6 hides less than 1% of the wrong numbers with the word beside them. For 6 of the 11 questions, the learner sees the whole page, because the OCR has no similar line. Nobody has tried real phone photos or Filipino text: [Test the reading on real materials](https://github.com/calmxz/Suro/issues/102) does.

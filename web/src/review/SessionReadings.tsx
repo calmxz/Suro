@@ -1,9 +1,8 @@
 import { memo, useEffect, useRef, useState } from 'react';
 import { getMaterial, noAnswer, skipReadings } from '../api.ts';
 import type { Answer, Material, Teaching } from '../api.ts';
-import type { Drafts } from '../box.ts';
 import { Readings } from './Readings.tsx';
-import { restNotTaken, useSteps, useTypedReadings } from './useReadings.ts';
+import { lostWords, restNotTaken, useSteps, useTypedReadings } from './useReadings.ts';
 import './review.css';
 
 /** From when Suro uses an answer that the learner gives now. */
@@ -28,14 +27,12 @@ export const SessionReadings = memo(function SessionReadings({
   materialId,
   teaching,
   busy,
-  drafts,
   lost,
   onLost,
 }: {
   materialId: number;
   teaching: Teaching;
   busy: boolean;
-  drafts: Drafts;
   /** What Suro says about an answer that failed after the learner left. */
   lost: string | null;
   /** The screen that sent an answer is gone. Null: the learner saw the readings again. */
@@ -44,7 +41,7 @@ export const SessionReadings = memo(function SessionReadings({
   const [isOpen, setIsOpen] = useState(false);
   const [material, setMaterial] = useState<Material | null>(null);
   const [alert, setAlert] = useState<string | null>(null);
-  const typed = useTypedReadings(drafts.get(materialId)?.readings);
+  const typed = useTypedReadings(materialId);
   const { steps, inTurn, given } = useSteps();
   // The learner left the session, and an answer can still be on its way.
   const hasLeft = useRef(false);
@@ -61,13 +58,6 @@ export const SessionReadings = memo(function SessionReadings({
       title.current?.focus();
     }
   }, [isOpen]);
-
-  useEffect(() => {
-    const draft = drafts.get(materialId);
-    if (draft !== undefined) {
-      drafts.set(materialId, { ...draft, readings: typed.texts });
-    }
-  }, [drafts, materialId, typed.texts]);
 
   useEffect(() => {
     hasLeft.current = false;
@@ -92,12 +82,7 @@ export const SessionReadings = memo(function SessionReadings({
   function tell(problem: string) {
     setAlert(problem);
     if (hasLeft.current) {
-      // Not the problem: its words can ask for a click that the other screens do not have.
-      const name = latest.current?.session_name ?? '';
-      onLost(
-        materialId,
-        `Suro may not have all your answers on the readings of “${name}”. Check them again.`,
-      );
+      onLost(materialId, lostWords(latest.current?.session_name ?? ''));
     }
   }
 
@@ -110,11 +95,6 @@ export const SessionReadings = memo(function SessionReadings({
         done?.();
         show(answer.value);
         seen();
-        const draft = drafts.get(materialId);
-        if (hasLeft.current && draft !== undefined && draft.readings === typed.texts) {
-          // The effect above does not run any more, and the saved text must not come back.
-          drafts.set(materialId, { ...draft, readings: typed.now() });
-        }
         return true;
       }
       // The answer can be saved, and only the reply was lost.
@@ -130,6 +110,10 @@ export const SessionReadings = memo(function SessionReadings({
 
   function open() {
     setIsOpen(true);
+    if (steps.current.length > 0) {
+      // An answer on its way brings the newest readings too, also when it fails.
+      return;
+    }
     // Another tab can have answered since. In its turn, so that it is never older than an answer.
     void inTurn(async () => {
       setAlert(null);
@@ -182,6 +166,11 @@ export const SessionReadings = memo(function SessionReadings({
             </header>
             <div className="scroll">
               {material === null && alert === null && <p>Suro is opening the readings.</p>}
+              {material === null && alert !== null && (
+                <button type="button" onClick={open}>
+                  Try again
+                </button>
+              )}
               {material !== null && (
                 <Readings
                   material={material}
