@@ -312,8 +312,25 @@ def check(reading: PageReading | None, page: PageText) -> Checked:
         for item, date in [*((d, True) for d in reading.dates), *((n, False) for n in numbers)]
         if not any(_has_number(t, item, date=date) for t in texts)
     ]
+    if page.read_from == "ocr":
+        not_found = [item for item in not_found if not any(_has_each_word(t, item) for t in texts)]
     item_count = len(reading.names) + len(reading.terms) + len(reading.dates) + len(numbers)
     return Checked(reading, not_found, item_count)
+
+
+def _has_each_word(text: str, item: str) -> bool:
+    """Whether the text has each word and number of an item of several words, in any place.
+
+    The OCR can misread a word between them, or put them on two lines. In a test on 14 photos, this
+    took away 7 of 15 questions on right readings, and it hid 1 of 410 planted wrong digits.
+    """
+    words = item.split()
+    return len(words) > 1 and all(
+        _has_number(text, word, date=False)
+        if any(c.isdigit() for c in word)
+        else _has_words(text, word, plural=False)
+        for word in words
+    )
 
 
 def _has_words(text: str, item: str, *, plural: bool) -> bool:
