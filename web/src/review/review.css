@@ -120,3 +120,55 @@
   gap: 0.5rem;
   min-height: 44px;
 }
+
+.review .readings {
+  margin: 0 0 1.5rem;
+}
+
+.review .reading {
+  margin-bottom: 0.75rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.review .reading :is(h4, p) {
+  margin: 0 0 0.5rem;
+  overflow-wrap: anywhere;
+}
+
+.review .reading img {
+  display: block;
+  max-width: 100%;
+  max-height: 24rem;
+  margin-bottom: 0.5rem;
+  border: 1px solid var(--line);
+}
+
+.review .reading .answer {
+  font-weight: 600;
+}
+
+.review .reading button {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.review .reading label {
+  flex-basis: 100%;
+}
+
+.review .reading input {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid #8a93a3;
+  border-radius: 8px;
+  color: var(--ink);
+  font: inherit;
+}
+
+.review .readings > .actions {
+  align-items: center;
+}

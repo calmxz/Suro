@@ -11,7 +11,7 @@ from collections.abc import Awaitable, Callable, Iterable
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 
-from sqlalchemy import select, update
+from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from suro.assessment.assessment_models import AssessmentAnswer
@@ -19,7 +19,8 @@ from suro.database import Database
 from suro.judge import judge
 from suro.ledger import ask
 from suro.material.page_images import page_images
-from suro.models import Concept, Material, Page, QuizAnswer, TutorConversation
+from suro.material.reading_questions import answered_pages
+from suro.models import Concept, Material, QuizAnswer, TutorConversation
 from suro.outside import CALL_TIME_LIMIT, OutsideServices
 from suro.saving import Lost, save
 
@@ -144,15 +145,11 @@ class Passage:
 
 
 async def passage_of(db: AsyncSession, material_id: int, concept: Concept) -> Passage:
-    pages = (
-        await db.execute(
-            select(Page.number, Page.text, Page.read_from).where(
-                Page.material_id == material_id,
-                Page.number.in_(concept.pages),
-                Page.unreadable_reason.is_(None),
-            )
-        )
-    ).all()
+    pages = [
+        (page.number, page.text, page.read_from)
+        for page in await answered_pages(db, material_id, concept.pages)
+        if page.unreadable_reason is None
+    ]
     texts = [(n, text if by == "text" else judge.SEE_IMAGE) for n, text, by in pages]
     return Passage(
         judge.passage(texts, concept.quote),

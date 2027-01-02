@@ -86,4 +86,6 @@ def _page(read: OcrPage | None) -> PageText:
     if sum(c.isalnum() for c in text) < FEW_CHARACTERS:
         # A diagram, or a photo that nobody can read. Only the learner knows.
         return PageText(text, "picture", read_from="ocr")
-    return PageText(text, read_from="ocr") if read.confidence >= SURE else alone
+    if read.confidence < SURE:
+        return alone
+    return PageText(text, read_from="ocr", boxes=read.boxes)

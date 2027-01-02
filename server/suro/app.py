@@ -16,6 +16,7 @@ from suro.material.materials import add_material_routes
 from suro.models import Learner
 from suro.outside import OutsideServices
 from suro.quiz.quiz import add_quiz_routes
+from suro.review.reading_answers import add_reading_routes
 from suro.review.review import add_review_routes
 from suro.sessions.deleting import delete_files
 from suro.sessions.sessions import add_session_routes
@@ -57,6 +58,7 @@ def create_app(
     add_material_routes(app, database, outside)
     replies = TutorReplies(database, outside, tutor_form or TutorForm())
     add_review_routes(app, database, outside, replies)
+    add_reading_routes(app, database, outside)
     add_teaching_routes(app, database, outside, replies)
     add_quiz_routes(app, database, outside, replies)
     add_gap_routes(app, database, outside, replies)

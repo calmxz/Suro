@@ -13,6 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from suro.assessment.assessment_models import AssessmentAnswer, AssessmentQuestion
 from suro.database import Database
 from suro.gap.gap_models import TryQuestion
+from suro.material.reading_questions import ReadingQuestion
 from suro.models import (
     BuildsOn,
     Concept,
@@ -86,6 +87,7 @@ async def clear_session(db: AsyncSession, material: Material) -> None:
         (BuildsOn, BuildsOn.objective_id.in_(objectives)),
         (Concept, Concept.objective_id.in_(objectives)),
         (Objective, Objective.material_id == material.id),
+        (ReadingQuestion, ReadingQuestion.material_id == material.id),
         (Page, Page.material_id == material.id),
     ):
         await db.execute(delete(model).where(condition))

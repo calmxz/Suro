@@ -36,6 +36,7 @@ type Path =
   | `/api/materials/${number}`
   | `/api/materials/${number}/${'continue' | 'split-again' | 'name' | 'archived'}`
   | `/api/materials/${number}/objectives/${'order' | 'removed' | 'question-types' | 'change' | 'know'}`
+  | `/api/materials/${number}/readings/${number | 'skip-all'}`
   | `/api/materials/${number}/teaching`
   | `/api/materials/${number}/teaching/${'start' | 'messages' | 'offer'}`
   | `/api/materials/${number}/quiz/${'start' | 'answers' | 'read-again' | 'break'}`
@@ -221,6 +222,27 @@ export async function preferQuestionTypes(
 ): Promise<Answer<Material>> {
   const body = { types } satisfies components['schemas']['PreferredTypes'];
   return post(`/api/materials/${id}/objectives/question-types`, body);
+}
+
+/** The learner's answer to a question on a reading. The last answer counts. */
+export async function answerReading(
+  id: number,
+  readingId: number,
+  answer: components['schemas']['ReadingAnswer']['answer'],
+  typed?: string,
+): Promise<Answer<Material>> {
+  const body = { answer, typed } satisfies components['schemas']['ReadingAnswer'];
+  return post(`/api/materials/${id}/readings/${readingId}`, body);
+}
+
+/** Skips each question on a reading that has no answer. */
+export async function skipReadings(id: number): Promise<Answer<Material>> {
+  return send(`/api/materials/${id}/readings/skip-all`, { method: 'POST' });
+}
+
+/** The address of the part of the page that a question on a reading is about. */
+export function readingPicture(id: number, readingId: number): string {
+  return `${serverUrl}/api/materials/${id}/readings/${readingId}/picture`;
 }
 
 /** Asks Suro to change the objectives. Suro works on it after the reply. */

@@ -2,12 +2,13 @@
 
 from collections.abc import Sequence
 from dataclasses import dataclass, field
-from typing import Any, Literal
+from typing import Literal
 from uuid import UUID
 
 from sqlalchemy import Nullable, Row, exists, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from suro.material.reading_questions import AnsweredPage
 from suro.models import (
     BuildsOn,
     Concept,
@@ -167,7 +168,7 @@ async def next_of(
     return next((e for e in objectives if e.teachable and e.objective.id not in started), None)
 
 
-def index_of(objectives: list[ObjectiveConcepts], pages: Sequence[Row[*tuple[Any, ...]]]) -> str:
+def index_of(objectives: list[ObjectiveConcepts], pages: list[AnsweredPage]) -> str:
     """The index of the material, from the reading check and the split."""
     return tutor.index_text(
         [

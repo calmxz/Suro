@@ -7,7 +7,7 @@ from sqlalchemy.ext.asyncio import create_async_engine
 # With the tables of suro.models, which it imports.
 from suro.assessment.assessment_models import Base
 from suro.gap import gap_models  # noqa: F401
-from suro.material import ocr_models  # noqa: F401
+from suro.material import ocr_models, reading_questions  # noqa: F401
 from suro.settings import COPY_DATABASE, LOCAL_DATABASE_URL
 
 

@@ -15,6 +15,7 @@ import type { Answer, Material, PracticeType } from '../api.ts';
 import { askEvery, askServer } from '../asking.ts';
 import { requestFor, sentOf, withRequest } from '../box.ts';
 import type { Drafts, Sent } from '../box.ts';
+import { Readings } from './Readings.tsx';
 import '../base.css';
 import './review.css';
 
@@ -357,6 +358,16 @@ export function Review({
         Suro teaches these objectives in this order. Start learning if they suit you, or change them
         first. You cannot change them after you start.
       </p>
+      <Readings
+        material={material}
+        disabled={running}
+        act={(request, done) =>
+          void act(request, (now) => {
+            done();
+            return show(now);
+          })
+        }
+      />
       <ol className="kept">
         {kept.map((objective, place) => (
           <li key={objective.id}>

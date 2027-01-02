@@ -14,6 +14,7 @@ from suro.app import create_app
 from suro.assessment.assessment_models import AssessmentAnswer, AssessmentQuestion
 from suro.database import Database
 from suro.material.material_view import STEP_EXPIRY
+from suro.material.reading_questions import ReadingQuestion
 from suro.models import (
     Base,
     BuildsOn,
@@ -81,6 +82,8 @@ async def test_a_deletion_removes_every_record_and_both_files_and_keeps_the_spen
         second = await db.scalar(select(func.max(Objective.id)))
         first = await db.scalar(select(func.min(Concept.id)))
         db.add(BuildsOn(objective_id=second, concept_id=first))
+        # Only a scan or a photo brings one.
+        db.add(ReadingQuestion(material_id=material_id, page=1, kind="date", read="1341"))
         # The final assessment comes only after every quiz.
         asked = AssessmentQuestion(
             concept_id=first,

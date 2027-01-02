@@ -36,8 +36,12 @@ engine = RapidOCR(
 one_at_a_time = threading.Lock()
 
 
-def read(image: np.ndarray) -> dict[str, str | float]:
-    """The lines of the page, and how sure the model is: from 0 to 1, by the length of each line."""
+def read(image: np.ndarray) -> dict[str, str | float | list[list[float]]]:
+    """The lines of the page, how sure the model is, and the place of each line.
+
+    The confidence is from 0 to 1, by the length of each line. A place is the left, top, right, and
+    bottom of the line, as parts of the image from 0 to 1.
+    """
     with one_at_a_time:
         result = engine(image)
     # The engine can also return only a part of the work, which these parameters never ask for.
@@ -46,7 +50,17 @@ def read(image: np.ndarray) -> dict[str, str | float]:
     scores = list(result.scores or [])
     length = sum(map(len, lines))
     sure = sum(len(line) * score for line, score in zip(lines, scores, strict=True))
-    return {"text": "\n".join(lines), "confidence": float(sure / length) if length else 0.0}
+    boxes = []
+    if result.boxes is not None:
+        height, width = image.shape[:2]
+        # Four corners for each line, which can lean.
+        corners = np.clip(result.boxes / [width, height], 0, 1)
+        boxes = np.hstack([corners.min(axis=1), corners.max(axis=1)]).tolist()
+    return {
+        "text": "\n".join(lines),
+        "confidence": float(sure / length) if length else 0.0,
+        "boxes": boxes,
+    }
 
 
 async def read_page(request: Request) -> JSONResponse:
