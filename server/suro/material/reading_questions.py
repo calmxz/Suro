@@ -37,7 +37,7 @@ class ReadingQuestion(Base):
     typed: Mapped[str | None]
 
     @property
-    def confirmed(self) -> str | None:
+    def page_says(self) -> str | None:
         """What the page says by the learner's word. None for an open or a skipped question."""
         return {"confirmed": self.read, "typed": self.typed}.get(self.answer or "")
 
@@ -128,11 +128,18 @@ async def answered_pages(
 
 
 def _answered(page: Page, questions: list[ReadingQuestion]) -> AnsweredPage:
-    said = {q.read: q.confirmed for q in questions if q.confirmed is not None}
+    said = {q.read: q.page_says for q in questions if q.page_says is not None}
+    # The number is the same one inside a longer item with no answer, as 1341 in "March 1341".
+    numbers = {read: word for read, word in said.items() if read[0].isdigit()}
+    settled = said | {
+        item: _corrected(item, [], numbers)
+        for item in page.not_confirmed
+        if numbers and item not in said
+    }
 
     def each(items: list[str]) -> list[str]:
         # Two items can be the same one after an answer.
-        return list(dict.fromkeys(said.get(item, item) for item in items)) if said else items
+        return list(dict.fromkeys(settled.get(item, item) for item in items)) if said else items
 
     items = [*page.names, *page.terms, *page.dates, *page.numbers, *page.not_confirmed]
     return AnsweredPage(
@@ -141,7 +148,7 @@ def _answered(page: Page, questions: list[ReadingQuestion]) -> AnsweredPage:
         read_from=page.read_from,
         # After the text, because nobody knows which words of the OCR are the wrong ones.
         text="\n".join([page.text, *_missing_in(page.text, said.values())]),
-        line=_corrected(page.line, items, said) if page.line and said else page.line,
+        line=_corrected(page.line, items, settled) if page.line and said else page.line,
         names=each(page.names),
         terms=each(page.terms),
         dates=each(page.dates),
@@ -172,12 +179,17 @@ def _missing_in(text: str, words: Iterable[str]) -> list[str]:
     ]
 
 
-# What cannot stand before and after a number, and a word. A unit can follow a number, as in 25kg,
-# and a currency can come before it, as in Php25. The 2 in CO2 and in COVID-2 is part of a name, and
-# the 5 in 1.5 is part of a number. An accent can be a character of its own.
+# What can stand before a number with no space. After any other letter, as in CO2, COVID-2, and the
+# label P1 of a graph, the number is part of a name.
+_BEFORE_A_NUMBER = (
+    r"(?i:(?<=\bphp)|(?<=\busd)|(?<=\bmid-)|(?<=\bpre-)|(?<=\bpost-)|(?<=\bika-))"
+    r"|(?<=\bP)(?=\d[\d,.]{2})"
+)
+# What cannot stand before and after a number, and a word. A unit can follow a number, as in 25kg.
+# The 5 in 1.5 is part of a number. An accent can be a character of its own.
 _EDGES = {
     True: (
-        r"(?<!\d)(?<!\d[.,])(?<![^\W\d_]-)(?:(?<![^\W\d_])|(?<=Php)|(?<=PHP))",
+        rf"(?<!\d)(?<!\d[.,])(?:(?<![^\W\d_])(?<![^\W\d_]-)|{_BEFORE_A_NUMBER})",
         r"(?!\d)(?![.,]\d)",
     ),
     False: (r"(?<!\w)", r"(?![\w\u0300-\u036f])"),

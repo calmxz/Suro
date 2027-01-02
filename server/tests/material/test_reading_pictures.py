@@ -57,7 +57,7 @@ async def test_the_picture_is_around_the_number_and_not_around_a_longer_one(
     reads(ai, reading_page(1, "It shows points.", numbers=["80"]))
     material_id = await give_pdf(client, [PICTURE])
 
-    assert await part_height(client, ocr, material_id) > 0.2
+    assert 0.2 < await part_height(client, ocr, material_id) < 0.9
 
 
 async def test_an_item_that_no_line_is_like_shows_the_whole_page(
@@ -108,5 +108,15 @@ async def test_without_positions_the_picture_is_the_whole_page(
     ocr.replies = [OcrPage("The plague came to Europe in 1347.", 0.99)]
     reads(ai, reading_page(1, "It came in 1341.", dates=["1341"]))
     material_id = await give_pdf(client, [PICTURE])
+
+    assert await part_height(client, ocr, material_id) == 1
+
+
+async def test_the_picture_for_a_number_is_not_around_a_decimal_number(
+    client: httpx.AsyncClient, ai: ScriptedAi, ocr: ScriptedOcr
+) -> None:
+    rows = [f"Sedimentary rock forms in layers {c}{c}." for c in "abcdefghijkl"]
+    text = "\n".join([*rows, "Table 3.1 Kinds of rocks", *rows])
+    material_id = await give(client, ai, ocr, "Chapter 3 is on rocks.", text, numbers=["3"])
 
     assert await part_height(client, ocr, material_id) == 1

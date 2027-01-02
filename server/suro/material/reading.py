@@ -302,7 +302,9 @@ def check(reading: PageReading | None, page: PageText) -> Checked:
     text = _alike(page.text)
     # A hyphen at a line break can join the parts of one word, or two words.
     texts = list(dict.fromkeys(_spaced(_BREAK_AFTER_HYPHEN.sub(j, text)) for j in ("", "-")))
-    numbers = [*reading.numbers, *_NUMBER.findall(_alike(reading.line))]
+    # As the line and the page write them: made alike, the ½ of 12½ and the ⁶ of 10⁶ would be digits.
+    written = set(_NUMBER.findall(page.text))
+    numbers = [*reading.numbers, *(n for n in _NUMBER.findall(reading.line) if n not in written)]
     not_found = [
         item
         for item in [*reading.names, *reading.terms]
@@ -319,42 +321,63 @@ def check(reading: PageReading | None, page: PageText) -> Checked:
 
 
 def _has_each_word(text: str, item: str) -> bool:
-    """Whether the text has each word and number of an item of several words, in any place.
+    """Whether the text has each word of an item of several words, and the important ones close by.
 
-    The OCR can misread a word between them, or put them on two lines. In a test on 14 photos, this
-    took away 7 of 15 questions on right readings, and it hid 1 of 410 planted wrong digits.
+    The OCR can misread a word between a number and its unit, and a page can join two terms. The
+    numbers of an item must stand in their order with one of its words, or all its words if it has
+    no number. A single letter counts for nothing: almost every page has the "a" of "Vitamin A".
     """
-    words = item.split()
-    return len(words) > 1 and all(
-        _has_number(text, word, date=False)
-        if any(c.isdigit() for c in word)
-        else _has_words(text, word, plural=False)
+    words = [word.strip(",.;:") for word in item.split()]
+    if len(words) < 2 or any(len(word) < 2 and not word.isdigit() for word in words):
+        return False
+    patterns = {
+        word: _number(word, date=False) if any(c.isdigit() for c in word) else _word(word)
         for word in words
+    }
+    if not all(re.search(pattern, text) for pattern in patterns.values()):
+        return False
+    plain = [word for word in words if not any(c.isdigit() for c in word)]
+    numbered = len(plain) < len(words)
+    together = [[w for w in words if w not in plain or w == one] for one in plain]
+    return any(
+        re.search(_NEAR.join(patterns[word] for word in group), text)
+        for group in (together if numbered and plain else [words])
     )
 
 
-def _has_words(text: str, item: str, *, plural: bool) -> bool:
-    """Whether the text has the item as whole words. A term also matches its plural.
+# Between two words of an item. Another number there belongs to something else.
+_NEAR = r"\D{0,30}?"
 
-    A PDF can put a stray space inside a word, so a space can come between any two characters.
-    """
+
+def _has_words(text: str, item: str, *, plural: bool) -> bool:
+    """Whether the text has the item as whole words. A term also matches its plural."""
     item = "".join(_alike(item).split())
     forms = [item]
     if plural:
         forms += [item + "s", item + "es", *([item[:-1] + "ies"] if item.endswith("y") else [])]
-    return any(
-        re.search(
-            (r"(?<![^\W_])" if form[:1].isalnum() else "")
-            + " ?".join(map(re.escape, form))
-            + (r"(?![^\W_])" if form[-1:].isalnum() else ""),
-            text,
-        )
-        for form in forms
+    return any(re.search(_word(form), text) for form in forms)
+
+
+def _word(item: str) -> str:
+    """The pattern of the item as whole words.
+
+    A PDF can put a stray space inside a word, so a space can come between any two characters.
+    """
+    item = "".join(_alike(item).split())
+    return (
+        (r"(?<![^\W_])" if item[:1].isalnum() else "")
+        + " ?".join(map(re.escape, item))
+        + (r"(?![^\W_])" if item[-1:].isalnum() else "")
     )
 
 
 def _has_number(text: str, item: str, *, date: bool) -> bool:
-    """Whether the text has the date or the number, and not only inside a longer number.
+    """Whether the text has the date or the number, and not only inside a longer number."""
+    return re.search(_number(item, date=date), text) is not None
+
+
+def _number(item: str, *, date: bool) -> str:
+    """The pattern of the date or the number.
 
     A space can come between a digit and another character, but never between two digits. A
     date can stand inside a dotted date, such as 1898 in 12.03.1898.
@@ -369,5 +392,5 @@ def _has_number(text: str, item: str, *, date: bool) -> bool:
         pattern += re.escape(character)
     pattern = pattern.removeprefix(" ?")
     if date:
-        return re.search(rf"(?<!\d){pattern}(?!\d)", text) is not None
-    return re.search(rf"(?<!\d)(?<!\d[.,]){pattern}(?![.,]?\d)", text) is not None
+        return rf"(?<!\d){pattern}(?!\d)"
+    return rf"(?<!\d)(?<!\d[.,]){pattern}(?![.,]?\d)"

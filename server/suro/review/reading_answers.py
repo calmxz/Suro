@@ -1,6 +1,7 @@
 """The learner answers the questions on a reading that Suro is not sure of, during the review."""
 
 import asyncio
+import re
 from difflib import SequenceMatcher
 from typing import Any
 
@@ -27,6 +28,10 @@ TOO_LONG_TYPED = f"This is longer than {TYPED_LIMIT} characters. Type only what 
 # wrong letter of four gives 0.75, and "Milan" gets 0.6 from "killed many".
 ALIKE = 0.7
 
+# A whole number, with its decimals and its thousands. Two numbers can be a point of a graph, as in
+# (2600,80).
+_NUMBER = re.compile(r"\d+(?:\.\d+|,\d{3}(?!\d))*")
+
 
 class ReadingAnswer(BaseModel):
     answer: Answer
@@ -44,14 +49,16 @@ def closest_box(read: str, text: str, boxes: list[Box]) -> Box | None:
     def likeness(line: str) -> float:
         """Of the most similar part of the line. The OCR can leave out the spaces of a line."""
         line = line.casefold()
+        # No part starts or ends inside a number: the 80 in 1800 and the 3 in 3.1 are not 80 and 3.
+        inside = {i for n in _NUMBER.finditer(line) for i in range(n.start() + 1, n.end())}
         best = 0.0
         for start in range(max(1, len(line) - len(read) + 1)):
-            ends = (start, start + len(read))
-            # The 80 in 1800 is not the number 80.
-            if any(0 < end < len(line) and line[end - 1 : end + 1].isdecimal() for end in ends):
+            if start in inside or start + len(read) in inside:
                 continue
             matcher.set_seq1(line[start : start + len(read)])
-            best = max(best, matcher.ratio())
+            # The quick one is never lower, and most parts end here.
+            if matcher.quick_ratio() > max(best, ALIKE - 0.01):
+                best = max(best, matcher.ratio())
         return best
 
     best, box = max(

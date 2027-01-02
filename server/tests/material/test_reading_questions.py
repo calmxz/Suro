@@ -248,7 +248,7 @@ async def test_the_log_counts_the_questions_of_a_material_and_not_their_words(
     assert "1341" not in caplog.text
 
 
-async def test_an_answer_waits_while_another_step_of_the_learner_runs(
+async def test_an_answer_is_refused_while_another_step_of_the_learner_runs(
     client: httpx.AsyncClient,
     empty_database: Database,
     ai: ScriptedAi,
