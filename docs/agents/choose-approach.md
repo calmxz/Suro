@@ -26,7 +26,9 @@ The level comes from what can go wrong if the change is wrong, and not from its 
 4. Choose two ideas to build, or three when the third one is really different. When you can defend only one, use one builder, and say why the others fail.
 5. Defend each idea in writing: how it solves the ticket and fits the code, why it could be the best choice, and what could go wrong. Name no favorite, also not to the owner, until the last round of review ends.
 
-**Simple** means the least code and the fewest new parts that fix the cause. The approach also covers the same fault in other places, breaks no ADR, and leaves no special case to remember. A workaround hides the symptom and leaves the cause. Use one only when the cause is out of reach, or when the real fix costs far more than the problem. Call it a workaround, and name the real fix and when it is worth doing.
+**Simple** means the least code and the fewest new parts that fix the cause. The approach also covers the same fault in other places, breaks no ADR, and leaves no special case to remember. A workaround hides the symptom and leaves the cause. Use one only when the cause is out of reach, such as a fault in the software of someone else, or when the owner agrees that the real fix costs far more than the problem. That a fix is more work is no reason to choose a workaround: name the cost of both, and let the owner decide. Tell the owner about each workaround in chat, before you build it, and again in the pull request: call it a workaround, and name the real fix and when it is worth doing.
+
+**Do not hide slow code** behind a cache, a timeout, or a limit. Find out first why it is slow. This is not about a limit that protects money, safety, or the learner's data, or a timeout for a service that can hang: those stay, also when the code is fast.
 
 **Try it, do not guess it.** Before you say what an idea improves, such as speed, cost, or fewer faults, run it and give the result. If you cannot try it, call it a guess, and name the trial that would settle it.
 
@@ -41,6 +43,19 @@ The code shows what Suro does now, and not what works best. Look outside it too,
 - Keep the name of the owner, the project, and the words of learners out of each search.
 
 Keep the link of each source that changed the list of approaches, for the report.
+
+## Make something faster
+
+Do this only when the ticket asks for speed, or when a measurement shows that a learner waits for the code. Leave other code simple.
+
+1. Measure the time now, on realistic data, and split it into its parts. Separate the work of Suro from the wait for an outside service, such as a reply of the AI.
+2. Work out how fast it can be: the time that the work needs at least on this hardware, such as reading the bytes once or drawing one page. Then agree on a target number with the owner.
+3. List all the work on the path, and who uses each result.
+4. Remove the work whose result nobody uses. Do the work that repeats only once. Move the work that nobody waits for to a later moment.
+5. Make the work that is left faster. Measure after each change, and keep only a change with a gain that is larger than the difference between two runs of the same code.
+6. Stop at the target. If you cannot reach it, tell the owner which part takes the time and why.
+
+The result stays the same: run the tests of the path after each change that you keep. Give the time before and after in the pull request.
 
 ## Build and review
 
