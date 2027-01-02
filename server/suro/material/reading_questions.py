@@ -5,11 +5,11 @@ row here. Code that needs the text or the index of a page gets them from `answer
 """
 
 import re
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from typing import Literal
 
-from sqlalchemy import ForeignKey, String, false, select
+from sqlalchemy import ForeignKey, String, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -35,8 +35,6 @@ class ReadingQuestion(Base):
     answer: Mapped[Answer | None] = mapped_column(String)
     # What the page says, for the answer "typed".
     typed: Mapped[str | None]
-    # "Skip all" skipped it, which closes the list for good.
-    closed: Mapped[bool] = mapped_column(default=False, server_default=false())
 
     @property
     def confirmed(self) -> str | None:
@@ -138,7 +136,7 @@ def _answered(page: Page, questions: list[ReadingQuestion]) -> AnsweredPage:
         unreadable_reason=page.unreadable_reason,
         read_from=page.read_from,
         # After the text, because nobody knows which words of the OCR are the wrong ones.
-        text="\n".join([page.text, *said.values()]),
+        text="\n".join([page.text, *_missing_in(page.text, said.values())]),
         line=_corrected(page.line, items, said) if page.line and said else page.line,
         names=each(page.names),
         terms=each(page.terms),
@@ -154,24 +152,40 @@ def _corrected(line: str, items: list[str], said: dict[str, str]) -> str:
     It is one pass over every item of the page, the longest first. So no correction changes
     another one, or another item, such as "Juan Luna" when only "Luna" is corrected.
     """
+    forms = {item: item for item in items if item} | said
     # An item can start a sentence.
-    forms = {_capital(read): _capital(word) for read, word in said.items()}
-    forms |= {item: item for item in items if item} | said
-    pattern = "|".join(
-        _EDGES[form[0].isdigit()][0] * form[0].isalnum()
-        + re.escape(form)
-        + _EDGES[form[-1].isdigit()][1] * form[-1].isalnum()
-        for form in sorted(forms, key=len, reverse=True)
-    )
+    for read, word in list(forms.items()):
+        forms.setdefault(_capital(read), _capital(word))
+    pattern = "|".join(map(_whole, sorted(forms, key=len, reverse=True)))
     return re.sub(pattern, lambda found: forms[found[0]], line)
 
 
-# What cannot stand before and after an item in the line. A letter can stand beside a number, as in
-# 25kg, but no number stands inside a longer one, as 5 in 1.5. An accent can be its own character.
+def _missing_in(text: str, words: Iterable[str]) -> list[str]:
+    """Each of these words that the text does not have, once."""
+    return [
+        word
+        for word in dict.fromkeys(words)
+        if not re.search(_whole(word), text, flags=re.IGNORECASE)
+    ]
+
+
+# What cannot stand before and after a number, and a word. A unit can follow a number, as in 25kg,
+# and a currency can come before it, as in Php25. The 2 in CO2 and in COVID-2 is part of a name, and
+# the 5 in 1.5 is part of a number. An accent can be a character of its own.
 _EDGES = {
-    True: (r"(?<!\d)(?<!\d[.,])", r"(?!\d)(?![.,]\d)"),
+    True: (
+        r"(?<!\d)(?<!\d[.,])(?<![^\W\d_]-)(?:(?<![^\W\d_])|(?<=Php)|(?<=PHP))",
+        r"(?!\d)(?![.,]\d)",
+    ),
     False: (r"(?<!\w)", r"(?![\w\u0300-\u036f])"),
 }
+
+
+def _whole(item: str) -> str:
+    """The pattern of an item that is not a part of a longer word or number."""
+    before = _EDGES[item[0].isdigit()][0] if item[0].isalnum() else ""
+    after = _EDGES[item[-1].isdigit()][1] if item[-1].isalnum() else ""
+    return before + re.escape(item) + after
 
 
 def _capital(text: str) -> str:

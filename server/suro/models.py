@@ -123,6 +123,8 @@ class Material(Base):
     question_types: Mapped[list[str]] = mapped_column(
         ARRAY(String), default=list, server_default="{}"
     )
+    # The learner chose "Skip all" on the questions on a reading.
+    readings_closed: Mapped[bool] = mapped_column(default=False, server_default=false())
     # None: no request yet.
     change_state: Mapped[ChangeState | None] = mapped_column(String)
     # For "declined": the model's reason, for the learner.

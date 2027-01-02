@@ -150,6 +150,18 @@ INDEX: dict[str, tuple[str, dict[str, Any], dict[str, str | None], str]] = {
         {"C++": "C#", "50%": "60%"},
         "Page 1: C# and C are 60% alike. | terms: C# | numbers: 60%",
     ),
+    "a number in a formula and in a name": (
+        "2 plants take in CO2, and COVID-2 does not.",
+        {"numbers": ["2"]},
+        {"2": "3"},
+        "Page 1: 3 plants take in CO2, and COVID-2 does not. | numbers: 3",
+    ),
+    "a longer item that starts the sentence": (
+        "Market prices rise in a market.",
+        {"terms": ["market prices", "market"]},
+        {"market": "marsh"},
+        "Page 1: Market prices rise in a marsh. | terms: market prices; marsh",
+    ),
     "a possessive and a hyphen": (
         "Milan's Milan-Turin line.",
         {"names": ["Milan"]},
@@ -246,3 +258,27 @@ async def test_each_page_with_the_same_item_has_its_own_answer(
     sent = tutor_requests(ai)[0].messages[0]["content"]
     texts = "\n".join(part.get("text", "") for part in sent)
     assert "Page 2: Turin rose. | names: Turin" in texts
+
+
+async def test_the_text_layer_gets_an_answer_that_it_has_only_once(
+    client: httpx.AsyncClient, empty_database: Database, ai: ScriptedAi, ocr: ScriptedOcr
+) -> None:
+    text = "The plague came in 1347.\nIt killed many people."
+    material_id = await give(client, ai, ocr, "It came in 1341.", text, dates=["1341"])
+
+    await say(client, material_id, {"1341": "1347"})
+
+    assert await text_layer(empty_database) == text
+
+
+async def test_skip_all_closes_the_list_also_when_each_question_has_an_answer(
+    client: httpx.AsyncClient, ai: ScriptedAi, ocr: ScriptedOcr
+) -> None:
+    """The click comes before the screen has the last answer, or another tab gave it."""
+    material_id = await give(client, ai, ocr, "Milan fell.", names=["Milan"])
+    before = await say(client, material_id, {"Milan": None})
+
+    after = (await client.post(f"/api/materials/{material_id}/readings/skip-all")).json()
+
+    assert (before["readings_closed"], after["readings_closed"]) == (False, True)
+    assert [q["answer"] for q in after["readings"]] == ["confirmed"]

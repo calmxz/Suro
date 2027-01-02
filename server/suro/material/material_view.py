@@ -152,7 +152,7 @@ async def material_view_in(db: AsyncSession, now: datetime, material_id: int) ->
         readings=[
             ReadingView.model_validate(question, from_attributes=True) for question in questions
         ],
-        readings_closed=any(question.closed for question in questions),
+        readings_closed=material.readings_closed,
         question_types=cast("list[PracticeType]", material.question_types),
         change=change_view(material, expired=step_expired(material, now)),
     )

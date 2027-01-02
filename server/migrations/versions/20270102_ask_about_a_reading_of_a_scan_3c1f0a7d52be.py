@@ -29,7 +29,6 @@ def upgrade() -> None:
         sa.Column("read", sa.String(), nullable=False),
         sa.Column("answer", sa.String(), nullable=True),
         sa.Column("typed", sa.String(), nullable=True),
-        sa.Column("closed", sa.Boolean(), server_default=sa.text("false"), nullable=False),
         sa.ForeignKeyConstraint(
             ["material_id"],
             ["materials.id"],
@@ -44,10 +43,15 @@ def upgrade() -> None:
             "boxes", sa.ARRAY(sa.Double(), dimensions=2), server_default="{}", nullable=False
         ),
     )
+    op.add_column(
+        "materials",
+        sa.Column("readings_closed", sa.Boolean(), server_default=sa.text("false"), nullable=False),
+    )
 
 
 def downgrade() -> None:
     """Downgrade schema."""
+    op.drop_column("materials", "readings_closed")
     op.drop_column("pages", "boxes")
     op.drop_index(op.f("ix_reading_questions_material_id"), table_name="reading_questions")
     op.drop_table("reading_questions")

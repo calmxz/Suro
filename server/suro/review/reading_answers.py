@@ -77,11 +77,12 @@ def add_reading_routes(app: FastAPI, database: Database, outside: OutsideService
     async def skip_readings(material_id: int) -> MaterialView:
         """Skips each question that has no answer, and closes the list."""
         async with database.transaction() as db:
-            await open_review(db, outside, material_id)
+            _, material = await open_review(db, outside, material_id)
+            material.readings_closed = True
             await db.execute(
                 update(ReadingQuestion)
                 .where(ReadingQuestion.material_id == material_id, ReadingQuestion.answer.is_(None))
-                .values(answer="skipped", closed=True)
+                .values(answer="skipped")
             )
         return await material_view(database, outside.clock, material_id)
 
