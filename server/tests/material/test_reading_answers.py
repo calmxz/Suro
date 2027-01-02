@@ -263,3 +263,16 @@ async def test_skip_all_closes_the_list_also_when_each_question_has_an_answer(
 
     assert (before["readings_closed"], after["readings_closed"]) == (False, True)
     assert [q["answer"] for q in after["readings"]] == ["confirmed"]
+
+
+async def test_a_typed_text_that_nobody_can_see_is_refused(
+    client: httpx.AsyncClient, ai: ScriptedAi, ocr: ScriptedOcr
+) -> None:
+    material_id = await give(client, ai, ocr, "Milan fell.", names=["Milan"])
+    [question] = (await shown(client, material_id))["readings"]
+
+    url = f"/api/materials/{material_id}/readings/{question['id']}"
+    reply = await client.post(url, json={"answer": "typed", "typed": "\u200b\u00ad"})
+
+    assert reply.status_code == 400
+    assert (await shown(client, material_id))["readings"][0]["answer"] is None

@@ -15,9 +15,9 @@ from suro.material.page_images import page_images, part_of
 from suro.material.reading_questions import Answer, ReadingQuestion
 from suro.models import Learner, Material, Page
 from suro.outside import Box, OutsideServices
-from suro.prompt_text import on_one_line
 from suro.replies import Text
 from suro.review.review import open_review
+from suro.sessions.session_name import one_line
 
 NO_QUESTION = "Suro has no such question on a reading."
 NOTHING_TYPED = "Type what the page says first."
@@ -96,7 +96,7 @@ def add_reading_routes(app: FastAPI, database: Database, outside: OutsideService
         counts."""
         typed = None
         if body.answer == "typed":
-            typed = " ".join(on_one_line(body.typed or "").split())
+            typed = one_line(body.typed or "")
             if not typed:
                 raise HTTPException(400, NOTHING_TYPED)
             if len(typed) > TYPED_LIMIT:
