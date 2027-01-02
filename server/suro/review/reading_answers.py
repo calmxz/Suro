@@ -1,4 +1,8 @@
-"""The learner answers the questions on a reading that Suro is not sure of, during the review."""
+"""The learner answers the questions on a reading that Suro is not sure of.
+
+They can do it at the review and at any time after it, also during a quiz and while Suro writes a
+reply. An objective that started keeps the index of its saved first message: see ADR 0037.
+"""
 
 import asyncio
 import re
@@ -17,13 +21,16 @@ from suro.material.reading_questions import Answer, ReadingQuestion
 from suro.models import Learner, Material, Page
 from suro.outside import Box, OutsideServices
 from suro.replies import Text
-from suro.review.review import open_review
 from suro.sessions.session_name import one_line
+from suro.teaching.teaching import ready_material
 
 NO_QUESTION = "Suro has no such question on a reading."
 NOTHING_TYPED = "Type what the page says first."
 TYPED_LIMIT = 200
 TOO_LONG_TYPED = f"This is longer than {TYPED_LIMIT} characters. Type only what the page says here."
+OTHER_ANSWER = (
+    "Suro has another answer on “{read}” already. Check it, and change it if it is wrong."
+)
 # Below this likeness, no line of the OCR is about the item, and a part of the page would mislead. One
 # wrong letter of four gives 0.75, and "Milan" gets 0.6 from "killed many".
 ALIKE = 0.7
@@ -33,10 +40,19 @@ ALIKE = 0.7
 _NUMBER = re.compile(r"\d+(?:\.\d+|,\d{3}(?!\d))*")
 
 
+class SeenAnswer(BaseModel):
+    """The answer that the learner saw when they gave a new one. None: the question was open."""
+
+    answer: Answer | None
+    typed: Text | None
+
+
 class ReadingAnswer(BaseModel):
     answer: Answer
     # What the page says, for the answer "typed".
     typed: Text | None = None
+    # A late request must not replace a newer answer. None: a screen from before this field.
+    seen: SeenAnswer | None = None
 
 
 def closest_box(read: str, text: str, boxes: list[Box]) -> Box | None:
@@ -82,7 +98,7 @@ def add_reading_routes(app: FastAPI, database: Database, outside: OutsideService
     async def skip_readings(material_id: int) -> MaterialView:
         """Skips each question that has no answer, and closes the list."""
         async with database.transaction() as db:
-            _, material = await open_review(db, outside, material_id)
+            _, material = await ready_material(db, material_id)
             material.readings_closed = True
             await db.execute(
                 update(ReadingQuestion)
@@ -99,8 +115,10 @@ def add_reading_routes(app: FastAPI, database: Database, outside: OutsideService
     async def answer_reading(
         material_id: int, reading_id: int, body: ReadingAnswer
     ) -> MaterialView:
-        """The learner confirms the reading, types what the page says, or skips. The last answer
-        counts."""
+        """The learner confirms the reading, types what the page says, or skips.
+
+        The last answer counts. An answer that comes after a newer one is refused.
+        """
         typed = None
         if body.answer == "typed":
             typed = one_line(body.typed or "")
@@ -109,10 +127,16 @@ def add_reading_routes(app: FastAPI, database: Database, outside: OutsideService
             if len(typed) > TYPED_LIMIT:
                 raise HTTPException(400, TOO_LONG_TYPED)
         async with database.transaction() as db:
-            await open_review(db, outside, material_id)
+            await ready_material(db, material_id)
             question = await db.get(ReadingQuestion, reading_id)
             if question is None or question.material_id != material_id:
                 raise HTTPException(404, NO_QUESTION)
+            now = (question.answer, question.typed)
+            # The same answer again is no conflict: the reply to the first one got lost.
+            if body.seen is not None and now != (body.answer, typed):
+                seen_text = None if body.seen.typed is None else one_line(body.seen.typed)
+                if now != (body.seen.answer, seen_text):
+                    raise HTTPException(409, OTHER_ANSWER.format(read=question.read))
             question.answer, question.typed = body.answer, typed
         return await material_view(database, outside.clock, material_id)
 

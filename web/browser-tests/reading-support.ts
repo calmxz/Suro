@@ -2,7 +2,7 @@ import { expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { giveButton, photo, upload } from './photo-support.ts';
 import type { Look } from './photo-support.ts';
-import { button } from './support.ts';
+import { button, messageBox } from './support.ts';
 
 /** The scripted model reads 7 items on this photo, and the scripted OCR finds none of them. */
 const doubted: Look = { paper: '#90ffff' };
@@ -37,4 +37,18 @@ export async function answerSlowly(page: Page) {
     });
     await route.continue();
   });
+}
+
+/** Opens the questions during the session. */
+export async function openReadings(page: Page) {
+  await expect(messageBox(page)).toBeVisible();
+  await button(page, 'Check readings').click();
+  await expect(question(page, '1341')).toBeVisible();
+}
+
+/** Gives a photo, starts the teaching, and opens the questions. */
+export async function startAndOpen(page: Page) {
+  await givePhoto(page);
+  await button(page, 'Start learning').click();
+  await openReadings(page);
 }

@@ -224,20 +224,33 @@ export async function preferQuestionTypes(
   return post(`/api/materials/${id}/objectives/question-types`, body);
 }
 
-/** The learner's answer to a question on a reading. The last answer counts. */
+export type SeenAnswer = components['schemas']['SeenAnswer'];
+/** An answer on a reading that the learner gave, with the text for "typed". */
+export type GivenAnswer = SeenAnswer & { answer: NonNullable<SeenAnswer['answer']> };
+
+/**
+ * The learner's answer to a question on a reading. Seen is the answer that it replaces: Suro refuses
+ * the new one when it has another answer by then. It throws when no reply comes in time, because the
+ * next click waits for it.
+ */
 export async function answerReading(
   id: number,
   readingId: number,
-  answer: components['schemas']['ReadingAnswer']['answer'],
-  typed?: string,
+  { answer, typed }: GivenAnswer,
+  seen: SeenAnswer,
 ): Promise<Answer<Material>> {
-  const body = { answer, typed } satisfies components['schemas']['ReadingAnswer'];
-  return post(`/api/materials/${id}/readings/${readingId}`, body);
+  // Only these fields: the seen answer can be a whole reading.
+  const body = {
+    answer,
+    typed,
+    seen: { answer: seen.answer, typed: seen.typed },
+  } satisfies components['schemas']['ReadingAnswer'];
+  return inTime(post(`/api/materials/${id}/readings/${readingId}`, body));
 }
 
-/** Skips each question on a reading that has no answer. */
+/** Skips each question on a reading that has no answer. It throws as answerReading does. */
 export async function skipReadings(id: number): Promise<Answer<Material>> {
-  return send(`/api/materials/${id}/readings/skip-all`, { method: 'POST' });
+  return inTime(send(`/api/materials/${id}/readings/skip-all`, { method: 'POST' }));
 }
 
 /** The address of the part of the page that a question on a reading is about. */

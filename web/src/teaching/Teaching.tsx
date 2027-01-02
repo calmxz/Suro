@@ -15,6 +15,7 @@ import {
 } from '../api.ts';
 import type { PanelConcept, Teaching as TeachingView } from '../api.ts';
 import type { Drafts } from '../box.ts';
+import { SessionReadings } from '../review/SessionReadings.tsx';
 import { Skeleton } from '../Skeleton.tsx';
 import { FinalAssessment } from './Assessment.tsx';
 import { ConceptPanel } from './ConceptPanel.tsx';
@@ -68,6 +69,8 @@ export function Teaching({
   start,
   drafts,
   notice,
+  lost,
+  onLost,
   onSessions,
   onReview,
 }: {
@@ -76,6 +79,9 @@ export function Teaching({
   drafts: Drafts;
   /** What Suro says about the material that the learner gave again. */
   notice: string | null;
+  /** What Suro says about an answer on a reading that failed after the learner left. */
+  lost: string | null;
+  onLost: (id: number, words: string | null) => void;
   onSessions: () => void;
   /** Back to the objectives, which stay open to a change until the teaching has started. */
   onReview: () => void;
@@ -209,7 +215,21 @@ export function Teaching({
         >
           Concepts
         </button>
+        {teaching !== null && teaching.late_readings !== null && (
+          <SessionReadings
+            materialId={materialId}
+            teaching={teaching}
+            busy={busy}
+            lost={lost}
+            onLost={onLost}
+          />
+        )}
       </header>
+      {lost !== null && (
+        <p className="next notice problem lost" role="alert">
+          {lost}
+        </p>
+      )}
       {notice !== null && (
         <p className="next notice" role="status">
           {notice}

@@ -39,3 +39,8 @@
   color: var(--muted);
   cursor: default;
 }
+
+/* The name of a session in it can be one long word. */
+.lost {
+  overflow-wrap: anywhere;
+}

@@ -5,21 +5,18 @@ import logging
 
 import httpx
 import pytest
-from sqlalchemy import update
 
 from suro.database import Database
-from suro.models import Learner
 from suro.outside import OcrPage
 from tests.ocr_support import ScriptedOcr
 from tests.pdf_support import PICTURE
-from tests.reading_support import BOXES, index_line, reads, shown, text_layer
+from tests.reading_support import BOXES, answer, index_line, reads, shown, text_layer
 from tests.support import (
-    FixedClock,
     ScriptedAi,
     give_pdf,
     reading_page,
 )
-from tests.teaching_support import start_ended, tutor_requests
+from tests.teaching_support import tutor_requests
 
 PLAGUE = "The plague came to Europe in 1347.\nIt killed many people."
 LINE = "The plague came in 1341."
@@ -35,12 +32,6 @@ async def doubted(client: httpx.AsyncClient, ai: ScriptedAi, ocr: ScriptedOcr) -
     ocr.replies = [OcrPage(PLAGUE, 0.99, BOXES)]
     reads(ai, reading_page(1, LINE, dates=["1341"], terms=["plague"]))
     return await give_pdf(client, [PICTURE])
-
-
-async def answer(client: httpx.AsyncClient, material_id: int, **body: str | None) -> httpx.Response:
-    [question] = (await shown(client, material_id))["readings"]
-    url = f"/api/materials/{material_id}/readings/{question['id']}"
-    return await client.post(url, json=body)
 
 
 async def test_the_review_asks_what_suro_read_and_where(
@@ -185,19 +176,6 @@ async def test_typed_text_cannot_leave_its_place_in_the_index(
     assert not [row for row in texts.splitlines() if row.startswith("Page 9")]
 
 
-async def test_the_start_of_the_teaching_closes_the_questions(
-    client: httpx.AsyncClient, empty_database: Database, ai: ScriptedAi, ocr: ScriptedOcr
-) -> None:
-    material_id = await doubted(client, ai, ocr)
-    await start_ended(client, material_id)
-
-    refused = await answer(client, material_id, answer="confirmed")
-    skipped = await client.post(f"/api/materials/{material_id}/readings/skip-all")
-
-    assert (refused.status_code, skipped.status_code) == (409, 409)
-    assert await text_layer(empty_database) == PLAGUE
-
-
 async def test_a_question_of_another_material_is_not_found(
     client: httpx.AsyncClient, ai: ScriptedAi, ocr: ScriptedOcr
 ) -> None:
@@ -246,21 +224,3 @@ async def test_the_log_counts_the_questions_of_a_material_and_not_their_words(
     message = f"The material {material_id} has 1 questions on a reading."
     assert message in caplog.text
     assert "1341" not in caplog.text
-
-
-async def test_an_answer_is_refused_while_another_step_of_the_learner_runs(
-    client: httpx.AsyncClient,
-    empty_database: Database,
-    ai: ScriptedAi,
-    ocr: ScriptedOcr,
-    clock: FixedClock,
-) -> None:
-    """A start reads the index at its beginning, so an answer after that would come too late."""
-    material_id = await doubted(client, ai, ocr)
-    async with empty_database.transaction() as db:
-        await db.execute(update(Learner).values(step_started_at=clock.now()))
-
-    response = await answer(client, material_id, answer="confirmed")
-
-    assert response.status_code == 409
-    assert await text_layer(empty_database) == PLAGUE
