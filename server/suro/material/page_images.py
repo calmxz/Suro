@@ -7,6 +7,9 @@ import threading
 
 lazy import pypdfium2
 lazy import pypdfium2.raw as pdfium
+lazy from PIL import Image
+
+from suro.outside import Box
 
 # The longest side in pixels, as the browser makes a photo.
 LONGEST_SIDE = 2000
@@ -102,4 +105,24 @@ def _jpeg(document: pypdfium2.PdfDocument, number: int) -> bytes:
     bitmap.to_pil().convert("RGB").save(output, "JPEG", quality=85)
     bitmap.close()
     page.close()
+    return output.getvalue()
+
+
+def part_of(image: bytes, box: Box) -> bytes:
+    """A JPEG of this place on the image, with some lines around it."""
+    page = Image.open(io.BytesIO(image))
+    left, right = box[0] * page.width, box[2] * page.width
+    top, bottom = box[1] * page.height, box[3] * page.height
+    # About two lines, and less around a very large one, which would bring the whole page.
+    margin = min(max(2 * (bottom - top), LONGEST_SIDE / 50), LONGEST_SIDE / 10)
+    part = page.crop(
+        (
+            max(0, int(left - margin)),
+            max(0, int(top - margin)),
+            min(page.width, int(right + margin)),
+            min(page.height, int(bottom + margin)),
+        )
+    )
+    output = io.BytesIO()
+    part.save(output, "JPEG", quality=85)
     return output.getvalue()

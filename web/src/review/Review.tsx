@@ -9,12 +9,14 @@ import {
   orderObjectives,
   preferQuestionTypes,
   removeObjective,
+  skipReadings,
   unreachable,
 } from '../api.ts';
 import type { Answer, Material, PracticeType } from '../api.ts';
 import { askEvery, askServer } from '../asking.ts';
 import { requestFor, sentOf, withRequest } from '../box.ts';
 import type { Drafts, Sent } from '../box.ts';
+import { isUnsaved, Readings } from './Readings.tsx';
 import '../base.css';
 import './review.css';
 
@@ -36,6 +38,10 @@ const typeWords: Record<PracticeType, string> = {
 const practiceTypes = Object.keys(typeWords) as Array<PracticeType>;
 
 const stay = 'The objectives stay as they are.';
+const notSaved =
+  'You typed an answer that is not saved. Save it, or click again to go on without it.';
+const clickNotTaken =
+  'Suro did not take your last click, because it changes the objectives now. Click again after that.';
 
 /** What Suro tells the learner about the last request to change the objectives. */
 function changeWords(change: Change): string {
@@ -134,6 +140,12 @@ export function Review({
   );
   // Each request for a change that the screen sent. Suro can have taken it since.
   const [unended, setUnended] = useState(draft?.box === 'change' ? draft.unended : []);
+  // What the learner typed on a reading and did not save.
+  const [readingTexts, setReadingTexts] = useState(draft?.readings ?? {});
+  const typed = useRef(readingTexts);
+  // The typed texts that the screen named already, so that the next click goes on.
+  const named = useRef('');
+  const title = useRef<HTMLHeadingElement>(null);
   const [opening, setOpening] = useState(false);
   // The newest objectives, for a click that waited for the request before it.
   const latest = useRef(first);
@@ -156,8 +168,8 @@ export function Review({
   }
 
   useEffect(() => {
-    drafts.set(first.id, { box: 'change', text, sent, unended });
-  }, [drafts, first.id, text, sent, unended]);
+    drafts.set(first.id, { box: 'change', text, sent, unended, readings: readingTexts });
+  }, [drafts, first.id, text, sent, unended, readingTexts]);
 
   useEffect(() => {
     if (sent === null || sent.told) {
@@ -286,6 +298,29 @@ export function Review({
     });
   }
 
+  function type(id: number, words: string | undefined) {
+    const { [id]: _, ...others } = typed.current;
+    typed.current = words === undefined ? others : { ...others, [id]: words };
+    setReadingTexts(typed.current);
+  }
+
+  /** Runs the step, unless a typed answer is not saved. It says so once for the same texts. */
+  function unlessUnsaved(step: () => void) {
+    void inTurn(() => {
+      const left = latest.current.readings
+        .filter((reading) => isUnsaved(reading, typed.current[reading.id]))
+        .map(({ id }) => [id, typed.current[id]]);
+      const texts = JSON.stringify(left);
+      if (left.length === 0 || texts === named.current) {
+        return Promise.resolve(true);
+      }
+      named.current = texts;
+      setAlert(notSaved);
+      return Promise.resolve(false);
+    });
+    step();
+  }
+
   function setTold() {
     setSent((now) => now && { ...now, told: true });
   }
@@ -344,7 +379,11 @@ export function Review({
       },
       (now) => {
         setTold();
-        return show(now);
+        const isOpen = show(now);
+        if (!isOpen && steps.current.length > 1) {
+          setAlert(clickNotTaken);
+        }
+        return isOpen;
       },
       setTold,
     );
@@ -352,7 +391,23 @@ export function Review({
 
   return (
     <section className="review" aria-labelledby="session-name">
-      <h2 id="session-name">{material.session_name}</h2>
+      <h2 ref={title} id="session-name" tabIndex={-1}>
+        {material.session_name}
+      </h2>
+      <Readings
+        material={material}
+        disabled={running}
+        act={(request, done) =>
+          void act(request, (now) => {
+            done?.();
+            return show(now);
+          })
+        }
+        texts={readingTexts}
+        onSkipAll={() => unlessUnsaved(() => void act((now) => skipReadings(now.id), show))}
+        onType={type}
+        after={title}
+      />
       <p>
         Suro teaches these objectives in this order. Start learning if they suit you, or change them
         first. You cannot change them after you start.
@@ -392,7 +447,11 @@ export function Review({
                 Remove
               </button>
               {objective.can_quiz && (
-                <button type="button" disabled={running} onClick={() => know(objective)}>
+                <button
+                  type="button"
+                  disabled={running}
+                  onClick={() => unlessUnsaved(() => know(objective))}
+                >
                   I know this. Go to its quiz
                 </button>
               )}
@@ -460,7 +519,7 @@ export function Review({
       <div className="start">
         {alert !== null && <p role="alert">{alert}</p>}
         <div aria-live="polite">{opening && <p>Suro is opening the quiz.</p>}</div>
-        <button type="button" disabled={running} onClick={start}>
+        <button type="button" disabled={running} onClick={() => unlessUnsaved(start)}>
           Start learning
         </button>
       </div>

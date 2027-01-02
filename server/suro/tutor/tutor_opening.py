@@ -13,6 +13,7 @@ from suro.doubt import doubting
 from suro.material import intake, text_layer
 from suro.material.material_reading import FILE_TYPES
 from suro.material.materials import Claim
+from suro.material.reading_questions import answered_pages
 from suro.models import Concept, Material, Page, TutorConversation, TutorTurn
 from suro.outside import OutsideServices
 from suro.prompt_text import as_json
@@ -70,21 +71,7 @@ async def reading_of(
 
     The pages and the index stay the same once the review is closed.
     """
-    pages = (
-        await db.execute(
-            select(
-                Page.number,
-                Page.unreadable_reason,
-                Page.line,
-                Page.names,
-                Page.terms,
-                Page.dates,
-                Page.numbers,
-            )
-            .where(Page.material_id == material.id)
-            .order_by(Page.number)
-        )
-    ).all()
+    pages = await answered_pages(db, material.id)
     readable = {page.number for page in pages if page.unreadable_reason is None}
     own = {n for c in taught.concepts for n in c.pages} & readable
     before = {n for c in taught.builds_on for n in c.pages} & readable

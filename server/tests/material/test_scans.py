@@ -1,6 +1,7 @@
 """Scans and photos: OCR reads their text, and Suro goes on without it when it must."""
 
 import io
+from typing import Any
 
 import httpx
 import pytest
@@ -77,6 +78,57 @@ async def test_code_checks_the_reading_of_a_scan_against_the_ocr(
     assert ai.jobs() == ["reading_check", "reading_check_again", "split"]
     [page] = await saved_pages(empty_database)
     assert page.not_confirmed == ["1341"]
+
+
+@pytest.mark.parametrize(
+    ("text", "items", "is_found"),
+    [
+        # The OCR misread one word between the number and its unit.
+        (
+            "It sold 600 metion gallons, and 420 million.",
+            {"numbers": ["600 million gallons"]},
+            True,
+        ),
+        # The page writes the two terms as one.
+        ("The procedural and declarative memory.", {"terms": ["procedural memory"]}, True),
+        # A wrong number is still a question, also when its unit is right.
+        ("It sold 600 million gallons.", {"numbers": ["800 million gallons"]}, False),
+        ("It sold 1600 million gallons.", {"numbers": ["600 million gallons"]}, False),
+        ("Glles de Corbeil wrote of the plague.", {"names": ["Gilles de Corbeil"]}, False),
+    ],
+    ids=["misread word", "joined terms", "wrong number", "inside a number", "wrong name"],
+)
+async def test_an_item_of_several_words_is_found_when_the_scan_has_each_word(
+    client: httpx.AsyncClient,
+    empty_database: Database,
+    ai: ScriptedAi,
+    ocr: ScriptedOcr,
+    text: str,
+    items: dict[str, Any],
+    *,
+    is_found: bool,
+) -> None:
+    ocr.replies = [OcrPage(text, 0.99)]
+    reading = ai_reply(reading_json(reading_page(1, **items)))
+    ai.scripts["reading_check"] = ai.scripts["reading_check_again"] = [reading]
+
+    await give_pdf(client, [PICTURE])
+
+    [page] = await saved_pages(empty_database)
+    [item] = next(iter(items.values()))
+    assert page.not_confirmed == ([] if is_found else [item])
+
+
+async def test_a_page_with_real_text_needs_the_words_of_an_item_together(
+    client: httpx.AsyncClient, empty_database: Database, ai: ScriptedAi
+) -> None:
+    reading = ai_reply(reading_json(reading_page(1, terms=["procedural memory"])))
+    ai.scripts["reading_check"] = ai.scripts["reading_check_again"] = [reading]
+
+    await give_pdf(client, ["The procedural and declarative memory."])
+
+    [page] = await saved_pages(empty_database)
+    assert page.not_confirmed == ["procedural memory"]
 
 
 @pytest.mark.parametrize(

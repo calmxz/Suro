@@ -1,7 +1,6 @@
 """The server for the browser tests: real code, its own database, scripted outside services."""
 
 import asyncio
-import io
 import json
 import os
 import re
@@ -15,19 +14,19 @@ from decimal import Decimal
 from pathlib import Path
 
 import uvicorn
-from PIL import Image
 from sqlalchemy import select
 
 from suro.app import create_app
-from suro.database import Database, refuse_inside_a_transaction
+from suro.database import Database
 from suro.gap.again_reply import ASKED_AGAIN, NOT_CHECKED
 from suro.gap.gap_reply import ASKS_NO_QUESTION, NEW_QUESTION
 from suro.gap.side_question import SIDE_QUESTION
 from suro.material import materials
 from suro.models import Learner
-from suro.outside import BROKEN_OFF, TOO_LONG, AiReply, AiRequest, OcrPage, OutsideServices
+from suro.outside import BROKEN_OFF, TOO_LONG, AiReply, AiRequest, OutsideServices
 from suro.outside.storage import LocalStorage
 from tests.assessment_support import write_asked
+from tests.browser_ocr import DOUBTED_READING, BrowserOcr
 from tests.review_support import change_json, declined
 from tests.support import (
     FixedClock,
@@ -217,8 +216,9 @@ class BrowserAi(ScriptedAi):
     "Suro reads this slowly" waits two seconds in the reading check, and four in the split.
     """
 
-    def __init__(self) -> None:
+    def __init__(self, ocr: BrowserOcr) -> None:
         super().__init__()
+        self.ocr = ocr
         # The messages of the judge calls that broke, since the split of the last material. Each
         # browser test gives its own material, and the same words make the same message.
         self.broken_judges: set[str] = set()
@@ -285,9 +285,12 @@ class BrowserAi(ScriptedAi):
             return await super().send(request, on_text)
         if request.job == "split":
             self.broken_judges.clear()
+            self.ocr.doubts = False
         data, _ = self.document(request)
         if request.job in ("reading_check", "split") and b"Suro reads this slowly" in data:
             await asyncio.sleep(4 if request.job == "split" else 2)
+        if self.ocr.doubts and request.job.startswith("reading_check"):
+            return ai_reply(DOUBTED_READING)
         if request.job == "reading_check" and b"Suro fails this reading" in data:
             return ai_reply("", stop_reason=BROKEN_OFF)
         fails = request.job == "split" and b"Suro fails this split once" in data
@@ -320,21 +323,6 @@ class BrowserAi(ScriptedAi):
         return await super().send(request, on_text)
 
 
-class BrowserOcr:
-    """The color of a page chooses the reply: a green page has a text, the OCR of a red one fails,
-    and any other page has no text."""
-
-    async def read(self, image: bytes) -> OcrPage:
-        refuse_inside_a_transaction()
-        page = Image.open(io.BytesIO(image)).convert("RGB").resize((1, 1))
-        red, green, blue = page.tobytes()
-        if red > max(green, blue) + 40:
-            raise ConnectionError("The scripted OCR fails.")
-        if green > max(red, blue) + 40:
-            return OcrPage("Cells make energy from food. Cells need oxygen.", 0.99)
-        return OcrPage("", 0.0)
-
-
 class RunningClock(FixedClock):
     """Two requests never start at the same time, as with the real clock."""
 
@@ -362,12 +350,13 @@ async def main() -> None:
     with socket.create_server((host, port)) as port_socket, tempfile.TemporaryDirectory() as folder:
         # A long run of the random orders would use up the budget of a month.
         materials.OWNER_BUDGET = Decimal(1_000_000)
-        ai = BrowserAi()
+        ocr = BrowserOcr()
+        ai = BrowserAi(ocr)
         outside = OutsideServices(
             ai=ai,
             clock=RunningClock(),
             storage=LocalStorage(Path(folder)),
-            ocr=BrowserOcr(),
+            ocr=ocr,
         )
         # Each worker of the browser tests has its own port, so it has its own database too.
         database = Database(await prepare_test_database(f"suro_browser_{port}_test"))

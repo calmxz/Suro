@@ -24,8 +24,25 @@ def test_the_lines_of_a_page_come_in_order_with_a_high_confidence(client: TestCl
     assert reply["confidence"] > 0.92
 
 
+def test_each_line_comes_with_its_place_as_parts_of_the_image(client: TestClient) -> None:
+    reply = client.post("/read", content=page("Cells make energy", "The year was 1898")).json()
+
+    first, second = reply["boxes"]
+    # The lines stand at 90 and 180 of 400 pixels, and start at 40 of 1200.
+    assert first[1] < 90 / 400 < first[3] + 0.03
+    assert second[1] < 180 / 400 < second[3] + 0.03
+    assert first[3] <= second[1] + 0.03
+    for left, top, right, bottom in (first, second):
+        assert 0 <= left < 0.1 < right <= 1
+        assert 0 <= top < bottom <= 1
+
+
 def test_a_page_with_no_text_gives_no_text(client: TestClient) -> None:
-    assert client.post("/read", content=page()).json() == {"text": "", "confidence": 0.0}
+    assert client.post("/read", content=page()).json() == {
+        "text": "",
+        "confidence": 0.0,
+        "boxes": [],
+    }
 
 
 @pytest.mark.parametrize("body", [b"", b"Plain words, not an image."])

@@ -31,7 +31,8 @@
   list-style: none;
 }
 
-.review .kept > li {
+.review .kept > li,
+.review .reading {
   margin-bottom: 0.75rem;
   padding: 0.75rem 1rem;
   border: 1px solid var(--line);
@@ -96,15 +97,19 @@
   color: var(--ink);
 }
 
-.review textarea {
-  display: block;
-  width: 100%;
-  margin-bottom: 0.5rem;
+.review textarea,
+.review .reading input {
   padding: 0.5rem 0.75rem;
   border: 1px solid #8a93a3;
   border-radius: 8px;
   color: var(--ink);
   font: inherit;
+}
+
+.review textarea {
+  display: block;
+  width: 100%;
+  margin-bottom: 0.5rem;
   resize: vertical;
 }
 
@@ -119,4 +124,50 @@
   align-items: center;
   gap: 0.5rem;
   min-height: 44px;
+}
+
+.review .readings {
+  margin: 0 0 1.5rem;
+}
+
+.review .readings-closed {
+  margin: 0 0 1.5rem;
+}
+
+.review .reading p {
+  margin: 0 0 0.5rem;
+  overflow-wrap: anywhere;
+}
+
+/* A whole page is long, so it scrolls in its place. */
+.review .reading .picture {
+  max-height: 20rem;
+  margin-bottom: 0.5rem;
+  overflow: auto;
+}
+
+.review .reading img {
+  display: block;
+  max-width: 100%;
+  /* Room before the picture comes, so that the buttons move less. */
+  min-height: 4rem;
+  border: 1px solid var(--line);
+}
+
+.review .reading .answer {
+  font-weight: 600;
+}
+
+.review .reading button {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.review .reading input {
+  max-width: 100%;
+  min-height: 44px;
+}
+
+.review .readings .actions {
+  align-items: center;
 }

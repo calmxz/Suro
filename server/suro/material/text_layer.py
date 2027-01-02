@@ -20,6 +20,7 @@ lazy from pypdf.generic import (
 
 from suro.material import intake
 from suro.material.page_images import opens_every_page, scanned_pages
+from suro.outside import Box
 
 log = logging.getLogger(__name__)
 
@@ -48,6 +49,8 @@ class PageText:
     read_from: ReadFrom = "text"
     # A picture of a page. Its text is only a stamp, or the hidden text of a scanner, often poor.
     is_scan: bool = False
+    # Where the OCR found each line of the text, as OcrPage says.
+    boxes: tuple[Box, ...] = ()
 
     @property
     def readable(self) -> bool:

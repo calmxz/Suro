@@ -12,6 +12,7 @@ from suro.material import intake, page_ocr, reading, split, text_layer
 from suro.material.material_view import State
 from suro.material.objective_saving import save_split
 from suro.material.ocr_models import OcrLine
+from suro.material.reading_questions import ask_about_readings
 from suro.models import Material, Page
 from suro.outside import OutsideServices
 from suro.saving import save
@@ -77,6 +78,7 @@ class MaterialReader:
                     text=page.text,
                     unreadable_reason=page.unreadable_reason,
                     read_from=page.read_from,
+                    boxes=list(page.boxes),
                 )
                 for number, page in enumerate(pages, 1)
             )
@@ -173,4 +175,8 @@ class MaterialReader:
         kept = split.without_left_out(result, material.page_count, unreadable)
         async with self._database.transaction() as db:
             await save_split(db, material.id, kept, broken)
+            # In this transaction, so that a split that is tried again cannot ask twice.
+            asked = await ask_about_readings(db, material.id)
+        if asked is not None:
+            log.warning("The material %d has %d questions on a reading.", material.id, asked)
         return "ready"

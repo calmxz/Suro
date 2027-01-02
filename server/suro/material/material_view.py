@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from suro.database import Database
 from suro.material import photos, text_layer
 from suro.material.page_ocr import OCR_TIME_LIMIT
+from suro.material.reading_questions import Answer, Kind, questions_of
 from suro.models import Learner, Material, Page
 from suro.outside import CALL_TIME_LIMIT, Clock
 from suro.review.review_view import ChangeView, ObjectiveView, change_view, review_objectives
@@ -44,6 +45,18 @@ class UnreadablePage(BaseModel):
     reason: text_layer.Reason
 
 
+class ReadingView(BaseModel):
+    """A reading of a scan or a photo that the OCR does not confirm, and the learner's answer."""
+
+    id: int
+    page: int
+    kind: Kind
+    read: str
+    # None: the learner gave no answer yet.
+    answer: Answer | None
+    typed: str | None
+
+
 class MaterialView(BaseModel):
     id: int
     state: State
@@ -60,6 +73,10 @@ class MaterialView(BaseModel):
     has_readable_pages: bool
     # The pages that only the model read, so code could not check the reading.
     unchecked_pages: list[int]
+    # The readings that Suro asks the learner about, in the order of the screen.
+    readings: list[ReadingView]
+    # The learner chose "Skip all", so the screen does not show the questions any more.
+    readings_closed: bool
     # The types of practice question that the learner prefers. Empty: Suro chooses.
     question_types: list[PracticeType]
     # The learner's last request to change the objectives. None before the first one.
@@ -102,6 +119,7 @@ async def material_view_in(db: AsyncSession, now: datetime, material_id: int) ->
     if material is None:
         raise HTTPException(404, NO_MATERIAL)
     objectives = await review_objectives(db, material_id)
+    questions = await questions_of(db, material_id)
     pages = (
         await db.execute(
             select(Page.number, Page.unreadable_reason, Page.read_from)
@@ -131,6 +149,10 @@ async def material_view_in(db: AsyncSession, now: datetime, material_id: int) ->
         ],
         has_readable_pages=await has_readable_pages(db, material_id),
         unchecked_pages=[page.number for page in to_read if page.read_from == "picture"],
+        readings=[
+            ReadingView.model_validate(question, from_attributes=True) for question in questions
+        ],
+        readings_closed=material.readings_closed,
         question_types=cast("list[PracticeType]", material.question_types),
         change=change_view(material, expired=step_expired(material, now)),
     )

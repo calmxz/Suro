@@ -302,7 +302,7 @@ def check(reading: PageReading | None, page: PageText) -> Checked:
     text = _alike(page.text)
     # A hyphen at a line break can join the parts of one word, or two words.
     texts = list(dict.fromkeys(_spaced(_BREAK_AFTER_HYPHEN.sub(j, text)) for j in ("", "-")))
-    numbers = [*reading.numbers, *_NUMBER.findall(_alike(reading.line))]
+    numbers = [*reading.numbers, *_numbers_missing(reading.line, page.text, texts)]
     not_found = [
         item
         for item in [*reading.names, *reading.terms]
@@ -312,32 +312,86 @@ def check(reading: PageReading | None, page: PageText) -> Checked:
         for item, date in [*((d, True) for d in reading.dates), *((n, False) for n in numbers)]
         if not any(_has_number(t, item, date=date) for t in texts)
     ]
+    if page.read_from == "ocr":
+        not_found = [item for item in not_found if not any(_has_each_word(t, item) for t in texts)]
     item_count = len(reading.names) + len(reading.terms) + len(reading.dates) + len(numbers)
     return Checked(reading, not_found, item_count)
 
 
-def _has_words(text: str, item: str, *, plural: bool) -> bool:
-    """Whether the text has the item as whole words. A term also matches its plural.
+def _numbers_missing(line: str, page: str, texts: list[str]) -> list[str]:
+    """Each number of the line that the page does not write in the same way.
 
-    A PDF can put a stray space inside a word, so a space can come between any two characters.
+    Made alike, the ½ of 12½ and the ⁶ of 10⁶ become digits. So the number counts without them, and
+    with the exponent only where the page has it as a plain digit: 106 for 10⁶.
     """
+    written = set(_NUMBER.findall(page))
+    return [
+        number
+        for number, raised in re.findall(rf"({_NUMBER.pattern})([⁰¹²³⁴-⁹]*)", line)
+        if number not in written
+        and not (raised and any(_has_number(t, number + raised, date=False) for t in texts))
+    ]
+
+
+def _has_each_word(text: str, item: str) -> bool:
+    """Whether the text has each word of an item of several words, and the important ones close by.
+
+    The OCR can misread a word between a number and its unit, and a page can join two terms. The
+    numbers of an item must stand in their order with one of its words, or all its words if it has
+    no number. A single letter counts for nothing: almost every page has the "a" of "Vitamin A".
+    """
+    words = [word.strip(",.;:") for word in item.split()]
+    if len(words) < 2 or any(len(word) < 2 and not word.isdigit() for word in words):
+        return False
+    patterns = {
+        word: _number(word, date=False) if any(c.isdigit() for c in word) else _word(word)
+        for word in words
+    }
+    if not all(re.search(pattern, text) for pattern in patterns.values()):
+        return False
+    plain = [word for word in words if not any(c.isdigit() for c in word)]
+    numbered = len(plain) < len(words)
+    together = [[w for w in words if w not in plain or w == one] for one in plain]
+    return any(
+        re.search(_NEAR.join(patterns[word] for word in group), text)
+        for group in (together if numbered and plain else [words])
+    )
+
+
+# Between two words of an item. Another number there belongs to something else, and 600 million is
+# not 600 thousand.
+_NEAR = r"(?:(?!\b(?:thousand|million|billion|trillion|libo|milyon|bilyon)\b)\D){0,30}?"
+
+
+def _has_words(text: str, item: str, *, plural: bool) -> bool:
+    """Whether the text has the item as whole words. A term also matches its plural."""
     item = "".join(_alike(item).split())
     forms = [item]
     if plural:
         forms += [item + "s", item + "es", *([item[:-1] + "ies"] if item.endswith("y") else [])]
-    return any(
-        re.search(
-            (r"(?<![^\W_])" if form[:1].isalnum() else "")
-            + " ?".join(map(re.escape, form))
-            + (r"(?![^\W_])" if form[-1:].isalnum() else ""),
-            text,
-        )
-        for form in forms
+    return any(re.search(_word(form), text) for form in forms)
+
+
+def _word(item: str) -> str:
+    """The pattern of the item as whole words.
+
+    A PDF can put a stray space inside a word, so a space can come between any two characters.
+    """
+    item = "".join(_alike(item).split())
+    return (
+        (r"(?<![^\W_])" if item[:1].isalnum() else "")
+        + " ?".join(map(re.escape, item))
+        + (r"(?![^\W_])" if item[-1:].isalnum() else "")
     )
 
 
 def _has_number(text: str, item: str, *, date: bool) -> bool:
-    """Whether the text has the date or the number, and not only inside a longer number.
+    """Whether the text has the date or the number, and not only inside a longer number."""
+    return re.search(_number(item, date=date), text) is not None
+
+
+def _number(item: str, *, date: bool) -> str:
+    """The pattern of the date or the number.
 
     A space can come between a digit and another character, but never between two digits. A
     date can stand inside a dotted date, such as 1898 in 12.03.1898.
@@ -352,5 +406,5 @@ def _has_number(text: str, item: str, *, date: bool) -> bool:
         pattern += re.escape(character)
     pattern = pattern.removeprefix(" ?")
     if date:
-        return re.search(rf"(?<!\d){pattern}(?!\d)", text) is not None
-    return re.search(rf"(?<!\d)(?<!\d[.,]){pattern}(?![.,]?\d)", text) is not None
+        return rf"(?<!\d){pattern}(?!\d)"
+    return rf"(?<!\d)(?<!\d[.,]){pattern}(?![.,]?\d)"

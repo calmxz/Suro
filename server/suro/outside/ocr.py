@@ -30,4 +30,9 @@ class OcrService:
             response = await client.post(f"{self._url}/read", content=image, headers=headers)
         response.raise_for_status()
         reply = response.json()
-        return OcrPage(str(reply["text"]), float(reply["confidence"]))
+        # An older service sends no positions.
+        boxes = tuple(
+            (float(left), float(top), float(right), float(bottom))
+            for left, top, right, bottom in reply.get("boxes", [])
+        )
+        return OcrPage(str(reply["text"]), float(reply["confidence"]), boxes)

@@ -6,6 +6,7 @@ from uuid import UUID
 from sqlalchemy import (
     ARRAY,
     DateTime,
+    Double,
     ForeignKey,
     Integer,
     MetaData,
@@ -18,7 +19,7 @@ from sqlalchemy import (
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 from suro.material.text_layer import ReadFrom, Reason
-from suro.outside import Effort
+from suro.outside import Box, Effort
 
 # Every state that the database keeps for a tutor conversation, and the only list of them. The
 # states after "quiz" come after the end of the quiz: see gap_rules.
@@ -122,6 +123,8 @@ class Material(Base):
     question_types: Mapped[list[str]] = mapped_column(
         ARRAY(String), default=list, server_default="{}"
     )
+    # The learner chose "Skip all" on the questions on a reading.
+    readings_closed: Mapped[bool] = mapped_column(default=False, server_default=false())
     # None: no request yet.
     change_state: Mapped[ChangeState | None] = mapped_column(String)
     # For "declined": the model's reason, for the learner.
@@ -133,7 +136,10 @@ class Material(Base):
 
 
 class Page(Base):
-    """A page of a material: its text layer, and its line in the page layer of the index."""
+    """A page of a material: its text layer, and its line in the page layer of the index.
+
+    No answer of the learner changes it, so read the text and the line with answered_pages.
+    """
 
     __tablename__ = "pages"
 
@@ -144,6 +150,10 @@ class Page(Base):
     unreadable_reason: Mapped[Reason | None] = mapped_column(String)
     # Who read the text. "picture": nobody, so code cannot check the model's reading.
     read_from: Mapped[ReadFrom] = mapped_column(String, default="text", server_default="text")
+    # Where the OCR found each line of the text, as OcrPage says. Empty: no positions.
+    boxes: Mapped[list[Box]] = mapped_column(
+        ARRAY(Double, dimensions=2), default=list, server_default="{}"
+    )
     line: Mapped[str | None]
     names: Mapped[list[str]] = mapped_column(ARRAY(String), default=list)
     terms: Mapped[list[str]] = mapped_column(ARRAY(String), default=list)

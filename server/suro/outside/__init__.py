@@ -134,12 +134,19 @@ class Storage(Protocol):
         ...
 
 
+# A place on an image: left, top, right, and bottom, as parts of the image from 0 to 1.
+type Box = tuple[float, float, float, float]
+
+
 @dataclass(frozen=True)
 class OcrPage:
     """What the OCR read on a page, and how sure it is, from 0 to 1."""
 
     text: str
     confidence: float
+    # Where each line of the text is: left, top, right, and bottom, as parts of the image from 0 to
+    # 1. Empty when the service sends no positions.
+    boxes: tuple[Box, ...] = ()
 
 
 class Ocr(Protocol):
