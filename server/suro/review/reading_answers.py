@@ -28,6 +28,9 @@ NO_QUESTION = "Suro has no such question on a reading."
 NOTHING_TYPED = "Type what the page says first."
 TYPED_LIMIT = 200
 TOO_LONG_TYPED = f"This is longer than {TYPED_LIMIT} characters. Type only what the page says here."
+NEWER_ANSWER = (
+    "Suro has a newer answer to this question already. Check it, and change it if it is wrong."
+)
 # Below this likeness, no line of the OCR is about the item, and a part of the page would mislead. One
 # wrong letter of four gives 0.75, and "Milan" gets 0.6 from "killed many".
 ALIKE = 0.7
@@ -37,10 +40,19 @@ ALIKE = 0.7
 _NUMBER = re.compile(r"\d+(?:\.\d+|,\d{3}(?!\d))*")
 
 
+class SeenAnswer(BaseModel):
+    """The answer that the learner saw when they gave a new one. None: the question was open."""
+
+    answer: Answer | None
+    typed: Text | None
+
+
 class ReadingAnswer(BaseModel):
     answer: Answer
     # What the page says, for the answer "typed".
     typed: Text | None = None
+    # A late request must not replace a newer answer. None: a screen from before this field.
+    seen: SeenAnswer | None = None
 
 
 def closest_box(read: str, text: str, boxes: list[Box]) -> Box | None:
@@ -103,8 +115,10 @@ def add_reading_routes(app: FastAPI, database: Database, outside: OutsideService
     async def answer_reading(
         material_id: int, reading_id: int, body: ReadingAnswer
     ) -> MaterialView:
-        """The learner confirms the reading, types what the page says, or skips. The last answer
-        counts."""
+        """The learner confirms the reading, types what the page says, or skips.
+
+        The last answer counts. An answer that comes after a newer one is refused.
+        """
         typed = None
         if body.answer == "typed":
             typed = one_line(body.typed or "")
@@ -117,6 +131,12 @@ def add_reading_routes(app: FastAPI, database: Database, outside: OutsideService
             question = await db.get(ReadingQuestion, reading_id)
             if question is None or question.material_id != material_id:
                 raise HTTPException(404, NO_QUESTION)
+            now = (question.answer, question.typed)
+            # The same answer again is no conflict: the reply to the first one got lost.
+            if body.seen is not None and now != (body.answer, typed):
+                seen_text = None if body.seen.typed is None else one_line(body.seen.typed)
+                if now != (body.seen.answer, seen_text):
+                    raise HTTPException(409, NEWER_ANSWER)
             question.answer, question.typed = body.answer, typed
         return await material_view(database, outside.clock, material_id)
 

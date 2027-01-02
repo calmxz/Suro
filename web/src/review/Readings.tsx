@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import type { ReactNode, RefObject } from 'react';
 import { answerReading, readingPicture } from '../api.ts';
-import type { Answer, Material } from '../api.ts';
+import type { Answer, GivenAnswer, Material } from '../api.ts';
 import { isUnsaved } from './useReadings.ts';
 import type { TypedReadings } from './useReadings.ts';
 
@@ -56,6 +56,7 @@ export function Readings({
   material,
   disabled,
   act,
+  given,
   onSkipAll,
   typed,
   after,
@@ -65,6 +66,8 @@ export function Readings({
   disabled: boolean;
   /** Sends a request after the ones before it, and then shows its reply or the problem. */
   act: (request: () => Promise<Answer<Material>>, done?: () => void) => void;
+  /** The answers that the learner gave and whose requests have not ended, by the reading's ID. */
+  given: Map<number, GivenAnswer>;
   /** Skips every open question, unless a typed answer is not saved. */
   onSkipAll: () => void;
   typed: Pick<TypedReadings, 'texts' | 'acts' | 'note' | 'type'>;
@@ -119,10 +122,15 @@ export function Readings({
     title.current?.focus();
   }
 
-  function give({ id }: Reading, answer: NonNullable<Reading['answer']>, words?: string) {
+  function give(reading: Reading, answer: GivenAnswer['answer'], words: string | null = null) {
+    const { id } = reading;
     const before = acts.current[id];
+    // At the click, and not when the request goes: the learner can have left and answered since.
+    const seen = given.get(id) ?? reading;
+    const now = { answer, typed: words };
+    given.set(id, now);
     act(
-      () => answerReading(material.id, id, answer, words),
+      () => answerReading(material.id, id, now, seen),
       () => {
         const isLast = acts.current[id] === before;
         setChanging((now) => {
@@ -134,6 +142,15 @@ export function Readings({
         }
       },
     );
+  }
+
+  function skipAll() {
+    for (const { id, answer } of readings) {
+      if (answer === null && !given.has(id)) {
+        given.set(id, { answer: 'skipped', typed: null });
+      }
+    }
+    onSkipAll();
   }
 
   return (
@@ -250,7 +267,7 @@ export function Readings({
           </>
         )}
         {hasOpen && (
-          <button type="button" disabled={disabled} onClick={onSkipAll}>
+          <button type="button" disabled={disabled} onClick={skipAll}>
             Skip all
           </button>
         )}

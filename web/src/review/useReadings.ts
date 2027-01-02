@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import type { Material } from '../api.ts';
+import type { GivenAnswer, Material } from '../api.ts';
 
 type Reading = Material['readings'][number];
 
@@ -15,6 +15,9 @@ export const notSaved =
 export function useSteps() {
   // The running step first.
   const steps = useRef<Array<() => Promise<boolean>>>([]);
+  // The last answer on each reading, by its ID, until every step has ended. The screen shows it only
+  // after its reply, and the next click on the same reading already replaces it.
+  const [given] = useState(() => new Map<number, GivenAnswer>());
 
   async function inTurn(step: () => Promise<boolean>) {
     steps.current.push(step);
@@ -28,9 +31,10 @@ export function useSteps() {
         steps.current = [];
       }
     }
+    given.clear();
   }
 
-  return { steps, inTurn };
+  return { steps, inTurn, given };
 }
 
 /** Whether the learner typed something here that Suro does not have. */

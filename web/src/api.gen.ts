@@ -250,8 +250,9 @@ export interface paths {
         put?: never;
         /**
          * Answer Reading
-         * @description The learner confirms the reading, types what the page says, or skips. The last answer
-         *     counts.
+         * @description The learner confirms the reading, types what the page says, or skips.
+         *
+         *     The last answer counts. An answer that comes after a newer one is refused.
          */
         post: operations["answerReading"];
         delete?: never;
@@ -1090,6 +1091,7 @@ export interface components {
             answer: "confirmed" | "typed" | "skipped";
             /** Typed */
             typed?: string | null;
+            seen?: components["schemas"]["SeenAnswer"] | null;
         };
         /**
          * ReadingView
@@ -1150,6 +1152,16 @@ export interface components {
              */
             type: "replied";
             teaching: components["schemas"]["TeachingView"];
+        };
+        /**
+         * SeenAnswer
+         * @description The answer that the learner saw when they gave a new one. None: the question was open.
+         */
+        SeenAnswer: {
+            /** Answer */
+            answer: ("confirmed" | "typed" | "skipped") | null;
+            /** Typed */
+            typed: string | null;
         };
         /** SessionView */
         SessionView: {

@@ -144,7 +144,7 @@ export function Review({
   const [opening, setOpening] = useState(false);
   // The newest objectives, for a click that waited for the request before it.
   const latest = useRef(first);
-  const { steps, inTurn: takeTurn } = useSteps();
+  const { steps, inTurn: takeTurn, given } = useSteps();
   // The learner's clicks. A view from before one of them is out of date.
   const clicks = useRef(0);
   const running = material.change?.state === 'running';
@@ -374,6 +374,7 @@ export function Review({
             return show(now);
           })
         }
+        given={given}
         typed={typed}
         onSkipAll={() => unlessUnsaved(() => void act((now) => skipReadings(now.id), show))}
         after={title}

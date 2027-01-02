@@ -18,6 +18,8 @@ The owner decided points 1 to 6 on 2027-01-02. The other points are the agent's 
 6. **On such a page, an item of several words counts as found when each of its words is on the page, and the important ones stand close together.** The OCR can misread the word between a number and its unit, and a page can join two terms. The numbers must stand in their order with one of the words. An item with a word of a single letter, such as "Vitamin A", always needs its exact words. The owner decided the rule, and the closeness is the agent's part.
 7. **The text layer gets an answer at its end.** No code knows which words of the OCR are the wrong ones, and a first version that replaced similar words deleted right ones.
 8. **The picture is the part of the page around the line of the OCR that is most like the item.** With no similar line, it is the whole page. Each question has a link to the whole page, because the part is only a guess.
+9. **An answer never replaces a newer one that the learner did not see.** Each request says which answer it replaces, as the learner saw it at the click. The server refuses it when it has another one by then. A request can hang and arrive after the learner has answered again, also from a screen that they left.
+10. **When an answer fails after the learner left the session,** a message says so on each screen, until the learner opens the readings again or deletes the session. It shows only the latest failure. The owner decided this on 2027-01-02.
 
 ## Considered options
 
@@ -27,9 +29,14 @@ The owner decided points 1 to 6 on 2027-01-02. The other points are the agent's 
 - **Ask only when the OCR has a similar reading.** It left 10 of 15 questions on 14 photos, but only 303 of 430 planted wrong digits still brought a question.
 - **Point 6 with no closeness.** It left 8 of the 15 questions. On 69 real pages, it hid about 19% of the wrong small numbers with the word beside them, and it hid "Vitamin A" on almost every page with the word "vitamin".
 
+- **Open the questions of the session on a page of their own.** It gives large pages more room. We did not choose it, because the learner then loses their place in the conversation, and a reply or a refusal that comes meanwhile can get lost. The owner chose the dialog on 2027-01-02.
+- **Let the last request win, with a time limit.** It needs no new field. A test showed that an answer from a slow connection then replaces a newer one without a word.
+
 ## Consequences
 
 - After the last objective has started, a new answer reaches the tutor only after a pause of an hour.
+- An answer that hangs, while the learner changes the question to another answer and back to the one before, can still replace it. Nobody has seen this.
+- At the review, no message says that an answer failed after the learner left. The session has this message.
 - An answer while Suro starts an objective can come before or after Suro reads the index for its first message. The saved message shows which one Suro used.
 - The tutor and the judge still look at the photo, and can misread it again. An answer mainly helps Suro to find a page.
 - On 14 simulated photos, all 15 readings that Suro asked about were right. Most often, the OCR had missed or misread something. With point 6, 11 questions are left, and 409 of 430 planted wrong digits still bring a question. On 69 real pages, point 6 hides less than 1% of the wrong numbers with the word beside them. For 6 of the 11 questions, the learner sees the whole page, because the OCR has no similar line. Nobody has tried real phone photos or Filipino text: [Test the reading on real materials](https://github.com/calmxz/Suro/issues/102) does.

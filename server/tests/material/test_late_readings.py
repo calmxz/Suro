@@ -2,6 +2,7 @@
 
 import asyncio
 from datetime import timedelta
+from typing import Any
 
 import httpx
 import pytest
@@ -154,3 +155,41 @@ async def test_the_learner_can_skip_during_the_session(
 
     assert reply.status_code == 200
     assert [q["answer"] for q in reply.json()["readings"]] == ["skipped"]
+
+
+CONFIRMED = {"answer": "confirmed", "typed": None}
+TYPED = {"answer": "typed", "typed": "1347"}
+OPEN = {"answer": None, "typed": None}
+
+
+@pytest.mark.parametrize(
+    ("saved", "late", "status", "kept"),
+    [
+        # It waited on a dead connection while the learner gave the newer one.
+        (CONFIRMED, TYPED | {"seen": OPEN}, 409, CONFIRMED),
+        (TYPED, CONFIRMED | {"seen": TYPED | {"typed": "1400"}}, 409, TYPED),
+        (TYPED, CONFIRMED | {"seen": TYPED | {"typed": " 1347 "}}, 200, CONFIRMED),
+        # The same request again, after its reply got lost.
+        (TYPED, TYPED | {"seen": OPEN}, 200, TYPED),
+    ],
+    ids=["newer answer", "newer text", "the answer that it saw", "the same again"],
+)
+async def test_a_late_answer_does_not_replace_a_newer_one(
+    client: httpx.AsyncClient,
+    ai: HeldAi,
+    ocr: ScriptedOcr,
+    saved: dict[str, Any],
+    late: dict[str, Any],
+    status: int,
+    kept: dict[str, Any],
+) -> None:
+    material_id = await two_objectives(client, ai, ocr)
+    [question] = (await shown(client, material_id))["readings"]
+    url = f"/api/materials/{material_id}/readings/{question['id']}"
+    assert (await client.post(url, json=saved)).status_code == 200
+
+    reply = await client.post(url, json=late)
+
+    assert reply.status_code == status
+    [question] = (await shown(client, material_id))["readings"]
+    assert {key: question[key] for key in ("answer", "typed")} == kept

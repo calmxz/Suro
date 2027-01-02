@@ -224,17 +224,23 @@ export async function preferQuestionTypes(
   return post(`/api/materials/${id}/objectives/question-types`, body);
 }
 
+export type SeenAnswer = components['schemas']['SeenAnswer'];
+/** An answer on a reading that the learner gave, with the text for "typed". */
+export type GivenAnswer = SeenAnswer & { answer: NonNullable<SeenAnswer['answer']> };
+
 /**
- * The learner's answer to a question on a reading. The last answer counts. It throws when no reply
- * comes in time, because the next click waits for it.
+ * The learner's answer to a question on a reading. Seen is the answer that it replaces: Suro refuses
+ * the new one when it has another answer by then. It throws when no reply comes in time, because the
+ * next click waits for it.
  */
 export async function answerReading(
   id: number,
   readingId: number,
-  answer: components['schemas']['ReadingAnswer']['answer'],
-  typed?: string,
+  { answer, typed }: GivenAnswer,
+  { answer: seenAnswer, typed: seenTyped }: SeenAnswer,
 ): Promise<Answer<Material>> {
-  const body = { answer, typed } satisfies components['schemas']['ReadingAnswer'];
+  const seen = { answer: seenAnswer, typed: seenTyped };
+  const body = { answer, typed, seen } satisfies components['schemas']['ReadingAnswer'];
   return inTime(post(`/api/materials/${id}/readings/${readingId}`, body));
 }
 
