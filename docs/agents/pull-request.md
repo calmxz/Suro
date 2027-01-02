@@ -2,6 +2,8 @@
 
 The owner reviews from the pull request, and wants to see what changed without running the app. Use the template of the skill `mattpocock-skills:pr`, and put this proof under "Evidence", before the list of checks.
 
+End the title with the number of the ticket, such as `(#72)`. The squash commit keeps the title, and `ticket_rows.py` finds the lines of the ticket by it.
+
 Keep the text short, so that the owner can review it in a few minutes:
 
 - **Summary:** one diagram and at most 100 words. Describe the final change, and leave out its history, such as what a review found and the hashes of commits.

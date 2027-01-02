@@ -65,7 +65,7 @@ Each builder builds one idea as the real change, and not as a sketch. The same t
 
 1. Commit the tests of the bar on a local branch `try/<ticket>-bar`.
 2. Give each idea a letter, and note which is which only for yourself. Make one worktree for each: `git worktree add -b try/<ticket>-a .claude/worktrees/<ticket>-a try/<ticket>-bar`.
-3. Start one builder for each worktree. Give it the problem, the bar, its own idea, and the links. Do not tell it that other builders exist. All builders can write code at the same time, but at most two can run tests.
+3. Start one builder for each worktree. Give it the problem, the bar, its own idea, the links, and a copy of the rules for a builder below. This file names the other builders, so give the copy and not the path. All builders can write code at the same time, but at most two can run tests.
 4. When all builders are done, make one worktree for each reviewer: `git worktree add --detach .claude/worktrees/<ticket>-review-1 try/<ticket>-a`. The reviewer goes to the next build with `git switch --detach try/<ticket>-b`, and its own new test file stays in place.
 5. **Round 1:** start the two reviewers at the same time, both on your own model. Give each one the problem, the bar, and the letters of the builds, in the opposite order for the second reviewer. Do not tell it who built them, what a builder reported, or that there is another reviewer.
 6. Prove each fault that a reviewer reports: run its failing test once, on each build that it names. Do not run again a test that passed for a reviewer, until the code changes. A build is blocked by each proven fault that step 1 of `docs/agents/finish-ticket.md` says to fix.
@@ -89,6 +89,7 @@ Rules for a reviewer:
 Limits for both:
 
 - Two subagents that run tests at the same time each use their own slot. Name the slot in the brief, as "Two verifiers" in `docs/agents/verifier.md` describes. A third one waits until a slot is free. Only one of them can run browser tests at a time.
+- Each subagent keeps its scripts and their output in a folder of its own, such as `/tmp/<ticket>-review-1/`. Name it in the brief. On #72, two reviewers both wrote `/tmp/r2.sh`, and one switched the build in the worktree of the other.
 - The first test run in a new worktree also installs the packages. It took more than 110 seconds in a trial, and the next one 27 seconds.
 - A worktree has no `.env`, so a build makes no paid call. If only a paid call can compare the builds, ask the owner first, with the cost.
 - Try a migration only on a copy, as ADR 0023 describes, and only one subagent at a time.

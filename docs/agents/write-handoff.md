@@ -1,6 +1,6 @@
 # Write the handoff
 
-`HANDOFF.md` stays on this computer, because Git ignores it. Do not stage it. It names the ticket and the pull request, and holds these parts:
+`HANDOFF.md` stays on this computer, because Git ignores it. Do not stage it. It names the ticket and the pull request that are open, and holds these parts. When a ticket is merged, remove its text, because the issue and the pull request keep the record. First move each point that is still open to an issue or to the file that fits.
 
 - **Open decisions:** before a session ends, put each one in an open issue that fits, and link to it.
 - **Left alone:** each proven fault that the owner has not accepted or kept yet. Before you overwrite `HANDOFF.md` for another ticket, ask about each one. Then move an accepted fault to `docs/local/accepted-faults.md`, and a kept fault to a comment on the open issue that fits. Step 1 of `docs/agents/finish-ticket.md` says when a new issue is allowed.

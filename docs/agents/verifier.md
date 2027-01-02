@@ -18,6 +18,6 @@ Step 1 of `docs/agents/finish-ticket.md` says when to read this, which findings 
 ## Two verifiers
 
 - Make one worktree for each: `git worktree add --detach .claude/worktrees/<ticket>-verify-1 HEAD`. Then one can break code while the other one tests.
-- Give each one half of the claims, its own worktree, its own slot, and the name of its own new test file.
+- Give each one half of the claims, its own worktree, its own slot, its own folder for scripts, and the name of its own new test file.
 - In Git Bash, one runs `pytest` only as `SURO_TEST_SLOT=1 uv run pytest -n 6 <file>`, and the other one with `SURO_TEST_SLOT=2`. More workers would need too many connections: see ADR 0018.
 - Give one of them every claim that needs a browser test, also when these are more than half, because two runs of browser tests cannot go at the same time. When no claim is left for the other one, start only one verifier.

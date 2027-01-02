@@ -6,6 +6,12 @@
 - Say where the ticket, the spec, or an ADR has a better approach, with the reason and the extra cost. Leave out matters of taste.
 - The three test places of ADR 0011 are agreed, so a test seam at one of them needs no question.
 
+## When you write to the owner
+
+- **Before you ask for a decision,** prove each claim that limits the options with the line of code that enforces it. A comment in the code is not proof. With a measurement, test each kind of case that the change touches, and name the kinds that you left out.
+- **While agents run,** write one line. Keep the results for the message that asks for a decision or ends the work.
+- **Ask for a decision once,** in a message that the owner can answer without the earlier ones. Until the answer, later messages name it in one line.
+
 ## After the first edit
 
 Work through step 5 of `docs/agents/finish-ticket.md` without a stop. Stop only in these cases:
