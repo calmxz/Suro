@@ -5,7 +5,6 @@ Run it in server/: uv run ticket_rows.py <action> ...
     --sessions ID ...    the sessions of the ticket, by the start of their IDs. Without it, add takes
                          each session with a reply on a branch whose name holds the number
     --finding REVIEW=N   the proven findings of a review. Repeat it for each review
-    --after-merge N      the faults that were found after the merge
     --corrections N      the times that the owner corrected the agent
   show                   prints all rows, oldest first
 
@@ -68,7 +67,15 @@ GENERATED = (".gen.", "uv.lock", "package-lock.json")
 
 # The columns of the table. A row holds these values and its sessions.
 COLUMNS = ["started", "models", *TOKENS, "worked_minutes", "owner_messages", "checks"]
-COLUMNS += ["failed_checks", "added", "removed", "findings", "after_merge", "corrections"]
+COLUMNS += ["failed_checks", "added", "removed", "findings", "corrections"]
+
+REVIEWS = [
+    "simplify",
+    "code-review",
+    "mattpocock-skills:code-review",
+    "security-review",
+    "learner-run",
+]
 
 
 def git(root: Path, *arguments: str) -> str:
@@ -246,9 +253,8 @@ def add(
         more = ["Git does not show the lines of the ticket now, so the old ones stay."]
     notes += more
     given: Record = {"findings": {**old.get("findings", {}), **dict(options.finding)}}
-    for name in ("after_merge", "corrections"):
-        if (value := getattr(options, name)) is not None:
-            given[name] = value
+    if options.corrections is not None:
+        given["corrections"] = options.corrections
     # A source that does not know a value leaves the old one.
     row = {**dict.fromkeys(COLUMNS), **old, **measured, **lines, **given}
     rows[ticket] = row
@@ -291,8 +297,8 @@ def count(text: str) -> int:
 
 def finding(text: str) -> tuple[str, int]:
     review, _, number = text.rpartition("=")
-    if not review:
-        raise argparse.ArgumentTypeError(f"{text!r} is not REVIEW=N")
+    if review not in REVIEWS:
+        raise argparse.ArgumentTypeError(f"{text!r} is not REVIEW=N, with one of {REVIEWS}")
     return review, count(number)
 
 
@@ -310,7 +316,6 @@ def main(
     adding.add_argument("ticket", type=count)
     adding.add_argument("--sessions", nargs="+", default=[], metavar="ID")
     adding.add_argument("--finding", type=finding, action="append", default=[], metavar="REVIEW=N")
-    adding.add_argument("--after-merge", type=count, metavar="N")
     adding.add_argument("--corrections", type=count, metavar="N")
     actions.add_parser("show")
     options = parser.parse_args(arguments)

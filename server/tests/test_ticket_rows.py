@@ -74,20 +74,30 @@ def test_a_value_that_nobody_gave_is_empty_and_a_given_one_stays(
     row = computer.rows["7"]
     assert row["findings"] == {"code-review": 0, "security-review": 2}
     # No commit names the ticket, and the repo is on main.
-    assert (row["after_merge"], row["corrections"], row["added"]) == (None, None, None)
+    assert (row["corrections"], row["added"]) == (None, None)
 
-    # Claude Code deletes old logs, and a fault can show up after that.
+    # Claude Code deletes old logs, and the owner can correct the agent after that.
     file.unlink()
     capsys.readouterr()
-    assert computer.run("add", "7", "--after-merge", "1") == 0
+    assert computer.run("add", "7", "--corrections", "2") == 0
     assert "logs" in capsys.readouterr().out
-    assert computer.rows["7"] == {**row, "after_merge": 1}
+    assert computer.rows["7"] == {**row, "corrections": 2}
 
-    computer.run("add", "7", "--corrections", "2")
     computer.run("add", "7", "--finding", "simplify=1")
     row = computer.rows["7"]
-    assert (row["after_merge"], row["corrections"]) == (1, 2)
+    assert row["corrections"] == 2
     assert row["findings"] == {"code-review": 0, "security-review": 2, "simplify": 1}
+
+
+def test_add_refuses_a_name_that_is_no_review(
+    computer: Computer, capsys: pytest.CaptureFixture[str]
+) -> None:
+    computer.log("aaaa", reply(1, "m1"))
+
+    with pytest.raises(SystemExit):
+        computer.run("add", "7", "--finding", "standards=0")
+
+    assert "mattpocock-skills:code-review" in capsys.readouterr().err
 
 
 def test_show_prints_the_rows_oldest_first(
@@ -121,7 +131,7 @@ def test_the_measured_values_stay_when_one_of_two_logs_is_gone(
 
     file.unlink()
     capsys.readouterr()
-    computer.run("add", "7", "--after-merge", "1")
+    computer.run("add", "7", "--corrections", "1")
 
     assert "logs of 1 sessions are gone" in capsys.readouterr().out
     assert computer.rows["7"]["output"] == 8000
@@ -133,7 +143,7 @@ def test_a_new_add_keeps_the_sessions_that_were_named(computer: Computer) -> Non
     computer.run("add", "7", "--sessions", "aa", "bb")
     assert computer.rows["7"]["output"] == 8000
 
-    computer.run("add", "7", "--after-merge", "1")
+    computer.run("add", "7", "--corrections", "1")
 
     assert computer.rows["7"]["output"] == 8000
 
@@ -145,7 +155,7 @@ def test_add_does_not_call_the_logs_of_named_sessions_gone_when_they_exist(
     computer.run("add", "7", "--sessions", "aa")
 
     capsys.readouterr()
-    computer.run("add", "7", "--after-merge", "1")
+    computer.run("add", "7", "--corrections", "1")
 
     assert "are gone" not in capsys.readouterr().out
 
@@ -157,7 +167,7 @@ def test_the_lines_stay_when_git_does_not_show_them(computer: Computer) -> None:
     computer.run("add", "7")
     computer.git("switch", "--quiet", "main")
 
-    computer.run("add", "7", "--after-merge", "1")
+    computer.run("add", "7", "--corrections", "1")
 
     assert (computer.rows["7"]["added"], computer.rows["7"]["removed"]) == (0, 1)
 
