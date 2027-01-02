@@ -1,48 +1,16 @@
 import { expect } from '@playwright/test';
-import type { Page, Route } from '@playwright/test';
-import { giveButton, photo, upload } from './photo-support.ts';
+import type { Page } from '@playwright/test';
+import { photo } from './photo-support.ts';
+import { answerSlowly, box, confirm, givePhoto, question, questions } from './reading-support.ts';
 import { button, sessions, toSessions } from './support.ts';
 import { test } from './worker.ts';
 
-const doubted = { paper: '#90ffff' };
-
-const questions = (page: Page) => page.locator('.readings');
-const question = (page: Page, read: string) => questions(page).getByRole('group', { name: read });
-const box = (page: Page, read: string) => question(page, read).getByLabel('Or type what it says');
 const focused = async (page: Page) =>
   page.evaluate<string>(`(() => {
     const now = document.activeElement;
     const group = now?.closest('.reading');
     return now === document.body ? 'nothing' : (group ? 'question: ' + group.querySelector('[id]').textContent : now.textContent);
   })()`);
-
-async function givePhoto(page: Page) {
-  await page.goto('/');
-  await upload(page).setInputFiles(await photo(page, 'page.jpg', doubted));
-  await giveButton(page).click();
-  await expect(button(page, 'Start learning')).toBeVisible();
-  await expect(questions(page)).toBeVisible();
-}
-
-interface Reading {
-  id: number;
-  page: number;
-  kind: string;
-  read: string;
-  answer: string | null;
-  typed: string | null;
-}
-
-/** Changes the readings that the server sends, so that one photo can show each state. */
-async function withReadings(page: Page, change: (readings: Array<Reading>) => Array<Reading>) {
-  await page.route(/\/api\/materials\/\d+$/, async (route: Route) => {
-    const response = await route.fetch();
-    const body = await response.json();
-    await route.fulfill({ response, json: { ...body, readings: change(body.readings) } });
-  });
-  await page.reload();
-  await expect(button(page, 'Start learning')).toBeVisible();
-}
 
 test('the keyboard stays at the question after an answer', async ({ page }) => {
   await givePhoto(page);
@@ -93,7 +61,9 @@ test('questions that the learner skipped one by one can still change after a rel
 
 test('"Skip all" is gone when no question is open', async ({ page }) => {
   await givePhoto(page);
-  await withReadings(page, (all) => all.map((one) => ({ ...one, answer: 'confirmed' })));
+  await confirm(page, ['1341', '25', 'Milan', 'Genoa', 'Siena']);
+  await button(page, 'Next').click();
+  await confirm(page, ['fleas', 'rats']);
   await expect(questions(page).getByRole('heading').first()).toContainText('You checked');
   await expect(button(page, 'Skip all')).toHaveCount(0);
 });
@@ -120,12 +90,7 @@ test('a start right after an answer waits for it', async ({ page }) => {
       order.push(request.url().includes('readings') ? 'answer' : 'start');
     }
   });
-  await page.route(/\/readings\/\d+$/, async (route) => {
-    await new Promise((resolve) => {
-      setTimeout(resolve, 500);
-    });
-    await route.continue();
-  });
+  await answerSlowly(page);
   await question(page, '1341').getByRole('button', { name: 'It says 1341' }).click();
   await button(page, 'Start learning').click();
   await expect(page.getByRole('article', { name: 'Suro' })).toHaveCount(1);
@@ -134,12 +99,7 @@ test('a start right after an answer waits for it', async ({ page }) => {
 
 test('text typed after "Save" stays in the box of "Change"', async ({ page }) => {
   await givePhoto(page);
-  await page.route(/\/readings\/\d+$/, async (route) => {
-    await new Promise((resolve) => {
-      setTimeout(resolve, 500);
-    });
-    await route.continue();
-  });
+  await answerSlowly(page);
   await box(page, '1341').fill('1347');
   await question(page, '1341').getByRole('button', { name: 'Save' }).click();
   await box(page, '1341').fill('1348');

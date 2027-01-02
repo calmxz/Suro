@@ -11,7 +11,7 @@ from typing import Literal
 
 from sqlalchemy import ForeignKey, String, select
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, defer, mapped_column
 
 from suro.material.text_layer import ReadFrom, Reason
 from suro.models import Base, Page
@@ -106,14 +106,18 @@ class AnsweredPage:
     terms: list[str]
     dates: list[str]
     numbers: list[str]
-    not_confirmed: list[str]
 
 
 async def answered_pages(
     db: AsyncSession, material_id: int, numbers: list[int] | None = None
 ) -> list[AnsweredPage]:
     """These pages of the material in order, or all of them, with the learner's answers."""
-    query = select(Page).where(Page.material_id == material_id).order_by(Page.number)
+    query = (
+        select(Page)
+        .options(defer(Page.boxes))
+        .where(Page.material_id == material_id)
+        .order_by(Page.number)
+    )
     if numbers is not None:
         query = query.where(Page.number.in_(numbers))
     pages = (await db.scalars(query)).all()
@@ -142,7 +146,6 @@ def _answered(page: Page, questions: list[ReadingQuestion]) -> AnsweredPage:
         terms=each(page.terms),
         dates=each(page.dates),
         numbers=each(page.numbers),
-        not_confirmed=[item for item in page.not_confirmed if item not in said],
     )
 
 

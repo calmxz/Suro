@@ -4,10 +4,14 @@ import re
 from pathlib import Path
 
 SERVER = Path(__file__).parents[1] / "suro"
-# A column of the page that the learner's answers correct.
-CORRECTED = re.compile(r"\bPage\.(text|line|names|terms|dates|numbers|not_confirmed)\b")
+# A column of the page that the learner's answers correct, or the whole row, which has them all.
+CORRECTED = re.compile(
+    r"\bPage\.(text|line|names|terms|dates|numbers|not_confirmed)\b|\bselect\(\s*Page\b(?!\.)"
+)
 # These need what was read, or a page that no answer corrects.
 READ_AS_IT_WAS = {
+    "material/material_reading.py",  # It reads the pages before Suro asks a question.
+    "material/reading_questions.py",  # It puts the answers together with the page.
     "review/reading_answers.py",  # It looks for the line of the OCR.
     "tutor/tutor_opening.py",  # It sends the pages of a pasted text.
     "tutor/tutor_queries.py",  # It asks whether a page has any text.

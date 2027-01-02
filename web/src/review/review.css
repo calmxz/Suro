@@ -31,7 +31,8 @@
   list-style: none;
 }
 
-.review .kept > li {
+.review .kept > li,
+.review .reading {
   margin-bottom: 0.75rem;
   padding: 0.75rem 1rem;
   border: 1px solid var(--line);
@@ -96,15 +97,19 @@
   color: var(--ink);
 }
 
-.review textarea {
-  display: block;
-  width: 100%;
-  margin-bottom: 0.5rem;
+.review textarea,
+.review .reading input {
   padding: 0.5rem 0.75rem;
   border: 1px solid #8a93a3;
   border-radius: 8px;
   color: var(--ink);
   font: inherit;
+}
+
+.review textarea {
+  display: block;
+  width: 100%;
+  margin-bottom: 0.5rem;
   resize: vertical;
 }
 
@@ -123,13 +128,6 @@
 
 .review .readings {
   margin: 0 0 1.5rem;
-}
-
-.review .reading {
-  margin-bottom: 0.75rem;
-  padding: 0.75rem 1rem;
-  border: 1px solid var(--line);
-  border-radius: 10px;
 }
 
 .review .reading p {
@@ -164,11 +162,6 @@
 .review .reading input {
   max-width: 100%;
   min-height: 44px;
-  padding: 0.5rem 0.75rem;
-  border: 1px solid #8a93a3;
-  border-radius: 8px;
-  color: var(--ink);
-  font: inherit;
 }
 
 .review .readings .actions {

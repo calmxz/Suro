@@ -363,7 +363,7 @@ export function Review({
         disabled={running}
         act={(request, done) =>
           void act(request, (now) => {
-            done();
+            done?.();
             return show(now);
           })
         }

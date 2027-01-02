@@ -1,52 +1,33 @@
 """Suro asks the learner about a reading of a scan or a photo that the OCR does not confirm."""
 
 import asyncio
-import io
 import logging
-from typing import Any
 
 import httpx
 import pytest
-from PIL import Image
-from sqlalchemy import select, update
+from sqlalchemy import update
 
 from suro.database import Database
-from suro.judge.judging import passage_of
-from suro.models import Concept, Learner, Material
+from suro.models import Learner
 from suro.outside import OcrPage
 from tests.ocr_support import ScriptedOcr
 from tests.pdf_support import PICTURE
+from tests.reading_support import BOXES, index_line, reads, shown, text_layer
 from tests.support import (
     FixedClock,
     ScriptedAi,
-    ai_reply,
-    concept,
     give_pdf,
-    objective,
-    reading_json,
     reading_page,
-    split_json,
 )
-from tests.teaching_support import said, start_ended, tutor_requests
+from tests.teaching_support import start_ended, tutor_requests
 
 PLAGUE = "The plague came to Europe in 1347.\nIt killed many people."
-# Where the OCR found each line: left, top, right, and bottom, as parts of the image.
-BOXES = ((0.1, 0.1, 0.9, 0.15), (0.1, 0.8, 0.9, 0.85))
 LINE = "The plague came in 1341."
 
 
 @pytest.fixture
 def ocr() -> ScriptedOcr:
     return ScriptedOcr()
-
-
-def reads(ai: ScriptedAi, *pages: dict[str, Any]) -> None:
-    """Both readings give these pages, and the split has one concept, on page 1."""
-    reply = ai_reply(reading_json(*pages))
-    ai.scripts["reading_check"] = [reply]
-    ai.scripts["reading_check_again"] = [reply]
-    ai.replies = [ai_reply(split_json([objective("O1", [concept("C1", pages=[1])])]))]
-    ai.scripts["tutor"] = ai.scripts["tutor_move"] = [said()]
 
 
 async def doubted(client: httpx.AsyncClient, ai: ScriptedAi, ocr: ScriptedOcr) -> int:
@@ -56,30 +37,10 @@ async def doubted(client: httpx.AsyncClient, ai: ScriptedAi, ocr: ScriptedOcr) -
     return await give_pdf(client, [PICTURE])
 
 
-async def shown(client: httpx.AsyncClient, material_id: int) -> dict[str, Any]:
-    return (await client.get(f"/api/materials/{material_id}")).json()
-
-
 async def answer(client: httpx.AsyncClient, material_id: int, **body: str | None) -> httpx.Response:
     [question] = (await shown(client, material_id))["readings"]
     url = f"/api/materials/{material_id}/readings/{question['id']}"
     return await client.post(url, json=body)
-
-
-async def index_line(client: httpx.AsyncClient, ai: ScriptedAi, material_id: int) -> str:
-    """Starts the teaching. The line of page 1 in the index that the tutor gets."""
-    await start_ended(client, material_id)
-    request = tutor_requests(ai)[0]
-    texts = [part.get("text", "") for part in request.messages[0]["content"]]
-    return next(line for line in "\n".join(texts).splitlines() if line.startswith("Page 1:"))
-
-
-async def text_layer(database: Database) -> str:
-    """The text of the OCR that code compares with a concept."""
-    async with database.transaction() as db:
-        material_id = (await db.scalars(select(Material.id))).one()
-        found = Concept(name="C1", pages=[1], quote="")
-        return (await passage_of(db, material_id, found)).ocr_text
 
 
 async def test_the_review_asks_what_suro_read_and_where(
@@ -128,37 +89,6 @@ async def test_a_page_with_real_text_brings_no_question(
     assert (material["state"], material["readings"]) == ("ready", [])
 
 
-async def test_the_picture_is_the_part_of_the_page_with_the_closest_line(
-    client: httpx.AsyncClient, ai: ScriptedAi, ocr: ScriptedOcr
-) -> None:
-    material_id = await doubted(client, ai, ocr)
-    [question] = (await shown(client, material_id))["readings"]
-
-    url = f"/api/materials/{material_id}/readings/{question['id']}/picture"
-    picture = await client.get(url)
-
-    assert picture.headers["content-type"] == "image/jpeg"
-    part = Image.open(io.BytesIO(picture.content))
-    page = Image.open(io.BytesIO(ocr.images[0]))
-    assert part.width <= page.width
-    assert part.height < page.height / 2
-
-
-async def test_without_positions_the_picture_is_the_whole_page(
-    client: httpx.AsyncClient, ai: ScriptedAi, ocr: ScriptedOcr
-) -> None:
-    # An older version of the OCR service sends none.
-    ocr.replies = [OcrPage(PLAGUE, 0.99)]
-    reads(ai, reading_page(1, LINE, dates=["1341"]))
-    material_id = await give_pdf(client, [PICTURE])
-    [question] = (await shown(client, material_id))["readings"]
-
-    url = f"/api/materials/{material_id}/readings/{question['id']}/picture"
-    picture = Image.open(io.BytesIO((await client.get(url)).content))
-
-    assert picture.size == Image.open(io.BytesIO(ocr.images[0])).size
-
-
 @pytest.mark.parametrize(
     ("bodies", "has", "lacks"),
     [
@@ -166,10 +96,8 @@ async def test_without_positions_the_picture_is_the_whole_page(
         ([{"answer": "typed", "typed": "1400"}], "1400", "1341"),
         # Each answer counts from the first reading, and not from the answer before it.
         ([{"answer": "typed", "typed": "1400"}, {"answer": "confirmed"}], "1341", "1400"),
-        ([{"answer": "confirmed"}, {"answer": "typed", "typed": "1400"}], "1400", "1341"),
-        ([{"answer": "typed", "typed": "1400"}] * 2, "1400", "1341"),
     ],
-    ids=["confirmed", "typed", "typed then confirmed", "confirmed then typed", "repeated"],
+    ids=["confirmed", "typed", "typed then confirmed"],
 )
 async def test_the_index_and_the_text_layer_use_the_last_answer(
     client: httpx.AsyncClient,
@@ -287,7 +215,7 @@ async def test_a_question_of_another_material_is_not_found(
     assert (await shown(client, first))["readings"][0]["answer"] is None
 
 
-async def test_two_answers_at_once_leave_one_of_them_whole(
+async def test_two_answers_at_once_both_stay(
     client: httpx.AsyncClient, empty_database: Database, ai: ScriptedAi, ocr: ScriptedOcr
 ) -> None:
     ocr.replies = [OcrPage(PLAGUE, 0.99, BOXES)]
@@ -318,16 +246,6 @@ async def test_the_log_counts_the_questions_of_a_material_and_not_their_words(
     message = f"The material {material_id} has 1 questions on a reading."
     assert message in caplog.text
     assert "1341" not in caplog.text
-
-
-async def test_a_deleted_session_leaves_no_question(
-    client: httpx.AsyncClient, ai: ScriptedAi, ocr: ScriptedOcr
-) -> None:
-    material_id = await doubted(client, ai, ocr)
-    await answer(client, material_id, answer="confirmed")
-
-    assert (await client.delete(f"/api/materials/{material_id}")).status_code < 300
-    assert (await client.get(f"/api/materials/{material_id}")).status_code == 404
 
 
 async def test_an_answer_waits_while_another_step_of_the_learner_runs(

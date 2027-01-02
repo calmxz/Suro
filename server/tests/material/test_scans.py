@@ -81,16 +81,20 @@ async def test_code_checks_the_reading_of_a_scan_against_the_ocr(
 
 
 @pytest.mark.parametrize(
-    ("text", "items", "not_confirmed"),
+    ("text", "items", "is_found"),
     [
         # The OCR misread one word between the number and its unit.
-        ("It sold 600 metion gallons, and 420 million.", {"numbers": ["600 million gallons"]}, []),
+        (
+            "It sold 600 metion gallons, and 420 million.",
+            {"numbers": ["600 million gallons"]},
+            True,
+        ),
         # The page writes the two terms as one.
-        ("The procedural and declarative memory.", {"terms": ["procedural memory"]}, []),
+        ("The procedural and declarative memory.", {"terms": ["procedural memory"]}, True),
         # A wrong number is still a question, also when its unit is right.
-        ("It sold 600 million gallons.", {"numbers": ["800 million gallons"]}, None),
-        ("It sold 1600 million gallons.", {"numbers": ["600 million gallons"]}, None),
-        ("Glles de Corbeil wrote of the plague.", {"names": ["Gilles de Corbeil"]}, None),
+        ("It sold 600 million gallons.", {"numbers": ["800 million gallons"]}, False),
+        ("It sold 1600 million gallons.", {"numbers": ["600 million gallons"]}, False),
+        ("Glles de Corbeil wrote of the plague.", {"names": ["Gilles de Corbeil"]}, False),
     ],
     ids=["misread word", "joined terms", "wrong number", "inside a number", "wrong name"],
 )
@@ -101,7 +105,8 @@ async def test_an_item_of_several_words_is_found_when_the_scan_has_each_word(
     ocr: ScriptedOcr,
     text: str,
     items: dict[str, Any],
-    not_confirmed: list[str] | None,
+    *,
+    is_found: bool,
 ) -> None:
     ocr.replies = [OcrPage(text, 0.99)]
     reading = ai_reply(reading_json(reading_page(1, **items)))
@@ -111,7 +116,7 @@ async def test_an_item_of_several_words_is_found_when_the_scan_has_each_word(
 
     [page] = await saved_pages(empty_database)
     [item] = next(iter(items.values()))
-    assert page.not_confirmed == ([item] if not_confirmed is None else not_confirmed)
+    assert page.not_confirmed == ([] if is_found else [item])
 
 
 async def test_a_page_with_real_text_needs_the_words_of_an_item_together(

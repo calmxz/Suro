@@ -8,13 +8,10 @@ import pytest
 from PIL import Image
 
 from suro.outside import OcrPage
-from tests.material.test_reading_questions import reads, shown
 from tests.ocr_support import ScriptedOcr
 from tests.pdf_support import PICTURE
+from tests.reading_support import BOXES, give, reads, shown
 from tests.support import ScriptedAi, give_pdf, reading_page
-
-BOXES = ((0.1, 0.1, 0.9, 0.15), (0.1, 0.8, 0.9, 0.85))
-TEXT = "No item of the model is here at all.\nIt killed many people."
 
 
 @pytest.fixture
@@ -22,28 +19,12 @@ def ocr() -> ScriptedOcr:
     return ScriptedOcr()
 
 
-async def give(
-    client: httpx.AsyncClient,
-    ai: ScriptedAi,
-    ocr: ScriptedOcr,
-    line: str,
-    text: str = TEXT,
-    **items: list[str],
-) -> int:
-    lines = text.count("\n") + 1
-    ocr.replies = [
-        OcrPage(text, 0.99, tuple((0.1, i / lines, 0.9, (i + 1) / lines) for i in range(lines)))
-    ]
-    reads(ai, reading_page(1, line, **items))
-    return await give_pdf(client, [PICTURE])
-
-
 async def part_height(client: httpx.AsyncClient, ocr: ScriptedOcr, material_id: int) -> float:
     """The height of the picture, as a part of the whole page."""
     question = (await shown(client, material_id))["readings"][0]
     url = f"/api/materials/{material_id}/readings/{question['id']}/picture"
     reply = await client.get(url)
-    assert reply.status_code == 200
+    assert (reply.status_code, reply.headers["content-type"]) == (200, "image/jpeg")
     page = Image.open(io.BytesIO(ocr.images[0]))
     return Image.open(io.BytesIO(reply.content)).height / page.height
 
@@ -118,3 +99,14 @@ async def test_an_answer_with_a_huge_body_is_refused(
     reply = await client.post(url, json={"answer": "confirmed", "more": "x" * 1_000_000})
 
     assert reply.status_code in (400, 413)
+
+
+async def test_without_positions_the_picture_is_the_whole_page(
+    client: httpx.AsyncClient, ai: ScriptedAi, ocr: ScriptedOcr
+) -> None:
+    # An older version of the OCR service sends none.
+    ocr.replies = [OcrPage("The plague came to Europe in 1347.", 0.99)]
+    reads(ai, reading_page(1, "It came in 1341.", dates=["1341"]))
+    material_id = await give_pdf(client, [PICTURE])
+
+    assert await part_height(client, ocr, material_id) == 1

@@ -46,11 +46,9 @@ def closest_box(read: str, text: str, boxes: list[Box]) -> Box | None:
         line = line.casefold()
         best = 0.0
         for start in range(max(1, len(line) - len(read) + 1)):
-            # The 80 in 1800 is not the number 80.
             ends = (start, start + len(read))
-            if any(
-                line[max(0, end - 1) : end + 1].isdecimal() and 0 < end < len(line) for end in ends
-            ):
+            # The 80 in 1800 is not the number 80.
+            if any(0 < end < len(line) and line[end - 1 : end + 1].isdecimal() for end in ends):
                 continue
             matcher.set_seq1(line[start : start + len(read)])
             best = max(best, matcher.ratio())

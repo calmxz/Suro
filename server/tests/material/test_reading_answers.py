@@ -7,35 +7,16 @@ import pytest
 
 from suro.database import Database
 from suro.outside import OcrPage
-from tests.material.test_reading_questions import index_line, reads, shown, text_layer
 from tests.ocr_support import ScriptedOcr
 from tests.pdf_support import PICTURE
+from tests.reading_support import TEXT, give, index_line, reads, shown, text_layer
 from tests.support import ScriptedAi, give_pdf, reading_page
 from tests.teaching_support import tutor_requests
-
-BOXES = ((0.1, 0.1, 0.9, 0.15), (0.1, 0.8, 0.9, 0.85))
-TEXT = "No item of the model is here at all.\nIt killed many people."
 
 
 @pytest.fixture
 def ocr() -> ScriptedOcr:
     return ScriptedOcr()
-
-
-async def give(
-    client: httpx.AsyncClient,
-    ai: ScriptedAi,
-    ocr: ScriptedOcr,
-    line: str,
-    text: str = TEXT,
-    **items: list[str],
-) -> int:
-    lines = text.count("\n") + 1
-    ocr.replies = [
-        OcrPage(text, 0.99, tuple((0.1, i / lines, 0.9, (i + 1) / lines) for i in range(lines)))
-    ]
-    reads(ai, reading_page(1, line, **items))
-    return await give_pdf(client, [PICTURE])
 
 
 async def say(
@@ -242,7 +223,7 @@ async def test_an_answer_deletes_no_right_word_of_the_text_layer(
 async def test_each_page_with_the_same_item_has_its_own_answer(
     client: httpx.AsyncClient, ai: ScriptedAi, ocr: ScriptedOcr
 ) -> None:
-    ocr.replies = [OcrPage(TEXT, 0.99, BOXES), OcrPage(TEXT, 0.99, BOXES)]
+    ocr.replies = [OcrPage(TEXT, 0.99), OcrPage(TEXT, 0.99)]
     reads(
         ai,
         reading_page(1, "Milan fell.", names=["Milan"]),

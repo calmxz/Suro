@@ -61,7 +61,7 @@ export function Readings({
   material: Material;
   disabled: boolean;
   /** Sends a request after the ones before it, and then shows its reply or the problem. */
-  act: (request: () => Promise<Answer<Material>>, done: () => void) => void;
+  act: (request: () => Promise<Answer<Material>>, done?: () => void) => void;
   /** What the learner typed for each reading, also when it is not saved. */
   texts: Record<number, string>;
   onType: (id: number, text: string) => void;
@@ -69,7 +69,7 @@ export function Readings({
   after: RefObject<HTMLElement | null>;
 }) {
   const { readings, readings_closed: closed } = material;
-  const open = readings.filter((reading) => reading.answer === null);
+  const hasOpen = readings.some(({ answer }) => answer === null);
   const [first, setFirst] = useState(0);
   // The answered questions that the learner opened again.
   const [changing, setChanging] = useState<Array<number>>([]);
@@ -195,16 +195,11 @@ export function Readings({
             </button>
           </>
         )}
-        {open.length > 0 && (
+        {hasOpen && (
           <button
             type="button"
             disabled={disabled}
-            onClick={() =>
-              act(
-                () => skipReadings(material.id),
-                () => {},
-              )
-            }
+            onClick={() => act(() => skipReadings(material.id))}
           >
             Skip all
           </button>

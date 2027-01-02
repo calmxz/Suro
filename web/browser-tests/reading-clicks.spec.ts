@@ -1,40 +1,14 @@
 import { expect } from '@playwright/test';
-import type { Page } from '@playwright/test';
-import { giveButton, photo, upload } from './photo-support.ts';
+import { answerSlowly, box, confirm, givePhoto, question, questions } from './reading-support.ts';
 import { button, sessions, toSessions } from './support.ts';
 import { test } from './worker.ts';
 
-const doubted = { paper: '#90ffff' };
-const questions = (page: Page) => page.locator('.readings');
-const question = (page: Page, read: string) => questions(page).getByRole('group', { name: read });
-const box = (page: Page, read: string) => question(page, read).getByLabel('Or type what it says');
-const slowly = async (page: Page, url: RegExp) =>
-  page.route(url, async (route) => {
-    await new Promise((resolve) => {
-      setTimeout(resolve, 500);
-    });
-    await route.continue();
-  });
-const reading = /\/readings\/(\d+|skip-all)$/;
-const all = ['1341', '25', 'Milan', 'Genoa', 'Siena', 'fleas', 'rats'];
-
-async function givePhoto(page: Page) {
-  await page.goto('/');
-  await upload(page).setInputFiles(await photo(page, 'page.jpg', doubted));
-  await giveButton(page).click();
-  await expect(button(page, 'Start learning')).toBeVisible();
-  await expect(questions(page)).toBeVisible();
-}
-
 test('"Skip all" right after the answer to the last question closes the list', async ({ page }) => {
   await givePhoto(page);
-  for (const read of all.slice(0, 5)) {
-    await question(page, read).getByRole('button', { name: 'It says' }).click();
-  }
+  await confirm(page, ['1341', '25', 'Milan', 'Genoa', 'Siena']);
   await button(page, 'Next').click();
-  await question(page, 'fleas').getByRole('button', { name: 'It says' }).click();
-  await expect(question(page, 'fleas')).toContainText('You confirmed this.');
-  await slowly(page, reading);
+  await confirm(page, ['fleas']);
+  await answerSlowly(page);
   await question(page, 'rats').getByRole('button', { name: 'It says' }).click();
   await button(page, 'Skip all').click();
   await expect(questions(page)).toHaveCount(0);
@@ -42,7 +16,7 @@ test('"Skip all" right after the answer to the last question closes the list', a
 
 test('"Skip all" does not take the focus from a box that the learner went to', async ({ page }) => {
   await givePhoto(page);
-  await slowly(page, reading);
+  await answerSlowly(page);
   await button(page, 'Skip all').click();
   await page.locator('.ask textarea').click();
   await page.keyboard.type('Leave ');

@@ -1,7 +1,10 @@
 import type { Page } from '@playwright/test';
 
 export interface Look {
-  /** The scripted OCR reads a green page, fails on a red one, and finds no text on another. */
+  /**
+   * The scripted OCR reads a green page, fails on a red one, reads a cyan one in another way than
+   * the model, and finds no text on another.
+   */
   paper: string;
   sharp?: boolean;
   width?: number;
