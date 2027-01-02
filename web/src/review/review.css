@@ -171,3 +171,45 @@
 .review .readings .actions {
   align-items: center;
 }
+
+/* The questions over the conversation. The title and the way back stay in view. */
+.session-readings[open] {
+  display: flex;
+  flex-direction: column;
+  width: min(44rem, 100% - 1rem);
+  max-height: calc(100dvh - 1rem);
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.session-readings::backdrop {
+  background: rgb(0 0 0 / 45%);
+}
+
+.session-readings header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.5rem 1rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.session-readings h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.session-readings .scroll {
+  overflow-y: auto;
+  padding: 1rem 1rem 0;
+}
+
+.session-readings > .problem {
+  margin: 0;
+  padding: 0.75rem 1rem;
+  border-top: 1px solid var(--line);
+  color: var(--problem);
+}

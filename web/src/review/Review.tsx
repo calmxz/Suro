@@ -16,7 +16,8 @@ import type { Answer, Material, PracticeType } from '../api.ts';
 import { askEvery, askServer } from '../asking.ts';
 import { requestFor, sentOf, withRequest } from '../box.ts';
 import type { Drafts, Sent } from '../box.ts';
-import { isUnsaved, Readings } from './Readings.tsx';
+import { Readings } from './Readings.tsx';
+import { notSaved, useSteps, useTypedReadings } from './useReadings.ts';
 import '../base.css';
 import './review.css';
 
@@ -38,8 +39,6 @@ const typeWords: Record<PracticeType, string> = {
 const practiceTypes = Object.keys(typeWords) as Array<PracticeType>;
 
 const stay = 'The objectives stay as they are.';
-const notSaved =
-  'You typed an answer that is not saved. Save it, or click again to go on without it.';
 const clickNotTaken =
   'Suro did not take your last click, because it changes the objectives now. Click again after that.';
 
@@ -140,18 +139,12 @@ export function Review({
   );
   // Each request for a change that the screen sent. Suro can have taken it since.
   const [unended, setUnended] = useState(draft?.box === 'change' ? draft.unended : []);
-  // What the learner typed on a reading and did not save.
-  const [readingTexts, setReadingTexts] = useState(draft?.readings ?? {});
-  const typed = useRef(readingTexts);
-  // The typed texts that the screen named already, so that the next click goes on.
-  const named = useRef('');
+  const typed = useTypedReadings(draft?.readings);
   const title = useRef<HTMLHeadingElement>(null);
   const [opening, setOpening] = useState(false);
   // The newest objectives, for a click that waited for the request before it.
   const latest = useRef(first);
-  // What the learner clicked, the running step first. A click during a request waits for its turn:
-  // a button that turns off would lose the focus of the keyboard at each click.
-  const steps = useRef<Array<() => Promise<boolean>>>([]);
+  const { steps, inTurn: takeTurn } = useSteps();
   // The learner's clicks. A view from before one of them is out of date.
   const clicks = useRef(0);
   const running = material.change?.state === 'running';
@@ -168,8 +161,8 @@ export function Review({
   }
 
   useEffect(() => {
-    drafts.set(first.id, { box: 'change', text, sent, unended, readings: readingTexts });
-  }, [drafts, first.id, text, sent, unended, readingTexts]);
+    drafts.set(first.id, { box: 'change', text, sent, unended, readings: typed.texts });
+  }, [drafts, first.id, text, sent, unended, typed.texts]);
 
   useEffect(() => {
     if (sent === null || sent.told) {
@@ -213,7 +206,7 @@ export function Review({
     () => () => {
       steps.current = [];
     },
-    [],
+    [steps],
   );
 
   useEffect(() => {
@@ -253,20 +246,9 @@ export function Review({
     return now.change?.state !== 'running';
   }
 
-  /** Runs what the learner clicked, one step after another. After a false, the rest is dropped. */
-  async function inTurn(step: () => Promise<boolean>) {
+  function inTurn(step: () => Promise<boolean>): Promise<void> {
     clicks.current += 1;
-    steps.current.push(step);
-    if (steps.current.length > 1) {
-      return;
-    }
-    while (steps.current[0] !== undefined) {
-      if (await steps.current[0]()) {
-        steps.current.shift();
-      } else {
-        steps.current = [];
-      }
-    }
+    return takeTurn(step);
   }
 
   /** Sends one request in its turn, and shows its reply or the problem. */
@@ -298,25 +280,14 @@ export function Review({
     });
   }
 
-  function type(id: number, words: string | undefined) {
-    const { [id]: _, ...others } = typed.current;
-    typed.current = words === undefined ? others : { ...others, [id]: words };
-    setReadingTexts(typed.current);
-  }
-
   /** Runs the step, unless a typed answer is not saved. It says so once for the same texts. */
   function unlessUnsaved(step: () => void) {
     void inTurn(() => {
-      const left = latest.current.readings
-        .filter((reading) => isUnsaved(reading, typed.current[reading.id]))
-        .map(({ id }) => [id, typed.current[id]]);
-      const texts = JSON.stringify(left);
-      if (left.length === 0 || texts === named.current) {
-        return Promise.resolve(true);
+      const isStopped = typed.stops(latest.current.readings);
+      if (isStopped) {
+        setAlert(notSaved);
       }
-      named.current = texts;
-      setAlert(notSaved);
-      return Promise.resolve(false);
+      return Promise.resolve(!isStopped);
     });
     step();
   }
@@ -403,9 +374,8 @@ export function Review({
             return show(now);
           })
         }
-        texts={readingTexts}
+        typed={typed}
         onSkipAll={() => unlessUnsaved(() => void act((now) => skipReadings(now.id), show))}
-        onType={type}
         after={title}
       />
       <p>

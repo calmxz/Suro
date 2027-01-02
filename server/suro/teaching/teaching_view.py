@@ -35,6 +35,7 @@ from suro.material.split import QuestionType
 from suro.models import Learner, Material, TutorConversation, TutorTurn
 from suro.outside import Clock
 from suro.quiz.quiz_queries import open_item
+from suro.teaching.late_readings import LateReadings, late_readings_of
 from suro.teaching.message_box import can_send_again
 from suro.teaching.next_objective import NextObjective, next_objective
 from suro.teaching.panel import PanelConcept, PanelObjective, panel_of, panel_rows
@@ -139,6 +140,8 @@ class TeachingView(BaseModel):
     every_objective_done: bool
     # The final assessment. None until every objective has had its quiz.
     assessment: AssessmentView | None
+    # None: no question on a reading.
+    late_readings: LateReadings | None
 
 
 async def owned_material(db: AsyncSession, learner: Learner, material_id: int) -> Material:
@@ -256,6 +259,7 @@ async def teaching_view(
         if quizzed is not None and (quizzed.over or quizzed.conversation.state in GAP_STATES):
             gaps = await gap_concepts(db, quizzed.conversation, quizzed.answers, assessments)
         rows = await panel_rows(db, material_id, assessments)
+        late_readings = await late_readings_of(db, material_id)
         following = None
         if quizzed is not None:
             between = quizzed.next_can_open()
@@ -447,4 +451,5 @@ async def teaching_view(
         next=following,
         every_objective_done=every_objective_done,
         assessment=assessment,
+        late_readings=late_readings,
     )

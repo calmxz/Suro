@@ -2,6 +2,8 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import type { ReactNode, RefObject } from 'react';
 import { answerReading, readingPicture } from '../api.ts';
 import type { Answer, Material } from '../api.ts';
+import { isUnsaved } from './useReadings.ts';
+import type { TypedReadings } from './useReadings.ts';
 
 type Reading = Material['readings'][number];
 
@@ -12,11 +14,6 @@ function answerWords({ answer, typed }: Reading): string {
     return `You typed ${typed}.`;
   }
   return answer === 'confirmed' ? 'You confirmed this.' : 'You skipped this.';
-}
-
-/** Whether the learner typed something here that Suro does not have. */
-export function isUnsaved({ typed }: Reading, text: string | undefined): boolean {
-  return text !== undefined && text.trim() !== '' && text.trim() !== typed;
 }
 
 /** Gives the focus a place when this change removed the button or the box that had it. */
@@ -54,15 +51,15 @@ function Question({
   );
 }
 
-/** The readings of a scan or a photo that the learner can correct before the teaching starts. */
+/** The readings of a scan or a photo that the learner can correct, at the review or later. */
 export function Readings({
   material,
   disabled,
   act,
   onSkipAll,
-  texts,
-  onType,
+  typed,
   after,
+  usedFrom,
 }: {
   material: Material;
   disabled: boolean;
@@ -70,22 +67,20 @@ export function Readings({
   act: (request: () => Promise<Answer<Material>>, done?: () => void) => void;
   /** Skips every open question, unless a typed answer is not saved. */
   onSkipAll: () => void;
-  /** What the learner typed for each reading, also when it is not saved. */
-  texts: Record<number, string>;
-  /** Undefined once Suro saved it. */
-  onType: (id: number, text: string | undefined) => void;
+  typed: Pick<TypedReadings, 'texts' | 'acts' | 'note' | 'type'>;
   /** What gets the focus when the list closes. */
   after: RefObject<HTMLElement | null>;
+  /** During the session: from when Suro uses an answer. The learner then asked for the list. */
+  usedFrom?: string;
 }) {
+  const { texts, acts, note, type } = typed;
   const { readings, readings_closed: closed } = material;
   const hasOpen = readings.some(({ answer }) => answer === null);
   const [first, setFirst] = useState(0);
   // The answered questions that the learner opened again.
   const [changing, setChanging] = useState<Array<number>>([]);
-  // What the learner did in each question. An answer from before it does not close the box.
-  const acts = useRef<Record<number, number>>({});
   // The learner opened the list again after "Skip all".
-  const [isBack, setIsBack] = useState(false);
+  const [isBack, setIsBack] = useState(usedFrom !== undefined && closed);
   const title = useRef<HTMLHeadingElement>(null);
   const isAway = closed && !isBack;
   useKeptFocus(isAway, isAway ? after : title);
@@ -100,7 +95,8 @@ export function Readings({
           {skipped.length === 0
             ? 'You checked each reading that Suro was not sure of.'
             : `You skipped ${skipped.length} ${skipped.length === 1 ? 'reading' : 'readings'}. Suro keeps what it read, and some of it may be wrong. Compare it with your page when you study.`}{' '}
-          You can still check them until you start learning.
+          You can still check them
+          {usedFrom === undefined ? ', also during the session.' : `. ${usedFrom}`}
         </p>
         <button
           type="button"
@@ -123,14 +119,10 @@ export function Readings({
     title.current?.focus();
   }
 
-  function note(id: number) {
-    acts.current[id] = (acts.current[id] ?? 0) + 1;
-  }
-
-  function give({ id }: Reading, answer: NonNullable<Reading['answer']>, typed?: string) {
+  function give({ id }: Reading, answer: NonNullable<Reading['answer']>, words?: string) {
     const before = acts.current[id];
     act(
-      () => answerReading(material.id, id, answer, typed),
+      () => answerReading(material.id, id, answer, words),
       () => {
         const isLast = acts.current[id] === before;
         setChanging((now) => {
@@ -138,7 +130,7 @@ export function Readings({
           return isLast ? others : [...others, id];
         });
         if (isLast) {
-          onType(id, undefined);
+          type(id, undefined);
         }
       },
     );
@@ -153,8 +145,9 @@ export function Readings({
       </h3>
       <p>
         Suro reads a scan or a photo in two ways, and the two did not agree here. Compare each
-        reading with your page. You can start learning without an answer, but you cannot answer or
-        change these questions after you start.
+        reading with your page.{' '}
+        {usedFrom ??
+          'You can start learning without an answer, and you can still answer or change these questions during the session.'}
       </p>
       {shown.map((reading) => {
         const text = texts[reading.id] ?? reading.typed ?? '';
@@ -208,7 +201,7 @@ export function Readings({
                     readOnly={disabled}
                     onChange={(event) => {
                       note(reading.id);
-                      onType(reading.id, event.target.value);
+                      type(reading.id, event.target.value);
                     }}
                   />
                 </label>

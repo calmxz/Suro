@@ -1222,6 +1222,8 @@ export interface components {
             /** Every Objective Done */
             every_objective_done: boolean;
             assessment: components["schemas"]["AssessmentView"] | null;
+            /** Late Readings */
+            late_readings: ("next_objective" | "after_pause") | null;
         };
         /**
          * TextPiece

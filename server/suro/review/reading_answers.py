@@ -1,4 +1,8 @@
-"""The learner answers the questions on a reading that Suro is not sure of, during the review."""
+"""The learner answers the questions on a reading that Suro is not sure of.
+
+They can do it at the review and at any time after it, also during a quiz and while Suro writes a
+reply. An objective that started keeps the index of its saved first message: see ADR 0037.
+"""
 
 import asyncio
 import re
@@ -17,8 +21,8 @@ from suro.material.reading_questions import Answer, ReadingQuestion
 from suro.models import Learner, Material, Page
 from suro.outside import Box, OutsideServices
 from suro.replies import Text
-from suro.review.review import open_review
 from suro.sessions.session_name import one_line
+from suro.teaching.teaching import ready_material
 
 NO_QUESTION = "Suro has no such question on a reading."
 NOTHING_TYPED = "Type what the page says first."
@@ -82,7 +86,7 @@ def add_reading_routes(app: FastAPI, database: Database, outside: OutsideService
     async def skip_readings(material_id: int) -> MaterialView:
         """Skips each question that has no answer, and closes the list."""
         async with database.transaction() as db:
-            _, material = await open_review(db, outside, material_id)
+            _, material = await ready_material(db, material_id)
             material.readings_closed = True
             await db.execute(
                 update(ReadingQuestion)
@@ -109,7 +113,7 @@ def add_reading_routes(app: FastAPI, database: Database, outside: OutsideService
             if len(typed) > TYPED_LIMIT:
                 raise HTTPException(400, TOO_LONG_TYPED)
         async with database.transaction() as db:
-            await open_review(db, outside, material_id)
+            await ready_material(db, material_id)
             question = await db.get(ReadingQuestion, reading_id)
             if question is None or question.material_id != material_id:
                 raise HTTPException(404, NO_QUESTION)

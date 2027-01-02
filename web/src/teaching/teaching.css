@@ -29,6 +29,7 @@
 
 .teaching-top {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
   padding: 0.5rem 1rem;
@@ -39,6 +40,11 @@
 .teaching-top h1 {
   margin: 0 auto 0 0;
   font-size: 1.25rem;
+}
+
+.teaching-top > .problem {
+  flex-basis: 100%;
+  margin: 0;
 }
 
 .teaching-body {

@@ -15,6 +15,7 @@ import {
 } from '../api.ts';
 import type { PanelConcept, Teaching as TeachingView } from '../api.ts';
 import type { Drafts } from '../box.ts';
+import { SessionReadings } from '../review/SessionReadings.tsx';
 import { Skeleton } from '../Skeleton.tsx';
 import { FinalAssessment } from './Assessment.tsx';
 import { ConceptPanel } from './ConceptPanel.tsx';
@@ -209,6 +210,14 @@ export function Teaching({
         >
           Concepts
         </button>
+        {teaching !== null && teaching.late_readings !== null && (
+          <SessionReadings
+            materialId={materialId}
+            teaching={teaching}
+            busy={busy}
+            drafts={drafts}
+          />
+        )}
       </header>
       {notice !== null && (
         <p className="next notice" role="status">

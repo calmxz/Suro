@@ -69,7 +69,8 @@ async def reading_of(
 ) -> Reading:
     """The pages, the index, and the quotes for this objective.
 
-    The pages and the index stay the same once the review is closed.
+    The pages stay the same once the review is closed. The index has the learner's answers on a
+    reading until now, so it can differ from the one in a saved first message.
     """
     pages = await answered_pages(db, material.id)
     readable = {page.number for page in pages if page.unreadable_reason is None}
