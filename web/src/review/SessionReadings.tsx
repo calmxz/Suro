@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import { getMaterial, noAnswer, skipReadings } from '../api.ts';
 import type { Answer, Material, Teaching } from '../api.ts';
 import type { Drafts } from '../box.ts';
 import { Readings } from './Readings.tsx';
-import { notSaved, useSteps, useTypedReadings } from './useReadings.ts';
+import { useSteps, useTypedReadings } from './useReadings.ts';
 import './review.css';
 
 /** From when Suro uses an answer that the learner gives now. */
@@ -22,7 +22,7 @@ function usedFrom({ state, next, late_readings: late }: Teaching, busy: boolean)
  * which goes on behind it. The answers on their way are here, so they also end after the dialog
  * closes.
  */
-export function SessionReadings({
+export const SessionReadings = memo(function SessionReadings({
   materialId,
   teaching,
   busy,
@@ -135,13 +135,7 @@ export function SessionReadings({
   }
 
   function skipAll() {
-    void inTurn(() => {
-      const isStopped = typed.stops(latest.current?.readings ?? []);
-      if (isStopped) {
-        tell(notSaved);
-      }
-      return Promise.resolve(!isStopped);
-    });
+    void inTurn(() => Promise.resolve(!typed.stops(latest.current?.readings ?? [], tell)));
     act(() => skipReadings(materialId));
   }
 
@@ -201,4 +195,4 @@ export function SessionReadings({
       </dialog>
     </>
   );
-}
+});

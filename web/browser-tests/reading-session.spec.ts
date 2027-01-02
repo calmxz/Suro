@@ -55,21 +55,14 @@ test('the learner types, confirms, skips, and changes an answer during the sessi
 test('the learner can answer after "Skip all" at the review', async ({ page }) => {
   await givePhoto(page);
   await button(page, 'Skip all').click();
-  await expect(page.locator('.readings-closed')).not.toContainText('until you start');
+  await expect(page.locator('.readings-closed')).toContainText('also during the session');
   await button(page, 'Start learning').click();
   await expect(tutor(page)).toHaveCount(1);
 
   await open(page).click();
-  const again = button(page, 'Show them again');
-  await expect(again.or(question(page, '1341'))).toBeVisible();
-  if (await again.isVisible()) {
-    await again.click();
-  }
-  await question(page, '1341')
-    .getByRole('button', { name: /It says|Change/ })
-    .first()
-    .click();
-  await expect(question(page, '1341')).toBeVisible();
+  await question(page, '1341').getByRole('button', { name: 'Change' }).click();
+  await question(page, '1341').getByRole('button', { name: 'It says 1341' }).click();
+  await expect(question(page, '1341')).toContainText('You confirmed this.');
 });
 
 test('a message that is not sent, and a typed reading that is not saved, both stay', async ({
@@ -153,10 +146,4 @@ test('a session with no question on a reading has no button for it', async ({ pa
   await button(page, 'Start learning').click();
   await expect(tutor(page)).toHaveCount(1);
   await expect(open(page)).toHaveCount(0);
-});
-
-test('the review no longer says that the questions close at the start', async ({ page }) => {
-  await givePhoto(page);
-  await expect(questions(page)).toContainText('You can start learning without');
-  await expect(questions(page)).not.toContainText('after you start');
 });

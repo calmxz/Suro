@@ -23,6 +23,7 @@ test('the review shows what Suro read, why it asks, and the part of the page', a
   await expect.poll(width).toBeGreaterThan(0);
   // Nothing waits.
   await expect(questions(page)).toContainText('You can start learning without');
+  await expect(questions(page)).toContainText('change these questions during the session');
 });
 
 test('five questions show at a time, with the dates and numbers first', async ({ page }) => {

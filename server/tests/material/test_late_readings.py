@@ -13,7 +13,7 @@ from tests.objective_support import know, take_quiz
 from tests.ocr_support import ScriptedOcr
 from tests.pdf_support import PICTURE
 from tests.quiz_support import judged, view
-from tests.reading_support import TEXT, reads, shown
+from tests.reading_support import TEXT, answer, line_sent, reads, shown
 from tests.support import (
     FixedClock,
     HeldAi,
@@ -69,15 +69,7 @@ async def two_objectives(client: httpx.AsyncClient, ai: ScriptedAi, ocr: Scripte
 async def correct(
     client: httpx.AsyncClient, material_id: int, typed: str = "1347"
 ) -> httpx.Response:
-    [question] = (await shown(client, material_id))["readings"]
-    url = f"/api/materials/{material_id}/readings/{question['id']}"
-    return await client.post(url, json={"answer": "typed", "typed": typed})
-
-
-def index_line(ai: ScriptedAi) -> str:
-    """The line of page 1 in the first message of the newest request to the tutor."""
-    texts = [part.get("text", "") for part in tutor_requests(ai)[-1].messages[0]["content"]]
-    return next(line for line in "\n".join(texts).splitlines() if line.startswith("Page 1:"))
+    return await answer(client, material_id, answer="typed", typed=typed)
 
 
 async def test_an_answer_in_the_teaching_leaves_the_first_message_and_its_index(
@@ -93,7 +85,7 @@ async def test_an_answer_in_the_teaching_leaves_the_first_message_and_its_index(
     assert [reply.status_code for reply in replies] == [200, 200]
     assert replies[-1].json()["readings"][0]["typed"] == "1347"
     assert (await saved_turns(empty_database))[0].content == before
-    assert index_line(ai) == WRONG
+    assert line_sent(tutor_requests(ai)[-1]) == WRONG
 
 
 async def test_an_answer_in_the_quiz_reaches_the_next_objective(
@@ -108,7 +100,7 @@ async def test_an_answer_in_the_quiz_reaches_the_next_objective(
     await start_ended(client, material_id)
 
     assert reply.status_code == 200
-    assert index_line(ai) == RIGHT
+    assert line_sent(tutor_requests(ai)[-1]) == RIGHT
 
 
 async def test_an_answer_while_suro_writes_is_saved_and_the_reply_goes_on(
@@ -142,7 +134,7 @@ async def test_an_answer_reaches_the_same_objective_after_a_pause(
 
     await send(client, material_id, "I am back.")
 
-    assert index_line(ai) == RIGHT
+    assert line_sent(tutor_requests(ai)[-1]) == RIGHT
 
 
 async def test_the_learner_can_skip_during_the_session(
@@ -184,11 +176,9 @@ async def test_a_late_answer_does_not_replace_a_newer_one(
     kept: dict[str, Any],
 ) -> None:
     material_id = await two_objectives(client, ai, ocr)
-    [question] = (await shown(client, material_id))["readings"]
-    url = f"/api/materials/{material_id}/readings/{question['id']}"
-    assert (await client.post(url, json=saved)).status_code == 200
+    assert (await answer(client, material_id, **saved)).status_code == 200
 
-    reply = await client.post(url, json=late)
+    reply = await answer(client, material_id, **late)
 
     assert reply.status_code == status
     [question] = (await shown(client, material_id))["readings"]

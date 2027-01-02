@@ -17,7 +17,7 @@ import { askEvery, askServer } from '../asking.ts';
 import { requestFor, sentOf, withRequest } from '../box.ts';
 import type { Drafts, Sent } from '../box.ts';
 import { Readings } from './Readings.tsx';
-import { notSaved, useSteps, useTypedReadings } from './useReadings.ts';
+import { useSteps, useTypedReadings } from './useReadings.ts';
 import '../base.css';
 import './review.css';
 
@@ -282,13 +282,7 @@ export function Review({
 
   /** Runs the step, unless a typed answer is not saved. It says so once for the same texts. */
   function unlessUnsaved(step: () => void) {
-    void inTurn(() => {
-      const isStopped = typed.stops(latest.current.readings);
-      if (isStopped) {
-        setAlert(notSaved);
-      }
-      return Promise.resolve(!isStopped);
-    });
+    void inTurn(() => Promise.resolve(!typed.stops(latest.current.readings, setAlert)));
     step();
   }
 

@@ -1,7 +1,7 @@
 import { expect } from '@playwright/test';
-import type { Page, Route } from '@playwright/test';
-import { box, givePhoto, question } from './reading-support.ts';
-import { button, messageBox, sendDeletion, sessions, toSessions } from './support.ts';
+import type { Page } from '@playwright/test';
+import { box, givePhoto, openReadings, question, startAndOpen } from './reading-support.ts';
+import { button, hold, newName, sendDeletion, session, sessions, toSessions } from './support.ts';
 import { test } from './worker.ts';
 
 const answers = /\/readings\/\d+$/;
@@ -13,40 +13,9 @@ async function openNewest(page: Page) {
   await sessions(page).getByRole('button', { name: 'Open' }).first().click();
 }
 
-async function openReadings(page: Page) {
-  await expect(messageBox(page)).toBeVisible();
-  await button(page, 'Check readings').click();
-  await expect(question(page, '1341')).toBeVisible();
-}
-
-async function startAndOpen(page: Page) {
-  await givePhoto(page);
-  await button(page, 'Start learning').click();
-  await openReadings(page);
-}
-
-/** Holds only the next answer. The result waits for its request, and gives it. */
-async function holdNext(page: Page): Promise<() => Promise<Route>> {
-  let held: Route | undefined;
-  await page.route(
-    answers,
-    (route) => {
-      held = route;
-    },
-    { times: 1 },
-  );
-  return async () => {
-    await expect.poll(() => held).toBeDefined();
-    if (held === undefined) {
-      throw new Error('The page sent no answer to hold.');
-    }
-    return held;
-  };
-}
-
 /** Types 1347 and saves it, and holds the request. */
 async function holdTyped(page: Page) {
-  const held = await holdNext(page);
+  const held = await hold(page, answers, { times: 1 });
   await box(page, '1341').fill('1347');
   await question(page, '1341').getByRole('button', { name: 'Save' }).click();
   return held();
@@ -116,7 +85,7 @@ test('a second click on the same reading, and one right after "Skip all", both c
   page,
 }) => {
   await startAndOpen(page);
-  const held = await holdNext(page);
+  const held = await hold(page, answers, { times: 1 });
   await says(page, '1341').click();
   const first = await held();
   await question(page, '1341').getByRole('button', { name: 'Skip' }).click();
@@ -157,11 +126,11 @@ test('a deleted session leaves no message about a lost answer', async ({ page })
 
   const newest = sessions(page).getByRole('listitem').first();
   await newest.getByRole('button', { name: 'Rename' }).click();
-  const own = `Plague ${crypto.randomUUID().slice(0, 8)}`;
+  const own = newName('Plague');
   await page.getByLabel('New name').fill(own);
   await button(page, 'Save the name').click();
   await sendDeletion(page, own);
 
-  await expect(sessions(page).getByRole('listitem', { name: own })).toHaveCount(0);
+  await expect(session(page, own)).toHaveCount(0);
   await expect(lost(page)).toHaveCount(0);
 });

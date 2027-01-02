@@ -1,23 +1,22 @@
 import { expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
-import { answerSlowly, box, givePhoto, question, questions } from './reading-support.ts';
+import {
+  answerSlowly,
+  box,
+  givePhoto,
+  question,
+  questions,
+  startAndOpen,
+} from './reading-support.ts';
 import { button, hold, messageBox, sessions, toSessions } from './support.ts';
 import { test } from './worker.ts';
 
 const title = (page: Page) => page.getByRole('heading', { name: 'Readings of your pages' });
 
-async function openReadings(page: Page) {
-  await givePhoto(page);
-  await button(page, 'Start learning').click();
-  await expect(messageBox(page)).toBeVisible();
-  await button(page, 'Check readings').click();
-  await expect(question(page, '1341')).toBeVisible();
-}
-
 test('the keyboard starts at the title, and goes back to the button on Escape', async ({
   page,
 }) => {
-  await openReadings(page);
+  await startAndOpen(page);
   await expect(title(page)).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(title(page)).toHaveCount(0);
@@ -25,7 +24,7 @@ test('the keyboard starts at the title, and goes back to the button on Escape', 
 });
 
 test('an answer that fails after the learner went back says so', async ({ page }) => {
-  await openReadings(page);
+  await startAndOpen(page);
   await page.route(/\/readings\/\d+$/, async (route) => {
     await expect(title(page)).toHaveCount(0);
     await route.abort();
@@ -38,7 +37,7 @@ test('an answer that fails after the learner went back says so', async ({ page }
 test('a late answer keeps what the learner typed after they opened the list again', async ({
   page,
 }) => {
-  await openReadings(page);
+  await startAndOpen(page);
   await answerSlowly(page);
   await box(page, '1341').fill('1347');
   await question(page, '1341').getByRole('button', { name: 'Save' }).click();
@@ -52,7 +51,7 @@ test('a late answer keeps what the learner typed after they opened the list agai
 test('an answer that gets no reply ends with a reason, and the next one is saved', async ({
   page,
 }) => {
-  await openReadings(page);
+  await startAndOpen(page);
   await page.route(/\/readings\/\d+$/, () => undefined, { times: 1 });
   await page.clock.install();
   await question(page, '1341').getByRole('button', { name: 'It says 1341' }).click();
@@ -65,7 +64,7 @@ test('an answer that gets no reply ends with a reason, and the next one is saved
 test('an answer that fails after the learner left the session is told on each screen', async ({
   page,
 }) => {
-  await openReadings(page);
+  await startAndOpen(page);
   const held = await hold(page, /\/readings\/\d+$/);
   await question(page, '1341').getByRole('button', { name: 'It says 1341' }).click();
   const route = await held();

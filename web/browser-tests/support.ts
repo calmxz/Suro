@@ -234,12 +234,23 @@ export async function sendDeletion(page: Page, name: string) {
   await page.getByRole('button', { name: 'Delete for good' }).click();
 }
 
-/** Holds the requests to this address. The result waits for the first one, and gives it. */
-export async function hold(page: Page, url: string | RegExp): Promise<() => Promise<Route>> {
+/**
+ * Holds the requests to this address, or only so many of them. The result waits for the first one,
+ * and gives it.
+ */
+export async function hold(
+  page: Page,
+  url: string | RegExp,
+  only: { times?: number } = {},
+): Promise<() => Promise<Route>> {
   let held: Route | undefined;
-  await page.route(url, (route) => {
-    held ??= route;
-  });
+  await page.route(
+    url,
+    (route) => {
+      held ??= route;
+    },
+    only,
+  );
   return async () => {
     await expect.poll(() => held).toBeDefined();
     if (held === undefined) {

@@ -8,7 +8,7 @@ from sqlalchemy import select
 from suro.database import Database
 from suro.judge.judging import passage_of
 from suro.models import Concept, Material
-from suro.outside import OcrPage
+from suro.outside import AiRequest, OcrPage
 from tests.ocr_support import ScriptedOcr
 from tests.pdf_support import PICTURE
 from tests.support import (
@@ -41,10 +41,21 @@ async def shown(client: httpx.AsyncClient, material_id: int) -> dict[str, Any]:
     return (await client.get(f"/api/materials/{material_id}")).json()
 
 
+async def answer(client: httpx.AsyncClient, material_id: int, **body: Any) -> httpx.Response:
+    """Answers the only question on a reading of the material."""
+    [question] = (await shown(client, material_id))["readings"]
+    url = f"/api/materials/{material_id}/readings/{question['id']}"
+    return await client.post(url, json=body)
+
+
 async def index_line(client: httpx.AsyncClient, ai: ScriptedAi, material_id: int) -> str:
     """Starts the teaching. The line of page 1 in the index that the tutor gets."""
     await start_ended(client, material_id)
-    request = tutor_requests(ai)[0]
+    return line_sent(tutor_requests(ai)[0])
+
+
+def line_sent(request: AiRequest) -> str:
+    """The line of page 1 in the index of a request to the tutor."""
     texts = [part.get("text", "") for part in request.messages[0]["content"]]
     return next(line for line in "\n".join(texts).splitlines() if line.startswith("Page 1:"))
 

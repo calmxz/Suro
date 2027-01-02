@@ -4,7 +4,7 @@ import type { GivenAnswer, Material } from '../api.ts';
 type Reading = Material['readings'][number];
 
 /** What the alert says when a typed answer stops a click once. */
-export const notSaved =
+const notSaved =
   'You typed an answer that is not saved. Save it, or click again to go on without it.';
 
 /**
@@ -57,15 +57,18 @@ export function useTypedReadings(first: Record<number, string> | undefined) {
     acts.current[id] = (acts.current[id] ?? 0) + 1;
   }
 
-  /** Undefined once Suro saved the text. */
+  /** What is in the box now. Undefined once Suro saved the text. */
   function type(id: number, words: string | undefined) {
+    if (words !== undefined) {
+      note(id);
+    }
     const { [id]: _, ...others } = latest.current;
     latest.current = words === undefined ? others : { ...others, [id]: words };
     setTexts(latest.current);
   }
 
-  /** Whether a typed answer is not saved. It says so once for the same texts. */
-  function stops(readings: Array<Reading>): boolean {
+  /** Stops a click when a typed answer is not saved. It says so once for the same texts. */
+  function stops(readings: Array<Reading>, tell: (problem: string) => void): boolean {
     const left = readings.flatMap((reading) => {
       const text = latest.current[reading.id];
       return isUnsaved(reading, text) ? [[reading.id, text]] : [];
@@ -75,6 +78,7 @@ export function useTypedReadings(first: Record<number, string> | undefined) {
       return false;
     }
     named.current = now;
+    tell(notSaved);
     return true;
   }
 

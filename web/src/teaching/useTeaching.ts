@@ -112,7 +112,7 @@ export function useTeaching(materialId: number, start: boolean, drafts: Drafts) 
   const loaded = teaching !== null;
   useEffect(() => {
     if (loaded) {
-      // What only the review has stays: after a failed start, it opens again.
+      // The typed answers on readings stay: the review and the dialog have them.
       drafts.set(materialId, { ...drafts.get(materialId), box: textBox, text, sent, unended });
     }
   }, [drafts, materialId, loaded, textBox, text, sent, unended]);

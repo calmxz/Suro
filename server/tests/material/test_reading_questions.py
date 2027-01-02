@@ -10,7 +10,7 @@ from suro.database import Database
 from suro.outside import OcrPage
 from tests.ocr_support import ScriptedOcr
 from tests.pdf_support import PICTURE
-from tests.reading_support import BOXES, index_line, reads, shown, text_layer
+from tests.reading_support import BOXES, answer, index_line, reads, shown, text_layer
 from tests.support import (
     ScriptedAi,
     give_pdf,
@@ -32,12 +32,6 @@ async def doubted(client: httpx.AsyncClient, ai: ScriptedAi, ocr: ScriptedOcr) -
     ocr.replies = [OcrPage(PLAGUE, 0.99, BOXES)]
     reads(ai, reading_page(1, LINE, dates=["1341"], terms=["plague"]))
     return await give_pdf(client, [PICTURE])
-
-
-async def answer(client: httpx.AsyncClient, material_id: int, **body: str | None) -> httpx.Response:
-    [question] = (await shown(client, material_id))["readings"]
-    url = f"/api/materials/{material_id}/readings/{question['id']}"
-    return await client.post(url, json=body)
 
 
 async def test_the_review_asks_what_suro_read_and_where(

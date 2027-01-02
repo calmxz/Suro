@@ -171,7 +171,7 @@ export function Readings({
         const isOpen =
           reading.answer === null ||
           changing.includes(reading.id) ||
-          // The learner left the review with this text, and came back.
+          // The learner left the list with this text, and came back.
           isUnsaved(reading, texts[reading.id]);
         const label = `reading-${reading.id}`;
         const url = readingPicture(material.id, reading.id);
@@ -217,7 +217,6 @@ export function Readings({
                     value={text}
                     readOnly={disabled}
                     onChange={(event) => {
-                      note(reading.id);
                       type(reading.id, event.target.value);
                     }}
                   />

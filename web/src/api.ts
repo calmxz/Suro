@@ -237,10 +237,14 @@ export async function answerReading(
   id: number,
   readingId: number,
   { answer, typed }: GivenAnswer,
-  { answer: seenAnswer, typed: seenTyped }: SeenAnswer,
+  seen: SeenAnswer,
 ): Promise<Answer<Material>> {
-  const seen = { answer: seenAnswer, typed: seenTyped };
-  const body = { answer, typed, seen } satisfies components['schemas']['ReadingAnswer'];
+  // Only these fields: the seen answer can be a whole reading.
+  const body = {
+    answer,
+    typed,
+    seen: { answer: seen.answer, typed: seen.typed },
+  } satisfies components['schemas']['ReadingAnswer'];
   return inTime(post(`/api/materials/${id}/readings/${readingId}`, body));
 }
 

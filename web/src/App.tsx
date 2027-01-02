@@ -13,7 +13,7 @@ import {
 import type { Answer, Material } from './api.ts';
 import { askEvery, askServer, wakeFailures } from './asking.ts';
 import type { Drafts } from './box.ts';
-import { countWords, problemOf } from './given.ts';
+import { countWords, problemOf } from './materialForm.ts';
 import { problemOfChoice } from './photos/chosen.ts';
 import { isPhotoName, photoTypes } from './photos/photo.ts';
 import { PhotoList } from './photos/PhotoList.tsx';
