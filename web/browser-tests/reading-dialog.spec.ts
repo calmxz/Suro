@@ -48,3 +48,16 @@ test('a late answer keeps what the learner typed after they opened the list agai
   await expect(question(page, '1341')).toContainText('You typed 1347.');
   await expect(box(page, '1341')).toHaveValue('1348');
 });
+
+test('an answer that gets no reply ends with a reason, and the next one is saved', async ({
+  page,
+}) => {
+  await openReadings(page);
+  await page.route(/\/readings\/\d+$/, () => undefined, { times: 1 });
+  await page.clock.install();
+  await question(page, '1341').getByRole('button', { name: 'It says 1341' }).click();
+  await page.clock.fastForward('00:31');
+  await expect(page.getByRole('alert')).toHaveText('Suro did not answer. Try again.');
+  await question(page, '25').getByRole('button', { name: 'It says 25' }).click();
+  await expect(question(page, '25')).toContainText('You confirmed this.');
+});

@@ -224,7 +224,10 @@ export async function preferQuestionTypes(
   return post(`/api/materials/${id}/objectives/question-types`, body);
 }
 
-/** The learner's answer to a question on a reading. The last answer counts. */
+/**
+ * The learner's answer to a question on a reading. The last answer counts. It throws when no reply
+ * comes in time, because the next click waits for it.
+ */
 export async function answerReading(
   id: number,
   readingId: number,
@@ -232,12 +235,12 @@ export async function answerReading(
   typed?: string,
 ): Promise<Answer<Material>> {
   const body = { answer, typed } satisfies components['schemas']['ReadingAnswer'];
-  return post(`/api/materials/${id}/readings/${readingId}`, body);
+  return inTime(post(`/api/materials/${id}/readings/${readingId}`, body));
 }
 
-/** Skips each question on a reading that has no answer. */
+/** Skips each question on a reading that has no answer. It throws as answerReading does. */
 export async function skipReadings(id: number): Promise<Answer<Material>> {
-  return send(`/api/materials/${id}/readings/skip-all`, { method: 'POST' });
+  return inTime(send(`/api/materials/${id}/readings/skip-all`, { method: 'POST' }));
 }
 
 /** The address of the part of the page that a question on a reading is about. */
